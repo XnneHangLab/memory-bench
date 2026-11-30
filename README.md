@@ -18,7 +18,7 @@ python -m http.server 8000 --directory docs
 
 ## 内容与状态
 
-- `docs/index.html`：序章（核心矛盾、四条底线、相处时间线上的四个检查点、有效题检验与维度归纳方式）。
+- `docs/index.html`：序章（核心矛盾、四条底线、相处时间线上的示意检查点、有效题检验与维度归纳方式）。
 - `docs/design.html`：正文 01（各板块完备矩阵、参考业界定出的三档规模方案、Schema v0.1 与完整样题走读；待按新出题方式重写）。
 - `docs/protocol.html`：正文 02（6 步实验协议、四组必需 Baseline、0–4 分锚点与延迟/全链路成本账本）。
 - `docs/references.html`：正文 03（10 套参考 Bench 的真实规模对照与本设计精确落点表）。

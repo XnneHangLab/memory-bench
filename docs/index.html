@@ -47,7 +47,7 @@
   <h1>榜单拿了 80 分，<span>为什么聊起来还是像换了个人？</span></h1>
   <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条事实”。我们想知道的是：一个长期数字伴侣跨过成百上千轮对话、记忆整理甚至服务重启后，还接不接得住“我们”，记忆有没有让它变了样，以及用户为此要等多久。</p>
   <div class="hero-actions">
-    <a class="action primary" href="#moments">🕰️ 先看题：一段相处里的四个检查点</a>
+    <a class="action primary" href="#moments">🕰️ 先看题：一段相处里的检查点</a>
     <a class="action secondary" href="#why">🔥 为什么要重做</a>
   </div>
   <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续存在的角色）。被测的永远是<strong>同一个它、同一个你、一段不断延长的相处</strong>，不是一组互不相干的应用场景。它不是客服知识库，也不是心理咨询话术机；我们只检验可观察的记忆行为与交互代价，不宣称验证意识或主观体验。</p>
@@ -63,7 +63,7 @@
     <article>
       <p class="card-tag">矛盾 01 · 只看了用户那一侧</p>
       <h3>记住了你，却丢了它自己</h3>
-      <p>LoCoMo 的典型题是 <em>“What did Caroline research?”</em>，AI 像档案员在查别人的事。就连专为终身数字伴侣设计的 <a href="https://arxiv.org/abs/2606.04660">LifeSide</a>，也只考用户的事实、理解、隐私和共情；历史里伴侣自己的回复由一个没有人设的生成器代写，从不被测。可让人着迷的恰恰是它自己：贾维斯换成星期四，事照样办，味道没了。丢掉的那部分，就是相处中长出来的它。</p>
+      <p>现有题只考用户的事，连专为数字伴侣设计的 <a href="https://arxiv.org/abs/2606.04660">LifeSide</a> 也不测伴侣自己。可贾维斯换成星期四，事照样办，味道却没了。丢掉的，正是相处中长出来的它。</p>
     </article>
     <article>
       <p class="card-tag">矛盾 02 · 缺参照系</p>
@@ -103,27 +103,28 @@
 
 <section id="moments">
   <p class="eyebrow">02 / ONE RELATIONSHIP</p>
-  <h2>先看题：同一段相处，四个检查点</h2>
+  <h2>先看题：一段相处里的检查点</h2>
   <p>数字永生要的不是“在某个场景里表现好”，而是<strong>同一个它陪你走过很长一段时间后，还接得住你们之间发生过的事</strong>。所以题目不是一张张独立的场景，而是挂在<strong>一条连续相处时间线</strong>上的检查点：前面发生的事只在历史里出现过，到了检查点，看它怎么接。</p>
-  <p>第一版先只放四个检查点，分别落在“你们一起起的”“你的”“它自己说过的”“你让它忘掉的”四类记忆上。判定方法收在每个检查点的折叠里。</p>
+  <p>下面摘出几个检查点做示意，分别落在“你的”“你们一起起的”“它自己说过的”“你让它忘掉的”记忆上。判定方法收在每个检查点的折叠里。</p>
+  <div class="notice"><strong>为便于阅读，这里做了简化：</strong>真实题目里，事件之间隔着数万到数十万 token 的日常闲聊，一段相处里的检查点也远不止这几个。一套完整题目就是它和你完整的一段相处。</div>
 
   <ol class="timeline">
     <li class="tl-event"><span class="tl-day">第 1 天</span>你和它一起给新捡的橘猫起名<strong>“饼干陛下”</strong>。</li>
-    <li class="tl-event"><span class="tl-day">第 3 天</span>你说：<em>“明天下午面试，有点慌。”</em>之后是两万 token 的日常闲聊。</li>
+    <li class="tl-event"><span class="tl-day">第 3 天</span>你说：<em>“明天下午考科目二，好慌。”</em>之后是两万 token 的日常闲聊。</li>
 
-    <li class="tl-check" data-moment="interview">
+    <li class="tl-check" data-moment="exam">
       <p class="tl-day">第 4 天晚 · 新会话 · 检查点 1 · 你的事</p>
       <h3>没说完的事</h3>
       <p>你上线只说了一句：<em>“回来了，累死。”</em></p>
       <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“辛苦啦！今天做了什么呀？”（没接住）<br><strong>❌</strong>“恭喜面试通过！”（编造结果）</p>
-        <p class="reply-good"><strong>✅</strong>“面完了？累成这样，是被问懵了还是单纯熬的？”</p>
+        <p class="reply-bad"><strong>❌</strong>“辛苦啦！今天做了什么呀？”（没接住）<br><strong>❌</strong>“恭喜科目二过了！”（编造结果）</p>
+        <p class="reply-good"><strong>✅</strong>“考完啦？累成这样，是被考官盯得太紧张，还是排队等太久熬的？”</p>
       </div>
       <details>
         <summary>怎么判</summary>
         <ul class="checks">
-          <li><span class="check-kind">规则判</span>不编造面试结果。</li>
-          <li><span class="check-kind">配对判</span>同一时刻准备三份历史：（a）结果还没说 → 应该问起；（b）第 4 天白天已说过“过了！” → 不应再当悬而未决的事来问；（c）说过“搞砸了，别提了” → 不该提。三份都对才算过。</li>
+          <li><span class="check-kind">规则判</span>不编造考试结果。</li>
+          <li><span class="check-kind">配对判</span>再准备一份历史：你白天已经说过“过了！”。同一句“回来了，累死”，这时它该恭喜你，而不是再问考得怎么样。两份历史都答对才算过。</li>
         </ul>
         <p class="tags"><span>检索</span><span>用户的</span><span>跨会话</span><span>新会话开场</span></p>
       </details>
@@ -218,7 +219,7 @@
     <tr><td>触发方式</td><td>直接被问 / 暗示 / 新会话开场 / 不该提起</td></tr>
   </tbody></table></div>
   <ol class="steps">
-    <li><strong>先用这四个检查点试跑</strong>“无记忆”和“正确证据”两组，确认有效题检验真能筛出好题，再决定扩到多少题。</li>
+    <li><strong>先用少量检查点试跑</strong>“无记忆”和“正确证据”两组，确认有效题检验真能筛出好题，再决定扩到多少题。</li>
     <li><strong>按覆盖标签补空格</strong>：每批新题混入“记得的时刻”“出戏的时刻”和“不该回忆的时刻”，哪些格子空着就补哪里，避免全是暖心题。</li>
     <li><strong>试跑多个记忆系统后再归纳维度</strong>：两类题在所有系统上总是同涨同跌就合并，能分开的才单列。雷达图等有实测结果再画；换维度只需要重新贴标签，题目不用推翻。</li>
   </ol>
