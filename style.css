@@ -98,6 +98,7 @@ h3 { font-size: 1.15rem; line-height: 1.5; margin: 1.8rem 0 .8rem; }
 .turn { margin: .25rem 0; color: var(--ink); }
 .turn .who { display: inline-block; min-width: 1.6em; margin-right: .4em; color: var(--accent); font-weight: 650; font-size: .85rem; }
 .tl-event .turn { font-size: .92rem; }
+.retest { color: var(--muted); font-size: .85rem; }
 .gap { color: var(--bad-ink); font-weight: 650; }
 .tl-check summary { cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
 .checks { font-size: .92rem; margin: 8px 0; }
