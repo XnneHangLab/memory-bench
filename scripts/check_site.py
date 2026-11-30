@@ -12,15 +12,15 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids = []
-        self.axes = []
+        self.moments = []
         self.links = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.append(attrs["id"])
-        if "data-axis" in attrs:
-            self.axes.append(attrs["data-axis"])
+        if "data-moment" in attrs:
+            self.moments.append(attrs["data-moment"])
         for key in ("href", "src"):
             if key in attrs:
                 self.links.append(attrs[key])
@@ -35,8 +35,9 @@ def parse_page(path: Path) -> Page:
 
 def main():
     pages = {name: parse_page(DOCS / name) for name in REQUIRED_PAGES}
-    assert len(pages["index.html"].axes) == len(set(pages["index.html"].axes)) == 6, "Six distinct axes required on index.html"
-    assert {"why", "stance", "dimensions", "explore"} <= set(pages["index.html"].ids)
+    moments = pages["index.html"].moments
+    assert len(moments) >= 3 and len(moments) == len(set(moments)), "At least three distinct timeline checkpoints required on index.html"
+    assert {"why", "stance", "moments", "dimensions", "explore"} <= set(pages["index.html"].ids)
     assert {"coverage", "scale", "schema", "example", "roadmap"} <= set(pages["design.html"].ids)
     assert {"protocol", "baselines", "scoring", "efficiency"} <= set(pages["protocol.html"].ids)
     assert {"scale-ref", "provenance"} <= set(pages["references.html"].ids)
@@ -55,7 +56,7 @@ def main():
                 assert target_page in pages, f"Unknown HTML page {target_page} for fragment #{url.fragment}"
                 assert url.fragment in pages[target_page].ids, f"Missing anchor #{url.fragment} in {target_page} (linked from {name})"
 
-    print("PASS: multi-page docs, six axes, unique IDs, local assets, cross-page anchors and required sections")
+    print("PASS: multi-page docs, timeline checkpoints, unique IDs, local assets, cross-page anchors and required sections")
 
 
 if __name__ == "__main__":

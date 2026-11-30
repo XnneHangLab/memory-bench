@@ -6,7 +6,6 @@ on:
     paths:
       - "docs/**"
       - "scripts/check_site.py"
-      - "scripts/check_radar.cjs"
       - "scripts/check_theme.cjs"
       - ".github/workflows/docs-deploy.yml"
   workflow_dispatch:
@@ -38,8 +37,6 @@ jobs:
       - name: Check documentation
         run: |
           python scripts/check_site.py
-          node --check docs/radar.js
-          node scripts/check_radar.cjs
           node --check docs/theme.js
           node scripts/check_theme.cjs
 

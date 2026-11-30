@@ -1,6 +1,6 @@
 # 数字伴侣长期记忆评测
 
-设计草案与文档站。研究长期数字伴侣的共同经历、用户理解、人格连续性、自然回忆、关系发展与记忆边界。
+设计草案与文档站。只服务长期数字伴侣 / 数字永生：题目是一段连续相处时间线上的检查点，评测维度在题目积累和试跑后归纳，不预先固定。
 
 仓库：https://github.com/XnneHangLab/memory-bench
 
@@ -18,23 +18,20 @@ python -m http.server 8000 --directory docs
 
 ## 内容与状态
 
-- `docs/index.html`：序章（核心矛盾、四条底线与六维偏科雷达图）。
-- `docs/design.html`：正文 01（各板块完备矩阵、参考业界定出的三档规模方案、Schema v0.1 与完整样题走读）。
+- `docs/index.html`：序章（核心矛盾、四条底线、相处时间线上的四个检查点、有效题检验与维度归纳方式）。
+- `docs/design.html`：正文 01（各板块完备矩阵、参考业界定出的三档规模方案、Schema v0.1 与完整样题走读；待按新出题方式重写）。
 - `docs/protocol.html`：正文 02（6 步实验协议、四组必需 Baseline、0–4 分锚点与延迟/全链路成本账本）。
 - `docs/references.html`：正文 03（10 套参考 Bench 的真实规模对照与本设计精确落点表）。
 - `docs/examples/`：[Schema v0.1](docs/examples/trajectory.schema.json) 与[公开教学样题](docs/examples/trajectory-biscuit.json)。
-- `docs/radar.js`：六维可交互示意图；数值是人工演示，不是实验结果。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
-- `scripts/check_site.py`：链接、图表维度与文档基本完整性检查。
+- `scripts/check_site.py`：链接、锚点、时间线检查点与文档基本完整性检查。
 
 ```sh
 python scripts/check_site.py
-node --check docs/radar.js
-node scripts/check_radar.cjs
 node scripts/check_theme.cjs
 ```
 
-当前为 **v0.1 设计草案**，尚无运行器、正式测试集或实测排行榜。图表用于解释维度，不能解释为系统成绩。实际实验前应冻结数据版本、评分规则与运行配置。
+当前为 **v0.1 设计草案**，尚无运行器、正式测试集或实测排行榜。检查点中的示意回复只用于说明题意，不是标准答案或系统成绩。实际实验前应冻结数据版本、评分规则与运行配置。
 
 ## 自动部署
 

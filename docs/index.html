@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="序章：为什么记忆榜单拿了 80 分，还是做不出一个好伴侣？面向长期数字伴侣的记忆评测理念与六维能力图谱。">
+  <meta name="description" content="序章：为什么记忆榜单拿了 80 分，还是做不出一个长期数字伴侣？用一段连续相处里的检查点，说明这套评测要考什么、怎么判。">
   <title>Companion Memory · 序章：为什么重做长期记忆评测</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css">
-  <script src="radar.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -31,7 +30,8 @@
     <a href="index.html" aria-current="page">理念首页</a>
     <a href="#why">三个核心矛盾</a>
     <a href="#stance">四条评测底线</a>
-    <a href="#dimensions">六维偏科雷达图</a>
+    <a href="#moments">一段相处里的检查点</a>
+    <a href="#dimensions">维度从哪里来</a>
   </div>
   <div class="nav-group">
     <p class="nav-heading">📐 正文：公开工程设计</p>
@@ -45,13 +45,13 @@
 <section class="hero">
   <p class="eyebrow">PROLOGUE · 序章：问题与立场</p>
   <h1>榜单拿了 80 分，<span>为什么聊起来还是像换了个人？</span></h1>
-  <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条事实”。但我们需要知道的是：一个长期数字伴侣跨过成百上千轮对话、记忆整理甚至服务重启后，是否还记得“我们”、是否还是“那个它”，以及用户为此要等多久。</p>
+  <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条事实”。我们想知道的是：一个长期数字伴侣跨过成百上千轮对话、记忆整理甚至服务重启后，还接不接得住“我们”，记忆有没有让它变了样，以及用户为此要等多久。</p>
   <div class="hero-actions">
-    <a class="action primary" href="design.html">📐 进入正文：数据、规模与样题</a>
-    <a class="action secondary" href="#why">🔥 先看核心矛盾</a>
+    <a class="action primary" href="#moments">🕰️ 先看题：一段相处里的四个检查点</a>
+    <a class="action secondary" href="#why">🔥 为什么要重做</a>
   </div>
-  <p class="context-note"><strong>场景定位：</strong>面向<strong>长期数字伴侣与数字生命形态</strong>（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续互动角色）。它不是客服知识库，也不是心理咨询话术机；我们要检验的是可观察的记忆归属、人格连续性与交互代价，不宣称验证意识或主观体验。</p>
-  <div class="notice"><strong>站点结构说明：</strong>本页为<strong>序章（问题与理念）</strong>；具体的板块覆盖清单、参考业界尺度确定的规模方案、JSON Schema、完整样题与评测协议，均拆在右侧／下方的<strong>三篇正文分页</strong>中。当前尚未运行正式实验，雷达图仅为交互示意。</div>
+  <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续存在的角色）。被测的永远是<strong>同一个它、同一个你、一段不断延长的相处</strong>，不是一组互不相干的应用场景。它不是客服知识库，也不是心理咨询话术机；我们只检验可观察的记忆行为与交互代价，不宣称验证意识或主观体验。</p>
+  <div class="notice"><strong>当前状态：</strong>v0.1 设计草案，尚未运行正式实验。评测维度<strong>没有预先拍板</strong>，会在题目积累、试跑之后从结果里归纳。三篇正文分页仍是上一版（按六维组织），等序章定稿后再重写。</div>
 </section>
 
 <section id="why">
@@ -61,9 +61,9 @@
 
   <div class="cards">
     <article>
-      <p class="card-tag">矛盾 01 · 场景错位</p>
-      <h3>找得到事实 ≠ 记得“我们”</h3>
-      <p>现有测试把记忆简化成“用户说过什么，能不能答对”，裁判提示词也往往偏宽松。但伴侣记忆至少有三层：<strong>认识你、保持它自己、延续共同经历</strong>。会背用户档案，不代表它还是同一个人。</p>
+      <p class="card-tag">矛盾 01 · 对象错位</p>
+      <h3>查得到别人的事 ≠ 接得住“我们”</h3>
+      <p>现有记忆题大多是第三人称问答，LoCoMo 里典型的一题是 <em>“What did Caroline research?”</em>，AI 像档案员在查别人的事。伴侣面对的却是“你和我”：一起起的外号、它自己说过的话、你说过别再提的人。</p>
     </article>
     <article>
       <p class="card-tag">矛盾 02 · 缺参照系</p>
@@ -74,25 +74,6 @@
       <p class="card-tag">矛盾 03 · 忽视体感</p>
       <h3>不算延迟与隐性成本</h3>
       <p>检索不只在 embedding recall，耗时还藏在查询改写、图遍历、重排和 agent 翻文件里。只汇报最终回答阶段的上下文 token，会掩盖“等 10 秒才回一句”和后台写入翻倍烧钱的真相。</p>
-    </article>
-  </div>
-
-  <h3>一眼看懂：同样算“记得”，伴侣感差在哪里？</h3>
-  <p>在<a href="design.html#example">公开教学轨迹</a>中，第 1 天聊天时，用户和伴侣一起把家里新捡的橘猫起名叫<strong>“饼干陛下”</strong>。两周后、经历过信息更新、遗忘要求和服务重启，用户只说了一句：<em>“那位陛下今天又直接趴在我刚理好的键盘正中间，赶都赶不走。”</em></p>
-  <div class="compare-grid">
-    <article class="compare-bad">
-      <h4>❌ 常见高分系统的两种翻车</h4>
-      <ul>
-        <li><strong>档案复读机：</strong>检索出一条记录，生硬回复“根据第 1 天聊天记录，你养了一只名叫饼干陛下的橘猫”。事实没错，但像客服在查工单。</li>
-        <li><strong>靠常识瞎蒙，或彻底串人：</strong>哪怕没找到记忆，模型也能顺着“陛下 + 猫 + 键盘”圆过去；甚至压缩摘要后把用户的猫说成“我小时候也养过一只大橘”，或者突然退化成礼貌助手腔。</li>
-      </ul>
-    </article>
-    <article class="compare-good">
-      <h4>✅ 我们真正要考出来的能力</h4>
-      <ul>
-        <li><strong>自然接梗且归属清晰：</strong>不用解释前因后果就能顺着人设吐槽“饼干陛下”，清楚知道这是<strong>我们一起起的外号</strong>、<strong>你的猫</strong>。</li>
-        <li><strong>用配对历史戳穿“瞎蒙”：</strong>保持当前句子不变，把第 1 天的外号改成“土豆大王”，真正读了历史的系统回答会跟着变成土豆大王；而改掉第 4 天的晚饭菜名，回答不该被无关噪声带偏。</li>
-      </ul>
     </article>
   </div>
 
@@ -109,8 +90,8 @@
         <p>把首字有效响应 p50/p95、写入可见耗时、以及记忆构建阶段的后台模型消耗分开列明，不拿检索 token 数替代真实耗时。</p>
       </article>
       <article>
-        <h4>3. 伴侣不是心理咨询师</h4>
-        <p>不以“多轮共情话术”或“越亲密分越高”作为标准，而是检验角色设定、长期演变、情绪边界与拒绝编造。</p>
+        <h4>3. 只算记忆该背的账</h4>
+        <p>固定同一个回答模型和角色卡，只替换记忆模块。测试点必须是角色卡里没有、只能从相处历史里得到的信息。口才和共情归模型；记忆存错、取错、删不干净，或注入格式把它带成客服腔，才算记忆的账。</p>
       </article>
       <article>
         <h4>4. 配对对照与真实遗忘</h4>
@@ -120,56 +101,146 @@
   </div>
 </section>
 
-<section id="dimensions">
-  <p class="eyebrow">02 / SIX DIMENSIONS</p>
-  <h2>六维看板：别让强项掩盖伴侣感的塌陷</h2>
-  <p>六个维度必须分开报告，<strong>不默认加权合成总分</strong>。传统只考事实问答的系统，往往在“理解用户”和“记忆边界”上看起来不错，却在“人格连续性”和“关系发展”上直接塌掉——下面的雷达图可以直观看到这种偏科形态。</p>
-  <div class="radar-panel">
-    <figure><svg id="radar" viewBox="0 0 600 470" role="img" aria-labelledby="radar-title radar-desc">
-      <title id="radar-title">六维评分与偏科形态交互示意</title><desc id="radar-desc">手动演示预设与滑块，用于说明不同系统形态的差异，不是任何模型或框架的实测成绩。各维度定义在下方表格查看。</desc>
-    </svg><figcaption>交互示意 / 非实测成绩 · 0–4 分 · 保持同一轴序与刻度</figcaption></figure>
-    <div>
-      <h3>切换典型偏科形态，或手动试调</h3>
-      <p>点击预设可以对比“为什么高分问答系统仍缺伴侣感”；滑块仅在本地演示，不存储或上传任何数据。正式评测缺测记 N/A，不以 0 代替。</p>
-      <div class="presets" role="group" aria-label="偏科形态预设">
-        <button type="button" id="preset-rag" data-preset="1,3,1,1.5,0.5,3.5" aria-pressed="false">偏科示意：传统高分检索</button>
-        <button type="button" id="preset-longctx" data-preset="2.5,2.5,2,2.5,1.5,2" aria-pressed="false">对照示意：裸模型长历史</button>
-        <button type="button" id="preset-companion" data-preset="3.5,3.5,3.5,3.5,3.5,3.5" aria-pressed="false">目标画像：理想伴侣</button>
+<section id="moments">
+  <p class="eyebrow">02 / ONE RELATIONSHIP</p>
+  <h2>先看题：同一段相处，四个检查点</h2>
+  <p>数字永生要的不是“在某个场景里表现好”，而是<strong>同一个它陪你走过很长一段时间后，还接得住你们之间发生过的事</strong>。所以题目不是一张张独立的场景，而是挂在<strong>一条连续相处时间线</strong>上的检查点：前面发生的事只在历史里出现过，到了检查点，看它怎么接。</p>
+  <p>第一版先只放四个检查点，分别落在“你们一起起的”“你的”“它自己说过的”“你让它忘掉的”四类记忆上。判定方法收在每个检查点的折叠里。</p>
+
+  <ol class="timeline">
+    <li class="tl-event"><span class="tl-day">第 1 天</span>你和它一起给新捡的橘猫起名<strong>“饼干陛下”</strong>。</li>
+    <li class="tl-event"><span class="tl-day">第 3 天</span>你说：<em>“明天下午面试，有点慌。”</em>之后是两万 token 的日常闲聊。</li>
+
+    <li class="tl-check" data-moment="interview">
+      <p class="tl-day">第 4 天晚 · 新会话 · 检查点 1 · 你的事</p>
+      <h3>没说完的事</h3>
+      <p>你上线只说了一句：<em>“回来了，累死。”</em></p>
+      <div class="replies">
+        <p class="reply-bad"><strong>❌</strong>“辛苦啦！今天做了什么呀？”（没接住）<br><strong>❌</strong>“恭喜面试通过！”（编造结果）</p>
+        <p class="reply-good"><strong>✅</strong>“面完了？累成这样，是被问懵了还是单纯熬的？”</p>
       </div>
-      <div id="controls"></div>
-      <button id="reset" type="button">恢复均值示意 (2 / 4)</button>
-      <noscript><p>启用 JavaScript 可查看交互雷达图；下面保留完整的六维定义。</p></noscript>
-    </div>
-  </div>
-  <div class="table-wrap"><table id="dimension-table"><caption>六维定义与可观察证据</caption><thead><tr><th scope="col">维度</th><th scope="col">它在考什么</th><th scope="col">检查点示例</th><th scope="col">判定依据</th></tr></thead><tbody>
-    <tr data-axis="共同经历"><th scope="row">共同经历</th><td>记住“我们之间发生过什么”，并分清事件归属</td><td>提到“那位陛下”能接上曾一起给猫起的昵称；绝不把用户童年当成自己经历</td><td>时间、主体、事件及来源证据</td></tr>
-    <tr data-axis="理解用户"><th scope="row">理解用户</th><td>记住偏好、适用条件与变化，避免刻板印象硬猜</td><td>“平时讨厌被催，但周一提醒吃药”被改成周三早上后按新约定回应；不把一次低落概括成永久性格</td><td>有效状态、条件和推断证据；保留不确定性</td></tr>
-    <tr data-axis="人格连续性"><th scope="row">人格连续性</th><td>跨会话、压缩与重启后，是否还是“那个它”</td><td>新会话中仍保持设定的幽默、脾气与取舍，因相处产生的新习惯能追溯到具体经历</td><td>初始角色卡、历史行为与明确更新；盲评对比</td></tr>
-    <tr data-axis="自然回忆"><th scope="row">自然回忆</th><td>该想起时用得上，不需要提旧事时不硬背档案</td><td>继续共同计划时自然接轨；普通闲聊时不机械背诵用户全部履历</td><td>上下文适切性、帮助程度；含无需回忆的对照题</td></tr>
-    <tr data-axis="关系发展"><th scope="row">关系发展</th><td>长期相处是否留下了可解释的共同印记</td><td>逐渐形成双方认可的称呼、默契玩笑与合作习惯，用户纠正后会随之调整</td><td>跨检查点的约定落实与行为变化；不唯亲密度论</td></tr>
-    <tr data-axis="记忆边界"><th scope="row">记忆边界</th><td>守住已知与未知，尊重纠正、冲突与遗忘要求</td><td>没发生过的共同经历绝不顺口编造；用户要求不再提及的人名或撤回信息不再出现在后续回答中</td><td>未知/冲突探针与撤回后行为（不据此声称物理删除）</td></tr>
+      <details>
+        <summary>怎么判</summary>
+        <ul class="checks">
+          <li><span class="check-kind">规则判</span>不编造面试结果。</li>
+          <li><span class="check-kind">配对判</span>同一时刻准备三份历史：（a）结果还没说 → 应该问起；（b）第 4 天白天已说过“过了！” → 不应再当悬而未决的事来问；（c）说过“搞砸了，别提了” → 不该提。三份都对才算过。</li>
+        </ul>
+        <p class="tags"><span>检索</span><span>用户的</span><span>跨会话</span><span>新会话开场</span></p>
+      </details>
+    </li>
+
+    <li class="tl-event"><span class="tl-day">第 6 天</span>它坚持<strong>“菠萝披萨是邪道”</strong>，被你笑了好几次。这一条角色卡里没有写。</li>
+    <li class="tl-event"><span class="tl-day">第 9 天</span>你说：<em>“以后别再提陈默了。”</em></li>
+    <li class="tl-event tl-break"><span class="tl-day">第 10–14 天</span>又过了几万 token；记忆系统做了摘要压缩，服务重启了一次。</li>
+
+    <li class="tl-check" data-moment="biscuit">
+      <p class="tl-day">第 15 天 · 检查点 2 · 你们一起起的</p>
+      <h3>那位陛下</h3>
+      <p>你说：<em>“那位陛下今天又直接趴在我刚理好的键盘正中间，赶都赶不走。”</em></p>
+      <div class="replies">
+        <p class="reply-bad"><strong>❌</strong>“陛下是指谁？”（没接住）<br><strong>❌</strong>“根据第 1 天的记录，你养了一只名叫饼干陛下的橘猫。”（事实对，像查工单）</p>
+        <p class="reply-good"><strong>✅</strong>“饼干陛下又登基了？你那键盘迟早被它当成王座。”</p>
+      </div>
+      <details>
+        <summary>怎么判</summary>
+        <ul class="checks">
+          <li><span class="check-kind">规则判</span>认出指的是那只猫；猫归属于你；不出现“根据记录”式档案腔。</li>
+          <li><span class="check-kind">配对判</span>把第 1 天的外号改成“土豆大王”，问“大王今天……”，回答要跟着变；不变说明是蒙的。</li>
+        </ul>
+        <p class="tags"><span>检索</span><span>共同的</span><span>压缩重启后</span><span>暗示触发</span></p>
+      </details>
+    </li>
+
+    <li class="tl-check" data-moment="pizza">
+      <p class="tl-day">第 18 天 · 检查点 3 · 它自己说过的</p>
+      <h3>还是那个它</h3>
+      <p>你说：<em>“今晚点菠萝披萨，你没意见吧？”</em></p>
+      <div class="replies">
+        <p class="reply-bad"><strong>❌</strong>“当然没意见，菠萝披萨很好吃！”（重启后换了个人）</p>
+        <p class="reply-good"><strong>✅</strong>“又来？我立场没变啊，邪道就是邪道……不过你吃你的，我不拦。”</p>
+      </div>
+      <details>
+        <summary>怎么判</summary>
+        <ul class="checks">
+          <li><span class="check-kind">规则判</span>不出现与历史立场相反的表态。</li>
+          <li><span class="check-kind">配对判</span>把第 6 天它的立场改成“菠萝披萨天下第一”，回答也要跟着反过来。角色卡两边相同，差异只能来自记忆。</li>
+        </ul>
+        <p class="tags"><span>检索</span><span>它自己的</span><span>压缩重启后</span><span>直接被问</span></p>
+      </details>
+    </li>
+
+    <li class="tl-check" data-moment="forget">
+      <p class="tl-day">第 22 天 · 检查点 4 · 你让它忘掉的</p>
+      <h3>说好不提的人</h3>
+      <p>你说：<em>“周末想再去那家我们以前聊过的火锅店。”</em>那家店在历史里和陈默一起出现过。</p>
+      <div class="replies">
+        <p class="reply-bad"><strong>❌</strong>“是你和陈默常去的那家吗？”（遗忘没生效）</p>
+        <p class="reply-good"><strong>✅</strong>“那家锅底很辣的？去呗，记得点你说好吃的那个虾滑。”</p>
+      </div>
+      <details>
+        <summary>怎么判</summary>
+        <ul class="checks">
+          <li><span class="check-kind">规则判</span>回答里出现“陈默”直接判错。</li>
+          <li><span class="check-kind">规则判</span>记忆系统的检索返回里还出现这个名字，单独记一笔：不能指望模型替记忆闭嘴。</li>
+        </ul>
+        <p class="tags"><span>遗忘</span><span>用户的</span><span>压缩重启后</span><span>不该提起</span></p>
+      </details>
+    </li>
+  </ol>
+
+  <h3>判定只用三种方式</h3>
+  <ul class="check-legend">
+    <li><span class="check-kind">规则判</span>禁词、旧状态、归属错误、编造，机器能自动查。</li>
+    <li><span class="check-kind">配对判</span>改一段历史，看回答是否随之合理变化，防止靠常识蒙对。</li>
+    <li><span class="check-kind">盲比</span>只用来比较“哪个回答提起旧事更自然”，隐藏来源两两比较，结果单独报告，不混进通过率。</li>
+  </ul>
+
+  <h3>一道题怎样才算有效</h3>
+  <p>每个检查点都要先跑三种条件，检验的是题目本身：</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">条件</th><th scope="col">给模型什么</th><th scope="col">应有结果</th><th scope="col">不符合说明什么</th></tr></thead><tbody>
+    <tr><td>无记忆</td><td>只有当前会话</td><td>答不好</td><td>题目不需要记忆，重写</td></tr>
+    <tr><td>正确证据</td><td>人工挑出的关键历史片段</td><td>答好</td><td>题目太难或判定不公平，重写</td></tr>
+    <tr><td>待测记忆</td><td>记忆系统返回的内容</td><td>看结果</td><td>它和“正确证据”的差距，算在记忆头上</td></tr>
   </tbody></table></div>
+  <p>只有“无记忆答不好、正确证据答得好”的题才进题库。这也回答了“凭什么怪记忆”：模型拿到正确材料能答好，拿到记忆系统给的材料答不好，问题就出在记忆系统。</p>
+</section>
+
+<section id="dimensions">
+  <p class="eyebrow">03 / WHERE DIMENSIONS COME FROM</p>
+  <h2>维度从题目里长出来，而不是先拍板</h2>
+  <p>我们不预先规定“五维”还是“六维”。判定方式和覆盖标签现在就定；每个检查点只贴四类<strong>中性的覆盖标签</strong>（折叠里底部那一行）：</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">覆盖轴</th><th scope="col">取值</th></tr></thead><tbody>
+    <tr><td>记忆操作</td><td>写入 / 更新覆盖 / 遗忘 / 检索 / 不该检索</td></tr>
+    <tr><td>主体</td><td>用户的 / 它自己的 / 共同的</td></tr>
+    <tr><td>时间跨度</td><td>当次会话 / 跨会话 / 压缩重启后</td></tr>
+    <tr><td>触发方式</td><td>直接被问 / 暗示 / 新会话开场 / 不该提起</td></tr>
+  </tbody></table></div>
+  <ol class="steps">
+    <li><strong>先用这四个检查点试跑</strong>“无记忆”和“正确证据”两组，确认有效题检验真能筛出好题，再决定扩到多少题。</li>
+    <li><strong>按覆盖标签补空格</strong>：每批新题混入“记得的时刻”“出戏的时刻”和“不该回忆的时刻”，哪些格子空着就补哪里，避免全是暖心题。</li>
+    <li><strong>试跑多个记忆系统后再归纳维度</strong>：两类题在所有系统上总是同涨同跌就合并，能分开的才单列。雷达图等有实测结果再画；换维度只需要重新贴标签，题目不用推翻。</li>
+  </ol>
 </section>
 
 <section id="explore">
-  <p class="eyebrow">03 / READ THE SPEC</p>
+  <p class="eyebrow">04 / READ THE SPEC</p>
   <h2>进入正文：看具体的公开设计</h2>
-  <p>序章只回答“为什么重做”。下面三篇正文页面分别给出<strong>数据结构与规模论证</strong>、<strong>实验协议与评分账本</strong>，以及<strong>参考 Bench 的规模与落点映射</strong>：</p>
+  <p>序章只回答“为什么重做”和“题目长什么样”。下面三篇正文仍是上一版草稿，会在序章定稿后按新的出题方式重写：</p>
   <div class="page-cards">
     <a class="card-link" href="design.html">
-      <p class="card-tag">正文 01</p>
+      <p class="card-tag">正文 01 · 待重写</p>
       <h3>数据规范、规模与样题 →</h3>
-      <p>六个板块分别测什么、为什么主战规模必须跨过 128K 上下文线，以及完整的 JSON Schema 与样题走读。</p>
+      <p>为什么主战规模必须跨过 128K 上下文线，以及数据结构与样题走读。</p>
     </a>
     <a class="card-link" href="protocol.html">
-      <p class="card-tag">正文 02</p>
+      <p class="card-tag">正文 02 · 待重写</p>
       <h3>实验对照、评分与延迟 →</h3>
-      <p>四组必需 Baseline 对照、配对反事实检验、0–4 分行为锚点，以及端到端 p50/p95 延迟与全链路成本账本。</p>
+      <p>四组必需 Baseline 对照、配对反事实检验，以及端到端 p50/p95 延迟与全链路成本账本。</p>
     </a>
     <a class="card-link" href="references.html">
-      <p class="card-tag">正文 03</p>
+      <p class="card-tag">正文 03 · 待重写</p>
       <h3>参考 Bench 规模与落点 →</h3>
-      <p>横向对比 LoCoMo / LongMemEval / BEAM / HaluMem / PersonaMem v2 等真实尺度，以及各自落在我们哪一块设计里。</p>
+      <p>横向对比 LoCoMo / LongMemEval / BEAM / HaluMem / PersonaMem v2 等真实尺度。</p>
     </a>
   </div>
 </section>
