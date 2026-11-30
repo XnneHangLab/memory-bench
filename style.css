@@ -34,6 +34,9 @@ nav { position: sticky; top: 64px; align-self: start; max-height: calc(100dvh - 
 .nav-group + .nav-group { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .nav-heading { margin: 0 0 6px; font-weight: 650; font-size: .9rem; }
 .nav-page { font-weight: 600; color: var(--ink); }
+nav .nav-page + .nav-page, nav .nav-sub + .nav-page { margin-top: 10px; }
+.nav-sub { margin: 2px 0 4px; }
+.nav-sub a { padding-left: 20px; font-size: .88rem; }
 nav a { display: block; padding: 4px 0 4px 8px; color: var(--muted); text-decoration: none; }
 nav a:hover, nav a[aria-current="page"] { color: var(--accent); }
 nav a[aria-current="page"] { font-weight: 650; border-left: 2px solid var(--accent); padding-left: 6px; }
@@ -147,6 +150,8 @@ footer { padding: 32px 0; color: var(--muted); font-size: .85rem; }
   nav { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0 -20px; padding: 20px; border-right: 0; border-radius: 0; }
   .nav-group + .nav-group { border: 0; padding: 0; margin: 0; }
   nav a { padding-left: 0; font-size: .85rem; }
+  nav .nav-page + .nav-page, nav .nav-sub + .nav-page { margin-top: 0; }
+  .nav-sub { display: none; }
   .hero { padding-top: 32px; }
   .cards, .page-cards, .principles, .compare-grid { grid-template-columns: 1fr; }
   section { padding-bottom: 28px; }

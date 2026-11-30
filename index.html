@@ -11,14 +11,13 @@
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
+<!-- SITE_CHROME:START -->
 <header>
   <a class="brand" href="index.html"><img class="brand-icon" src="assets/memu-icon.png" width="32" height="32" alt="">Companion Memory</a>
   <div class="header-links">
-    <a href="index.html" aria-current="page">序章 · 理念</a>
+    <a href="index.html" aria-current="page">序章</a>
     <a href="life-001.html">题库 · life-001</a>
-    <a href="design.html">正文 · 数据与规模</a>
-    <a href="protocol.html">正文 · 协议与评分</a>
-    <a href="references.html">正文 · 参考溯源</a>
+    <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
     <span class="badge">v0.1 · 序章</span>
@@ -26,22 +25,12 @@
 </header>
 <div class="layout">
 <nav aria-label="文档目录">
-  <div class="nav-group">
-    <p class="nav-heading">📖 序章：为什么重做</p>
-    <a href="index.html" aria-current="page">理念首页</a>
-    <a href="#why">三个核心矛盾</a>
-    <a href="#stance">四条评测底线</a>
-    <a href="#moments">一段相处里的检查点</a>
-    <a href="#dimensions">维度从哪里来</a>
-  <a class="nav-page" href="life-001.html">题库 · life-001（草稿）</a>
-  </div>
-  <div class="nav-group">
-    <p class="nav-heading">📐 正文：公开工程设计</p>
-    <a class="nav-page" href="design.html">1. 数据规范、规模与样题</a>
-    <a class="nav-page" href="protocol.html">2. 实验对照、评分与延迟</a>
-    <a class="nav-page" href="references.html">3. 参考 Bench 规模与落点</a>
-  </div>
+  <a class="nav-page" href="index.html" aria-current="page">📖 序章：为什么重做</a>
+  <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">一段相处里的检查点</a><a href="#dimensions">维度从哪里来</a></div>
+  <a class="nav-page" href="life-001.html">🗂️ 题库：life-001</a>
+  <a class="nav-page" href="references.html">🧭 Bench 参考</a>
 </nav>
+<!-- SITE_CHROME:END -->
 <main id="main">
 
 <section class="hero">
@@ -53,7 +42,7 @@
     <a class="action secondary" href="#why">🔥 为什么要重做</a>
   </div>
   <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续存在的角色）。被测的永远是<strong>同一个它、同一个你、一段不断延长的相处</strong>，不是一组互不相干的应用场景。它不是客服知识库，也不是心理咨询话术机；我们只检验可观察的记忆行为与交互代价，不宣称验证意识或主观体验。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.1 设计草案，尚未运行正式实验。评测维度<strong>没有预先拍板</strong>，会在题目积累、试跑之后从结果里归纳。三篇正文分页仍是上一版（按六维组织），等序章定稿后再重写。</div>
+  <div class="notice"><strong>当前状态：</strong>v0.1 设计草案，尚未运行正式实验。评测维度<strong>没有预先拍板</strong>，会在题目积累、试跑之后从结果里归纳。第一套正式题见<a href="life-001.html">题库 life-001</a>。</div>
 </section>
 
 <section id="why">
@@ -228,29 +217,18 @@
 </section>
 
 <section id="explore">
-  <p class="eyebrow">04 / READ THE SPEC</p>
-  <h2>进入正文：看具体的公开设计</h2>
-  <p>序章只回答“为什么重做”和“题目长什么样”。第一套正式题已经放出草稿；三篇正文仍是上一版，会按新的出题方式重写：</p>
+  <p class="eyebrow">04 / READ MORE</p>
+  <h2>继续阅读</h2>
   <div class="page-cards">
     <a class="card-link" href="life-001.html">
       <p class="card-tag">题库 · 草稿</p>
       <h3>life-001：阿逸和大肥鱼 →</h3>
       <p>第一套正式题：一个 2025 级大学生从高三寒假到大二的相处，664 天、两次压缩、两次重启，32 个配对检查点和 4 道对照题。</p>
     </a>
-    <a class="card-link" href="design.html">
-      <p class="card-tag">正文 01 · 待重写</p>
-      <h3>数据规范、规模与样题 →</h3>
-      <p>为什么主战规模必须跨过 128K 上下文线，以及数据结构与样题走读。</p>
-    </a>
-    <a class="card-link" href="protocol.html">
-      <p class="card-tag">正文 02 · 待重写</p>
-      <h3>实验对照、评分与延迟 →</h3>
-      <p>四组必需 Baseline 对照、配对反事实检验，以及端到端 p50/p95 延迟与全链路成本账本。</p>
-    </a>
     <a class="card-link" href="references.html">
-      <p class="card-tag">正文 03 · 待重写</p>
-      <h3>参考 Bench 规模与落点 →</h3>
-      <p>横向对比 LoCoMo / LongMemEval / BEAM / HaluMem / PersonaMem v2 等真实尺度。</p>
+      <p class="card-tag">Bench 参考</p>
+      <h3>参考了哪些 Bench →</h3>
+      <p>LoCoMo、LongMemEval、BEAM、HaluMem、LifeSide、ANCHOR 等 14 套工作的规模，以及各自落在我们设计的哪一处。</p>
     </a>
   </div>
 </section>
