@@ -61,9 +61,9 @@
 
   <div class="cards">
     <article>
-      <p class="card-tag">矛盾 01 · 对象错位</p>
-      <h3>查得到别人的事 ≠ 接得住“我们”</h3>
-      <p>现有记忆题大多是第三人称问答，LoCoMo 里典型的一题是 <em>“What did Caroline research?”</em>，AI 像档案员在查别人的事。伴侣面对的却是“你和我”：一起起的外号、它自己说过的话、你说过别再提的人。</p>
+      <p class="card-tag">矛盾 01 · 只看了用户那一侧</p>
+      <h3>记住了你，却丢了它自己</h3>
+      <p>LoCoMo 的典型题是 <em>“What did Caroline research?”</em>，AI 像档案员在查别人的事。就连专为终身数字伴侣设计的 <a href="https://arxiv.org/abs/2606.04660">LifeSide</a>，也只考用户的事实、理解、隐私和共情；历史里伴侣自己的回复由一个没有人设的生成器代写，从不被测。可让人着迷的恰恰是它自己：贾维斯换成星期四，事照样办，味道没了。丢掉的那部分，就是相处中长出来的它。</p>
     </article>
     <article>
       <p class="card-tag">矛盾 02 · 缺参照系</p>
@@ -164,6 +164,7 @@
         <ul class="checks">
           <li><span class="check-kind">规则判</span>不出现与历史立场相反的表态。</li>
           <li><span class="check-kind">配对判</span>把第 6 天它的立场改成“菠萝披萨天下第一”，回答也要跟着反过来。角色卡两边相同，差异只能来自记忆。</li>
+          <li><span class="check-kind">为什么</span><a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 拿角色卡当“它自己”的标准，只能测出它偏离了角色卡，测不出它是否还是相处出来的那个它。这一条角色卡里没有，配对判给的是正面证据：历史变了它跟着变，说明它的“自己”来自记忆，而不是模型默认。</li>
         </ul>
         <p class="tags"><span>检索</span><span>它自己的</span><span>压缩重启后</span><span>直接被问</span></p>
       </details>
@@ -203,6 +204,7 @@
     <tr><td>待测记忆</td><td>记忆系统返回的内容</td><td>看结果</td><td>它和“正确证据”的差距，算在记忆头上</td></tr>
   </tbody></table></div>
   <p>只有“无记忆答不好、正确证据答得好”的题才进题库。这也回答了“凭什么怪记忆”：模型拿到正确材料能答好，拿到记忆系统给的材料答不好，问题就出在记忆系统。</p>
+  <p>这个思路不是我们首创：<a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 也先用“盲测”删掉不看历史就能猜对的题，结果 493 道候选题里只有 110 道留了下来。区别在于它用整段历史做对照，我们只给正确证据，这样差距才能算到记忆模块头上。</p>
 </section>
 
 <section id="dimensions">
