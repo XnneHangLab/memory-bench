@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "bench/**"
+      - "scripts/bench_life.py"
       - "scripts/check_site.py"
       - "scripts/check_theme.cjs"
       - ".github/workflows/docs-deploy.yml"
@@ -37,6 +39,8 @@ jobs:
       - name: Check documentation
         run: |
           python scripts/check_site.py
+          python scripts/bench_life.py check
+          python scripts/bench_life.py render --check
           node --check docs/theme.js
           node scripts/check_theme.cjs
 

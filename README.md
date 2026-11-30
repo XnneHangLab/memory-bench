@@ -22,12 +22,16 @@ python -m http.server 8000 --directory docs
 - `docs/design.html`：正文 01（各板块完备矩阵、参考业界定出的三档规模方案、Schema v0.1 与完整样题走读；待按新出题方式重写）。
 - `docs/protocol.html`：正文 02（6 步实验协议、四组必需 Baseline、0–4 分锚点与延迟/全链路成本账本）。
 - `docs/references.html`：正文 03（10 套参考 Bench 的真实规模对照与本设计精确落点表）。
+- `bench/lives/`：正式题库，一套题一个 JSON 文件，对应一段完整相处。`life-001.json` 是第一套草稿，尚未填充日常闲聊、尚未试跑校准。
+- `docs/life-001.html`：由 `scripts/bench_life.py render` 从题库生成的可读页面，不要手改。
 - `docs/examples/`：[Schema v0.1](docs/examples/trajectory.schema.json) 与[公开教学样题](docs/examples/trajectory-biscuit.json)。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
 - `scripts/check_site.py`：链接、锚点、时间线检查点与文档基本完整性检查。
 
 ```sh
 python scripts/check_site.py
+python scripts/bench_life.py check
+python scripts/bench_life.py render --check
 node scripts/check_theme.cjs
 ```
 
