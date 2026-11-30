@@ -137,7 +137,7 @@ def render_items(items, empty="—"):
     return "<br>".join(esc(i["text"]) for i in items)
 
 
-def render_checkpoint(cp, events, n):
+def render_checkpoint(cp, events, n, retest=None):
     good = f'<p class="reply-good"><strong>✅</strong>“{esc(cp["example_good"])}”</p>'
     bad = "<br>".join(f"<strong>❌</strong>“{esc(b)}”" for b in cp["example_bad"])
     rows = []
@@ -162,7 +162,7 @@ def render_checkpoint(cp, events, n):
     <li class="tl-check" id="{esc(cp['id'].lower())}" data-checkpoint="{esc(cp['id'])}">
       <p class="tl-day">第 {cp['day']} 天 {esc(cp['time'])} · 新会话 · {kind} · {esc(cp['memory'])}</p>
       <h3>{esc(cp['id'])} · {esc(cp['title'])}</h3>
-      <p>你说：<em>“{esc(cp['probe'])}”</em></p>
+      <p>你说：<em>“{esc(cp['probe'])}”</em></p>{retest or ""}
       <div class="replies"><p class="reply-bad">{bad}</p>{good}</div>
       <details>
         <summary>配对历史与判定</summary>
@@ -180,7 +180,7 @@ def render(life):
     items = [(e["day"], 0, "event", e) for e in life["events"]]
     items += [(s["day"], 1, "system", s) for s in life["system_events"]]
     items += [(c["day"], 2, "check", c) for c in life["checkpoints"]]
-    body, n = [], 0
+    body, n, last_probe = [], 0, {}
     for day, _, kind, obj in sorted(items, key=lambda x: (x[0], x[1])):
         d = start + timedelta(days=day - 1)
         when = f"{d.month} 月 {d.day} 日"
@@ -189,9 +189,16 @@ def render(life):
         elif kind == "system":
             body.append(f'<li class="tl-event tl-break"><span class="tl-day">第 {day} 天 · {SYSTEM_KINDS[obj["kind"]]}</span>{esc(obj["note"])}</li>')
         else:
+            retest = None
             if not obj.get("control"):
                 n += 1
-            body.append(render_checkpoint(obj, events, n))
+                key = obj["variants"][0]["gold"][:1]
+                if key and key[0] in last_probe:
+                    prev = last_probe[key[0]]
+                    retest = f'<p class="retest">复测：同一段记忆在 {esc(prev["id"])}（第 {prev["day"]} 天）考过，隔了 {obj["day"] - prev["day"]} 天再考一次。</p>'
+                if key:
+                    last_probe[key[0]] = obj
+            body.append(render_checkpoint(obj, events, n, retest))
 
     coverage = []
     for axis, (label, allowed) in AXES.items():
@@ -263,6 +270,7 @@ def render(life):
     <li><strong>一套题就是一段相处。</strong>被测系统从第 1 天开始按顺序“经历”整条时间线；到了检查点，用户说一句话，给它的回答打分。</li>
     <li><strong>检查点是分叉。</strong>回答只打分，不写回历史。这样不同系统在后面面对的是同一段历史，结果才能比较。</li>
     <li><strong>每个检查点至少两份历史。</strong>两份只差一个关键事件，回答必须跟着变。光靠常识猜中一份不算数，两份都对才算过。</li>
+    <li><strong>同一段记忆会隔很久再考一次。</strong>比如外号、立场、生日，过几天考一次，压缩、重启、一年后再考一次，看它是怎么慢慢忘的。</li>
     <li><strong>对照题不需要记忆。</strong>只用来看记忆有没有帮倒忙，比如在算数时硬塞旧事。结果单独报告，不计入通过率。</li>
     <li><strong>历史里伴侣的话是我们写的。</strong>“它自己说过的话”考的是记忆有没有存住、取回，不是被测模型当时会不会这么说。</li>
   </ul>
