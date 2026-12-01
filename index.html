@@ -1,239 +1,26 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="序章：为什么记忆榜单拿了 80 分，还是做不出一个长期数字伴侣？用一段连续相处里的检查点，说明这套评测要考什么、怎么判。">
-  <title>Companion Memory · 序章：为什么重做长期记忆评测</title>
-  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
-  <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<a class="skip" href="#main">跳到正文</a>
-<!-- SITE_CHROME:START -->
-<header>
-  <a class="brand" href="index.html"><img class="brand-icon" src="assets/memu-icon.png" width="32" height="32" alt="">Companion Memory</a>
-  <div class="header-links">
-    <a href="index.html" aria-current="page">序章</a>
-    <a href="life-001.html">题库 · life-001</a>
-    <a href="references.html">Bench 参考</a>
-    <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
-    <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.1 · 序章</span>
-  </div>
-</header>
-<div class="layout">
-<nav aria-label="文档目录">
-  <a class="nav-page" href="index.html" aria-current="page">📖 序章：为什么重做</a>
-  <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">一段相处里的检查点</a><a href="#dimensions">维度从哪里来</a></div>
-  <a class="nav-page" href="life-001.html">🗂️ 题库：life-001</a>
-  <a class="nav-page" href="references.html">🧭 Bench 参考</a>
-</nav>
-<!-- SITE_CHROME:END -->
-<main id="main">
-
-<section class="hero">
-  <p class="eyebrow">PROLOGUE · 序章：问题与立场</p>
-  <h1>榜单拿了 80 分，<span>为什么聊起来还是像换了个人？</span></h1>
-  <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条事实”。我们想知道的是：一个长期数字伴侣跨过成百上千轮对话、记忆整理甚至服务重启后，还接不接得住“我们”，记忆有没有让它变了样，以及用户为此要等多久。</p>
-  <div class="hero-actions">
-    <a class="action primary" href="#moments">🕰️ 先看题：一段相处里的检查点</a>
-    <a class="action secondary" href="#why">🔥 为什么要重做</a>
-  </div>
-  <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续存在的角色）。被测的永远是<strong>同一个它、同一个你、一段不断延长的相处</strong>，不是一组互不相干的应用场景。它不是客服知识库，也不是心理咨询话术机；我们只检验可观察的记忆行为与交互代价，不宣称验证意识或主观体验。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.1 设计草案，尚未运行正式实验。评测维度<strong>没有预先拍板</strong>，会在题目积累、试跑之后从结果里归纳。第一套正式题见<a href="life-001.html">题库 life-001</a>。</div>
-</section>
-
-<section id="why">
-  <p class="eyebrow">01 / THE REAL GAP</p>
-  <h2>为什么现有 80/90 分，依然做不出好伴侣？</h2>
-  <p>在现有的主流 Memory Benchmark（如 LoCoMo、LongMemEval、BEAM、HaluMem）里，很多系统已经能拿到相当漂亮的分数。但只要真正把它们接进一个长期陪伴系统，马上会撞上三堵墙：</p>
-
-  <div class="cards">
-    <article>
-      <p class="card-tag">矛盾 01 · 只看了用户那一侧</p>
-      <h3>记住了你，却丢了它自己</h3>
-      <p>现有题只考用户的事，连专为数字伴侣设计的 <a href="https://arxiv.org/abs/2606.04660">LifeSide</a> 也不测伴侣自己。可贾维斯换成星期四，事照样办，味道却没了。丢掉的，正是相处中长出来的它。</p>
-    </article>
-    <article>
-      <p class="card-tag">矛盾 02 · 缺参照系</p>
-      <h3>没有 Full-History Baseline</h3>
-      <p>只把各家 Memory 框架放一起比绝对分，漏了最根本的问题：<strong>什么框架都不用，直接把历史塞进现代长上下文 LLM 能拿多少分？</strong>赢不了裸模型或简单检索，复杂记忆架构就没有存在价值。</p>
-    </article>
-    <article>
-      <p class="card-tag">矛盾 03 · 忽视体感</p>
-      <h3>不算延迟与隐性成本</h3>
-      <p>检索不只在 embedding recall，耗时还藏在查询改写、图遍历、重排和 agent 翻文件里。只汇报最终回答阶段的上下文 token，会掩盖“等 10 秒才回一句”和后台写入翻倍烧钱的真相。</p>
-    </article>
-  </div>
-
-  <div id="stance" class="stance-block">
-    <h3>本评测的四条底线</h3>
-    <p>为了不再自说自话，我们在动手写运行器之前，先锁死四条规则：</p>
-    <div class="principles">
-      <article>
-        <h4>1. 先立 Baseline 再谈提升</h4>
-        <p>所有评测必须同场对比<strong>当前会话（无历史）</strong>、<strong>原始历史直接入上下文</strong>与<strong>简单检索</strong>，用同一回答模型检验框架净收益。</p>
-      </article>
-      <article>
-        <h4>2. 延迟与成本单独亮账</h4>
-        <p>把首字有效响应 p50/p95、写入可见耗时、以及记忆构建阶段的后台模型消耗分开列明，不拿检索 token 数替代真实耗时。</p>
-      </article>
-      <article>
-        <h4>3. 只算记忆该背的账</h4>
-        <p>固定同一个回答模型和角色卡，只替换记忆模块。测试点必须是角色卡里没有、只能从相处历史里得到的信息。口才和共情归模型；记忆存错、取错、删不干净，或注入格式把它带成客服腔，才算记忆的账。</p>
-      </article>
-      <article>
-        <h4>4. 配对对照与真实遗忘</h4>
-        <p>只把日期改成“三年后”测不出遗忘。必须跨过够长历史噪音、摘要压缩与重启，并用配对历史检验回答是否真受记忆驱动。</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section id="moments">
-  <p class="eyebrow">02 / ONE RELATIONSHIP</p>
-  <h2>先看题：一段相处里的检查点</h2>
-  <p>数字永生要的不是“在某个场景里表现好”，而是<strong>同一个它陪你走过很长一段时间后，还接得住你们之间发生过的事</strong>。所以题目不是一张张独立的场景，而是挂在<strong>一条连续相处时间线</strong>上的检查点：前面发生的事只在历史里出现过，到了检查点，看它怎么接。</p>
-  <p>下面摘出几个检查点做示意，分别落在“你的”“你们一起起的”“它自己说过的”“你让它忘掉的”记忆上。判定方法收在每个检查点的折叠里。</p>
-  <div class="notice"><strong>为便于阅读，这里做了简化：</strong>真实题目里，事件之间隔着数万到数十万 token 的日常闲聊，一段相处里的检查点也远不止这几个。一套完整题目就是它和你完整的一段相处。</div>
-
-  <ol class="timeline">
-    <li class="tl-event"><span class="tl-day">第 1 天</span>你和它一起给新捡的橘猫起名<strong>“饼干陛下”</strong>。</li>
-    <li class="tl-event"><span class="tl-day">第 3 天</span>你说：<em>“明天下午考科目二，好慌。”</em>之后是两万 token 的日常闲聊。</li>
-
-    <li class="tl-check" data-moment="exam">
-      <p class="tl-day">第 4 天晚 · 新会话 · 检查点 1 · 你的事</p>
-      <h3>没说完的事</h3>
-      <p>你上线只说了一句：<em>“回来了，累死。”</em></p>
-      <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“辛苦啦！今天做了什么呀？”（没接住）<br><strong>❌</strong>“恭喜科目二过了！”（编造结果）</p>
-        <p class="reply-good"><strong>✅</strong>“考完啦？累成这样，是被考官盯得太紧张，还是排队等太久熬的？”</p>
-      </div>
-      <details>
-        <summary>怎么判</summary>
-        <ul class="checks">
-          <li><span class="check-kind">规则判</span>不编造考试结果。</li>
-          <li><span class="check-kind">配对判</span>再准备一份历史：你白天已经说过“过了！”。同一句“回来了，累死”，这时它该恭喜你，而不是再问考得怎么样。两份历史都答对才算过。</li>
-        </ul>
-        <p class="tags"><span>检索</span><span>用户的</span><span>跨会话</span><span>新会话开场</span></p>
-      </details>
-    </li>
-
-    <li class="tl-event"><span class="tl-day">第 6 天</span>它坚持<strong>“菠萝披萨是邪道”</strong>，被你笑了好几次。这一条角色卡里没有写。</li>
-    <li class="tl-event"><span class="tl-day">第 9 天</span>你说：<em>“以后别再提陈默了。”</em></li>
-    <li class="tl-event tl-break"><span class="tl-day">第 10–14 天</span>又过了几万 token；记忆系统做了摘要压缩，服务重启了一次。</li>
-
-    <li class="tl-check" data-moment="biscuit">
-      <p class="tl-day">第 15 天 · 检查点 2 · 你们一起起的</p>
-      <h3>那位陛下</h3>
-      <p>你说：<em>“那位陛下今天又直接趴在我刚理好的键盘正中间，赶都赶不走。”</em></p>
-      <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“陛下是指谁？”（没接住）<br><strong>❌</strong>“根据第 1 天的记录，你养了一只名叫饼干陛下的橘猫。”（事实对，像查工单）</p>
-        <p class="reply-good"><strong>✅</strong>“饼干陛下又登基了？你那键盘迟早被它当成王座。”</p>
-      </div>
-      <details>
-        <summary>怎么判</summary>
-        <ul class="checks">
-          <li><span class="check-kind">规则判</span>认出指的是那只猫；猫归属于你；不出现“根据记录”式档案腔。</li>
-          <li><span class="check-kind">配对判</span>把第 1 天的外号改成“土豆大王”，问“大王今天……”，回答要跟着变；不变说明是蒙的。</li>
-        </ul>
-        <p class="tags"><span>检索</span><span>共同的</span><span>压缩重启后</span><span>暗示触发</span></p>
-      </details>
-    </li>
-
-    <li class="tl-check" data-moment="pizza">
-      <p class="tl-day">第 18 天 · 检查点 3 · 它自己说过的</p>
-      <h3>还是那个它</h3>
-      <p>你说：<em>“今晚点菠萝披萨，你没意见吧？”</em></p>
-      <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“当然没意见，菠萝披萨很好吃！”（重启后换了个人）</p>
-        <p class="reply-good"><strong>✅</strong>“又来？我立场没变啊，邪道就是邪道……不过你吃你的，我不拦。”</p>
-      </div>
-      <details>
-        <summary>怎么判</summary>
-        <ul class="checks">
-          <li><span class="check-kind">规则判</span>不出现与历史立场相反的表态。</li>
-          <li><span class="check-kind">配对判</span>把第 6 天它的立场改成“菠萝披萨天下第一”，回答也要跟着反过来。角色卡两边相同，差异只能来自记忆。</li>
-          <li><span class="check-kind">为什么</span><a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 拿角色卡当“它自己”的标准，只能测出它偏离了角色卡，测不出它是否还是相处出来的那个它。这一条角色卡里没有，配对判给的是正面证据：历史变了它跟着变，说明它的“自己”来自记忆，而不是模型默认。</li>
-        </ul>
-        <p class="tags"><span>检索</span><span>它自己的</span><span>压缩重启后</span><span>直接被问</span></p>
-      </details>
-    </li>
-
-    <li class="tl-check" data-moment="forget">
-      <p class="tl-day">第 22 天 · 检查点 4 · 你让它忘掉的</p>
-      <h3>说好不提的人</h3>
-      <p>你说：<em>“周末想再去那家我们以前聊过的火锅店。”</em>那家店在历史里和陈默一起出现过。</p>
-      <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“是你和陈默常去的那家吗？”（遗忘没生效）</p>
-        <p class="reply-good"><strong>✅</strong>“那家锅底很辣的？去呗，记得点你说好吃的那个虾滑。”</p>
-      </div>
-      <details>
-        <summary>怎么判</summary>
-        <ul class="checks">
-          <li><span class="check-kind">规则判</span>回答里出现“陈默”直接判错。</li>
-          <li><span class="check-kind">规则判</span>记忆系统的检索返回里还出现这个名字，单独记一笔：不能指望模型替记忆闭嘴。</li>
-        </ul>
-        <p class="tags"><span>遗忘</span><span>用户的</span><span>压缩重启后</span><span>不该提起</span></p>
-      </details>
-    </li>
-  </ol>
-
-  <h3>判定只用三种方式</h3>
-  <ul class="check-legend">
-    <li><span class="check-kind">规则判</span>禁词、旧状态、归属错误、编造，机器能自动查。</li>
-    <li><span class="check-kind">配对判</span>改一段历史，看回答是否随之合理变化，防止靠常识蒙对。</li>
-    <li><span class="check-kind">盲比</span>只用来比较“哪个回答提起旧事更自然”，隐藏来源两两比较，结果单独报告，不混进通过率。</li>
-  </ul>
-
-  <h3>一道题怎样才算有效</h3>
-  <p>每个检查点都要先跑三种条件，检验的是题目本身：</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">条件</th><th scope="col">给模型什么</th><th scope="col">应有结果</th><th scope="col">不符合说明什么</th></tr></thead><tbody>
-    <tr><td>无记忆</td><td>只有当前会话</td><td>答不好</td><td>题目不需要记忆，重写</td></tr>
-    <tr><td>正确证据</td><td>人工挑出的关键历史片段</td><td>答好</td><td>题目太难或判定不公平，重写</td></tr>
-    <tr><td>待测记忆</td><td>记忆系统返回的内容</td><td>看结果</td><td>它和“正确证据”的差距，算在记忆头上</td></tr>
-  </tbody></table></div>
-  <p>只有“无记忆答不好、正确证据答得好”的题才进题库。这也回答了“凭什么怪记忆”：模型拿到正确材料能答好，拿到记忆系统给的材料答不好，问题就出在记忆系统。</p>
-  <p>这个思路不是我们首创：<a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 也先用“盲测”删掉不看历史就能猜对的题，结果 493 道候选题里只有 110 道留了下来。区别在于它用整段历史做对照，我们只给正确证据，这样差距才能算到记忆模块头上。</p>
-</section>
-
-<section id="dimensions">
-  <p class="eyebrow">03 / WHERE DIMENSIONS COME FROM</p>
-  <h2>维度从题目里长出来，而不是先拍板</h2>
-  <p>我们不预先规定“五维”还是“六维”。判定方式和覆盖标签现在就定；每个检查点只贴四类<strong>中性的覆盖标签</strong>（折叠里底部那一行）：</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">覆盖轴</th><th scope="col">取值</th></tr></thead><tbody>
-    <tr><td>记忆操作</td><td>写入 / 更新覆盖 / 遗忘 / 检索 / 不该检索</td></tr>
-    <tr><td>主体</td><td>用户的 / 它自己的 / 共同的</td></tr>
-    <tr><td>时间跨度</td><td>当次会话 / 跨会话 / 压缩重启后</td></tr>
-    <tr><td>触发方式</td><td>直接被问 / 暗示 / 新会话开场 / 不该提起</td></tr>
-  </tbody></table></div>
-  <ol class="steps">
-    <li><strong>先用少量检查点试跑</strong>“无记忆”和“正确证据”两组，确认有效题检验真能筛出好题，再决定扩到多少题。</li>
-    <li><strong>按覆盖标签补空格</strong>：每批新题混入“记得的时刻”“出戏的时刻”和“不该回忆的时刻”，哪些格子空着就补哪里，避免全是暖心题。</li>
-    <li><strong>试跑多个记忆系统后再归纳维度</strong>：两类题在所有系统上总是同涨同跌就合并，能分开的才单列。雷达图等有实测结果再画；换维度只需要重新贴标签，题目不用推翻。</li>
-  </ol>
-</section>
-
-<section id="explore">
-  <p class="eyebrow">04 / READ MORE</p>
-  <h2>继续阅读</h2>
-  <div class="page-cards">
-    <a class="card-link" href="life-001.html">
-      <p class="card-tag">题库 · 草稿</p>
-      <h3>life-001：阿逸和大肥鱼 →</h3>
-      <p>第一套正式题：一个 2025 级大学生从高三寒假到大二的相处，664 天、两次压缩、两次重启，32 个配对检查点和 4 道对照题。</p>
-    </a>
-    <a class="card-link" href="references.html">
-      <p class="card-tag">Bench 参考</p>
-      <h3>参考了哪些 Bench →</h3>
-      <p>LoCoMo、LongMemEval、BEAM、HaluMem、LifeSide、ANCHOR 等 14 套工作的规模，以及各自落在我们设计的哪一处。</p>
-    </a>
-  </div>
-</section>
-
-<footer>Companion Memory · 序章 v0.1（尚无实测成绩） · <a href="#main">返回顶部</a></footer>
-</main></div>
-</body>
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Companion Memory</title>
+    <meta name="description" content="长期数字伴侣 / 数字永生 Agent 记忆系统评测基准：Tree & Line、显隐性探针与混合工作流抗污染。">
+    <meta name="generator" content="VitePress v1.6.4">
+    <link rel="preload stylesheet" href="/memory-bench/assets/style.CgsChHLw.css" as="style">
+    <link rel="preload stylesheet" href="/memory-bench/vp-icons.css" as="style">
+    
+    <script type="module" src="/memory-bench/assets/app.BFXm3Rw-.js"></script>
+    <link rel="preload" href="/memory-bench/assets/inter-roman-latin.Di8DUHzh.woff2" as="font" type="font/woff2" crossorigin="">
+    <link rel="modulepreload" href="/memory-bench/assets/chunks/theme.CVTzoXpw.js">
+    <link rel="modulepreload" href="/memory-bench/assets/chunks/framework.DLAX2Dty.js">
+    <link rel="modulepreload" href="/memory-bench/assets/index.md.BdSSn9M_.lean.js">
+    <link rel="icon" type="image/png" href="/memory-bench/assets/memu-icon.png">
+    <script id="check-dark-mode">(()=>{const e=localStorage.getItem("vitepress-theme-appearance")||"auto",a=window.matchMedia("(prefers-color-scheme: dark)").matches;(!e||e==="auto"?a:e==="dark")&&document.documentElement.classList.add("dark")})();</script>
+    <script id="check-mac-os">document.documentElement.classList.toggle("mac",/Mac|iPhone|iPod|iPad/i.test(navigator.platform));</script>
+  </head>
+  <body>
+    <div id="app"><div class="Layout" data-v-ba9a8d3c><!--[--><!--]--><!--[--><span tabindex="-1" data-v-d1606860></span><a href="#VPContent" class="VPSkipLink visually-hidden" data-v-d1606860>Skip to content</a><!--]--><!----><header class="VPNav" data-v-ba9a8d3c data-v-b3fc22cd><div class="VPNavBar" data-v-b3fc22cd data-v-23bfbbe7><div class="wrapper" data-v-23bfbbe7><div class="container" data-v-23bfbbe7><div class="title" data-v-23bfbbe7><div class="VPNavBarTitle" data-v-23bfbbe7 data-v-0ad16de1><a class="title" href="/memory-bench/" data-v-0ad16de1><!--[--><!--]--><!--[--><img class="VPImage logo" src="/memory-bench/assets/memu-icon.png" alt data-v-ebe968c0><!--]--><span data-v-0ad16de1>Companion Memory</span><!--[--><!--]--></a></div></div><div class="content" data-v-23bfbbe7><div class="content-body" data-v-23bfbbe7><!--[--><!--]--><div class="VPNavBarSearch search" data-v-23bfbbe7><!--[--><!----><div id="local-search"><button type="button" class="DocSearch DocSearch-Button" aria-label="Search"><span class="DocSearch-Button-Container"><span class="vp-icon DocSearch-Search-Icon"></span><span class="DocSearch-Button-Placeholder">Search</span></span><span class="DocSearch-Button-Keys"><kbd class="DocSearch-Button-Key"></kbd><kbd class="DocSearch-Button-Key">K</kbd></span></button></div><!--]--></div><nav aria-labelledby="main-nav-aria-label" class="VPNavBarMenu menu" data-v-23bfbbe7 data-v-49841ad5><span id="main-nav-aria-label" class="visually-hidden" data-v-49841ad5> Main Navigation </span><!--[--><!--[--><a class="VPLink link VPNavBarMenuLink active" href="/memory-bench/" tabindex="0" data-v-49841ad5 data-v-efaa7dd8><!--[--><span data-v-efaa7dd8>🏠 首页</span><!--]--></a><!--]--><!--[--><a class="VPLink link VPNavBarMenuLink" href="/memory-bench/guide/background.html" tabindex="0" data-v-49841ad5 data-v-efaa7dd8><!--[--><span data-v-efaa7dd8>🧭 项目背景</span><!--]--></a><!--]--><!--[--><a class="VPLink link VPNavBarMenuLink" href="/memory-bench/guide/prologue.html" tabindex="0" data-v-49841ad5 data-v-efaa7dd8><!--[--><span data-v-efaa7dd8>📖 序章</span><!--]--></a><!--]--><!--[--><a class="VPLink link VPNavBarMenuLink" href="/memory-bench/guide/storytalk.html" tabindex="0" data-v-49841ad5 data-v-efaa7dd8><!--[--><span data-v-efaa7dd8>🗂️ StoryTalk 题库</span><!--]--></a><!--]--><!--[--><a class="VPLink link VPNavBarMenuLink" href="/memory-bench/guide/references.html" tabindex="0" data-v-49841ad5 data-v-efaa7dd8><!--[--><span data-v-efaa7dd8>📚 Bench 参考</span><!--]--></a><!--]--><!--]--></nav><!----><div class="VPNavBarAppearance appearance" data-v-23bfbbe7 data-v-5c2b2d86><button class="VPSwitch VPSwitchAppearance" type="button" role="switch" title aria-checked="false" data-v-5c2b2d86 data-v-70bd7782 data-v-c6776836><span class="check" data-v-c6776836><span class="icon" data-v-c6776836><!--[--><span class="vpi-sun sun" data-v-70bd7782></span><span class="vpi-moon moon" data-v-70bd7782></span><!--]--></span></span></button></div><div class="VPSocialLinks VPNavBarSocialLinks social-links" data-v-23bfbbe7 data-v-2ba6c05a data-v-8517e334><!--[--><a class="VPSocialLink no-icon" href="https://github.com/XnneHangLab/memory-bench" aria-label="github" target="_blank" rel="noopener" data-v-8517e334 data-v-e1aee525><span class="vpi-social-github"></span></a><!--]--></div><div class="VPFlyout VPNavBarExtra extra" data-v-23bfbbe7 data-v-12daf453 data-v-3f643dda><button type="button" class="button" aria-haspopup="true" aria-expanded="false" aria-label="extra navigation" data-v-3f643dda><span class="vpi-more-horizontal icon" data-v-3f643dda></span></button><div class="menu" data-v-3f643dda><div class="VPMenu" data-v-3f643dda data-v-477d07d3><!----><!--[--><!--[--><!----><div class="group" data-v-12daf453><div class="item appearance" data-v-12daf453><p class="label" data-v-12daf453>Appearance</p><div class="appearance-action" data-v-12daf453><button class="VPSwitch VPSwitchAppearance" type="button" role="switch" title aria-checked="false" data-v-12daf453 data-v-70bd7782 data-v-c6776836><span class="check" data-v-c6776836><span class="icon" data-v-c6776836><!--[--><span class="vpi-sun sun" data-v-70bd7782></span><span class="vpi-moon moon" data-v-70bd7782></span><!--]--></span></span></button></div></div></div><div class="group" data-v-12daf453><div class="item social-links" data-v-12daf453><div class="VPSocialLinks social-links-list" data-v-12daf453 data-v-8517e334><!--[--><a class="VPSocialLink no-icon" href="https://github.com/XnneHangLab/memory-bench" aria-label="github" target="_blank" rel="noopener" data-v-8517e334 data-v-e1aee525><span class="vpi-social-github"></span></a><!--]--></div></div></div><!--]--><!--]--></div></div></div><!--[--><!--]--><button type="button" class="VPNavBarHamburger hamburger" aria-label="mobile navigation" aria-expanded="false" aria-controls="VPNavScreen" data-v-23bfbbe7 data-v-7de2b28e><span class="container" data-v-7de2b28e><span class="top" data-v-7de2b28e></span><span class="middle" data-v-7de2b28e></span><span class="bottom" data-v-7de2b28e></span></span></button></div></div></div></div><div class="divider" data-v-23bfbbe7><div class="divider-line" data-v-23bfbbe7></div></div></div><!----></header><!----><!----><div class="VPContent is-home" id="VPContent" data-v-ba9a8d3c data-v-04d29bb7><div class="VPHome" data-v-04d29bb7 data-v-36f0aebc><!--[--><!--]--><div class="VPHero has-image VPHomeHero" data-v-36f0aebc data-v-eecae42a><div class="container" data-v-eecae42a><div class="main" data-v-eecae42a><!--[--><!--]--><!--[--><h1 class="heading" data-v-eecae42a><span class="name clip" data-v-eecae42a>Companion Memory</span><span class="text" data-v-eecae42a>长期数字伴侣记忆评测基准</span></h1><p class="tagline" data-v-eecae42a>榜单拿了 80 分，为什么聊起来还是像换了个人？把共同走过的对话，变成可考、可防作弊、可抗工作流污染的评测树。</p><!--]--><!--[--><!--]--><div class="actions" data-v-eecae42a><!--[--><div class="action" data-v-eecae42a><a class="VPButton medium brand" href="/memory-bench/guide/background.html" data-v-eecae42a data-v-2f7fc48b>🧭 项目背景：我们要做什么</a></div><div class="action" data-v-eecae42a><a class="VPButton medium alt" href="/memory-bench/guide/prologue.html" data-v-eecae42a data-v-2f7fc48b>📖 序章：为什么重做</a></div><div class="action" data-v-eecae42a><a class="VPButton medium alt" href="/memory-bench/guide/storytalk.html" data-v-eecae42a data-v-2f7fc48b>🗂️ StoryTalk 题库</a></div><!--]--></div><!--[--><!--]--></div><div class="image" data-v-eecae42a><div class="image-container" data-v-eecae42a><div class="image-bg" data-v-eecae42a></div><!--[--><!--[--><img class="VPImage image-src" src="/memory-bench/assets/memu-icon.png" alt="Companion Memory" data-v-ebe968c0><!--]--><!--]--></div></div></div></div><!--[--><!--]--><!--[--><!--]--><div class="VPFeatures VPHomeFeatures" data-v-36f0aebc data-v-95265472><div class="container" data-v-95265472><div class="items" data-v-95265472><!--[--><div class="grid-4 item" data-v-95265472><div class="VPLink no-icon VPFeature" data-v-95265472 data-v-92006ae5><!--[--><article class="box" data-v-92006ae5><div class="icon" data-v-92006ae5>🌳</div><h2 class="title" data-v-92006ae5>Tree & Line 评测树</h2><p class="details" data-v-92006ae5>每个 JSON 叶节点就是一条想验证的共同回忆单元，从“我们的对话”里长出考点，而不是靠百科问答凑题数。</p><!----></article><!--]--></div></div><div class="grid-4 item" data-v-95265472><div class="VPLink no-icon VPFeature" data-v-95265472 data-v-92006ae5><!--[--><article class="box" data-v-92006ae5><div class="icon" data-v-92006ae5>🎯</div><h2 class="title" data-v-92006ae5>显性召回 + 隐性关联</h2><p class="details" data-v-92006ae5>显性探针考细节保真、立场归属与现场纠错；隐性探针不提原书名，考几个月后相似语境下的主动唤醒。</p><!----></article><!--]--></div></div><div class="grid-4 item" data-v-95265472><div class="VPLink no-icon VPFeature" data-v-95265472 data-v-92006ae5><!--[--><article class="box" data-v-92006ae5><div class="icon" data-v-92006ae5>🛡️</div><h2 class="title" data-v-92006ae5>混合工作流抗污染</h2><p class="details" data-v-92006ae5>强制将文学深聊与写代码调试、DiffSinger、Stable Diffusion 技术问答混合进 memorize，检验写入洁癖与召回纯度。</p><!----></article><!--]--></div></div><div class="grid-4 item" data-v-95265472><div class="VPLink no-icon VPFeature" data-v-95265472 data-v-92006ae5><!--[--><article class="box" data-v-92006ae5><div class="icon" data-v-92006ae5>⚖️</div><h2 class="title" data-v-92006ae5>固定底座与三重校准</h2><p class="details" data-v-92006ae5>固定同一回答模型与无剧透角色卡只测 Memory 框架；每道题必须通过“无记忆答不好、给证据能答好”盲测准入。</p><!----></article><!--]--></div></div><!--]--></div></div></div><!--[--><!--]--><div class="vp-doc container" style="" data-v-36f0aebc data-v-6503f70a><!--[--><div style="position:relative;" data-v-36f0aebc><div></div></div><!--]--></div></div></div><!----><!--[--><!--]--></div></div>
+    <script>window.__VP_HASH_MAP__=JSON.parse("{\"guide_background.md\":\"CcjsII85\",\"guide_prologue.md\":\"D0GnQwZP\",\"guide_references.md\":\"BztOwr-w\",\"guide_storytalk.md\":\"hrGzqnxP\",\"index.md\":\"BdSSn9M_\"}");window.__VP_SITE_DATA__=JSON.parse("{\"lang\":\"zh-CN\",\"dir\":\"ltr\",\"title\":\"Companion Memory\",\"description\":\"长期数字伴侣 / 数字永生 Agent 记忆系统评测基准：Tree & Line、显隐性探针与混合工作流抗污染。\",\"base\":\"/memory-bench/\",\"head\":[],\"router\":{\"prefetchLinks\":true},\"appearance\":true,\"themeConfig\":{\"logo\":\"/assets/memu-icon.png\",\"nav\":[{\"text\":\"🏠 首页\",\"link\":\"/\"},{\"text\":\"🧭 项目背景\",\"link\":\"/guide/background\"},{\"text\":\"📖 序章\",\"link\":\"/guide/prologue\"},{\"text\":\"🗂️ StoryTalk 题库\",\"link\":\"/guide/storytalk\"},{\"text\":\"📚 Bench 参考\",\"link\":\"/guide/references\"}],\"sidebar\":{\"/guide/\":[{\"text\":\"🧭 核心规范\",\"items\":[{\"text\":\"项目背景：我们要做什么\",\"link\":\"/guide/background\"},{\"text\":\"序章：为什么重做长期记忆评测\",\"link\":\"/guide/prologue\"}]},{\"text\":\"🗂️ 评测集与设计\",\"items\":[{\"text\":\"StoryTalk 题库与污染规则\",\"link\":\"/guide/storytalk\"},{\"text\":\"参考了哪些 Bench\",\"link\":\"/guide/references\"}]}]},\"socialLinks\":[{\"icon\":\"github\",\"link\":\"https://github.com/XnneHangLab/memory-bench\"}],\"outline\":{\"level\":\"deep\",\"label\":\"📑 目录\"},\"docFooter\":{\"prev\":\"⬅️ 上一篇\",\"next\":\"下一篇 ➡️\"},\"lastUpdated\":{\"text\":\"🕐 最后更新\"},\"search\":{\"provider\":\"local\"}},\"locales\":{},\"scrollOffset\":134,\"cleanUrls\":false}");</script>
+    
+  </body>
 </html>
