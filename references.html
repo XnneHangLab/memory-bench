@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory 正文 03：现有 14 套记忆与角色 Benchmark 的真实规模对比，以及每项参考机制在我们设计里的精确落点。">
-  <title>Companion Memory · 正文 03：参考 Bench 规模与落点</title>
+  <meta name="description" content="Companion Memory · 现有 Memory Benchmark 盘点：各自实际上在做什么、我们与它们的边界，以及后续锐评系列预告。">
+  <title>Companion Memory · 现有 Bench 盘点与锐评预告</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css">
@@ -30,61 +30,52 @@
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
   <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
   <a class="nav-page" href="references.html" aria-current="page">📚 Bench 参考</a>
-  <div class="nav-sub"><a href="#scale-ref">现有 Bench 的规模</a><a href="#provenance">参考工作与落点</a><a href="#sharp-review">后续 · 锐评系列</a></div>
+  <div class="nav-sub"><a href="#scale-ref">现有 Bench 实际在做什么</a><a href="#our-bench">一句话讲明白我们的 Bench</a><a href="#sharp-review">后续 · 锐评系列</a></div>
 </nav>
 <!-- SITE_CHROME:END -->
 <main id="main">
 
 <section class="page-hero">
-  <p class="eyebrow">REFERENCES / SCALE &amp; PROVENANCE</p>
-  <h1>参考了哪些 Bench，<span>分别落在哪一块？</span></h1>
-  <p class="lead">我们既对照现有基准的真实上下文尺度来防止“规模太小被裸模型吃掉”，也明确记录每一套参考研究具体化作了本设计里的哪个字段、探针或对照组。</p>
+  <p class="eyebrow">BENCHMARKS OVERVIEW · 行业坐标</p>
+  <h1>现有 Memory Bench <span>实际上各自在做什么？</span></h1>
+  <p class="lead">严格来说，下面列出的工作目前还没有成为我们的直接参考——我们目前只参考了 <strong>LoCoMo</strong> 的跨会话题目组织方式。这里只老老实实记录每套 Bench 实际上在测什么，作为对照坐标。</p>
 </section>
 
 <section id="scale-ref">
-  <p class="eyebrow">01 / INDUSTRY SCALE REFERENCE</p>
-  <h2>现有 Memory Bench 真实规模参照</h2>
-  <p>以下是核对公开仓库（OmniMemEval 固定快照及原数据集说明）后整理出的规模坐标，也是我们给正式题定规模的依据。正式题按真实聊天量生成，一段相处在百万 token 量级，远超上下文窗口：</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">基准名称</th><th scope="col">单条 / 每用户历史尺度</th><th scope="col">总样本与题量</th><th scope="col">对我们定规模的直接启发</th></tr></thead><tbody>
-    <tr><td><strong>LoCoMo</strong></td><td>平均约 27 个 session（共 10 段对话 / 272 sessions / 5,882 turns）</td><td>用于组织跨会话的对话片段和检查点</td><td>从“第三方问答”转向“你和我之间发生了什么”</td></tr>
-    <tr><td><strong>PersonaMem v2</strong></td><td>显式区分 <strong>32K</strong> 与 <strong>128K</strong> 两档历史（用无关话题做 padding）</td><td>落在“让它替你选”式的偏好题，以及要求遗忘的题</td><td>开放回答，不做选择题；遗忘之后照样要能正常聊同一个话题</td></tr>
-    <tr><td><strong>LongMemEval</strong></td><td><strong>S 版</strong>：~48 sessions / <strong>~115K tokens</strong><br><strong>M 版</strong>：~500 sessions / <strong>~1.5M tokens</strong></td><td>落在“你的事”和“它自己说过的”分开出题，以及称呼改口、换下铺这类更新题</td><td>它自己说过的话不只当事实来记，也当它的立场来考</td></tr>
-    <tr><td><strong>HaluMem</strong></td><td><strong>Medium</strong>：~70 sessions / <strong>~160K tokens</strong><br><strong>Long</strong>：~120 sessions / <strong>~1M tokens</strong></td><td>落在“没发生过的事”这类配对题，以及所有配对历史共用同一份闲聊</td><td>把“编造伴侣自己的经历”和“把你的经历说成它的”列为直接判错</td></tr>
-    <tr><td><strong>BEAM</strong></td><td><strong>128K / 500K / 1M / 10M</strong> 四档</td><td>落在把判定拆成逐条的“必须 / 不得”，以及<a href="index.html#stance">底线 2</a>的延迟账本；同一段相处按聊天密度派生不同长度的档位（规划中）</td><td>短档保证“完整历史直接入上下文”的基线能同场对照，不靠超长历史回避比较</td></tr>
-    <tr><td><strong>REALTALK</strong></td><td>21 天真实人类即时通讯记录</td><td>落在规则判里的“客服腔 / 档案腔”禁止项；从真实聊天里选取可以独立回放的干扰片段</td><td>加上共同起的外号、暗号及其配对校验</td></tr>
-    <tr><td><strong>LifeSide</strong></td><td>每个用户一条 24–36 个月的经历轨迹，平均 56.79 个 session、约 29.6K 可见 token</td><td>2,000 个用户 · 111,674 道任务（评测只用了前 100 个用户）</td><td>“一生”的跨度很长，但可见对话只有约 3 万 token，整段塞进上下文毫无压力。<strong>时间跨度长不等于历史长</strong>，规模仍要按 token 单独论证。</td></tr>
-    <tr><td><strong>ANCHOR</strong></td><td>每段对话 85–130 个 session</td><td>2,008 段对话 · 27 个人设 · 110 道校准后的轨迹题</td><td>为了让题“非看历史不可”，374 道候选题被当作噪声丢弃，只留下 110 道。<strong>有效题的产出率很低</strong>，出题预算要按这个比例留足。</td></tr>
-    <tr><td><strong>GoodAI LTM</strong></td><td>一条连续长对话，测试题穿插其中；记忆跨度从 2K 测到 500K token</td><td>11 类任务 × 3 个样例（v3.5）</td><td>同一段对话里穿插测试，比把每道题单独测更难。这是“一条时间线挂多个检查点”在形式上的先例。</td></tr>
+  <p class="eyebrow">01 / WHAT THEY ACTUALLY DO</p>
+  <h2>十四套现有 Bench 实际上在做什么</h2>
+  <p>以下规模数据核对自公开仓库与 OmniMemEval 汇总，按“它到底在测什么”用一句话概括（复用第三方数据前须核对原仓库许可证与条款）：</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">基准名称</th><th scope="col">历史尺度 / 样本规模</th><th scope="col">它实际上在做什么</th></tr></thead><tbody>
+    <tr><td><strong>LoCoMo</strong><br><small>（我们目前实际参考了它的跨会话出题思路）</small></td><td>10 段长对话 · 272 sessions · 5,882 turns</td><td>围绕多轮跨会话聊天记录做问答，考单跳事实、跨会话拼线索（Multi-Hop）以及聊天日期与相对时间换算。</td></tr>
+    <tr><td><strong>LongMemEval</strong></td><td>S 版 ~48 sessions (~115K tokens) · M 版 ~500 sessions (~1.5M tokens)</td><td>在超长会话里考信息召回、助手自己做过的承诺（<code>SS-Asst</code>），以及事实变更后的知识更新（<code>Knowledge Update</code>）。</td></tr>
+    <tr><td><strong>PersonaMem v2</strong></td><td>32K 与 128K 两档（用无关话题做 padding）</td><td>把偏好问答变成“按用户喜好做选择”，外加要求遗忘后的遵守情况测试。</td></tr>
+    <tr><td><strong>HaluMem</strong></td><td>Medium ~70 sessions (~160K) · Long ~120 sessions (~1M)</td><td>专门考记忆幻觉边界（不知道就承认不知道）、记忆冲突处理，以及向固定用户灌入噪音扩长度后的稳定性。</td></tr>
+    <tr><td><strong>BEAM</strong></td><td>128K / 500K / 1M / 10M 四档梯度</td><td>在百万到千万 token 级长历史上把复杂回答拆成原子得分点（Nugget），并统计检索延迟（p50/p95）。</td></tr>
+    <tr><td><strong>REALTALK</strong></td><td>21 天真实人类即时通讯记录</td><td>直接拿真人日常聊天跑记忆探针，重点诊断过度共情与人物说话风格趋同问题。</td></tr>
+    <tr><td><strong>LifeSide</strong></td><td>2,000 用户 · 24–36 个月轨迹 · 平均 56.79 sessions (~29.6K tokens)</td><td>从记忆、理解、隐私、陪伴四层测数字伴侣，但历史里伴侣回复由无角色生成器代写，只测记得用户、不测伴侣自己。</td></tr>
+    <tr><td><strong>ANCHOR</strong></td><td>2,008 对话（每段 85–130 sessions）· 110 道校准后轨迹题</td><td>测长期对话里的人设崩塌与行为漂移，并用盲测剔除掉不看历史也能靠常识猜对的题目。</td></tr>
+    <tr><td><strong>GoodAI LTM</strong></td><td>2K–500K token 连续长对话 · 11 类任务</td><td>把延迟回忆、冲突信息与前瞻记忆测试题直接穿插进同一条连续长对话流里边聊边考。</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2412.11912"><strong>CharacterBench</strong></a></td><td>面向角色扮演对话集</td><td>评估固定角色设定下的属性一致性、行为一致性、记忆一致性与拟人交互感。</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2601.04745"><strong>KnowMe-Bench</strong></a></td><td>多段个人经历轨迹</td><td>不止步于表层事实，考系统能否结合多段经历推断用户的深层动机与行为原则。</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2407.18416"><strong>PersonaGym</strong></a></td><td>多情境角色行为评测</td><td>用 0–4 分的行为锚点打分体系，衡量角色在不同情境下的行为贴合度。</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2602.01885"><strong>ES-MemEval</strong></a> · <a href="https://arxiv.org/abs/2605.27240"><strong>ENPMR-Bench</strong></a></td><td>心理陪伴与多策略对比</td><td>把 No-Mem / Full-History / RAG 拉到同一基准线上对比，考按当前语境需要主动选记忆（而非字面相似）。</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2610.18052"><strong>BEMULA</strong></a></td><td>配对遗忘对照轨迹</td><td>为每段要求遗忘的对话配一段等长闲聊对照，用来分清系统是“真忘了”还是“本来就没记住”。</td></tr>
   </tbody></table></div>
 </section>
 
-<section id="provenance">
-  <p class="eyebrow">02 / PROVENANCE MAPPING</p>
-  <h2>十四套参考工作，各自落在哪</h2>
-  <p>复用第三方数据或扩展对比前，须严格核对原仓库许可证、隐私条款与访问条件。</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">参考工作</th><th scope="col">借鉴的核心设计</th><th scope="col">在本设计里的具体体现位置</th><th scope="col">我们另外补上了什么</th></tr></thead><tbody>
-    <tr><td><strong>LoCoMo</strong><br><small><a href="https://github.com/MemTensor/OmniMemEval/blob/8d1ff33904abccbcdef9363cf8ae82fc97574b26/docs/user_memory/results.md">OmniMemEval 汇编</a></small></td><td>多会话跨度组织；Single-Hop / Multi-Hop / Temporal 事实与时间串联</td><td>用于组织跨会话的对话片段和检查点</td><td>从“第三方问答”转向“你和我之间发生了什么”</td></tr>
-    <tr><td><strong>LongMemEval</strong><br><small><a href="https://github.com/MemTensor/OmniMemEval/blob/8d1ff33904abccbcdef9363cf8ae82fc97574b26/docs/user_memory/results.md">OmniMemEval 汇编</a></small></td><td>区分 <code>SS-User</code> / <code>SS-Asst</code>（记用户的话也记助手自己的承诺）与 <code>Knowledge Update</code></td><td>落在“你的事”和“它自己说过的”分开出题，以及称呼改口、换下铺这类更新题</td><td>它自己说过的话不只当事实来记，也当它的立场来考</td></tr>
-    <tr><td><strong>BEAM</strong><br><small><a href="https://github.com/MemTensor/OmniMemEval/blob/8d1ff33904abccbcdef9363cf8ae82fc97574b26/docs/user_memory/results.md">OmniMemEval 汇编</a></small></td><td>长历史梯度分层；把复杂回答拆成原子得分点的 Nugget 思想；检索耗时 p50/p95</td><td>落在把判定拆成逐条的“必须 / 不得”，以及<a href="index.html#stance">底线 2</a>的延迟账本；同一段相处按聊天密度派生不同长度的档位（规划中）</td><td>短档保证“完整历史直接入上下文”的基线能同场对照，不靠超长历史回避比较</td></tr>
-    <tr><td><strong>HaluMem</strong><br><small><a href="https://github.com/MemTensor/OmniMemEval/blob/8d1ff33904abccbcdef9363cf8ae82fc97574b26/docs/user_memory/results.md">OmniMemEval 汇编</a></small></td><td><code>Memory Boundary</code>（未知承认）、<code>Memory Conflict</code> 与固定用户灌入噪音扩长度方法</td><td>落在“没发生过的事”这类配对题，以及所有配对历史共用同一份闲聊</td><td>把“编造伴侣自己的经历”和“把你的经历说成它的”列为直接判错</td></tr>
-    <tr><td><strong>PersonaMem v2</strong><br><small><a href="https://github.com/MemTensor/OmniMemEval/blob/8d1ff33904abccbcdef9363cf8ae82fc97574b26/docs/user_memory/results.md">OmniMemEval 汇编</a></small></td><td>从复述偏好转为“按偏好做选择”；反刻板印象与“要求遗忘”遵从</td><td>落在“让它替你选”式的偏好题，以及要求遗忘的题</td><td>开放回答，不做选择题；遗忘之后照样要能正常聊同一个话题</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2412.11912"><strong>CharacterBench</strong></a><br><small><a href="https://github.com/thu-coai/CharacterBench">GitHub</a></small></td><td>属性一致性、行为一致性、记忆一致性、Human-likeness 与互动性</td><td>落在角色卡结构：只写身份、性格、边界和文风</td><td>测角色卡之外、相处中长出来的部分在压缩和重启之后还在不在</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2502.13270"><strong>REALTALK</strong></a><br><small><a href="https://github.com/danny911kr/REALTALK">GitHub</a></small></td><td>21 天真人日常聊天、Memory Probing 与对“过度共情 / 人物趋同”的诊断</td><td>落在规则判里的“客服腔 / 档案腔”禁止项；从真实聊天里选取可以独立回放的干扰片段</td><td>加上共同起的外号、暗号及其配对校验</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2601.04745"><strong>KnowMe-Bench</strong></a><br><small><a href="https://huggingface.co/datasets/realty2333/knowMe-Bench">Dataset</a></small></td><td>从表层事实推进到结合多段经历理解用户动机与行为原则</td><td>首批 StoryTalk 题目以具体观点和原话为证据</td><td>以后补的话，只能从可见对话推断，不读用户的内心独白</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2407.18416"><strong>PersonaGym</strong></a></td><td>分情境行为评估与清晰的 0–4 分分级行为锚点写法</td><td>未采用：我们不打 0–4 分，改用逐条“必须 / 不得”判定加盲比</td><td>—</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2602.01885"><strong>ES-MemEval</strong></a> · <a href="https://arxiv.org/abs/2605.27240"><strong>ENPMR-Bench</strong></a></td><td>No-Mem / Full-Hist / RAG 同场对照；按当前语境需要主动选记忆（而非字面相似）</td><td>落在<a href="index.html#stance">底线 1</a>的三组对照（无历史 / 完整历史 / 简单检索）和<a href="index.html#moments">有效题检验</a>，以及对照题（C01–C04）</td><td>剥离心理辅导语境，回到艾拉、Neuro-sama 式的日常长期陪伴</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2606.04660"><strong>LifeSide</strong></a></td><td>专为“终身数字伴侣”设计：每个用户一条多年的经历轨迹；区分用户心里想的和嘴上说的；考记忆、理解、隐私和陪伴四层</td><td>落在<a href="index.html#moments">“一段相处、多个检查点”</a>的时间线组织方式；它发现“接上检索后，共情与情绪调节反而下降 22%–44%”，支持我们“记忆有没有让它变了样”的追问</td><td>LifeSide 只看用户这一侧：历史里伴侣的回复由一个没有人设的生成器代写，从不被测。我们测的正是伴侣自己：它说过的话、你们一起起的外号、相处中长出来的它</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2607.28818"><strong>ANCHOR</strong></a><br><small>Salesforce AI Research</small></td><td>长期相处中的人设崩塌与行为漂移；轨迹题先过“盲测”：不看历史也能猜对的题直接删掉；伴侣自身人设的合法更新单独记账</td><td>落在<a href="index.html#moments">有效题检验</a>（无记忆答不好才算题）与检查点 3“还是那个它”</td><td>ANCHOR 拿角色卡当“它自己”的标准，只能测出它偏离了角色卡。我们测角色卡里没有、只能从相处历史得来的部分，并用配对判给出正面证据：改了历史，它跟着变，才说明它的“自己”来自记忆。它的有效题检验用整段历史做对照，我们换成只给正确证据，以便把差距算到记忆模块头上</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2610.18052"><strong>BEMULA</strong></a></td><td>用户要求遗忘时，每段对话都配一段对照历史（把遗忘请求换成等长闲聊），分清“真忘了”和“本来就没记住”</td><td>落在检查点 4“说好不提的人”及其配对判</td><td>不只看回答，也单独检查记忆系统的检索返回里还有没有被要求遗忘的内容</td></tr>
-    <tr><td><a href="https://github.com/GoodAI/goodai-ltm-benchmark"><strong>GoodAI LTM Benchmark</strong></a><br><small><a href="https://arxiv.org/abs/2409.20222">Paper</a></small></td><td>所有测试都放进同一条长对话，信息和提问穿插进行</td><td>落在“一条时间线、多个检查点”的整体形式</td><td>它的任务是助手式的（延迟回忆、冲突信息、前瞻记忆），没有“我们”的关系。我们的检查点做成分叉，回答不写回主线，保证不同系统面对的是同一段历史</td></tr>
-  </tbody></table></div>
+<section id="our-bench">
+  <p class="eyebrow">02 / WHAT OUR BENCH ACTUALLY DOES</p>
+  <h2>一句话讲明白：我们的 Bench 在做什么</h2>
+  <div class="notice">
+    <strong>我们的 Bench 用一句话就能讲明白：</strong>验证 Agent 能不能记住<strong>某一领域 / 话题</strong>的相关内容，并且<strong>抗干扰</strong>。<strong>每个领域（话题）都是一个单独的 Bench 分支（Line）</strong>——比如当前聚焦的 <a href="storytalk.html">StoryTalk</a> 负责验证作品讨论记忆质量与抗技术工作流污染，后续还会有其他领域分支并列加进来。
+  </div>
 </section>
 
 <section id="sharp-review">
   <p class="eyebrow">03 / UPCOMING SERIES</p>
   <h2>后续：出一个 Bench 锐评系列</h2>
   <div class="notice">
-    <strong>说明：</strong>我们会在后续尝试出一个针对各家 Memory Benchmark 与记忆系统的<strong>锐评系列</strong>。虽然我们自己长出来的形态和它们谁都不像，但依然非常感谢这些工作提供的灵感与思路。
+    <strong>说明：</strong>我们会在后续尝试出一个针对上面这些 Memory Benchmark 的<strong>锐评系列</strong>。虽然我们最终长出来的形态和它们谁都不像，但依然非常感谢这些工作提供的灵感与思路。
   </div>
 </section>
 
@@ -93,7 +84,7 @@
   <a href="index.html">回到序章 →</a>
 </div>
 
-<footer>Companion Memory · Bench 参考 v0.1 · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 现有 Bench 盘点 v0.2 · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
