@@ -18,7 +18,7 @@ SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "评测树与三层判分")],
     "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "多线评测树：Tree · Line · Node"), ("probes-contamination", "显隐探针与抗污染规则"), ("calibration", "有效题底线与三层判分")],
     "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "八个话题 Node 与探针"), ("distractors", "五条工作流污染素材"), ("coverage", "题库覆盖统计")],
-    "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "一句话讲明白我们的 Bench"), ("sharp-review", "后续 · 锐评系列")],
+    "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
 
 
