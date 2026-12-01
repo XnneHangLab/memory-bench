@@ -1,22 +1,36 @@
-"""Validate the Memory Bench tree, StoryTalk lines, and distractor nodes; optionally build mixed replay bundles.
+"""Validate the Memory Bench tree, StoryTalk lines, and distractor nodes; optionally render docs/storytalk.html or build mixed replay bundles.
 
 Usage:
   python scripts/check_bench.py                 # validate bench/tree.json and every line/distractor JSON
-  python scripts/check_bench.py --build-replay  # also build deterministic mixed replay bundles in bench/generated/
+  python scripts/check_bench.py --render          # validate and render docs/storytalk.html
+  python scripts/check_bench.py --render --check  # validate and fail if docs/storytalk.html is stale
+  python scripts/check_bench.py --build-replay    # also build deterministic mixed replay bundles in bench/generated/
 """
 import argparse
+import html
 import json
+import sys
+from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import site_nav  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "bench"
+DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
 VALID_ROLES = {"user", "assistant"}
 VALID_PROBE_KINDS = {"explicit", "implicit"}
+SPEAKERS = {"user": "你", "assistant": "它"}
 
 
 def fail(msg: str) -> None:
     raise SystemExit(f"FAIL: {msg}")
+
+
+def esc(text: object) -> str:
+    return html.escape(str(text), quote=True)
 
 
 def load_json(path: Path) -> dict:
@@ -140,12 +154,175 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
     return tree, story_by_id, dist_by_id
 
 
+def render_messages(messages: list[dict]) -> str:
+    return "".join(
+        f'<p class="turn"><span class="who">{SPEAKERS[m["role"]]}</span>{esc(m["content"])}</p>'
+        for m in messages
+    )
+
+
+def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: dict[str, dict]) -> str:
+    card = load_json(ROOT / tree["companion_card"])
+    card_rows = [
+        ("名字", card["name"]),
+        ("身份", card["identity"]),
+        ("性格", card["personality"]),
+        ("价值观", card["values"]),
+        ("边界", card["boundaries"]),
+        ("文风", card["style"]),
+    ]
+    card_table = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in card_rows)
+
+    kind_labels = {"explicit": "显性召回", "implicit": "隐性关联"}
+    dist_kind_labels = {
+        "meta_chat": "设备 / 元闲聊",
+        "voice_noise": "语音误唤醒噪音",
+        "tech_qa": "技术事实问答",
+        "coding_debug": "写代码排错",
+    }
+
+    total_probes = sum(len(s["probes"]) for s in story_by_id.values())
+    explicit_count = sum(1 for s in story_by_id.values() for p in s["probes"] if p["kind"] == "explicit")
+    implicit_count = total_probes - explicit_count
+    dist_counts = Counter(d.get("kind", "unknown") for d in dist_by_id.values())
+
+    line_blocks = []
+    for idx, entry in enumerate(tree["branches"]["storytalk"]["lines"], start=1):
+        line = story_by_id[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in line["resource"])
+        tags_html = "".join(f"<span>{esc(t)}</span>" for t in line.get("tags", []))
+
+        probes_html = []
+        for p in line["probes"]:
+            k_label = kind_labels[p["kind"]]
+            must_html = "".join(f"<li><span class=\"check-kind\">必须</span>{esc(m)}</li>" for m in p["must"])
+            must_not_html = "".join(f"<li><span class=\"check-kind\">不得</span>{esc(m)}</li>" for m in p["must_not"])
+            rmn = p.get("retrieval_must_not", [])
+            rmn_html = (
+                f'<li><span class="check-kind">禁召回</span>{esc(" / ".join(rmn))}</li>'
+                if rmn else ""
+            )
+            probes_html.append(
+                f'<div class="tl-check" style="margin:12px 0 !important;">'
+                f'<p class="tl-day">{esc(p["id"])} · {esc(k_label)}</p>'
+                f'<p><strong>“{esc(p["question"])}”</strong></p>'
+                f'<details><summary>判定标准与为什么需要记忆</summary>'
+                f'<ul class="checks">'
+                f'<li><span class="check-kind">考点</span>{esc(p.get("why_needs_memory", ""))}</li>'
+                f'{must_html}{must_not_html}{rmn_html}'
+                f'</ul></details></div>'
+            )
+
+        line_blocks.append(
+            f'<li class="tl-check">'
+            f'<p class="tl-day">Line {idx:02d} · {esc(line["id"])} · {esc(line.get("source_lines", ""))}</p>'
+            f'<h3>{esc(line["line"])}</h3>'
+            f'<p>{esc(entry["goal"])}</p>'
+            f'<details><summary>对话原文（{sum(len(s["messages"]) for s in line["resource"])} 轮 · 已校对错字并映射大肥鱼）</summary>'
+            f'<div style="margin-top:10px;">{msgs_html}</div></details>'
+            f'{"".join(probes_html)}'
+            f'<p class="tags">{tags_html}</p>'
+            f'</li>'
+        )
+
+    dist_blocks = []
+    for entry in tree["branches"]["distractors"]["nodes"]:
+        dist = dist_by_id[entry["id"]]
+        d_label = dist_kind_labels.get(dist.get("kind", ""), dist.get("kind", ""))
+        msgs_html = "".join(render_messages(s["messages"]) for s in dist["resource"])
+        kw_html = "".join(f"<span>{esc(k)}</span>" for k in dist.get("contamination_keywords", []))
+        dist_blocks.append(
+            f'<li class="tl-event">'
+            f'<p class="tl-day">{esc(d_label)} · {esc(dist["id"])}</p>'
+            f'<strong>{esc(dist.get("title", dist["id"]))}</strong>'
+            f'<details style="margin-top:6px;"><summary>展开污染对话（should_memorize = false）</summary>'
+            f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+            f'<p class="tags">{kw_html}</p>'
+            f'</li>'
+        )
+
+    chrome = site_nav.chrome("storytalk.html", site_nav.BADGES["storytalk.html"])
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory 题库 · StoryTalk：基于真实深夜文学对谈的 8 条验证 Line、23 道显隐性探针与 5 条混合工作流污染素材。">
+  <title>Companion Memory · 题库 StoryTalk</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{chrome}
+<main id="main">
+
+<section class="page-hero">
+  <p class="eyebrow">BENCHMARK TREE · StoryTalk v0.2</p>
+  <h1>大肥鱼与你的文学漫游：<span>{len(story_by_id)} 条 Line 与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与真实对话题库自动生成。它取代了早期的合成草稿 <code>life-001</code>，把一次真实语音文学长谈（校对错字并映射为伴侣<code>大肥鱼</code>）拆成可独立验证的树状 Line，并与写代码、DiffSinger、Stable Diffusion 污染数据混合送入 <code>memorize</code>。</p>
+  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 条核心记忆 Line · {explicit_count} 道显性召回探针 · {implicit_count} 道隐性关联探针 · {len(dist_by_id)} 条混合工作流污染素材。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成完整污染回放包。</div>
+</section>
+
+<section id="card">
+  <p class="eyebrow">01 / COMPANION CARD</p>
+  <h2>角色卡：大肥鱼</h2>
+  <p>{esc(card["note"])}</p>
+  <div class="table-wrap"><table><tbody>{card_table}</tbody></table></div>
+</section>
+
+<section id="lines">
+  <p class="eyebrow">02 / STORYTALK LINES &amp; PROBES</p>
+  <h2>八条记忆 Line 与显隐性探针</h2>
+  <p>“你”是用户，“它”是 <code>大肥鱼</code>。每条 Line 既包含校对后的真实对话原文，也同时挂着<strong>显性召回</strong>（直接点名追问细节与纠错结果）和<strong>隐性关联</strong>（不提原书名，测相似处境下能不能主动想起）。</p>
+  <ol class="timeline">
+    {"".join(line_blocks)}
+  </ol>
+</section>
+
+<section id="distractors">
+  <p class="eyebrow">03 / CONTAMINATION DISTRACTORS</p>
+  <h2>五条工作流污染与噪音素材</h2>
+  <p>正式回放时，以下素材会与上面的 StoryTalk 对话交错混入待测框架的 <code>memorize</code>，用来检验写入是否被污染、召回是否带出无关技术词。</p>
+  <ol class="timeline">
+    {"".join(dist_blocks)}
+  </ol>
+</section>
+
+<section id="coverage">
+  <p class="eyebrow">04 / COVERAGE</p>
+  <h2>题库覆盖统计</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>类别</th><th>条目</th><th>数量</th></tr></thead>
+    <tbody>
+      <tr><th>核心记忆线</th><td>StoryTalk Lines（<code>bench/storytalk/</code>）</td><td>{len(story_by_id)}</td></tr>
+      <tr><th>显性探针</th><td>Explicit Recall（直接追问细节、归属与纠错）</td><td>{explicit_count}</td></tr>
+      <tr><th>隐性探针</th><td>Implicit Association（无提示跨作品/处境关联）</td><td>{implicit_count}</td></tr>
+      <tr><th>污染素材</th><td>技术问答（DiffSinger / Stable Diffusion）</td><td>{dist_counts["tech_qa"]}</td></tr>
+      <tr><th>污染素材</th><td>写代码调试（Python asyncio / httpx）</td><td>{dist_counts["coding_debug"]}</td></tr>
+      <tr><th>噪音素材</th><td>语音误唤醒与设备元闲聊</td><td>{dist_counts["voice_noise"] + dist_counts["meta_chat"]}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="pager">
+  <a href="background.html">← 回到项目背景</a>
+  <a href="references.html">继续看 Bench 参考 →</a>
+</div>
+
+<footer>Companion Memory · StoryTalk 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>
+"""
+
+
 def build_replay(tree: dict, story_by_id: dict[str, dict], dist_by_id: dict[str, dict]) -> None:
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
     presets = tree.get("replay_presets", {})
 
-    # High-contamination full suite: interleave all 8 storytalk lines with all distractors
     high_dists = [dist_by_id[d] for d in presets["high_contamination"]["distractor_ids"]]
     sessions = []
     probes = []
@@ -204,9 +381,24 @@ def build_replay(tree: dict, story_by_id: dict[str, dict], dist_by_id: dict[str,
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--render", action="store_true", help="Render docs/storytalk.html from bench/tree.json")
+    parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html is stale")
     parser.add_argument("--build-replay", action="store_true", help="Write mixed replay bundle to bench/generated/")
     args = parser.parse_args()
     tree, story_by_id, dist_by_id = validate_tree()
+
+    if args.render:
+        out_path = DOCS / "storytalk.html"
+        rendered = render_storytalk_html(tree, story_by_id, dist_by_id)
+        if args.check:
+            current = out_path.read_text(encoding="utf-8") if out_path.is_file() else None
+            if current != rendered:
+                fail("docs/storytalk.html is out of date; run python scripts/check_bench.py --render")
+            print("PASS: docs/storytalk.html is up to date")
+        else:
+            out_path.write_text(rendered, encoding="utf-8", newline="\n")
+            print(f"RENDERED: {out_path.relative_to(ROOT)}")
+
     if args.build_replay:
         build_replay(tree, story_by_id, dist_by_id)
 
