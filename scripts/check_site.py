@@ -37,7 +37,7 @@ def main():
     pages = {name: parse_page(DOCS / name) for name in REQUIRED_PAGES}
     moments = pages["index.html"].moments
     assert len(moments) >= 3 and len(moments) == len(set(moments)), "At least three distinct timeline checkpoints required on index.html"
-    assert {"why", "stance", "moments", "dimensions", "explore"} <= set(pages["index.html"].ids)
+    assert {"why", "stance", "moments", "scoring", "explore"} <= set(pages["index.html"].ids)
     assert {"goal", "why-fail", "tree-line", "probes-contamination", "calibration"} <= set(pages["background.html"].ids)
     assert {"card", "lines", "distractors", "coverage"} <= set(pages["storytalk.html"].ids)
     assert {"scale-ref", "provenance", "sharp-review"} <= set(pages["references.html"].ids)
