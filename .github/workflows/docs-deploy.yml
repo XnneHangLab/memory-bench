@@ -6,7 +6,6 @@ on:
     paths:
       - "docs/**"
       - "bench/**"
-      - "scripts/bench_life.py"
       - "scripts/site_nav.py"
       - "scripts/check_site.py"
       - "scripts/check_theme.cjs"
@@ -40,8 +39,6 @@ jobs:
       - name: Check documentation
         run: |
           python scripts/check_site.py
-          python scripts/bench_life.py check
-          python scripts/bench_life.py render --check
           python scripts/site_nav.py --check
           node --check docs/theme.js
           node scripts/check_theme.cjs

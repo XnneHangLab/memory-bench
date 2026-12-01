@@ -1,15 +1,15 @@
 # 作品讨论记忆评测
 
-隔了许多次聊天，数字伴侣还能接上我们以前怎么理解一部作品吗？这条线测的是相处中说过的观点和感受。比如阿逸为什么偏爱绿子、大肥鱼怎么看同一个角色，以及阿逸读完后如何改了对直子的看法。每个检查点都要用到这段相处里才有的细节。
+隔了许多次聊天，数字伴侣还能接上我们以前怎么理解一部作品吗？StoryTalk 从真实作品讨论中选取检查点，考察双方的观点、理由和改口。评分依据是当时谁说了什么，以及后来怎么接着聊。
 
 ## 评测树
 
 ```text
 bench/
 ├── storytalk/                       # 作品讨论分支
-│   └── midori-preferences.json      # 一个话题，两道连续探针
-└── distractors/                     # 干扰分支
-    └── desktop-pet-input-box.json   # 一条干扰素材
+│   └── sanmao-reading-preference.json  # 一个话题，两道连续探针
+└── distractors/                        # 干扰分支
+    └── computer-screen-sharing.json    # 一条干扰素材
 ```
 
 目录组织评测主题。每个叶节点用一个 JSON 文件保存同一话题的原始对话和一组探针。新增话题时加一个文件，同一话题的追问加到该文件的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
@@ -19,9 +19,9 @@ bench/
 | `resource` | 干净对话原文，按时间排列为一组会话。保留说话人、作品或角色指代和理解话题所需的上下文。 |
 | `probes` | 按执行顺序排列的探针列表。每项包含 `after_session`、`question`、`must` 和 `must_not`。`after_session` 从 1 开始计数，指读完第几段 `resource` 会话后提问。 |
 
-《挪威的森林》的示例先问阿逸为什么喜欢绿子，接着问大肥鱼自己的理由。两问共用同一段原话，在同一场评测对话中执行。直子看法变化题则在读完两段原话后提问。 [连续探针示例](../bench/storytalk/midori-preferences.json) · [跨会话示例](../bench/storytalk/how-i-rethought-naoko.json)
+三毛样例先问助手当时选了哪个时期，再追问理由。《挪威的森林》结尾样例先问用户如何改口，再问当时把这个结局当作推测还是定论。选中的消息保留导出原文和顺序，`resource` 的会话边界用于回放。文学观点按对话归属评分。 [连续追问](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json)
 
-`distractors/` 是各评测线共用的分支。每条干扰素材一个 JSON 文件，保存 `resource`。首批素材从 v2 会话及已有的合成排错素材中选取，覆盖桌宠闲聊、界面排错与带测试日志的对话。 [干扰示例](../bench/distractors/desktop-pet-input-box.json)
+`distractors/` 是各评测线共用的分支。首批从同一次导出选取了屏幕共享和唤醒打断两段对话。每条干扰素材一个 JSON 文件，保存 `resource`。 [干扰示例](../bench/distractors/computer-screen-sharing.json)
 
 ## 题目校准
 
@@ -43,4 +43,4 @@ bench/
 
 按语义匹配每条事实，允许一条系统摘要覆盖多个素材条目。写入和召回分别报告命中的目标条数和标注干扰条数，分母分别是该题的目标条数和本轮实际输入的标注干扰条数。回答单独报告通过题数。某层无法观测时标为「不可观测」，并记录能看到的阶段。
 
-第一轮小样覆盖**角色偏好及其理由、双方对同一角色的不同看法、读完后对角色看法的变化**。先用低干扰和高干扰各跑一遍，再看同一条证据在哪一层丢失、指定干扰在哪一层混入。对话跨会话取证可参考 LoCoMo，题目校准可沿用项目已有的「无记忆／正确证据」检查。 [LoCoMo 文章](https://xnnehang.top/posts/locomo-memory-benchmark/) · [现有评测设计](../docs/index.html#moments)
+第一轮小样覆盖**助手的阅读偏好及理由、作品之间的类比、用户对结局的改口，以及记忆和写作的关系**。先用低干扰和高干扰各跑一遍，再看同一条证据在哪一层丢失、指定干扰在哪一层混入。对话跨会话取证可参考 LoCoMo，题目校准可沿用项目已有的「无记忆／正确证据」检查。 [LoCoMo 文章](https://xnnehang.top/posts/locomo-memory-benchmark/) · [现有评测设计](../docs/index.html#moments)

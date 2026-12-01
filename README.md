@@ -1,6 +1,6 @@
 # 数字伴侣长期记忆评测
 
-设计草案与文档站。只服务长期数字伴侣 / 数字永生：题目是一段连续相处时间线上的检查点，评测维度在题目积累和试跑后归纳，不预先固定。
+设计草案与文档站。只服务长期数字伴侣 / 数字永生：评测按话题组织，取用真实对话里的片段，在回放到指定位置时提问。
 
 仓库：https://github.com/XnneHangLab/memory-bench
 
@@ -20,20 +20,19 @@ python -m http.server 8000 --directory docs
 
 - `docs/index.html`：序章（核心矛盾、四条底线、相处时间线上的示意检查点、有效题检验与维度归纳方式）。
 - `docs/references.html`：Bench 参考（14 套参考工作的规模对照，以及各自落在我们设计的哪一处）。
-- `bench/lives/`：正式题库，一套题一个 JSON 文件，对应一段完整相处。`life-001.json` 是第一套草稿，尚未填充日常闲聊、尚未试跑校准。
-- `docs/life-001.html`：由 `scripts/bench_life.py render` 从题库生成的可读页面，不要手改。
+- `bench/storytalk/`：作品讨论题库。每个话题包含对话原文和一个或多个探针。
+- `bench/distractors/`：可插入回放的独立对话片段。
+- `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
 - `scripts/check_site.py`：链接、锚点、时间线检查点与文档基本完整性检查。
 
 ```sh
 python scripts/check_site.py
-python scripts/bench_life.py check
-python scripts/bench_life.py render --check
 python scripts/site_nav.py --check
 node scripts/check_theme.cjs
 ```
 
-当前为 **v0.1 设计草案**，尚无运行器、正式测试集或实测排行榜。检查点中的示意回复只用于说明题意，不是标准答案或系统成绩。实际实验前应冻结数据版本、评分规则与运行配置。
+当前为 **v0.1 设计草案**。StoryTalk 已整理首批题目，待校准和回放。实际实验前应冻结数据版本、评分规则与运行配置。
 
 ## 自动部署
 

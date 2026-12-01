@@ -4,9 +4,7 @@ python scripts/site_nav.py           # rewrite the chrome block in hand-written 
 python scripts/site_nav.py --check   # fail if any hand-written page is out of date
 
 Hand-written pages keep their header and sidebar between the two SITE_CHROME markers.
-Generated life pages get the same block from scripts/bench_life.py.
 """
-import json
 import sys
 from html import escape
 from pathlib import Path
@@ -19,20 +17,15 @@ HAND_WRITTEN = ("index.html", "references.html")
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "一段相处里的检查点"), ("dimensions", "维度从哪里来")],
     "references.html": [("scale-ref", "现有 Bench 的规模"), ("provenance", "参考工作与落点")],
-    "life": [("rules", "怎么读这套题"), ("card", "角色卡"), ("timeline", "时间线与检查点"), ("coverage", "覆盖情况")],
 }
-
-
-def lives():
-    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "bench" / "lives").glob("*.json"))]
 
 
 def pages():
     """(file, sidebar label, header label) in a fixed order."""
-    out = [("index.html", "📖 序章：为什么重做", "序章")]
-    out += [(f"{l['life_id']}.html", f"🗂️ 题库：{l['life_id']}", f"题库 · {l['life_id']}") for l in lives()]
-    out.append(("references.html", "🧭 Bench 参考", "Bench 参考"))
-    return out
+    return [
+        ("index.html", "📖 序章：为什么重做", "序章"),
+        ("references.html", "🧭 Bench 参考", "Bench 参考"),
+    ]
 
 
 def chrome(current, badge):
@@ -42,7 +35,7 @@ def chrome(current, badge):
         header_links.append(f'    <a href="{file}"{here}>{escape(header_label)}</a>')
         nav.append(f'  <a class="nav-page" href="{file}"{here}>{escape(nav_label)}</a>')
         if file == current:
-            sections = SECTIONS.get(file) or SECTIONS["life"]
+            sections = SECTIONS[file]
             nav.append('  <div class="nav-sub">' + "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in sections) + "</div>")
     return "\n".join([
         START,
