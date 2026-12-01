@@ -14,7 +14,7 @@
   "lines": {
     "storytalk": {
       "name": "StoryTalk（作品讨论记忆线）",
-      "description": "多线评测树中的第一条主线，只负责验证数字伴侣在作品讨论上的记忆质量验收；底下每个 JSON 是一个独立话题 Node。",
+      "description": "多线评测树里的一条分支（近期重点聚焦），只负责验证数字伴侣在作品讨论上的记忆质量验收；以后会并列扩展更多类似分支。底下每个 JSON 是一个独立话题 Node。",
       "nodes": [
         {
           "id": "mishima-kawabata-aging",

@@ -87,12 +87,12 @@
 <section id="tree-line">
   <p class="eyebrow">02 / BENCH ARCHITECTURE</p>
   <h2>多线评测树结构：Tree · Line · Node</h2>
-  <p><code>bench/</code> 是一棵多线评测树：每条 <strong>Line</strong> 负责一类记忆场景的验收（目前 <code>storytalk/</code> 负责作品讨论记忆验收），每条 Line 下由多个话题 <strong>Node</strong>（JSON 文件）组成：</p>
+  <p><code>bench/</code> 是一棵多线评测树：每条 <strong>Line</strong> 都是平级的一条分支，负责一类记忆场景的验收——以后还会有更多类似分支并列长出来，只是近期我们先聚焦于 <code>storytalk/</code>（作品讨论记忆验收）。每条分支下由多个话题 <strong>Node</strong>（JSON 文件）组成：</p>
 
 <pre><code>bench/
 ├── companion-card.json            # 统一伴侣角色卡（大肥鱼）：仅含性格边界，无历史观点
 ├── tree.json                      # 评测树总清单：声明各条 Line、Node 与污染混合规则
-├── storytalk/                     # 【Line 1：StoryTalk】作品讨论记忆质量验收（8 个 Node）
+├── storytalk/                     # 【分支 · StoryTalk（近期聚焦）】作品讨论记忆质量验收（8 个 Node）
 │   ├── mishima-kawabata-aging.json                 # 三岛与川端：衰老嫉妒，旁观者 vs 参与者
 │   ├── sanmao-reading-preference.json              # 三毛与李娟：拒绝空洞标签，留住具体画面
 │   ├── wenqing-disease-and-self-doubt.json         # 《花束般的恋爱》与自我怀疑：觉察即超越

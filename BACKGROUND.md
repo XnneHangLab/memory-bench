@@ -34,13 +34,13 @@
 
 ## 2. 多线评测树架构（Tree · Line · Node）
 
-整个 `bench/` 是一棵**多线评测树**：每一条 **Line** 负责验收一类特定的记忆能力（目前第一条主线 **`StoryTalk`** 负责验证**作品讨论上的记忆质量验收**；后续可扩展其他线），而每条 Line 底下的一个个 JSON 文件，是具体的话题 **Node（节点）**：
+整个 `bench/` 是一棵**多线评测树**：每一条 **Line** 都是树上平级的一条分支，负责验收一类特定的记忆能力（未来会陆续长出更多类似分支；近期我们先聚焦于 **`StoryTalk`** 这条负责**作品讨论记忆质量验收**的分支），而每条分支底下的一个个 JSON 文件，是具体的话题 **Node（节点）**：
 
 ```text
 bench/
 ├── companion-card.json            # 统一角色卡（大肥鱼）：只写性格与文风，不含任何被测历史观点
 ├── tree.json                      # 整棵评测树的索引：声明各条 Line、Node 与污染混入规则
-├── storytalk/                     # 【Line 1：StoryTalk】专门验收作品讨论记忆质量（8 个 Node）
+├── storytalk/                     # 【分支 · StoryTalk（近期聚焦）】作品讨论记忆质量验收（8 个 Node）
 │   ├── mishima-kawabata-aging.json
 │   ├── sanmao-reading-preference.json
 │   ├── wenqing-disease-and-self-doubt.json
