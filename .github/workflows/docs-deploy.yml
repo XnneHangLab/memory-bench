@@ -6,9 +6,14 @@ on:
     paths:
       - "docs/**"
       - "bench/**"
-      - "scripts/site_nav.py"
-      - "scripts/check_site.py"
-      - "scripts/check_theme.cjs"
+      - "scripts/check_bench.py"
+      - ".github/workflows/docs-deploy.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "bench/**"
+      - "scripts/check_bench.py"
       - ".github/workflows/docs-deploy.yml"
   workflow_dispatch:
 
@@ -25,28 +30,41 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Check benchmark tree
+        run: python scripts/check_bench.py
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: "docs/package.json"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: "docs/pnpm-lock.yaml"
 
-      - name: Check documentation
-        run: |
-          python scripts/check_bench.py
-          python scripts/check_site.py
-          python scripts/site_nav.py --check
-          node --check docs/theme.js
-          node scripts/check_theme.cjs
+      - name: Install VitePress dependencies
+        working-directory: ./docs
+        run: pnpm i --frozen-lockfile
+
+      - name: Build VitePress site
+        working-directory: ./docs
+        run: pnpm build
 
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
+          publish_dir: docs/.vitepress/dist
           publish_branch: gh-pages

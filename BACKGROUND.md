@@ -96,7 +96,8 @@ StoryTalk 天然具备防作弊优势：它考的不是“三岛由纪夫是谁�
 
 - **首条真实语料来源**：一次深夜关于文学、电影、自我剖析与写作意义的语音长谈导出（经过错字校对与 `大肥鱼` 身份映射，完整切分为 8 条核心 Line）。
 - **设计思想溯源**：
-  - [序章：为什么重做长期记忆评测](https://xnnehanglab.github.io/memory-bench/index.html)
+  - [序章：为什么重做长期记忆评测](https://xnnehanglab.github.io/memory-bench/guide/prologue)
+  - [文档站版项目背景](docs/guide/background.md)
   - [作品讨论记忆评测草案](drafts/work-discussion-bench.md)
   - [你希望 Agent 记住什么？（博客原文）](https://xnnehang.top/posts/locomo-memory-benchmark/)
 - **校验与重放工具**：运行 `python scripts/check_bench.py` 可校验整棵评测树、`probes` 完整度，并一键生成低/高污染混合回放样本（`bench/generated/`）。
