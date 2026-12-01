@@ -17,7 +17,8 @@ HAND_WRITTEN = ("index.html", "background.html", "references.html")
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "一段相处里的检查点"), ("dimensions", "维度从哪里来")],
     "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "评测树：Tree 与 Line"), ("probes-contamination", "显隐探针与抗污染规则"), ("calibration", "有效题底线与三层判分")],
-    "references.html": [("scale-ref", "现有 Bench 的规模"), ("provenance", "参考工作与落点")],
+    "storytalk.html": [("card", "角色卡：大肥鱼"), ("lines", "八条 Line 与显隐探针"), ("distractors", "五条工作流污染素材"), ("coverage", "题库覆盖统计")],
+    "references.html": [("scale-ref", "现有 Bench 的规模"), ("provenance", "参考工作与落点"), ("sharp-review", "后续 · 锐评系列")],
 }
 
 
@@ -26,6 +27,7 @@ def pages():
     return [
         ("index.html", "📖 序章：为什么重做", "序章"),
         ("background.html", "🧭 项目背景：我们要做什么", "项目背景"),
+        ("storytalk.html", "🗂️ 题库：StoryTalk", "题库 · StoryTalk"),
         ("references.html", "📚 Bench 参考", "Bench 参考"),
     ]
 
@@ -58,7 +60,12 @@ def chrome(current, badge):
     ])
 
 
-BADGES = {"index.html": "v0.1 · 序章", "background.html": "v0.1 · 背景规范", "references.html": "v0.1 · 参考"}
+BADGES = {
+    "index.html": "v0.1 · 序章",
+    "background.html": "v0.1 · 背景规范",
+    "storytalk.html": "v0.2 · StoryTalk",
+    "references.html": "v0.1 · 参考",
+}
 
 
 def sync(check):
