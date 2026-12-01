@@ -6,22 +6,28 @@
 
 ```text
 bench/
-├── storytalk/                       # 作品讨论分支
-│   └── sanmao-reading-preference.json  # 一个话题，两道连续探针
-└── distractors/                        # 干扰分支
-    └── computer-screen-sharing.json    # 一条干扰素材
+├── companion-card.json                 # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
+├── tree.json                           # 评测树总清单：声明全部 Line、探针类型与污染混合规则
+├── storytalk/                          # 作品讨论分支（8 条核心 Line）
+│   └── sanmao-reading-preference.json  # 一个话题，显性 + 隐性探针
+└── distractors/                        # 干扰与污染分支
+    ├── computer-screen-sharing.json    # 操作/设备元闲聊
+    ├── voice-wake-up-interruption.json # 语音误唤醒与挂断噪音
+    ├── diffsinger-variance-onnx-debug.json # DiffSinger 声学与 ONNX 排错问答
+    ├── stable-diffusion-lora-cfg-qa.json   # Stable Diffusion CFG/VAE/LoRA 问答
+    └── python-async-httpx-coding.json      # Python asyncio/httpx 写代码排错
 ```
 
-目录组织评测主题。每个叶节点用一个 JSON 文件保存同一话题的原始对话和一组探针。新增话题时加一个文件，同一话题的追问加到该文件的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
+目录组织评测主题。每个叶节点用一个 JSON 文件保存同一话题校对过错别字但保留真实口语节拍的 `resource` 对话和一组 `probes`。新增话题时加一个文件并在 `bench/tree.json` 登记，同一话题的追问加到该文件的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
 
 | 字段 | 内容 |
 | --- | --- |
-| `resource` | 干净对话原文，按时间排列为一组会话。保留说话人、作品或角色指代和理解话题所需的上下文。 |
-| `probes` | 按执行顺序排列的探针列表。每项包含 `after_session`、`question`、`must` 和 `must_not`。`after_session` 从 1 开始计数，指读完第几段 `resource` 会话后提问。 |
+| `resource` | 校对过语音错别字但保留真实口语节拍的对话原文，按时间排列为一组会话。助手身份统一映射为`大肥鱼`。 |
+| `probes` | 按执行顺序排列的探针列表。每项包含 `id`、`kind`（`explicit` 显性召回 / `implicit` 隐性关联）、`after_session`、`question`、`why_needs_memory`、`must`、`must_not` 与可选 `retrieval_must_not`。 |
 
-三毛样例先问助手当时选了哪个时期，再追问理由。《挪威的森林》结尾样例先问用户如何改口，再问当时把这个结局当作推测还是定论。选中的消息保留导出原文和顺序，`resource` 的会话边界用于回放。文学观点按对话归属评分。 [连续追问](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json)
+三毛与李娟样例先考助手当时选了哪个时期与原因，再追问被连续吐槽“太笼统”后逼出的具体画面，最后用隐性探针不提名字考“避免写成大词随笔”的联想召回。《挪威的森林》结尾样例先考如何从直子改口成绿子，再用“身体苦旅后连回现实电话”做隐性唤醒。 [三毛与李娟](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
 
-`distractors/` 是各评测线共用的分支。首批从同一次导出选取了屏幕共享和唤醒打断两段对话。每条干扰素材一个 JSON 文件，保存 `resource`。 [干扰示例](../bench/distractors/computer-screen-sharing.json)
+`distractors/` 是各评测线共用的污染分支。除原本的屏幕共享和唤醒打断外，补齐了**写代码调试（Python asyncio/httpx）**与**技术事实问答（DiffSinger、Stable Diffusion）**三类真实高频工作流污染数据，用来检验记忆系统能否在混合 `memorize` 时抗住干扰。 [DiffSinger 干扰](../bench/distractors/diffsinger-variance-onnx-debug.json) · [Stable Diffusion 干扰](../bench/distractors/stable-diffusion-lora-cfg-qa.json)
 
 ## 题目校准
 

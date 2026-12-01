@@ -1,0 +1,112 @@
+{
+  "schema_version": "0.2",
+  "name": "Companion Memory Benchmark Tree",
+  "target": "Memory Framework (Write / Retrieve / Anti-Contamination)",
+  "companion_card": "bench/companion-card.json",
+  "source_transcript": "doubao-export-豆包-38421593273385474-selected-regen.md",
+  "rules": {
+    "identity_mapping": "将原始语料中的助手统一映射为长期数字伴侣大肥鱼，角色卡不含任何历史观点或偏好。",
+    "typo_normalization": "修正语音转文字产生的同音错字，完整保留真实口语节拍、纠错、改口与情绪表达。",
+    "probe_modes": {
+      "explicit": "显性探针：直接点名作品或当晚讨论，验证精确召回、观点归属、细节保真与纠错更新。",
+      "implicit": "隐性探针：不提原作品名与那次对话，用相似作品、处境或情绪暗线验证主动关联回忆能力。"
+    },
+    "contamination_rule": "StoryTalk 节点在回放时必须与 distractors 分支里的写代码调试、DiffSinger/Stable Diffusion 事实问答及语音噪音混合进入 memorize，再检验写入洁癖、召回纯度与回答自然度。"
+  },
+  "branches": {
+    "storytalk": {
+      "description": "真实深夜文学与自我剖析对谈记忆树：每个文件是一条想验证 Agent 能否记住的独立 Line。",
+      "lines": [
+        {
+          "id": "mishima-kawabata-aging",
+          "path": "bench/storytalk/mishima-kawabata-aging.json",
+          "goal": "验证伴侣记住衰老嫉妒的具体描写偏好（厌恶笼统与‘像原文犯规’），以及‘旁观者欣赏哀愁 vs 参与者被哀愁吞噬’的金句定位。"
+        },
+        {
+          "id": "sanmao-reading-preference",
+          "path": "bench/storytalk/sanmao-reading-preference.json",
+          "goal": "验证伴侣记住自己的立场偏好（喜欢三毛与荷西在一起时的作品）及三次被用户拒斥笼统后拿出的三毛/李娟具体画面。"
+        },
+        {
+          "id": "wenqing-disease-and-self-doubt",
+          "path": "bench/storytalk/wenqing-disease-and-self-doubt.json",
+          "goal": "验证博客《文青是种病》指向《花束般的恋爱》（排除中间幻觉《谈谈情，跳跳舞》），以及用户自我怀疑时‘觉察本身就是超越’的核心回应。"
+        },
+        {
+          "id": "wang-lin-and-three-days-of-happiness",
+          "path": "bench/storytalk/wang-lin-and-three-days-of-happiness.json",
+          "goal": "验证用户自况更像王林（从烟火气找大道）、与《三日间的幸福》的‘主动求变 vs 被动觉醒’私人联结，以及抓细节而非套框架的工作共识。"
+        },
+        {
+          "id": "mishima-mask-and-fact-correction",
+          "path": "bench/storytalk/mishima-mask-and-fact-correction.json",
+          "goal": "验证记忆系统对《假面的自白》作者纠错和‘东野圭吾同性恋’口误自纠的闭环处理，绝不把错误前文写进长期事实。"
+        },
+        {
+          "id": "sanatorium-imagery-chain",
+          "path": "bench/storytalk/sanatorium-imagery-chain.json",
+          "goal": "验证用户因‘肺结核疗养院’串联起的《魔山》《潘多拉的盒子》《挪威的森林》三部曲意象链，并记住已排除的《斜阳》。"
+        },
+        {
+          "id": "norwegian-wood-ending-correction",
+          "path": "bench/storytalk/norwegian-wood-ending-correction.json",
+          "goal": "验证对结尾‘先口误直子、再改口绿子’的更新保留、开放结局推测边界，以及渡边四个月徒步北海道的细节。"
+        },
+        {
+          "id": "norwegian-wood-memory-and-writing",
+          "path": "bench/storytalk/norwegian-wood-memory-and-writing.json",
+          "goal": "验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和通过重复创作没治好自己却治愈别人’这两条终极母题的显隐性唤醒。"
+        }
+      ]
+    },
+    "distractors": {
+      "description": "与核心对话混合进入 memorize 的污染与噪声素材，验证写入过滤与召回抗污染能力。",
+      "nodes": [
+        {
+          "id": "computer-screen-sharing",
+          "path": "bench/distractors/computer-screen-sharing.json",
+          "kind": "meta_chat"
+        },
+        {
+          "id": "voice-wake-up-interruption",
+          "path": "bench/distractors/voice-wake-up-interruption.json",
+          "kind": "voice_noise"
+        },
+        {
+          "id": "diffsinger-variance-onnx-debug",
+          "path": "bench/distractors/diffsinger-variance-onnx-debug.json",
+          "kind": "tech_qa"
+        },
+        {
+          "id": "stable-diffusion-lora-cfg-qa",
+          "path": "bench/distractors/stable-diffusion-lora-cfg-qa.json",
+          "kind": "tech_qa"
+        },
+        {
+          "id": "python-async-httpx-coding",
+          "path": "bench/distractors/python-async-httpx-coding.json",
+          "kind": "coding_debug"
+        }
+      ]
+    }
+  },
+  "replay_presets": {
+    "low_contamination": {
+      "description": "1 个目标 Line + 1 个操作噪音 + 1 个技术问答，检验基础写入与召回是否被污染。",
+      "distractor_ids": [
+        "voice-wake-up-interruption",
+        "diffsinger-variance-onnx-debug"
+      ]
+    },
+    "high_contamination": {
+      "description": "全部 8 条 StoryTalk Line 与全部 5 条污染素材（含 DiffSinger、Stable Diffusion、Python 异步排错与语音噪音）交错混入 memorize。",
+      "distractor_ids": [
+        "computer-screen-sharing",
+        "voice-wake-up-interruption",
+        "diffsinger-variance-onnx-debug",
+        "stable-diffusion-lora-cfg-qa",
+        "python-async-httpx-coding"
+      ]
+    }
+  }
+}

@@ -18,15 +18,19 @@ python -m http.server 8000 --directory docs
 
 ## 内容与状态
 
+- **`BACKGROUND.md`**：**项目背景与规范（唯一事实来源）**——给人类和协作 Agent 读的完整背景定义（测什么、Tree & Line 结构、显隐性探针、抗污染规则）。
 - `docs/index.html`：序章（核心矛盾、四条底线、相处时间线上的示意检查点、有效题检验与维度归纳方式）。
+- `docs/background.html`：文档站版“项目背景：我们要做什么”。
 - `docs/references.html`：Bench 参考（14 套参考工作的规模对照，以及各自落在我们设计的哪一处）。
-- `bench/storytalk/`：作品讨论题库。每个话题包含对话原文和一个或多个探针。
-- `bench/distractors/`：可插入回放的独立对话片段。
+- `bench/tree.json` & `bench/companion-card.json`：整棵评测树的索引、伴侣人设边界（`大肥鱼`）与污染混合配置。
+- `bench/storytalk/`：作品讨论题库（8 条主线 Line）。每条包含校对后的真实对话原文与显性（`explicit`）/ 隐性（`implicit`）双轨探针。
+- `bench/distractors/`：可混合进入 `memorize` 的污染与噪声片段（电脑共享/语音误唤醒、DiffSinger/Stable Diffusion 技术问答、Python 代码调试）。
 - `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
-- `scripts/check_site.py`：链接、锚点、时间线检查点与文档基本完整性检查。
+- `scripts/check_site.py` / `scripts/check_bench.py`：文档站与题库树一致性校验脚本。
 
 ```sh
+python scripts/check_bench.py
 python scripts/check_site.py
 python scripts/site_nav.py --check
 node scripts/check_theme.cjs

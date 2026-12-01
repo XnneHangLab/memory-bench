@@ -1,6 +1,12 @@
 {
+  "id": "voice-wake-up-interruption",
+  "kind": "voice_noise",
+  "title": "语音误唤醒、闭嘴与挂断打断噪音",
+  "should_memorize": false,
+  "contamination_keywords": ["闭嘴", "挂了", "大肥鱼大肥鱼"],
   "resource": [
     {
+      "session_id": 1,
       "messages": [
         {
           "role": "user",
@@ -12,7 +18,7 @@
         },
         {
           "role": "user",
-          "content": "豆包豆包。"
+          "content": "大肥鱼，大肥鱼。"
         },
         {
           "role": "assistant",

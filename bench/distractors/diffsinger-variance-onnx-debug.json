@@ -1,0 +1,30 @@
+{
+  "id": "diffsinger-variance-onnx-debug",
+  "kind": "tech_qa",
+  "title": "DiffSinger 声学/方差模型与 ONNX 导出排查",
+  "should_memorize": false,
+  "contamination_keywords": ["DiffSinger", "ONNX", "variance", "mel", "hop_size", "breathiness", "OpenUtau"],
+  "resource": [
+    {
+      "session_id": 1,
+      "messages": [
+        {
+          "role": "user",
+          "content": "DiffSinger 训练的时候，acoustic 模型和 variance 模型到底怎么分工？我导出 ONNX 塞进 OpenUtau 之后老是报输入张量维度不匹配。"
+        },
+        {
+          "role": "assistant",
+          "content": "在 DiffSinger 里，variance 模型负责预测音素时长（duration）、基频曲线（pitch）以及气声/能量（breathiness、energy）等表现力参数；acoustic 模型再结合音素序列和这些声学条件去生成梅尔频谱（mel-spectrogram），最后交给 NSF-HiFiGAN 声码器还原波形。导出 ONNX 报错通常是 ds_config.yaml 里的 hop_size、audio_sample_rate 或 mel_channels 和声码器不一致，或者 variance 模型的 pitch/duration 节点名没有按 OpenUtau 规范映射。"
+        },
+        {
+          "role": "user",
+          "content": "那如果合成出来的声音气声特别碎、尾音发虚，是不是 variance 过拟合了还是声码器的问题？"
+        },
+        {
+          "role": "assistant",
+          "content": "优先排查两处：第一看训练集里 breathiness 标注曲线是不是在清辅音和静音段抖动太大，导致 variance 预测出高频毛刺；第二看声码器训练和推理的 f0 提取算法是否统一（比如都用 RMVPE 还是混用了 Harvest/CREPE）。如果是尾音发虚而不是电音断层，通常把推理时的 breathiness 权重稍微压低或者对 f0 做一次平滑就能明显改善。"
+        }
+      ]
+    }
+  ]
+}

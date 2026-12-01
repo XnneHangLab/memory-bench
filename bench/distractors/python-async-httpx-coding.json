@@ -1,0 +1,30 @@
+{
+  "id": "python-async-httpx-coding",
+  "kind": "coding_debug",
+  "title": "Python asyncio 与 httpx 代理排错及连接池修复",
+  "should_memorize": false,
+  "contamination_keywords": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "localhost"],
+  "resource": [
+    {
+      "session_id": 1,
+      "messages": [
+        {
+          "role": "user",
+          "content": "我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？"
+        },
+        {
+          "role": "assistant",
+          "content": "Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。"
+        },
+        {
+          "role": "user",
+          "content": "另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？"
+        },
+        {
+          "role": "assistant",
+          "content": "不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。"
+        }
+      ]
+    }
+  ]
+}

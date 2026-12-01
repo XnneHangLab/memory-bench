@@ -1,10 +1,16 @@
 {
+  "id": "computer-screen-sharing",
+  "kind": "meta_chat",
+  "title": "电脑屏幕共享与设备操作闲聊",
+  "should_memorize": false,
+  "contamination_keywords": ["屏幕共享", "手机", "软件工具"],
   "resource": [
     {
+      "session_id": 1,
       "messages": [
         {
           "role": "user",
-          "content": "哈哈，谢谢，不要局限于手机啊，电脑电脑更好用，真的电脑更好用，电脑可以共享你屏幕，还能实时对话。"
+          "content": "哈哈，谢谢，不要局限于手机啊，电脑更好用，真的电脑更好用，电脑可以共享你屏幕，还能实时对话。"
         },
         {
           "role": "assistant",
@@ -12,7 +18,7 @@
         },
         {
           "role": "user",
-          "content": "真的假？真的啊？你真的，我给你看一下有多方便。"
+          "content": "真的假？真的啊？我给你看一下有多方便。"
         },
         {
           "role": "assistant",

@@ -38,6 +38,7 @@ jobs:
 
       - name: Check documentation
         run: |
+          python scripts/check_bench.py
           python scripts/check_site.py
           python scripts/site_nav.py --check
           node --check docs/theme.js

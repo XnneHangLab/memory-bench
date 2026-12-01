@@ -12,10 +12,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 START, END = "<!-- SITE_CHROME:START -->", "<!-- SITE_CHROME:END -->"
-HAND_WRITTEN = ("index.html", "references.html")
+HAND_WRITTEN = ("index.html", "background.html", "references.html")
 
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "一段相处里的检查点"), ("dimensions", "维度从哪里来")],
+    "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "评测树：Tree 与 Line"), ("probes-contamination", "显隐探针与抗污染规则"), ("calibration", "有效题底线与三层判分")],
     "references.html": [("scale-ref", "现有 Bench 的规模"), ("provenance", "参考工作与落点")],
 }
 
@@ -24,7 +25,8 @@ def pages():
     """(file, sidebar label, header label) in a fixed order."""
     return [
         ("index.html", "📖 序章：为什么重做", "序章"),
-        ("references.html", "🧭 Bench 参考", "Bench 参考"),
+        ("background.html", "🧭 项目背景：我们要做什么", "项目背景"),
+        ("references.html", "📚 Bench 参考", "Bench 参考"),
     ]
 
 
@@ -56,7 +58,7 @@ def chrome(current, badge):
     ])
 
 
-BADGES = {"index.html": "v0.1 · 序章", "references.html": "v0.1 · 参考"}
+BADGES = {"index.html": "v0.1 · 序章", "background.html": "v0.1 · 背景规范", "references.html": "v0.1 · 参考"}
 
 
 def sync(check):
