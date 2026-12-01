@@ -261,7 +261,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <section class="page-hero">
   <p class="eyebrow">BENCHMARK TREE · StoryTalk v0.2</p>
   <h1>大肥鱼与你的文学漫游：<span>{len(story_by_id)} 条 Line 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与真实对话题库自动生成。它取代了早期的合成草稿 <code>life-001</code>，把一次真实语音文学长谈（校对错字并映射为伴侣<code>大肥鱼</code>）拆成可独立验证的树状 Line，并与写代码、DiffSinger、Stable Diffusion 污染数据混合送入 <code>memorize</code>。</p>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与真实对话题库自动生成。它以一次真实深夜语音文学长谈（校对错字并映射为伴侣<code>大肥鱼</code>）为基底，拆成可独立验证的树状 Line，并与写代码、DiffSinger、Stable Diffusion 污染数据混合送入 <code>memorize</code>。</p>
   <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 条核心记忆 Line · {explicit_count} 道显性召回探针 · {implicit_count} 道隐性关联探针 · {len(dist_by_id)} 条混合工作流污染素材。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成完整污染回放包。</div>
 </section>
 

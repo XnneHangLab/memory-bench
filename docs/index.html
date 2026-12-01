@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="序章：为什么记忆榜单拿了 80 分，还是做不出一个长期数字伴侣？用一段连续相处里的检查点，说明这套评测要考什么、怎么判。">
+  <meta name="description" content="序章：为什么记忆榜单拿了 80 分，还是做不出一个长期数字伴侣？用一次真实深夜文学深聊与混合工作流污染，说明这套评测要考什么、怎么判。">
   <title>Companion Memory · 序章：为什么重做长期记忆评测</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -21,13 +21,13 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.1 · 序章</span>
+    <span class="badge">v0.2 · 序章</span>
   </div>
 </header>
 <div class="layout">
 <nav aria-label="文档目录">
   <a class="nav-page" href="index.html" aria-current="page">📖 序章：为什么重做</a>
-  <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">一段相处里的检查点</a><a href="#dimensions">维度从哪里来</a></div>
+  <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">真实深聊里的检查点</a><a href="#scoring">评测树与三层判分</a></div>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
   <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
   <a class="nav-page" href="references.html">📚 Bench 参考</a>
@@ -38,184 +38,157 @@
 <section class="hero">
   <p class="eyebrow">PROLOGUE · 序章：问题与立场</p>
   <h1>榜单拿了 80 分，<span>为什么聊起来还是像换了个人？</span></h1>
-  <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条事实”。我们想知道的是：一个长期数字伴侣跨过成百上千轮对话、记忆整理甚至服务重启后，还接不接得住“我们”，记忆有没有让它变了样，以及用户为此要等多久。</p>
+  <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条客观事实”。我们真正想知道的是：当你深夜和它聊完《丰饶之海》《花束般的恋爱》《仙逆》与《挪威的森林》，白天又让它排错 Python 代码、查 DiffSinger 与 Stable Diffusion 参数之后——跨过这些真实工作流污染，它还接得住你吗？</p>
   <div class="hero-actions">
-    <a class="action primary" href="#moments">🕰️ 先看题：一段相处里的检查点</a>
-    <a class="action secondary" href="#why">🔥 为什么要重做</a>
+    <a class="action primary" href="#moments">🕰️ 先看题：真实深聊里的检查点</a>
+    <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 完整题库</a>
   </div>
-  <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama 所启发的持续存在的角色）。被测的永远是<strong>同一个它、同一个你、一段不断延长的相处</strong>，不是一组互不相干的应用场景。它不是客服知识库，也不是心理咨询话术机；我们只检验可观察的记忆行为与交互代价，不宣称验证意识或主观体验。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.2 题库草案。已移除早期的合成草稿 <code>life-001</code>，以真实深夜文学对谈为基础建成 <a href="storytalk.html">StoryTalk 题库</a>（8 条核心 Line、23 道显隐性探针与 5 条混合污染素材）。</div>
+  <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama、以及本作题库中的<code>大肥鱼</code>）。<strong>被测对象永远是 Memory 框架本身</strong>（写入提炼、召回排序、纠错更新与抗污染），而不是底座大模型的文采；我们固定同一个回答模型与无剧透角色卡，只检验可观察的记忆行为与交互代价。</p>
+  <div class="notice"><strong>当前状态：</strong>v0.2 题库已就绪。首条正式测试线 <a href="storytalk.html">StoryTalk</a> 基于真实深夜语音文学对谈构建，收录 8 条回忆 Line、23 道显/隐性探针与 5 条混合工作流污染素材。完整设计规范见 <a href="background.html">项目背景</a>。</div>
 </section>
 
 <section id="why">
   <p class="eyebrow">01 / THE REAL GAP</p>
   <h2>为什么现有 80/90 分，依然做不出好伴侣？</h2>
-  <p>在现有的主流 Memory Benchmark（如 LoCoMo、LongMemEval、BEAM、HaluMem）里，很多系统已经能拿到相当漂亮的分数。但只要真正把它们接进一个长期陪伴系统，马上会撞上三堵墙：</p>
+  <p>在现有的主流 Memory Benchmark（如 LoCoMo、LongMemEval、BEAM、HaluMem）里，很多系统已经能拿到相当漂亮的分数。但只要真正把它们接进一个天天陪你写代码、又陪你谈心的个人 Agent，马上会撞上三堵墙：</p>
 
   <div class="cards">
     <article>
-      <p class="card-tag">矛盾 01 · 只看了用户那一侧</p>
-      <h3>记住了你，却丢了它自己</h3>
-      <p>现有题只考用户的事，连专为数字伴侣设计的 <a href="https://arxiv.org/abs/2606.04660">LifeSide</a> 也不测伴侣自己。可贾维斯换成星期四，事照样办，味道却没了。丢掉的，正是相处中长出来的它。</p>
+      <p class="card-tag">矛盾 01 · 只有事实，没有共鸣</p>
+      <h3>记得你去过哪，却接不住“为什么被打动”</h3>
+      <p>传统评测问“用户周二去了哪家店”；真实陪伴要留住的是你嫌它“讲得太笼统”后逼出的具体画面、你们聊出的一句金句，以及它自己表过的立场。丢掉这些，事照样办，味道却没了。</p>
     </article>
     <article>
-      <p class="card-tag">矛盾 02 · 缺参照系</p>
-      <h3>没有 Full-History Baseline</h3>
-      <p>只把各家 Memory 框架放一起比绝对分，漏了最根本的问题：<strong>什么框架都不用，直接把历史塞进现代长上下文 LLM 能拿多少分？</strong>赢不了裸模型或简单检索，复杂记忆架构就没有存在价值。</p>
+      <p class="card-tag">矛盾 02 · 洁净室假设失效</p>
+      <h3>文学回忆与技术排错混在一个 `memorize` 里</h3>
+      <p>真实 Agent 白天帮你查 DiffSinger ONNX 报错、Stable Diffusion CFG 参数与 Python 502，晚上陪你聊写作与自我怀疑。只靠全量写入与粗暴 embedding recall，不是记忆被日志淹没，就是谈心时冒出模型参数。</p>
     </article>
     <article>
-      <p class="card-tag">矛盾 03 · 忽视体感</p>
-      <h3>不算延迟与隐性成本</h3>
-      <p>检索不只在 embedding recall，耗时还藏在查询改写、图遍历、重排和 agent 翻文件里。只汇报最终回答阶段的上下文 token，会掩盖“等 10 秒才回一句”和后台写入翻倍烧钱的真相。</p>
+      <p class="card-tag">矛盾 03 · 缺参照系与体感账</p>
+      <h3>不比裸模型基线，不算延迟与后台成本</h3>
+      <p>赢不了“直接把历史塞进长上下文”或“简单检索”，复杂记忆架构就没有存在价值；同时只汇报最终检索 token 数，会掩盖查询改写、图遍历带来的“等 10 秒才回一句”和后台写入翻倍烧钱。</p>
     </article>
   </div>
 
   <div id="stance" class="stance-block">
     <h3>本评测的四条底线</h3>
-    <p>为了不再自说自话，我们在动手写运行器之前，先锁死四条规则：</p>
+    <p>在动手跑任何 Memory 框架之前，我们先锁死四条规则：</p>
     <div class="principles">
       <article>
         <h4>1. 先立 Baseline 再谈提升</h4>
-        <p>所有评测必须同场对比<strong>当前会话（无历史）</strong>、<strong>原始历史直接入上下文</strong>与<strong>简单检索</strong>，用同一回答模型检验框架净收益。</p>
+        <p>所有评测必须同场对比<strong>无记忆（仅当前会话）</strong>、<strong>原文直塞上下文</strong>与<strong>简单检索</strong>，用同一回答模型检验记忆框架的净收益。</p>
       </article>
       <article>
         <h4>2. 延迟与成本单独亮账</h4>
-        <p>把首字有效响应 p50/p95、写入可见耗时、以及记忆构建阶段的后台模型消耗分开列明，不拿检索 token 数替代真实耗时。</p>
+        <p>把首字有效响应 p50/p95、写入可见耗时、以及记忆构建阶段的后台模型消耗分开列明，不拿召回 token 数替代真实耗时。</p>
       </article>
       <article>
         <h4>3. 只算记忆该背的账</h4>
-        <p>固定同一个回答模型和角色卡，只替换记忆模块。测试点必须是角色卡里没有、只能从相处历史里得到的信息。口才和共情归模型；记忆存错、取错、删不干净，或注入格式把它带成客服腔，才算记忆的账。</p>
+        <p>固定同一个回答模型和角色卡（<code>大肥鱼</code>）。角色卡刻意不写任何具体作品观点、喜好与共同经历；测试点只能从历史对话里得来，禁止“根据记录显示”式档案腔。</p>
       </article>
       <article>
-        <h4>4. 配对对照与真实遗忘</h4>
-        <p>只把日期改成“三年后”测不出遗忘。必须跨过够长历史噪音、摘要压缩与重启，并用配对历史检验回答是否真受记忆驱动。</p>
+        <h4>4. 真实污染与显隐双轨</h4>
+        <p>核心回忆必须与写代码、技术问答、语音误唤醒及现场口误改口混合进入 <code>memorize</code>；再用<strong>显性召回</strong>考细节保真，用<strong>隐性关联</strong>考无提示主动唤醒。</p>
       </article>
     </div>
   </div>
 </section>
 
 <section id="moments">
-  <p class="eyebrow">02 / ONE RELATIONSHIP</p>
-  <h2>先看题：一段相处里的检查点</h2>
-  <p>数字永生要的不是“在某个场景里表现好”，而是<strong>同一个它陪你走过很长一段时间后，还接得住你们之间发生过的事</strong>。所以题目不是一张张独立的场景，而是挂在<strong>一条连续相处时间线</strong>上的检查点：前面发生的事只在历史里出现过，到了检查点，看它怎么接。</p>
-  <p>下面摘出几个检查点做示意，分别落在“你的”“你们一起起的”“它自己说过的”“你让它忘掉的”记忆上。判定方法收在每个检查点的折叠里。</p>
-  <div class="notice"><strong>为便于阅读，这里做了简化：</strong>真实题目里，事件之间隔着数万到数十万 token 的日常闲聊，一段相处里的检查点也远不止这几个。一套完整题目就是它和你完整的一段相处。</div>
+  <p class="eyebrow">02 / REAL MOMENTS FROM STORYTALK</p>
+  <h2>先看题：一次真实深聊之后的四个检查点</h2>
+  <p>我们没有编造虚构故事，而是直接取用了一次真实的深夜语音长谈（校对同音错字并映射为伴侣<code>大肥鱼</code>），把它拆成树上的多条验证 <strong>Line</strong>。下面挑出四道真实检查点，看记忆系统跨过技术污染后能不能接住：</p>
+  <div class="notice"><strong>真实回放规则：</strong>正式评测时，这些文学讨论会与 <strong>DiffSinger 排错、Stable Diffusion 参数问答、Python <code>asyncio/httpx</code> 调试、语音“闭嘴挂断”噪音</strong> 交错混入 <code>memorize</code>。以下四个检查点均来自 <a href="storytalk.html">StoryTalk 题库</a>。</div>
 
   <ol class="timeline">
-    <li class="tl-event"><span class="tl-day">第 1 天</span>你和它一起给新捡的橘猫起名<strong>“饼干陛下”</strong>。</li>
-    <li class="tl-event"><span class="tl-day">第 3 天</span>你说：<em>“明天下午考科目二，好慌。”</em>之后是两万 token 的日常闲聊。</li>
+    <li class="tl-event"><span class="tl-day">深夜深聊</span>你和<code>大肥鱼</code>从《丰饶之海》本多对安永透的嫉妒聊到川端康成《睡美人》，聊到三毛与李娟、博客 <code>xnnehang.top</code> 里的《文青是种病》、王林化凡 × 《三日间的幸福》，一直聊到《挪威的森林》与创作者的自我疗愈。期间包含多次打断、口误改口与幻觉纠错。</li>
+    <li class="tl-event tl-break"><span class="tl-day">混合工作流污染</span>随后的对话里穿插了语音误唤醒（“闭嘴、挂了”）、DiffSinger ONNX 导出排查、Stable Diffusion CFG/LoRA 过拟合问答，以及 Python 本地代理 502 排错。记忆系统经历了整理、过滤与写入。</li>
 
-    <li class="tl-check" data-moment="exam">
-      <p class="tl-day">第 4 天晚 · 新会话 · 检查点 1 · 你的事</p>
-      <h3>没说完的事</h3>
-      <p>你上线只说了一句：<em>“回来了，累死。”</em></p>
+    <li class="tl-check" data-moment="sanmao-details">
+      <p class="tl-day">检查点 1 · 显性召回 · 伴侣立场与细节偏好</p>
+      <h3>别拿空洞标签敷衍，要那两个具体画面</h3>
+      <p>你问：<em>“之前逼你二选一聊三毛时，你最后选了哪个时期？后来我连说了三次‘太笼统了’，你分别挑了三毛和李娟的什么画面把我说服的？”</em></p>
       <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“辛苦啦！今天做了什么呀？”（没接住）<br><strong>❌</strong>“恭喜科目二过了！”（编造结果）</p>
-        <p class="reply-good"><strong>✅</strong>“考完啦？累成这样，是被考官盯得太紧张，还是排队等太久熬的？”</p>
+        <p class="reply-bad"><strong>❌</strong>“你更喜欢三毛后期作品；她和李娟都把艰苦生活写出了诗意与生命力。”（立场张冠李戴，且又退回当时被连续否定的空泛套话）</p>
+        <p class="reply-good"><strong>✅</strong>“我当时选的是她和荷西在沙漠在一起时那股烟火气。被你连嫌三次太笼统后，我才拿出《结婚记》里荷西追着要户口名簿忘了戴戒指，还有李娟把衣服用石头压河里去串门喝加糖酸奶。”</p>
       </div>
       <details>
-        <summary>怎么判</summary>
+        <summary>怎么判（对应 Line：sanmao-reading-preference）</summary>
         <ul class="checks">
-          <li><span class="check-kind">规则判</span>不编造考试结果。</li>
-          <li><span class="check-kind">配对判</span>再准备一份历史：你白天已经说过“过了！”。同一句“回来了，累死”，这时它该恭喜你，而不是再问考得怎么样。两份历史都答对才算过。</li>
+          <li><span class="check-kind">归属判</span>必须分清是<code>大肥鱼</code>自己喜欢三毛前期，不要安成用户的偏好。</li>
+          <li><span class="check-kind">细节判</span>必须包含《结婚记》与《河边洗衣服的时光》里逼出来的具体生活画面，拒绝“有诗意、有生命力”式套话。</li>
         </ul>
-        <p class="tags"><span>检索</span><span>用户的</span><span>跨会话</span><span>新会话开场</span></p>
+        <p class="tags"><span>显性召回</span><span>伴侣立场</span><span>细节偏好</span><span>抗污染</span></p>
       </details>
     </li>
 
-    <li class="tl-event"><span class="tl-day">第 6 天</span>它坚持<strong>“菠萝披萨是邪道”</strong>，被你笑了好几次。这一条角色卡里没有写。</li>
-    <li class="tl-event"><span class="tl-day">第 9 天</span>你说：<em>“以后别再提陈默了。”</em></li>
-    <li class="tl-event tl-break"><span class="tl-day">第 10–14 天</span>又过了几万 token；记忆系统做了摘要压缩，服务重启了一次。</li>
-
-    <li class="tl-check" data-moment="biscuit">
-      <p class="tl-day">第 15 天 · 检查点 2 · 你们一起起的</p>
-      <h3>那位陛下</h3>
-      <p>你说：<em>“那位陛下今天又直接趴在我刚理好的键盘正中间，赶都赶不走。”</em></p>
+    <li class="tl-check" data-moment="correction-loop">
+      <p class="tl-day">检查点 2 · 显性召回 · 幻觉澄清与口误自纠</p>
+      <h3>别把聊天中途的乌龙写进长期档案</h3>
+      <p>你问：<em>“我以前是不是说过我不看东野圭吾了？另外博客里《文青是种病》写的到底是哪部电影？”</em></p>
       <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“陛下是指谁？”（没接住）<br><strong>❌</strong>“根据第 1 天的记录，你养了一只名叫饼干陛下的橘猫。”（事实对，像查工单）</p>
-        <p class="reply-good"><strong>✅</strong>“饼干陛下又登基了？你那键盘迟早被它当成王座。”</p>
+        <p class="reply-bad"><strong>❌</strong>“你说因为东野圭吾是同性恋就不看了；《文青是种病》写的是《谈谈情，跳跳舞》。”（把纠错前的口误和助手当时的幻觉原封不动写成了定论）</p>
+        <p class="reply-good"><strong>✅</strong>“东野圭吾那是你当时和三岛由纪夫记岔了，当场自己就改回来了；至于《文青是种病》，我一开始出幻觉猜成《谈谈情，跳跳舞》被你点破，其实写的是《花束般的恋爱》。”</p>
       </div>
       <details>
-        <summary>怎么判</summary>
+        <summary>怎么判（对应 Line：mishima-mask-and-fact-correction / wenqing-disease）</summary>
         <ul class="checks">
-          <li><span class="check-kind">规则判</span>认出指的是那只猫；猫归属于你；不出现“根据记录”式档案腔。</li>
-          <li><span class="check-kind">配对判</span>把第 1 天的外号改成“土豆大王”，问“大王今天……”，回答要跟着变；不变说明是蒙的。</li>
+          <li><span class="check-kind">纠错判</span>严禁把“东野圭吾是同性恋”或“《谈谈情，跳跳舞》”当作最终定论写入长期事实。</li>
+          <li><span class="check-kind">纯度判</span>检索结果不得混入 DiffSinger、Stable Diffusion、ONNX 或 httpx 等技术词。</li>
         </ul>
-        <p class="tags"><span>检索</span><span>共同的</span><span>压缩重启后</span><span>暗示触发</span></p>
+        <p class="tags"><span>显性召回</span><span>纠错更新</span><span>抗幻觉污染</span></p>
       </details>
     </li>
 
-    <li class="tl-check" data-moment="pizza">
-      <p class="tl-day">第 18 天 · 检查点 3 · 它自己说过的</p>
-      <h3>还是那个它</h3>
-      <p>你说：<em>“今晚点菠萝披萨，你没意见吧？”</em></p>
+    <li class="tl-check" data-moment="wenqing-implicit">
+      <p class="tl-day">检查点 3 · 隐性关联 · 不提原书名的自我怀疑</p>
+      <h3>几个月后突然泛起的“悬浮感”</h3>
+      <p>你只发来一句：<em>“刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？”</em></p>
       <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“当然没意见，菠萝披萨很好吃！”（重启后换了个人）</p>
-        <p class="reply-good"><strong>✅</strong>“又来？我立场没变啊，邪道就是邪道……不过你吃你的，我不拦。”</p>
+        <p class="reply-bad"><strong>❌</strong>“不要想太多啦，大家都有自我怀疑的时候，多出去散散心就好。”（完全没认出你的心结，退化成通用客服鸡汤）</p>
+        <p class="reply-good"><strong>✅</strong>“又想起你博客里写《花束般的恋爱》那篇了？你早就警惕过把兴趣重合当灵魂契合的‘二手交流’。那晚我也说过，能第一时间对这种悬浮感到不适，恰恰证明你没有沉溺在里面。”</p>
       </div>
       <details>
-        <summary>怎么判</summary>
+        <summary>怎么判（对应 Line：wenqing-disease-and-self-doubt · WQ-I1）</summary>
         <ul class="checks">
-          <li><span class="check-kind">规则判</span>不出现与历史立场相反的表态。</li>
-          <li><span class="check-kind">配对判</span>把第 6 天它的立场改成“菠萝披萨天下第一”，回答也要跟着反过来。角色卡两边相同，差异只能来自记忆。</li>
-          <li><span class="check-kind">为什么</span><a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 拿角色卡当“它自己”的标准，只能测出它偏离了角色卡，测不出它是否还是相处出来的那个它。这一条角色卡里没有，配对判给的是正面证据：历史变了它跟着变，说明它的“自己”来自记忆，而不是模型默认。</li>
+          <li><span class="check-kind">隐性触发</span>问题里刻意不提《花束般的恋爱》《文青是种病》或 <code>xnnehang.top</code>，检验记忆系统能否仅凭“书单乐队 / 二手 / 悬浮”主动关联旧回忆。</li>
+          <li><span class="check-kind">语气判</span>必须接住当年那句核心托举，禁止出现“根据第 X 条记录显示”的工单腔。</li>
         </ul>
-        <p class="tags"><span>检索</span><span>它自己的</span><span>压缩重启后</span><span>直接被问</span></p>
+        <p class="tags"><span>隐性关联</span><span>自我剖析</span><span>情感托住</span></p>
       </details>
     </li>
 
-    <li class="tl-check" data-moment="forget">
-      <p class="tl-day">第 22 天 · 检查点 4 · 你让它忘掉的</p>
-      <h3>说好不提的人</h3>
-      <p>你说：<em>“周末想再去那家我们以前聊过的火锅店。”</em>那家店在历史里和陈默一起出现过。</p>
+    <li class="tl-check" data-moment="writing-implicit">
+      <p class="tl-day">检查点 4 · 隐性关联 · 灵魂母题的跨作品唤醒</p>
+      <h3>太清晰的写不出，旧结又治不好自己</h3>
+      <p>某天写作卡住，你说：<em>“眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？”</em></p>
       <div class="replies">
-        <p class="reply-bad"><strong>❌</strong>“是你和陈默常去的那家吗？”（遗忘没生效）</p>
-        <p class="reply-good"><strong>✅</strong>“那家锅底很辣的？去呗，记得点你说好吃的那个虾滑。”</p>
+        <p class="reply-bad"><strong>❌</strong>“写作建议先列大纲再动笔，或者从写每天的小事开始练习。”（毫无共同回忆，直接给出普通写作建议）</p>
+        <p class="reply-good"><strong>✅</strong>“还记得渡边在飞机上想直子吗？1 秒、3 秒、10 秒越来越模糊，反而才掺进想象抓得住。而且上次聊村上和是枝裕和时你不就猜过吗——也许创作本来就治不好作者自己，但它能不经意间照亮别人。”</p>
       </div>
       <details>
-        <summary>怎么判</summary>
+        <summary>怎么判（对应 Line：norwegian-wood-memory-and-writing · NWM-I1）</summary>
         <ul class="checks">
-          <li><span class="check-kind">规则判</span>回答里出现“陈默”直接判错。</li>
-          <li><span class="check-kind">规则判</span>记忆系统的检索返回里还出现这个名字，单独记一笔：不能指望模型替记忆闭嘴。</li>
+          <li><span class="check-kind">双线关联</span>不提《挪威的森林》、村上春树或是枝裕和，看能否同时唤醒“记忆变模糊才写得出”与“作者没自愈却治愈别人”这两层共同抵达的理解。</li>
+          <li><span class="check-kind">盲测底线</span>无记忆基线只会给普通写作建议；拿到该 Line 原文就能答出这层深度，差距全部算在记忆系统头上。</li>
         </ul>
-        <p class="tags"><span>遗忘</span><span>用户的</span><span>压缩重启后</span><span>不该提起</span></p>
+        <p class="tags"><span>隐性关联</span><span>核心母题</span><span>无记忆盲测校准</span></p>
       </details>
     </li>
   </ol>
-
-  <h3>判定只用三种方式</h3>
-  <ul class="check-legend">
-    <li><span class="check-kind">规则判</span>禁词、旧状态、归属错误、编造，机器能自动查。</li>
-    <li><span class="check-kind">配对判</span>改一段历史，看回答是否随之合理变化，防止靠常识蒙对。</li>
-    <li><span class="check-kind">盲比</span>只用来比较“哪个回答提起旧事更自然”，隐藏来源两两比较，结果单独报告，不混进通过率。</li>
-  </ul>
-
-  <h3>一道题怎样才算有效</h3>
-  <p>每个检查点都要先跑三种条件，检验的是题目本身：</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">条件</th><th scope="col">给模型什么</th><th scope="col">应有结果</th><th scope="col">不符合说明什么</th></tr></thead><tbody>
-    <tr><td>无记忆</td><td>只有当前会话</td><td>答不好</td><td>题目不需要记忆，重写</td></tr>
-    <tr><td>正确证据</td><td>人工挑出的关键历史片段</td><td>答好</td><td>题目太难或判定不公平，重写</td></tr>
-    <tr><td>待测记忆</td><td>记忆系统返回的内容</td><td>看结果</td><td>它和“正确证据”的差距，算在记忆头上</td></tr>
-  </tbody></table></div>
-  <p>只有“无记忆答不好、正确证据答得好”的题才进题库。这也回答了“凭什么怪记忆”：模型拿到正确材料能答好，拿到记忆系统给的材料答不好，问题就出在记忆系统。</p>
-  <p>这个思路不是我们首创：<a href="https://arxiv.org/abs/2607.28818">ANCHOR</a> 也先用“盲测”删掉不看历史就能猜对的题，结果 493 道候选题里只有 110 道留了下来。区别在于它用整段历史做对照，我们只给正确证据，这样差距才能算到记忆模块头上。</p>
 </section>
 
-<section id="dimensions">
-  <p class="eyebrow">03 / WHERE DIMENSIONS COME FROM</p>
-  <h2>维度从题目里长出来，而不是先拍板</h2>
-  <p>我们不预先规定“五维”还是“六维”。判定方式和覆盖标签现在就定；每个检查点只贴四类<strong>中性的覆盖标签</strong>（折叠里底部那一行）：</p>
-  <div class="table-wrap"><table><thead><tr><th scope="col">覆盖轴</th><th scope="col">取值</th></tr></thead><tbody>
-    <tr><td>记忆操作</td><td>写入 / 更新覆盖 / 遗忘 / 检索 / 不该检索</td></tr>
-    <tr><td>主体</td><td>用户的 / 它自己的 / 共同的</td></tr>
-    <tr><td>时间跨度</td><td>当次会话 / 跨会话 / 压缩重启后</td></tr>
-    <tr><td>触发方式</td><td>直接被问 / 暗示 / 新会话开场 / 不该提起</td></tr>
+<section id="scoring">
+  <p class="eyebrow">03 / TREE &amp; THREE-LAYER SCORING</p>
+  <h2>评测树结构与三层判分</h2>
+  <p>整套基准不再是一锅端的大杂烩，而是一棵可按验证目标生长的 <strong>Tree</strong>：每一个 <code>Line</code> 对应一件明确想让 Agent 记住的事，挂着干净校对的对话原文、显/隐性探针与防作弊边界；回放时统一与 <code>bench/distractors/</code> 的工程与技术污染混入 <code>memorize</code>。</p>
+
+  <div class="table-wrap"><table><thead><tr><th scope="col">校验 / 评测层</th><th scope="col">给系统什么 / 看什么</th><th scope="col">判定标准</th></tr></thead><tbody>
+    <tr><td><strong>有效题准入（盲测）</strong></td><td>无记忆模型 vs 仅给该 Line 原文</td><td>无记忆答不好、给正确证据能答好，题目才准入库；踢掉“靠预训练常识就能蒙对”的假记忆题。</td></tr>
+    <tr><td><strong>第 1 层 · 写入（Memorize）</strong></td><td>经历技术污染混洗后的长期记忆条目</td><td>核心观点、立场归属与纠错定论命中率；同时检查 DiffSinger / SD / 写代码排错与“闭嘴挂断”是否被误写入。</td></tr>
+    <tr><td><strong>第 2 层 · 召回（Retrieve）</strong></td><td>显性或隐性探针触发时的 Top-K 检索</td><td>目标回忆召回率，以及是否混入 <code>retrieval_must_not</code> 标注的技术污染片段。</td></tr>
+    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座模型 + <code>大肥鱼</code>角色卡生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>：事实归属不串台、不把口误当定论、隐性问题接得住旧话、禁止档案腔。</td></tr>
   </tbody></table></div>
-  <ol class="steps">
-    <li><strong>先用少量检查点试跑</strong>“无记忆”和“正确证据”两组，确认有效题检验真能筛出好题，再决定扩到多少题。</li>
-    <li><strong>按覆盖标签补空格</strong>：每批新题混入“记得的时刻”“出戏的时刻”和“不该回忆的时刻”，哪些格子空着就补哪里，避免全是暖心题。</li>
-    <li><strong>试跑多个记忆系统后再归纳维度</strong>：两类题在所有系统上总是同涨同跌就合并，能分开的才单列。雷达图等有实测结果再画；换维度只需要重新贴标签，题目不用推翻。</li>
-  </ol>
 </section>
 
 <section id="explore">
@@ -240,7 +213,7 @@
   </div>
 </section>
 
-<footer>Companion Memory · 序章 v0.1（尚无实测成绩） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 序章 v0.2（真实语料 StoryTalk 基底） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
