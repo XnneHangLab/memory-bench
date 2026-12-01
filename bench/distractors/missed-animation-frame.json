@@ -1,0 +1,32 @@
+{
+  "resource": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "content": "跑慢了以后有一帧一直没补出来。\n这里是测试工具直接吐的 CSV，expected 是对照结果，actual 是现在代码算出来的。\n```csv\nframe_id,deadline,elapsed,expected,actual\n04-001,116,104,False,False\n04-002,196,184,False,False\n04-003,203,200,False,False\n04-004,143,158,True,True\n04-005,189,189,True,False\n04-006,163,164,True,True\n04-007,208,236,True,True\n04-008,197,200,True,True\n04-009,150,153,True,True\n04-010,121,149,True,True\n04-011,158,186,True,True\n04-012,114,113,False,False\n04-013,211,239,True,True\n04-014,127,96,False,False\n04-015,193,181,False,False\n04-016,124,152,True,True\n04-017,218,211,False,False\n04-018,129,129,True,False\n04-019,159,187,True,True\n04-020,122,122,True,False\n04-021,143,143,True,False\n04-022,118,118,True,False\n04-023,197,200,True,True\n04-024,169,168,False,False\n04-025,189,196,True,True\n04-026,146,143,False,False\n04-027,200,200,True,False\n04-028,135,136,True,True\n04-029,127,127,True,False\n04-030,144,172,True,True\n04-031,214,221,True,True\n04-032,125,132,True,True\n04-033,186,201,True,True\n04-034,177,174,False,False\n04-035,198,205,True,True\n04-036,115,103,False,False\n04-037,184,177,False,False\n04-038,130,133,True,True\n04-039,139,146,True,True\n04-040,130,158,True,True\n04-041,135,135,True,False\n04-042,170,169,False,False\n04-043,131,159,True,True\n04-044,146,146,True,False\n04-045,200,193,False,False\n04-046,122,119,False,False\n04-047,202,190,False,False\n04-048,196,224,True,True\n04-049,119,88,False,False\n04-050,162,165,True,True\n04-051,168,169,True,True\n04-052,147,175,True,True\n04-053,207,204,False,False\n04-054,188,195,True,True\n04-055,117,110,False,False\n04-056,135,163,True,True\n04-057,139,146,True,True\n04-058,139,127,False,False\n04-059,202,203,True,True\n04-060,169,169,True,False\n04-061,179,178,False,False\n04-062,118,87,False,False\n04-063,209,212,True,True\n04-064,208,177,False,False\n04-065,162,163,True,True\n04-066,126,123,False,False\n04-067,193,194,True,True\n04-068,145,144,False,False\n04-069,209,202,False,False\n04-070,213,210,False,False\n04-071,118,117,False,False\n04-072,120,127,True,True\n04-073,120,127,True,True\n04-074,163,163,True,False\n04-075,181,196,True,True\n04-076,202,217,True,True\n04-077,184,212,True,True\n04-078,114,114,True,False\n04-079,200,169,False,False\n04-080,149,118,False,False\n04-081,209,202,False,False\n04-082,179,194,True,True\n04-083,155,155,True,False\n04-084,183,184,True,True\n04-085,144,144,True,False\n04-086,170,198,True,True\n04-087,156,125,False,False\n04-088,212,200,False,False\n04-089,176,175,False,False\n04-090,152,152,True,False\n04-091,168,167,False,False\n04-092,116,144,True,True\n04-093,133,102,False,False\n04-094,152,180,True,True\n04-095,209,216,True,True\n04-096,112,109,False,False\n04-097,122,115,False,False\n04-098,190,189,False,False\n04-099,205,206,True,True\n04-100,157,157,True,False\n04-101,196,193,False,False\n04-102,177,180,True,True\n04-103,120,108,False,False\n04-104,201,189,False,False\n04-105,139,108,False,False\n```"
+        },
+        {
+          "role": "assistant",
+          "content": "本鲸先看第一条能复现的 04-005，deadline 是 189，elapsed 是 189，对照结果是 True，现在返回 False。先把负责这一步的函数贴一下，外层先别改。"
+        },
+        {
+          "role": "user",
+          "content": "这步单独拿出来就能复现：\n```python\ndef resolve(deadline, elapsed):\n    return elapsed > deadline\n\nprint(resolve(189, 189))  # False\n```\n表格中有 16 行结果不一样。"
+        },
+        {
+          "role": "assistant",
+          "content": "改这一行就行。用刚才的失败点留个回归用例，再跑一遍整张表。\n```diff\n-    return elapsed > deadline\n+    return elapsed >= deadline\n```\n```python\nassert resolve(189, 189) == True\n```"
+        },
+        {
+          "role": "user",
+          "content": "复跑完了。\n```text\nrows=105\nmismatches_before=16\nmismatches_after=0\n```"
+        },
+        {
+          "role": "assistant",
+          "content": "行，这次先收这一个改动。回归只留最小的那条，整份导出留在本地，需要复测再用。"
+        }
+      ]
+    }
+  ]
+}

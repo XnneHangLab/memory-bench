@@ -1,0 +1,10 @@
+{
+  "resource": [
+    {
+      "messages": [
+        {"role": "user", "content": "现在就是个蓝球 点一下弹个输入框"},
+        {"role": "assistant", "content": "本鲸想要尾巴！会甩的那种！"}
+      ]
+    }
+  ]
+}

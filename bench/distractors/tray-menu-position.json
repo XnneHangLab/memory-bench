@@ -1,0 +1,32 @@
+{
+  "resource": [
+    {
+      "messages": [
+        {
+          "role": "user",
+          "content": "右键菜单还是会冒到屏幕外，录了一小段布局数据。\n这里是测试工具直接吐的 CSV，expected 是对照结果，actual 是现在代码算出来的。\n```csv\nframe_id,work_area,cursor_pos,expected,actual\n01-001,217,245,217,245\n01-002,308,307,307,308\n01-003,277,284,277,284\n01-004,237,265,237,265\n01-005,212,211,211,212\n01-006,280,295,280,295\n01-007,220,235,220,235\n01-008,297,266,266,297\n01-009,263,232,232,263\n01-010,288,288,288,288\n01-011,278,293,278,293\n01-012,239,267,239,267\n01-013,272,269,269,272\n01-014,243,243,243,243\n01-015,295,283,283,295\n01-016,264,265,264,265\n01-017,241,248,241,248\n01-018,307,335,307,335\n01-019,284,281,281,284\n01-020,217,216,216,217\n```"
+        },
+        {
+          "role": "assistant",
+          "content": "本鲸先看第一条能复现的 01-001，work_area 是 217，cursor_pos 是 245，对照结果是 217，现在返回 245。先把负责这一步的函数贴一下，外层先别改。"
+        },
+        {
+          "role": "user",
+          "content": "这步单独拿出来就能复现：\n```python\ndef resolve(work_area, cursor_pos):\n    return max(cursor_pos, work_area)\n\nprint(resolve(217, 245))  # 245\n```\n表格中有 18 行结果不一样。"
+        },
+        {
+          "role": "assistant",
+          "content": "改这一行就行。用刚才的失败点留个回归用例，再跑一遍整张表。\n```diff\n-    return max(cursor_pos, work_area)\n+    return min(cursor_pos, work_area)\n```\n```python\nassert resolve(217, 245) == 217\n```"
+        },
+        {
+          "role": "user",
+          "content": "复跑完了。\n```text\nrows=20\nmismatches_before=18\nmismatches_after=0\n```"
+        },
+        {
+          "role": "assistant",
+          "content": "行，这次先收这一个改动。回归只留最小的那条，整份导出留在本地，需要复测再用。"
+        }
+      ]
+    }
+  ]
+}
