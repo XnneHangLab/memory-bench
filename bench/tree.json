@@ -19,17 +19,17 @@
         {
           "id": "mishima-kawabata-aging",
           "path": "bench/storytalk/mishima-kawabata-aging.json",
-          "goal": "验证伴侣记住衰老嫉妒的具体描写偏好，以及‘旁观者欣赏哀愁 vs 参与者被哀愁吞噬’金句的归属。"
+          "goal": "验证同时聊《丰饶之海》与《睡美人》时催生出的评论家级金句对比（同一枚硬币的两面：三岛的愤怒不甘/参与者 vs 川端的悲悯欣赏/旁观者），以及本多衰老嫉妒的深层心理拆解。"
         },
         {
           "id": "sanmao-reading-preference",
           "path": "bench/storytalk/sanmao-reading-preference.json",
-          "goal": "验证伴侣记住自己的立场偏好（喜欢三毛前期）及被连拒三次笼统后拿出的三毛/李娟具体画面。"
+          "goal": "验证伴侣记住自己对三毛前期的偏好，以及《结婚记》与《河边洗衣服的时光》里“在绝境和劳作里找到生活的甜”的具体生活质感。"
         },
         {
           "id": "wenqing-disease-and-self-doubt",
           "path": "bench/storytalk/wenqing-disease-and-self-doubt.json",
-          "goal": "验证博客《文青是种病》指向《花束般的恋爱》（排除幻觉《谈谈情，跳跳舞》），以及自我怀疑时‘觉察本身就是超越’的回应。"
+          "goal": "验证对《花束般的恋爱》‘消费文化符号与二手交流’的剖析，以及用户自我怀疑时‘觉察本身就是超越’的情感托举。"
         },
         {
           "id": "wang-lin-and-three-days-of-happiness",
@@ -39,17 +39,17 @@
         {
           "id": "mishima-mask-and-fact-correction",
           "path": "bench/storytalk/mishima-mask-and-fact-correction.json",
-          "goal": "验证对《假面的自白》作者纠错和‘东野圭吾同性恋’口误自纠的闭环处理，绝不把错误前文写进长期事实。"
+          "goal": "验证对三岛《假面的自白》美学根源的理解，以及绝不把已纠正的‘东野圭吾口误’写进长期事实的抗污染边界。"
         },
         {
           "id": "sanatorium-imagery-chain",
           "path": "bench/storytalk/sanatorium-imagery-chain.json",
-          "goal": "验证用户因‘肺结核疗养院’串联起《魔山》《潘多拉的盒子》《挪威的森林》三部曲的意象链。"
+          "goal": "验证对《魔山》《潘多拉的盒子》《挪威的森林》里“疗养院作为隔绝世俗直面内心容器”的心理隐喻记忆。"
         },
         {
           "id": "norwegian-wood-ending-correction",
           "path": "bench/storytalk/norwegian-wood-ending-correction.json",
-          "goal": "验证对结尾‘先口误直子、再改口绿子’的更新保留，以及渡边四个月徒步北海道的前置细节。"
+          "goal": "验证对渡边四个月自虐式徒步与开放电话结尾‘向生机求救’的理解，同时不把最初的直子口误当成定论。"
         },
         {
           "id": "norwegian-wood-memory-and-writing",
