@@ -7,10 +7,10 @@
 ```text
 bench/
 ├── companion-card.json                 # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
-├── tree.json                           # 评测树总清单：声明全部 Line、探针类型与污染混合规则
-├── storytalk/                          # 作品讨论分支（8 条核心 Line）
-│   └── sanmao-reading-preference.json  # 一个话题，显性 + 隐性探针
-└── distractors/                        # 干扰与污染分支
+├── tree.json                           # 多线评测树总清单：声明各条 Line、Node 与污染混合规则
+├── storytalk/                          # 【Line：StoryTalk】作品讨论记忆质量验收（8 个 Node）
+│   └── sanmao-reading-preference.json  # 一个话题 Node，含显性（一跳聚焦）+ 隐性（开放联想）探针
+└── distractors/                        # 共用干扰与污染分支
     ├── computer-screen-sharing.json    # 操作/设备元闲聊
     ├── voice-wake-up-interruption.json # 语音误唤醒与挂断噪音
     ├── diffsinger-variance-onnx-debug.json # DiffSinger 声学与 ONNX 排错问答
@@ -18,14 +18,14 @@ bench/
     └── python-async-httpx-coding.json      # Python asyncio/httpx 写代码排错
 ```
 
-目录组织评测主题。每个叶节点用一个 JSON 文件保存同一话题校对过错别字但保留真实口语节拍的 `resource` 对话和一组 `probes`。新增话题时加一个文件并在 `bench/tree.json` 登记，同一话题的追问加到该文件的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
+目录按 Line 组织评测分支。每条 Line 下，每个 JSON 文件是一个独立的话题 **Node**，保存同一话题的 `resource` 对话和一组 `probes`。新增话题 Node 时加一个文件并在 `bench/tree.json` 登记，同一话题的追问加到该 Node 的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
 
 | 字段 | 内容 |
 | --- | --- |
-| `resource` | 校对过语音错别字但保留真实口语节拍的对话原文，按时间排列为一组会话。助手身份统一映射为`大肥鱼`。 |
-| `probes` | 按执行顺序排列的探针列表。每项包含 `id`、`kind`（`explicit` 显性召回 / `implicit` 隐性关联）、`after_session`、`question`、`why_needs_memory`、`must`、`must_not` 与可选 `retrieval_must_not`。 |
+| `resource` | 对话原文，按时间排列为一组会话。伴侣身份统一映射为`大肥鱼`。 |
+| `probes` | 按执行顺序排列的探针列表。每项包含 `id`、`kind`（`explicit` 显性一跳/简单多跳，每题只问一件事 / `implicit` 隐性开放联想，不提对应记忆与书名）、`after_session`、`question`、`why_needs_memory`、`must`、`must_not` 与可选 `retrieval_must_not`。 |
 
-三毛与李娟样例先考助手当时选了哪个时期与原因，再追问被连续吐槽“太笼统”后逼出的具体画面，最后用隐性探针不提名字考“避免写成大词随笔”的联想召回。《挪威的森林》结尾样例先考如何从直子改口成绿子，再用“身体苦旅后连回现实电话”做隐性唤醒。 [三毛与李娟](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
+三毛与李娟样例分两道显性单跳分别考助手立场与被连续吐槽后拿出的具体画面，再配一道不提名字的隐性开放联想题。《挪威的森林》结尾样例分别用单跳考口误改口和四个月徒步，再用“身体苦旅后拨通连回现实的电话”做隐性唤醒。 [三毛与李娟](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
 
 `distractors/` 是各评测线共用的污染分支。除原本的屏幕共享和唤醒打断外，补齐了**写代码调试（Python asyncio/httpx）**与**技术事实问答（DiffSinger、Stable Diffusion）**三类真实高频工作流污染数据，用来检验记忆系统能否在混合 `memorize` 时抗住干扰。 [DiffSinger 干扰](../bench/distractors/diffsinger-variance-onnx-debug.json) · [Stable Diffusion 干扰](../bench/distractors/stable-diffusion-lora-cfg-qa.json)
 
