@@ -1,0 +1,27 @@
+{
+  "id": "sqlite-wal-busy-timeout",
+  "topic": "coding",
+  "title": "SQLite 并发读写报 database is locked 时的 WAL 与 busy_timeout",
+  "keywords": [
+    "SQLite",
+    "WAL",
+    "busy_timeout",
+    "database-is-locked"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "本地小工具用 SQLite 开多线程并发写老是报 `OperationalError: database is locked`，开 WAL 模式能彻底解决多写锁冲突吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "不能。WAL 允许读事务和写事务并行，但**同一个 SQLite 数据库同一时刻仍只允许一个写事务**。多个线程同时写时，仍可能报 `OperationalError: database is locked`。\n\n- 偶发冲突时，每个线程使用自己的连接，设置 `sqlite3.connect(\"app.db\", timeout=5.0)`，并尽快提交写事务。`timeout` 让连接在锁可等待时最多等 5 秒。\n- 写冲突频繁时，用一个写线程消费队列，把写入串行化。\n- 如果事务先读再写，而读快照已经过期，等锁也没用。需要回滚并重试整个事务。如果一开始就确定要写，可以用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。"
+        }
+      ]
+    }
+  ]
+}

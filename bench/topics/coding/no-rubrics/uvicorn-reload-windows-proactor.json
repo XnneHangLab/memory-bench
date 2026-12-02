@@ -1,0 +1,27 @@
+{
+  "id": "uvicorn-reload-windows-proactor",
+  "topic": "coding",
+  "title": "Windows 下 uvicorn --reload 与 asyncio 事件循环注意项",
+  "keywords": [
+    "uvicorn",
+    "Windows",
+    "asyncio",
+    "subprocess"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "在 Windows 上跑 FastAPI 时，加上 `uvicorn app:main --reload` 有时会出现子进程退出报 `KeyboardInterrupt` 或生命周期钩子跑两遍，是因为 reloader 多了一层监控进程吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "是。`--reload` 会启动一个监控进程，再用子进程运行 FastAPI。检测到文件变更时，监控进程会停止旧子进程并启动新的。\n\n- **生命周期钩子按服务子进程执行。** 一次正常重载会让旧进程执行 `shutdown`，新进程执行 `startup`。如果把首次启动也算进去，就会看到两次 `startup`。给钩子日志加上 `os.getpid()`，可以确认两次是否来自不同进程。\n- **`KeyboardInterrupt` 可能出现在退出阶段。** 在 Windows 上，按 `Ctrl+C` 时，服务子进程也可能收到控制台信号。如果堆栈只在停止服务时出现，通常是退出过程的一部分。如果没按 `Ctrl+C` 就在启动阶段或每次保存时出现，单凭 `--reload` 还不能确定原因。"
+        }
+      ]
+    }
+  ]
+}

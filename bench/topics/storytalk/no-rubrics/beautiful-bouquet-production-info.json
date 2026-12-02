@@ -1,0 +1,27 @@
+{
+  "id": "beautiful-bouquet-production-info",
+  "topic": "storytalk",
+  "title": "《花束般的恋爱》导演编剧与日本上映时间",
+  "keywords": [
+    "花束般的恋爱",
+    "土井裕泰",
+    "坂元裕二",
+    "菅田将晖"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "电影《花束般的恋爱》导演和编剧分别是谁，哪一年在日本上映的？"
+        },
+        {
+          "role": "assistant",
+          "content": "《花束般的恋爱》由土井裕泰执导，坂元裕二编剧。影片于 2021 年 1 月 29 日在日本上映。"
+        }
+      ]
+    }
+  ]
+}

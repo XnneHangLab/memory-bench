@@ -1,0 +1,27 @@
+{
+  "id": "git-rebase-vs-merge-conflict",
+  "topic": "coding",
+  "title": "git rebase --onto 与常规 merge 的适用场景差异",
+  "keywords": [
+    "git",
+    "rebase",
+    "merge",
+    "git-rebase-onto"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "我从 `feat-a` 分支不小心切出了 `feat-b`，现在 `feat-a` 改了好多，我只想把 `feat-b` 独有的那几个 commit 挪到 `main` 上，用 `git rebase --onto` 怎么写？"
+        },
+        {
+          "role": "assistant",
+          "content": "如果 `feat-a` 只是继续新增了提交，直接运行：\n\n```bash\ngit log --oneline feat-a..feat-b\ngit rebase --onto main feat-a feat-b\n```\n\n第一条预览 `feat-b` 独有的提交。第二条把这些提交重放到 `main` 的顶端，并更新 `feat-b`。\n\n如果 `feat-a` 做过 rebase 或 reset，用 `feat-b` 当初切出时的那个 commit 哈希作为边界。比如分叉点是 `abc1234`：\n\n```bash\ngit rebase --onto main abc1234 feat-b\n```\n\n如果还要让 `main` 包含这些提交，等 rebase 成功后再运行：\n\n```bash\ngit switch main\ngit merge --ff-only feat-b\n```"
+        }
+      ]
+    }
+  ]
+}

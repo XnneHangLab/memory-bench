@@ -1,0 +1,27 @@
+{
+  "id": "bash-set-euo-pipefail-trap",
+  "topic": "coding",
+  "title": "Bash 脚本开头 set -euo pipefail 遇到 grep 无匹配退出码 1",
+  "keywords": [
+    "Bash",
+    "pipefail",
+    "grep",
+    "shell"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到内容返回状态码 1 就直接把整个脚本打断了，不想关掉 `set -e` 的话一般怎么局部放行？"
+        },
+        {
+          "role": "assistant",
+          "content": "要局部放行 `grep` 的状态码 `1`（无匹配），同时让其他错误仍然触发 `set -e`，可以这样写：\n\n```bash\ngrep -- 'pattern' file.txt || [[ $? -eq 1 ]]\n```\n\n`||` 左侧的 `grep` 返回非零时，Bash 会先执行右侧判断。返回 `1` 时判断成功，脚本继续。其他非零状态会让判断失败，`set -e` 仍会退出。\n\n如果你打算按匹配结果分支，可以把 `grep` 放在 `if` 条件里，条件中的非零状态也不会直接触发 `set -e`：\n\n```bash\nif grep -q -- 'pattern' file.txt; then\n    echo \"匹配到了\"\nelse\n    rc=$?\n    if [[ $rc -ne 1 ]]; then\n        exit \"$rc\"\n    fi\n    echo \"没匹配到\"\nfi\n```\n\n如果写成 `grep ... || true`，所有非零状态都会被放行，包括文件打不开之类的错误。"
+        }
+      ]
+    }
+  ]
+}

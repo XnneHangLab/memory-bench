@@ -1,0 +1,35 @@
+{
+  "id": "typescript-unknown-vs-any",
+  "topic": "coding",
+  "title": "TypeScript 中 unknown 与 any 的类型安全边界",
+  "keywords": [
+    "TypeScript",
+    "unknown",
+    "any",
+    "type-guard"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "TypeScript 里接收第三方 JSON 解析结果时，都说不要写 `any` 要写 `unknown`，这俩在实际类型检查时差在哪？"
+        },
+        {
+          "role": "assistant",
+          "content": "`any` 会让 TypeScript 放行对这个值的属性访问、函数调用和赋值。`unknown` 可以接收任意值，但访问属性、调用它或赋给具体类型前，需要先缩小类型。\n\n```ts\nconst a = JSON.parse(text) // TypeScript 标准库声明的返回类型是 any\nconst name: string = a.name // 编译通过，即使 name 实际是数字\na.name.toUpperCase()        // 编译通过，运行时可能报错\n\nconst b: unknown = JSON.parse(text)\nb.name                       // 编译报错，b 的类型是 unknown\nconst s: string = b          // 编译报错，unknown 不能直接赋给 string\n\nif (\n  typeof b === \"object\" &&\n  b !== null &&\n  \"name\" in b &&\n  typeof b.name === \"string\"\n) {\n  b.name.toUpperCase()       // 编译通过，这里 b.name 已缩小为 string\n}\n```\n\n`unknown` 只影响编译期检查。示例里真正验证第三方数据的是 `if` 中的运行时判断。"
+        },
+        {
+          "role": "user",
+          "content": "那把参数标成 `unknown` 之后，读写它的 `.id` 字段之前一般怎么写收窄最干净？"
+        },
+        {
+          "role": "assistant",
+          "content": "如果 `.id` 应该是字符串，可以用类型守卫把参数收窄成 `{ id: string }`。这样读取时得到 `string`，写入时也会检查类型。\n\n```ts\nfunction hasStringId(value: unknown): value is { id: string } {\n  return (\n    typeof value === \"object\" &&\n    value !== null &&\n    \"id\" in value &&\n    typeof value.id === \"string\"\n  )\n}\n\nfunction normalizeId(value: unknown) {\n  if (!hasStringId(value)) return\n\n  value.id = value.id.trim() // 读取并写回字符串\n  // value.id = 123         // 编译报错\n}\n```\n\n只读一次时，把判断直接写在 `if` 里就够了。需要约束写入类型时，显式的类型守卫更合适，因为内联的 `typeof` 检查只会收窄当前读到的值。"
+        }
+      ]
+    }
+  ]
+}

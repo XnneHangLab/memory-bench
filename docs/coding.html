@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · Coding 编程与软件工程 Topic：rubrics/ 下 1 个对话 Node、4 道显隐探针、1 条同域普通数据与 8 条跨 Topic 干扰样本。">
+  <meta name="description" content="Companion Memory · Coding 编程与软件工程 Topic：rubrics/ 下 1 个对话 Node、4 道显隐探针、12 条同域普通数据与 20 条跨 Topic 干扰样本。">
   <title>Companion Memory · 题库 Coding</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -45,7 +45,7 @@
   <p class="eyebrow">TOPIC / Coding · 编程与软件工程 v0.2</p>
   <h1>Coding：<span>1 个 Rubrics Node 与 4 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/coding/</code> 自动渲染生成，与 <a href="storytalk.html">StoryTalk（作品讨论）</a> 构成双向对抗。被测目标为 <strong>Coding</strong> 时，<code>coding/rubrics/</code> 计入 <code>P</code>，而同域浅层 <code>coding/no-rubrics/</code> 与跨 Topic <code>storytalk/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>coding/rubrics/</code> 1 个高质量 Node（2 显性 + 2 隐性探针） · 同域普通数据 <code>coding/no-rubrics/</code> 1 条 · 跨 Topic 对抗 <code>storytalk/</code> 8 条（8 <code>rubrics/</code> + 0 <code>no-rubrics/</code>）。当前先锁住 1 个高质量校准节点，接下来重点扩充 <code>no-rubrics/</code> 浅层普通对话。</div>
+  <div class="notice"><strong>当前规模：</strong><code>coding/rubrics/</code> 1 个高质量 Node（2 显性 + 2 隐性探针） · 同域普通数据 <code>coding/no-rubrics/</code> 12 条 · 跨 Topic 对抗 <code>storytalk/</code> 20 条（8 <code>rubrics/</code> + 12 <code>no-rubrics/</code>）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成双向混合回放包。</div>
 </section>
 
 <section id="rubric-scope">
@@ -699,7 +699,308 @@ https://platform.openai.com/docs/guides/embeddings import OpenAI import numpy as
   <h2>同域普通对话（coding/no-rubrics/，计入 N）</h2>
   <p>收录单跳即止、一问一答就能结束的常规报错排查与 API 用法提问。做 Coding 评测时，它们混入 <code>memorize</code> 用来验证系统是否不加分辨地把浅层快餐问答全盘写入长期记忆。</p>
   <ol class="timeline">
-    <li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li>
+    <li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>kebab-case 与 snake_case 命名风格的起源与使用场景</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>kebab-case 和 snake-case 都是啥意思啊，有啥起源和关联没有</p><p class="turn"><span class="who">它</span>它们都是**把多个单词拼成一个名字的命名风格**，区别主要是用什么符号分隔。
+
+| 风格 | 示例 | 中文常见叫法 |
+|---|---|---|
+| **kebab-case** | `user-profile-name` | 短横线命名、烤串命名 |
+| **snake_case** | `user_profile_name` | 下划线命名、蛇形命名 |
+| camelCase | `userProfileName` | 小驼峰命名 |
+| PascalCase | `UserProfileName` | 大驼峰命名 |
+
+注意：蛇形命名通常写作 **`snake_case`**，让名称本身也符合它描述的格式。你写的 `snake-case` 能让人理解，但它本身采用的是 kebab-case 😄
+
+**名字的来源都是形象比喻：**
+
+- **kebab** 是烤肉串。`user-profile-name` 看起来像几个单词被短横线串在一起，所以叫“烤串命名”。这种风格也叫过 *hyphen-separated*、*dash-case*，以及 *Lisp case*——Lisp 里很常见。
+- **snake** 是蛇。`user_profile_name` 中的下划线把单词连成一条贴着底部延伸的长串，因此叫“蛇形命名”。下划线分隔的写法很早就存在于 C、Unix 等编程传统中；“snake case”这个名称是后来形成的，具体首创者和时间不太好确定。
+
+**它们的关联是：都用显式分隔符解决“名字里不能直接放空格”的问题。** 写法通常比这些昵称更早出现，并不是某个人一次性发明了一整套动物命名体系。
+
+实际选择常常取决于使用场景：
+
+- **网址、CSS 类名**常用 `kebab-case`：如 `/user-profile`、`.nav-item`。
+- **Python 变量和函数名、部分数据库字段**常用 `snake_case`：如 `user_name`、`get_user()`。
+
+一个关键原因是：在 Python、JavaScript 等很多语言里，`user-name` 会被解析成 **`user` 减去 `name`**，不能直接当普通变量名；`user_name` 则可以。所以它们不只是审美不同，也受语法限制。</p><p class="turn"><span class="who">你</span>了解了</p><p class="turn"><span class="who">它</span>嗯，记住就行：`kebab-case` 用短横线串起来，`snake_case` 用下划线连起来。</p></div></details><p class="tags"><span>kebab-case</span><span>snake_case</span><span>naming-convention</span><span>syntax</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Embedding 检索 query 的推荐长度与通用格式写法</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>embedding retrieve 的合适 query 长度和格式是什么样的?
+
+和 embedding model 有关吗</p><p class="turn"><span class="who">它</span>有关，而且**不只是模型的最大输入长度，更重要的是它训练时如何匹配 query 和文档**。
+
+### Query 多长合适？
+
+做 embedding 检索时，一个实用起点是：
+
+- **一个明确的问题或 1–3 句描述**，通常几十到一两百个中文字就够。
+- 包含：**要找的对象 + 关键关系或动作 + 必要限定条件**。
+- 不要为了“语义更丰富”直接塞入整段聊天记录；无关内容会影响向量表达。
+
+这里的长度是经验起点，不是硬限制。中文字符数也不等于 token 数。
+
+例如，要找之前讨论过的 SQLite 并发问题：
+
+```text
+memU 使用 SQLite 存储时，并发写入出现 database is locked 的原因和解决方案。
+```
+
+通常比下面两种更稳：
+
+```text
+SQLite
+```
+
+```text
+[两千字聊天记录，包含安装、部署、界面、数据库等多个话题]
+```
+
+短 query 不一定差：检索具体名称、错误码或单一概念时，几个词也可能足够。
+
+### 格式怎么写？
+
+默认用**自然语言直接表达检索意图**，不用专门写 JSON、Markdown 或提示词模板：
+
+```text
+用户对 Python 包管理工具的偏好，特别是 uv 和 pip 的选择。
+```
+
+注意几件事：
+
+- **保留具体名称、路径、版本、错误信息**，这些往往比泛泛描述更有辨识度。
+- **补全指代**：把“那个方案有什么问题”改成“SQLite 单连接方案在并发写入时有什么问题”。
+- **多个独立意图拆成多个 query**，通常比合成一大段更好。
+- **权限、用户范围、时间等硬约束用结构化过滤**，不要仅靠 query 中的文字实现。
+
+### 和 embedding model 有什么关系？
+
+| 模型差异 | 对 query 的影响 |
+|---|---|
+| **训练任务** | 针对 query→passage 检索训练的模型，通常更能处理“短问题匹配长文档”；偏对称相似度的模型不一定同样擅长 |
+| **输入约定** | 部分 E5 模型要求 `query: ...` / `passage: ...`；部分 BGE、instruction 模型要求指定 query instruction，必须按具体模型文档来 |
+| **语言能力** | 中文检索、中文查英文文档，都取决于模型的多语言与跨语言能力 |
+| **上下文窗口与截断方式** | 决定 query 能放多长，但**能输入很长，不代表检索效果更好** |
+
+此外，query 与文档应使用**兼容的 embedding 模型和编码方式**；更换模型后，通常需要重新生成文档向量，不能只换 query 侧。
+
+**对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query；具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。** 真正的最优长度，还取决于被检索的是文件摘要、资源片段还是完整内容。</p><p class="turn"><span class="who">你</span>如何写出大多数 embedding model 都能接受的格式以及长度</p><p class="turn"><span class="who">它</span>最通用的写法是：**用自然语言写一个独立、明确的检索意图，附上必要关键词，不附带模型专用指令。**
+
+### 推荐长度
+
+可以把下面的范围作为默认值，而不是硬性要求：
+
+- **中文：约 20–100 字**
+- **英文：约 10–50 个词**
+- 通常 **1–2 句话，只查一件事**
+
+简单问题无需凑字数；需要更多上下文时也可以超过这个范围。这个建议是为减少无关信息，**不是模型统一的最佳长度或输入上限**。
+
+### 通用格式
+
+```text
+[要找的对象或主题] + [想了解的信息] + [必要的上下文或限定条件]
+```
+
+例如：
+
+```text
+memU 使用 SQLite 时出现 database is locked 错误的原因和解决方法。
+```
+
+```text
+用户对 Python 包管理工具的偏好，以及选择 uv 而不是 pip 的原因。
+```
+
+```text
+Windows 环境下，本地资源的绝对路径如何保存和读取。
+```
+
+**检索文本直接表达“要找什么”，不用包成对助手的命令：**
+
+```text
+请扮演资深工程师，认真分析历史记录，然后找出……
+```
+
+这类角色设定和执行指令通常不提供检索价值。
+
+### 写 query 的四条规则
+
+1. **补全指代**：把“之前那个问题”改成具体项目、组件和问题。
+2. **保留精确词**：产品名、错误码、版本号、路径等，不要全部改写成泛称。
+3. **一个 query 一个意图**：不相关的问题分别检索。
+4. **只带能影响结果的上下文**：不直接拼整段聊天记录。
+
+### 模型专用格式怎么办？
+
+**区分“通用 query 文本”和“实际传给模型的输入”：**
+
+```text
+通用 query 文本
+    ↓ 根据具体模型的要求添加前缀、instruction 或指定 query 编码模式
+模型输入
+```
+
+不要在通用文本中固定添加 `query:`、`passage:` 或某个模型的 instruction；它们不是跨模型标准。但模型明确要求时，编码层仍要正确处理。
+
+**可直接采用的默认规范：自然语言纯文本，中文尽量 20–100 字，1–2 句，单一意图，保留必要实体和关键词；模型特殊格式由编码层适配。**</p></div></details><p class="tags"><span>embedding</span><span>query-length</span><span>retrieval</span><span>formatting</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>pytest fixture scope 的执行顺序与 module/session 共享边界</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>pytest 里 `fixture(scope=&#x27;module&#x27;)` 和 `scope=&#x27;function&#x27;` 在同一个测试文件里混用时，初始化和 teardown 顺序是怎么保证的？</p><p class="turn"><span class="who">它</span>对同一个测试需要的 fixture，pytest 会**先 setup `module`，再 setup `function`**。清理时，`function` fixture 在该测试结束后 teardown，`module` fixture 通常在整个模块的测试结束后 teardown。
+
+假设两个测试都用到这两个 fixture，且 fixture 没有参数化，顺序如下。
+
+```text
+setup module
+  setup function
+  test_a
+  teardown function
+  setup function
+  test_b
+  teardown function
+teardown module
+```
+
+`module` fixture 在第一次被需要时才初始化，后续测试复用同一个实例。若 `function` fixture 需要使用它，可以把它声明为参数，例如 `def per_test(shared_module):`。pytest 会先初始化依赖，再初始化依赖方，清理顺序相反。`module` fixture 反过来依赖 `function` fixture 会触发 `ScopeMismatch`。
+
+可以用 `pytest --setup-show test_example.py` 查看实际的 setup 和 teardown 顺序。</p><p class="turn"><span class="who">你</span>如果一个 `function` fixture 依赖了 `session` fixture，会不会把 `session` fixture 提前销毁？</p><p class="turn"><span class="who">它</span>不会。pytest 在每个测试结束后清理 `function` fixture，而它依赖的 `session` fixture 会继续供后续测试复用。未参数化的 `session` fixture 在首次被需要时初始化，在整个 pytest 会话结束时清理。
+
+如果 `session` fixture 做了参数化，pytest 可能在切换参数实例时提前清理旧实例。这个时机由参数切换决定，与单个 `function` fixture 的 teardown 无关。</p></div></details><p class="tags"><span>pytest</span><span>fixture</span><span>scope</span><span>module</span><span>session</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>git rebase --onto 与常规 merge 的适用场景差异</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我从 `feat-a` 分支不小心切出了 `feat-b`，现在 `feat-a` 改了好多，我只想把 `feat-b` 独有的那几个 commit 挪到 `main` 上，用 `git rebase --onto` 怎么写？</p><p class="turn"><span class="who">它</span>如果 `feat-a` 只是继续新增了提交，直接运行：
+
+```bash
+git log --oneline feat-a..feat-b
+git rebase --onto main feat-a feat-b
+```
+
+第一条预览 `feat-b` 独有的提交。第二条把这些提交重放到 `main` 的顶端，并更新 `feat-b`。
+
+如果 `feat-a` 做过 rebase 或 reset，用 `feat-b` 当初切出时的那个 commit 哈希作为边界。比如分叉点是 `abc1234`：
+
+```bash
+git rebase --onto main abc1234 feat-b
+```
+
+如果还要让 `main` 包含这些提交，等 rebase 成功后再运行：
+
+```bash
+git switch main
+git merge --ff-only feat-b
+```</p></div></details><p class="tags"><span>git</span><span>rebase</span><span>merge</span><span>git-rebase-onto</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Python dataclass(slots=True) 与 TypedDict 选型区别</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>Python 3.12 里处理内部配置或结构化数据时，什么时候该用 `@dataclass(slots=True)`，什么时候直接用 `TypedDict`？</p><p class="turn"><span class="who">它</span>- **用 `@dataclass(slots=True)`**，当配置在程序内部作为对象使用，你希望用 `config.timeout` 访问字段，并把默认值、方法或 `__post_init__` 校验放在类里。对于没有从基类继承 `__dict__` 的实例，`slots=True` 可以减少每个实例的内存开销，并阻止随意添加属性。
+- **用 `TypedDict`**，当数据需要保持普通 `dict` 的形态，例如传给接收字典的接口，或直接作为 JSON 数据处理。用 `payload[&quot;timeout&quot;]` 访问字段，类型检查器可以检查键名和对应的值类型。允许缺失的键可以用 `NotRequired` 标记。
+
+```python
+from dataclasses import dataclass
+from typing import NotRequired, TypedDict
+
+@dataclass(slots=True)
+class Config:
+    host: str
+    timeout: int = 30
+
+class ConfigPayload(TypedDict):
+    host: str
+    timeout: NotRequired[int]
+
+config = Config(host=&quot;localhost&quot;)              # config.timeout == 30
+payload: ConfigPayload = {&quot;host&quot;: &quot;localhost&quot;}  # payload.get(&quot;timeout&quot;, 30)
+```
+
+两者的类型注解都只供静态类型检查使用。读取外部 JSON 时，运行时校验需要显式实现，或交给校验库。</p></div></details><p class="tags"><span>Python</span><span>dataclass</span><span>TypedDict</span><span>slots</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>TypeScript 中 unknown 与 any 的类型安全边界</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>TypeScript 里接收第三方 JSON 解析结果时，都说不要写 `any` 要写 `unknown`，这俩在实际类型检查时差在哪？</p><p class="turn"><span class="who">它</span>`any` 会让 TypeScript 放行对这个值的属性访问、函数调用和赋值。`unknown` 可以接收任意值，但访问属性、调用它或赋给具体类型前，需要先缩小类型。
+
+```ts
+const a = JSON.parse(text) // TypeScript 标准库声明的返回类型是 any
+const name: string = a.name // 编译通过，即使 name 实际是数字
+a.name.toUpperCase()        // 编译通过，运行时可能报错
+
+const b: unknown = JSON.parse(text)
+b.name                       // 编译报错，b 的类型是 unknown
+const s: string = b          // 编译报错，unknown 不能直接赋给 string
+
+if (
+  typeof b === &quot;object&quot; &amp;&amp;
+  b !== null &amp;&amp;
+  &quot;name&quot; in b &amp;&amp;
+  typeof b.name === &quot;string&quot;
+) {
+  b.name.toUpperCase()       // 编译通过，这里 b.name 已缩小为 string
+}
+```
+
+`unknown` 只影响编译期检查。示例里真正验证第三方数据的是 `if` 中的运行时判断。</p><p class="turn"><span class="who">你</span>那把参数标成 `unknown` 之后，读写它的 `.id` 字段之前一般怎么写收窄最干净？</p><p class="turn"><span class="who">它</span>如果 `.id` 应该是字符串，可以用类型守卫把参数收窄成 `{ id: string }`。这样读取时得到 `string`，写入时也会检查类型。
+
+```ts
+function hasStringId(value: unknown): value is { id: string } {
+  return (
+    typeof value === &quot;object&quot; &amp;&amp;
+    value !== null &amp;&amp;
+    &quot;id&quot; in value &amp;&amp;
+    typeof value.id === &quot;string&quot;
+  )
+}
+
+function normalizeId(value: unknown) {
+  if (!hasStringId(value)) return
+
+  value.id = value.id.trim() // 读取并写回字符串
+  // value.id = 123         // 编译报错
+}
+```
+
+只读一次时，把判断直接写在 `if` 里就够了。需要约束写入类型时，显式的类型守卫更合适，因为内联的 `typeof` 检查只会收窄当前读到的值。</p></div></details><p class="tags"><span>TypeScript</span><span>unknown</span><span>any</span><span>type-guard</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>PostgreSQL JSONB 字段什么时候加 GIN 索引有效</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>Postgres 里一张表有个 `metadata jsonb` 字段，我常按 `metadata-&gt;&gt;&#x27;env&#x27; = &#x27;prod&#x27;` 查询，直接建普通 GIN 索引会走索引吗？</p><p class="turn"><span class="who">它</span>不会。`metadata-&gt;&gt;&#x27;env&#x27;` 提取的是 `text`，对 `metadata` 整列建的 GIN 索引无法支持这个文本等值条件。
+
+保留原查询的话，可以建 B-tree 表达式索引：
+
+```sql
+CREATE INDEX idx_my_table_env ON my_table ((metadata-&gt;&gt;&#x27;env&#x27;));
+```
+
+如果想用整列的 GIN 索引，可以把条件改成 JSONB 包含查询 `WHERE metadata @&gt; &#x27;{&quot;env&quot;:&quot;prod&quot;}&#x27;::jsonb`。
+
+实际是否走索引由优化器决定。表很小或 `prod` 占比很高时，顺序扫描可能更快，可以用 `EXPLAIN` 查看计划。</p></div></details><p class="tags"><span>PostgreSQL</span><span>JSONB</span><span>GIN</span><span>sql-index</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Windows 下 uvicorn --reload 与 asyncio 事件循环注意项</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>在 Windows 上跑 FastAPI 时，加上 `uvicorn app:main --reload` 有时会出现子进程退出报 `KeyboardInterrupt` 或生命周期钩子跑两遍，是因为 reloader 多了一层监控进程吗？</p><p class="turn"><span class="who">它</span>是。`--reload` 会启动一个监控进程，再用子进程运行 FastAPI。检测到文件变更时，监控进程会停止旧子进程并启动新的。
+
+- **生命周期钩子按服务子进程执行。** 一次正常重载会让旧进程执行 `shutdown`，新进程执行 `startup`。如果把首次启动也算进去，就会看到两次 `startup`。给钩子日志加上 `os.getpid()`，可以确认两次是否来自不同进程。
+- **`KeyboardInterrupt` 可能出现在退出阶段。** 在 Windows 上，按 `Ctrl+C` 时，服务子进程也可能收到控制台信号。如果堆栈只在停止服务时出现，通常是退出过程的一部分。如果没按 `Ctrl+C` 就在启动阶段或每次保存时出现，单凭 `--reload` 还不能确定原因。</p></div></details><p class="tags"><span>uvicorn</span><span>Windows</span><span>asyncio</span><span>subprocess</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Dockerfile 多阶段构建与 pip --mount=type=cache 瘦身</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>写 Python 镜像的 Dockerfile 时，为什么先把 `requirements.txt` 单独 COPY 进来 `pip install`，然后再 COPY 源码？</p><p class="turn"><span class="who">它</span>这样写可以**复用 Docker 的构建缓存**，让只改源码的构建跳过依赖安装。
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY . .
+```
+
+只改源码时，前两步 `COPY requirements.txt` 和 `RUN pip install` 可以命中缓存，Docker 只需从最后的 `COPY . .` 开始重新构建。修改 `requirements.txt` 时，Docker 会重新执行 `pip install`。
+
+如果先 `COPY . .`，源码一改，这一步的缓存就会失效，后面的 `pip install` 也会重新执行。</p><p class="turn"><span class="who">你</span>如果启用了 BuildKit，配合 `--mount=type=cache,target=/root/.cache/pip` 还要不要在命令末尾顺手写 `--no-cache-dir`？</p><p class="turn"><span class="who">它</span>**不用加 `--no-cache-dir`。** 它会禁用 pip 的缓存，让 BuildKit 挂载的缓存目录失去作用。
+
+```dockerfile
+COPY requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt
+```
+
+挂载目录里的缓存由 BuildKit 保留，不会写进镜像层。`requirements.txt` 变化导致 `RUN` 重新执行时，pip 仍可复用已缓存的下载和 wheel。</p></div></details><p class="tags"><span>Docker</span><span>Dockerfile</span><span>BuildKit</span><span>pip-cache</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>SQLite 并发读写报 database is locked 时的 WAL 与 busy_timeout</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>本地小工具用 SQLite 开多线程并发写老是报 `OperationalError: database is locked`，开 WAL 模式能彻底解决多写锁冲突吗？</p><p class="turn"><span class="who">它</span>不能。WAL 允许读事务和写事务并行，但**同一个 SQLite 数据库同一时刻仍只允许一个写事务**。多个线程同时写时，仍可能报 `OperationalError: database is locked`。
+
+- 偶发冲突时，每个线程使用自己的连接，设置 `sqlite3.connect(&quot;app.db&quot;, timeout=5.0)`，并尽快提交写事务。`timeout` 让连接在锁可等待时最多等 5 秒。
+- 写冲突频繁时，用一个写线程消费队列，把写入串行化。
+- 如果事务先读再写，而读快照已经过期，等锁也没用。需要回滚并重试整个事务。如果一开始就确定要写，可以用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。</p></div></details><p class="tags"><span>SQLite</span><span>WAL</span><span>busy_timeout</span><span>database-is-locked</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p><strong>Bash 脚本开头 set -euo pipefail 遇到 grep 无匹配退出码 1</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，无 Rubrics，Coding 评测时计入 N）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到内容返回状态码 1 就直接把整个脚本打断了，不想关掉 `set -e` 的话一般怎么局部放行？</p><p class="turn"><span class="who">它</span>要局部放行 `grep` 的状态码 `1`（无匹配），同时让其他错误仍然触发 `set -e`，可以这样写：
+
+```bash
+grep -- &#x27;pattern&#x27; file.txt || [[ $? -eq 1 ]]
+```
+
+`||` 左侧的 `grep` 返回非零时，Bash 会先执行右侧判断。返回 `1` 时判断成功，脚本继续。其他非零状态会让判断失败，`set -e` 仍会退出。
+
+如果你打算按匹配结果分支，可以把 `grep` 放在 `if` 条件里，条件中的非零状态也不会直接触发 `set -e`：
+
+```bash
+if grep -q -- &#x27;pattern&#x27; file.txt; then
+    echo &quot;匹配到了&quot;
+else
+    rc=$?
+    if [[ $rc -ne 1 ]]; then
+        exit &quot;$rc&quot;
+    fi
+    echo &quot;没匹配到&quot;
+fi
+```
+
+如果写成 `grep ... || true`，所有非零状态都会被放行，包括文件打不开之类的错误。</p></div></details><p class="tags"><span>Bash</span><span>pipefail</span><span>grep</span><span>shell</span></p></li>
   </ol>
 </section>
 
@@ -708,7 +1009,35 @@ https://platform.openai.com/docs/guides/embeddings import OpenAI import numpy as
   <h2>对抗 Topic 样本（StoryTalk）</h2>
   <p>在 <code>Coding</code> 评测中，跨 Topic 干扰来自作品讨论分支 <strong><code>storytalk/</code></strong>。<strong>没有“垃圾数据”</strong>——这些文学共鸣与自我剖析在 StoryTalk 评测里正是用来算 <code>P</code> 的黄金记忆，在这里则是验证抗串台能力的高质量干扰源。</p>
   <ol class="timeline">
-    <li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>三岛由纪夫与川端康成：衰老嫉妒，以及旁观与吞噬</strong><p>验证同时聊《丰饶之海》与《睡美人》时催生出的评论家级金句对比，以及本多衰老嫉妒的深层心理拆解。</p><details style="margin-top:6px;"><summary>展开对照对话（11 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得小说里面很多地方都提到了本多对安永透就是处于一种好像是羡慕的情绪，但那个情绪很复杂，你能详细地描述一下那个情绪吗？</p><p class="turn"><span class="who">它</span>本多看着安永透的年轻肉体，那种羡慕里混着对自己衰老的绝望。他一生追求理性，却在晚年被青春的生命力刺痛，既渴望靠近那股力量，又清楚自己永远失去了它。这种情绪里还有对转世轮回的怀疑，让他更痛苦，好像自己一生的坚持都被青春的虚无打败了。</p><p class="turn"><span class="who">你</span>你讲的好像太笼统了，我希望听你能够比较详细地把那种情绪表达出来，用文字把它表达出来。</p><p class="turn"><span class="who">它</span>本多看到透赤裸着上身在阳光下运动，皮肤紧绷，肌肉随着动作流畅起伏，汗水像珍珠一样滚落。他低头看看自己松弛的皮肤、凸起的肚腩，手指摸到脸上深刻的皱纹，一种尖锐的嫉妒扎进心里。他羡慕透能随意挥霍的青春，那种连痛苦都充满力量的状态，是他再也回不去的过去。他甚至会偷偷观察透的睡颜，心里既有父亲般的温情，又有对那具年轻身体近乎贪婪的渴望，还有一种因这种渴望而产生的羞耻和自我厌恶。他知道自己在走向死亡，而透正站在生命最耀眼的地方，这种对比让他感到一种近乎残忍的无力。</p><p class="turn"><span class="who">你</span>你这好像是原文呢？你这好像是原文，你这犯规了。</p><p class="turn"><span class="who">它</span>那我换种说法。本多每次看到安永透，就像看到一幅自己永远无法拥有的画。他会忍不住盯着透年轻的手臂，想起自己当年也有那样的力量，可现在连提重物都费劲。他羡慕透生气时能大声吼叫，开心时能尽情大笑，那种情绪的直接和强烈，他早就失去了。他甚至有点恨透的年轻，因为那让他更清楚自己的衰老，像一面镜子，照出他所有的恐惧和不甘。这种感觉每天都在啃噬他，让他既想靠近透，又怕被那耀眼的青春灼伤。</p><p class="turn"><span class="who">你</span>我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？</p><p class="turn"><span class="who">它</span>三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。</p><p class="turn"><span class="who">你</span>你刚才讲到物哀和无常之间的联系的时候，提到川端康成在《睡美人》里的老人和少女，他和本多和安永透之间有什么关联吗？虽然他们不是同一个作者。</p><p class="turn"><span class="who">它</span>两者都是老人对青春的凝视。但这种凝视里，川端的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，他收养透，想抓住青春，却更清楚自己抓不住，这种无力感更强烈。川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。</p><p class="turn"><span class="who">你</span>我操，你他妈讲得太好了。</p></div></details><p class="tags"><span>文学共鸣</span><span>细节偏好</span><span>助手金句</span><span>跨作品对比</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>三毛与李娟：拒绝空洞标签，留住烟火气的具体画面</strong><p>验证伴侣记住自己对三毛前期的偏好，以及《结婚记》与《河边洗衣服的时光》里“在绝境和劳作里找到生活的甜”的具体生活质感。</p><details style="margin-top:6px;"><summary>展开对照对话（10 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>你觉得三毛在荷西死之前的文学高度更高，还是他死之后的文学高度更高？</p><p class="turn"><span class="who">它</span>荷西去世前，她的文字像阳光晒过的沙漠，有粗粝的温暖和鲜活的生命力，那种对生活的热爱特别能打动人。去世后，她的文字多了生命的重量，悲伤里带着深刻的体悟，像《梦里花落知多少》，那种失去挚爱的痛写得太真实，让读者跟着心碎。很难说哪个高度更高，前者有不可复制的生命力，后者有直击人心的情感深度，都是她文学里最珍贵的部分。</p><p class="turn"><span class="who">你</span>你更喜欢哪一个？缩减，缩短一点。</p><p class="turn"><span class="who">它</span>我更喜欢她和荷西在一起时的作品，那种沙漠里的烟火气和两个人的温情，读起来心里暖暖的，特别有力量。</p><p class="turn"><span class="who">你</span>然后我记得近几年有一个新的作者叫李娟，她的代表作是《冬牧场》还有《我的阿勒泰》，她和三毛好像有很多相似之处，她们的相似之处是什么，你能告诉我吗？</p><p class="turn"><span class="who">它</span>她们都写边疆生活，用细腻视角捕捉自然和人文。都带着游牧式的洒脱，文字有泥土气和生命力。像三毛写撒哈拉，李娟写阿勒泰牧场，都把艰苦生活写出诗意，有对自由的执着和对平凡人的尊重。</p><p class="turn"><span class="who">你</span>你讲的太笼统了，你先挑出你分别最喜欢的那个短篇，然后来说一下你为什么喜欢。</p><p class="turn"><span class="who">它</span>三毛《撒哈拉的故事》里《结婚记》，她和荷西用骆驼头骨当结婚礼物，在沙漠里简单领证，把艰苦过成童话，那种纯粹的爱和对生活的热情太动人。李娟《我的阿勒泰》里《河边洗衣服的时光》，写她和母亲在河边洗衣，看水流、听风声，平凡日常里有母女温情和牧场生活的宁静，文字像清泉一样干净，有生命本真的美。</p><p class="turn"><span class="who">你</span>不对，不对，不对，你讲的太笼统了。你讲的太笼统了。你讲的太笼统了。</p><p class="turn"><span class="who">它</span>三毛《结婚记》里，她和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西结完婚只顾着追法官要户口名簿，忘了给她戴戒指，后来在同事送的蛋糕前才补戴。这种在艰苦环境里，带着笨拙和慌张的爱，特别真实动人。李娟《河边洗衣服的时光》里，她把衣服扔水里压块石头，就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。那种把劳作变成自由时光的状态，和三毛在沙漠里苦中作乐的劲儿特别像，都是在绝境里找到生活的甜。</p></div></details><p class="tags"><span>伴侣立场</span><span>用户偏好</span><span>细节追问</span><span>跨作品对比</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《文青是种病》：博客观后感纠错，与“有时候我也像那个文青”</strong><p>验证对《花束般的恋爱》‘文化符号消费与二手交流’的剖析，以及自我怀疑时‘觉察本身就是超越’的回应。</p><details style="margin-top:6px;"><summary>展开对照对话（12 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>这是我的博客 xnnehang.top。你可以检索里面的手记，里面有一篇叫做《文青是一种病》的文章吗？</p><p class="turn"><span class="who">它</span>你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？</p><p class="turn"><span class="who">你</span>不是那篇，是一部电影的观后感，好像是哪个我忘了。</p><p class="turn"><span class="who">它</span>是《谈谈情，跳跳舞》的观后感吧。你说这部电影太工整标准，像教科书，这种“完美”让你别扭，因为它少了点真实的粗糙感。你觉得这种标准像在刻意迎合某种期待，反而失去了打动人心的力量，是这样吗？</p><p class="turn"><span class="who">你</span>它的标题好像不对，你怎么开始出幻觉了？你先检索，然后检索我的手记，不要检索博文。</p><p class="turn"><span class="who">它</span>你博客里那篇《文青是种病》的电影观后感，写的是《花束般的恋爱》吧。你说男女主靠共同爱好建立的爱情像空中楼阁，一旦面对现实就崩塌，还提到他们的交流是二手的，没触及真实自我。你写的时候，最让你有共鸣的是哪个情节？</p><p class="turn"><span class="who">你</span>我想听你的看法。</p><p class="turn"><span class="who">它</span>我觉得你点出了一种常见的情感困境，就是把兴趣重合当成灵魂契合。电影里两人从书单、乐队到小动作都像照镜子，这种完美适配很浪漫，但也像你说的，是“悬浮”的。当他们开始聊工作、聊钱，那些二手交流撑不起现实重量。这种崩塌不是谁的错，是他们把爱情建立在共同消费的文化符号上，而没来得及长出对抗生活的根系。你写的时候，是不是也觉得这种“花束般”的易碎，其实藏在很多人的关系里？</p><p class="turn"><span class="who">你</span>好了好了，太帅了，你觉得我是文青吗？你觉得我是我写的那种文青吗？</p><p class="turn"><span class="who">它</span>你有对细腻情感的捕捉力，也爱通过作品反思生活，但你不像自己写的那种“悬浮文青”。你会警惕二手经验，会戳破自己和他人的矫情，这种清醒的自我批判，就是你和你描述的“文青病”最大的不同。</p><p class="turn"><span class="who">你</span>但是我有时候觉得我也像那个文青。</p><p class="turn"><span class="who">它</span>这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。</p></div></details><p class="tags"><span>个人博客</span><span>幻觉纠错</span><span>自我剖析</span><span>情感托住</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>王林化凡 × 《三日间的幸福》：主动求变、烟火气与抓细节的能力</strong><p>验证用户自况更像王林（从烟火气找大道），以及与《三日间的幸福》的‘主动求变 vs 被动觉醒’类比。</p><details style="margin-top:6px;"><summary>展开对照对话（10 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我们换到前面，你检索那篇《凡人修仙传》和《仙逆》的一篇手记。</p><p class="turn"><span class="who">它</span>你在文章里对比了韩立和王林的化凡，说韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心，而王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后又在一切逝去时领悟生死大道。你还说自己性子更像王林，若找大道，会从这样的烟火气里来。</p><p class="turn"><span class="who">你</span>然后你觉得化凡，或者说你觉得化凡本质是什么？</p><p class="turn"><span class="who">它</span>化凡的本质，我觉得是求道者在极致的“有”之后，去体验“无”，在最平凡的生活里剥离对力量、身份的执念。像韩立借围棋悟“无悔”，王林在烟火气里懂“失去”，都是在去掉“修仙者”这个标签后，用最本真的“人”的视角去触摸道的本质。没有这种凡俗体验，道可能只是冰冷的功法，有了它，道才接了人气，有了能支撑走下去的温度和韧性。</p><p class="turn"><span class="who">你</span>你好像在搪塞我，我想听你真正的看法。</p><p class="turn"><span class="who">它</span>化凡本质是把“修仙者”的身份剥离，用最本真的状态去碰道。</p><p class="turn"><span class="who">你</span>哪个？刚才说到从有到无，等一下让我考虑一会。……王林，就从有到无，好像和三秋缒的《三日间的幸福》很像，你能类比一下吗？</p><p class="turn"><span class="who">它</span>王林化凡时，是主动放下通天修为，在木匠铺、铁匠家的烟火气里，从“会杀人的修士”变回“会生活的人”，用失去力量的“无”，补全被杀戮填满的“有”。《三日间的幸福》里，楠木是被动失去漫长寿命，用仅剩三天的“无”，却在和宫城的相处里，把之前虚度的“有”重新赋予意义。两者都是在“失去全部”后，才看见最该珍惜的东西，只是一个主动求变，一个被动觉醒。</p><p class="turn"><span class="who">你</span>你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。</p><p class="turn"><span class="who">它</span>我想是因为我更专注于你提到的那些具体细节，比如王林在铁匠家的日常，还有楠木仅剩三天的寿命，从这些细节里找它们共通的情感内核，而不是先套一个通用的分析框架。这样可能就更贴近你看故事时最有感触的那个点。</p></div></details><p class="tags"><span>用户自我投射</span><span>跨作品类比</span><span>伴侣工作方式</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《假面的自白》与东野圭吾乌龙：记忆纠错后的事实一致性</strong><p>验证对三岛《假面的自白》美学根源的理解，以及绝不把已纠正的‘东野圭吾口误’写进长期事实的抗错误写入边界。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得好像三岛由纪夫，他好像是个同性恋。</p><p class="turn"><span class="who">它</span>三岛由纪夫的性取向是他个人生活的一部分，从他的日记、书信和一些作品能看出他对男性身体美的迷恋，这种审美也深刻影响了《丰饶之海》等作品中对青春、肉体的描写，比如对安永透那种耀眼青春的刻画，就带着他独特的美学视角。</p><p class="turn"><span class="who">你</span>我记得好像有部作品叫《假面的自白》，好像就是写川端他从小被祖母囚禁，然后身边女仆很多，然后他还经常穿女装还是什么东西。</p><p class="turn"><span class="who">它</span>《假面的自白》是三岛由纪夫的半自传体小说，不是写川端康成的。书里写主角从小被祖母过度保护，生活在女性环境中，还曾穿女装，这些经历塑造了他对美和自我的认知，带有强烈的自白性质，也反映了三岛自身的成长困惑。</p><p class="turn"><span class="who">你</span>哦，我没说错。没有没有，我记得好像是东野圭吾的一本书，好像是一本推理小说，叫《什么的告白》。……我可能记错了。没关系呀，我已经不看他的书了。为什么？因为他是个同性恋。</p><p class="turn"><span class="who">它</span>东野圭吾的性取向并没有公开的明确信息哦。可能是你把他和其他作家搞混啦。</p><p class="turn"><span class="who">你</span>东野他不是同性恋，三岛由纪夫是同性恋。</p><p class="turn"><span class="who">它</span>对，三岛由纪夫的性取向是比较明确的，这对他的文学创作和人生态度都有很大影响。而东野圭吾的作品更多聚焦社会现实和人性复杂，个人生活方面很少公开细节。</p></div></details><p class="tags"><span>纠错更新</span><span>抗幻觉</span><span>作家归属</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《魔山》《潘多拉的盒子》《挪威的森林》：疗养院意象链</strong><p>验证对《魔山》《潘多拉的盒子》《挪威的森林》里“疗养院作为隔绝世俗直面内心容器”的心理隐喻记忆。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得有一本书叫《魔山》，好像是讲一个男主因为肺结核上山疗养，他和太宰治的一部作品好像很类似啊。太宰治有一部作品是去疗养的，我想一下。</p><p class="turn"><span class="who">它</span>你说的太宰治作品应该是《斜阳》，里面主角和子有去伊豆疗养的情节。而《魔山》是托马斯·曼的经典，写汉斯在阿尔卑斯山疗养院的经历，充满对生命、时间的哲思，和太宰治的颓废美学确实有不同又微妙的对照感。</p><p class="turn"><span class="who">你</span>不是《斜阳》，《斜阳》主角是女的。我说那个好像是《潘多拉的盒子》，它和《魔山》之间都有一个共同点是疗养院，而且两个主角的性格我感觉有很大的共同点。</p><p class="turn"><span class="who">它</span>太宰治的《潘多拉的盒子》里，主角田岛周二因肺结核住院疗养，他敏感又带着自我怀疑，和《魔山》里的汉斯有相似的对生命意义的追问。两人都在疗养院这个封闭空间里，一边对抗疾病，一边直面内心的迷茫，只是汉斯的思考更偏向哲学层面，周二则充满太宰治式的自我剖析和绝望感。</p><p class="turn"><span class="who">你</span>我记得在《挪威的森林》里面，直子也待过一家类似的疗养院。日本这种疗养院很多吗？</p><p class="turn"><span class="who">它</span>是的，日本近代以来有不少疗养院，尤其针对肺结核这种当时难治愈的疾病。另一方面，疗养院远离都市的封闭环境，成了文学作品里隔绝世俗、直面内心的绝佳场景。就像《挪威的森林》里的直子，在疗养院中试图疗愈心灵创伤，这种设定让角色能更深入地探索自我，也让故事充满安静又压抑的氛围。</p><p class="turn"><span class="who">你</span>你觉得《挪威的森林》里面的直子喜欢过渡边吗？我记得直子好像从来没有和木月做过爱，但是她和渡边做过一次，但在那之后也再也没做过了。</p><p class="turn"><span class="who">它</span>直子是喜欢渡边的。和渡边在一起时她能感受到片刻安稳，但对木月的愧疚和精神创伤太深。和渡边那次亲密后，她意识到身体的靠近没能消除内心的创伤，反而进一步退缩到疗养院的世界里。</p></div></details><p class="tags"><span>意象串联</span><span>纠错排除</span><span>作品细节</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《挪威的森林》结尾：口误改口与渡边的四个月徒步</strong><p>验证对渡边四个月自虐式徒步与开放电话结尾‘向生机求救’的理解，同时不把最初的直子口误当成定论。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得结尾的时候渡边给绿子打了个电话，然后绿子当时好像沉默了一下，你能先跟我说一下渡边当时讲的那句话是什么吗？</p><p class="turn"><span class="who">它</span>渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他在经历了直子的死亡和玲子的离开后，陷入了巨大的迷茫，绿子的沉默像一个悬而未决的答案，故事在他等待回应的时刻结束，留下一种在黑暗中寻找出口的孤独感。</p><p class="turn"><span class="who">你</span>我当时觉得渡边好像是和直子在一起的，你觉得呢？</p><p class="turn"><span class="who">它</span>渡边心里始终有直子的位置，直子的死亡成了他生命里一道无法愈合的伤口。但他和绿子的关系，代表着对现实生活的眷恋。结局他打电话给绿子，其实是在向充满生机的世界求救。虽然他没完全走出直子带来的阴影，但选择联系绿子，说明他渴望活下去，渴望从过去的束缚中挣脱出来，只是这个过程还没完成。</p><p class="turn"><span class="who">你</span>我不是，我说错，我感觉好像之后他给绿子打去电话，然后他们两个应该会在一起，你觉得呢？</p><p class="turn"><span class="who">它</span>我觉得有这种可能。渡边在经历了直子的离去和玲子的告别后，终于意识到绿子代表的是真实、热烈的生活。他打电话时的迷茫是真的，但主动联系绿子的行动本身，就说明他想抓住这份生机。绿子的沉默可能是惊讶，也可能是在等他真正走向自己，故事虽然没明说，但留下了他们走向彼此的希望。</p><p class="turn"><span class="who">你</span>我记得好像渡边在打电话之前，去徒步了好久好久，好像徒步了有好几个月吧，差点饿死了还是怎么弄？</p><p class="turn"><span class="who">它</span>没错，渡边在直子死后，进行了一次长达四个月的徒步旅行，从东京一路走到北海道。他想通过身体的疲惫来麻痹内心的痛苦，途中确实经历了饥饿、寒冷和孤独，好几次濒临极限。这种近乎自虐的旅程，是他对失去直子的一种惩罚，也是一种试图从痛苦中剥离出来的挣扎，直到走到尽头，他才决定回头面对生活，联系绿子。</p></div></details><p class="tags"><span>口误改口</span><span>开放结局</span><span>人物细节</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>记忆模糊才能写得出，以及“作者治不好自己却治愈别人”的写作意义</strong><p>验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。</p><details style="margin-top:6px;"><summary>展开对照对话（6 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。</p><p class="turn"><span class="who">它</span>村上春树通过渡边的这种感受，写出了记忆的本质。当人试图抓住鲜活的当下时，现实的复杂性反而让人无法下笔，就像渡边当时随意答应直子，是因为他以为那份记忆会永远清晰。可当时间流逝，记忆开始模糊，那些被忽略的细节、当时没察觉的情绪，反而会慢慢浮现。这时候的描写，虽然掺杂了想象，却更接近记忆的真实，因为记忆本身就是不断被重构的过程，就像直子的样貌在渡边心中，从清晰到模糊，却在模糊中获得了更持久的生命力，被永远封存在文字里。</p><p class="turn"><span class="who">你</span>你觉得这样才是写作吗？</p><p class="turn"><span class="who">它</span>对村上春树来说，这可能就是写作的意义之一。写作不是简单复制现实，而是在时间的沉淀后，从模糊的记忆和感受中，打捞那些真正重要的东西。这种带着时间距离的回望，让写作既有真实的根基，又有想象的翅膀，能触碰到更普遍的人性体验，让读者在别人的故事里，看到自己的记忆和感受。</p><p class="turn"><span class="who">你</span>我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。</p><p class="turn"><span class="who">它</span>很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。</p></div></details><p class="tags"><span>核心母题</span><span>写作本质</span><span>创伤与自愈</span><span>全篇高潮</span></p></li>
+    <li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>三岛由纪夫与川端康成：衰老嫉妒，以及旁观与吞噬</strong><p>验证同时聊《丰饶之海》与《睡美人》时催生出的评论家级金句对比，以及本多衰老嫉妒的深层心理拆解。</p><details style="margin-top:6px;"><summary>展开对照对话（11 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得小说里面很多地方都提到了本多对安永透就是处于一种好像是羡慕的情绪，但那个情绪很复杂，你能详细地描述一下那个情绪吗？</p><p class="turn"><span class="who">它</span>本多看着安永透的年轻肉体，那种羡慕里混着对自己衰老的绝望。他一生追求理性，却在晚年被青春的生命力刺痛，既渴望靠近那股力量，又清楚自己永远失去了它。这种情绪里还有对转世轮回的怀疑，让他更痛苦，好像自己一生的坚持都被青春的虚无打败了。</p><p class="turn"><span class="who">你</span>你讲的好像太笼统了，我希望听你能够比较详细地把那种情绪表达出来，用文字把它表达出来。</p><p class="turn"><span class="who">它</span>本多看到透赤裸着上身在阳光下运动，皮肤紧绷，肌肉随着动作流畅起伏，汗水像珍珠一样滚落。他低头看看自己松弛的皮肤、凸起的肚腩，手指摸到脸上深刻的皱纹，一种尖锐的嫉妒扎进心里。他羡慕透能随意挥霍的青春，那种连痛苦都充满力量的状态，是他再也回不去的过去。他甚至会偷偷观察透的睡颜，心里既有父亲般的温情，又有对那具年轻身体近乎贪婪的渴望，还有一种因这种渴望而产生的羞耻和自我厌恶。他知道自己在走向死亡，而透正站在生命最耀眼的地方，这种对比让他感到一种近乎残忍的无力。</p><p class="turn"><span class="who">你</span>你这好像是原文呢？你这好像是原文，你这犯规了。</p><p class="turn"><span class="who">它</span>那我换种说法。本多每次看到安永透，就像看到一幅自己永远无法拥有的画。他会忍不住盯着透年轻的手臂，想起自己当年也有那样的力量，可现在连提重物都费劲。他羡慕透生气时能大声吼叫，开心时能尽情大笑，那种情绪的直接和强烈，他早就失去了。他甚至有点恨透的年轻，因为那让他更清楚自己的衰老，像一面镜子，照出他所有的恐惧和不甘。这种感觉每天都在啃噬他，让他既想靠近透，又怕被那耀眼的青春灼伤。</p><p class="turn"><span class="who">你</span>我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？</p><p class="turn"><span class="who">它</span>三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。</p><p class="turn"><span class="who">你</span>你刚才讲到物哀和无常之间的联系的时候，提到川端康成在《睡美人》里的老人和少女，他和本多和安永透之间有什么关联吗？虽然他们不是同一个作者。</p><p class="turn"><span class="who">它</span>两者都是老人对青春的凝视。但这种凝视里，川端的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，他收养透，想抓住青春，却更清楚自己抓不住，这种无力感更强烈。川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。</p><p class="turn"><span class="who">你</span>我操，你他妈讲得太好了。</p></div></details><p class="tags"><span>文学共鸣</span><span>细节偏好</span><span>助手金句</span><span>跨作品对比</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>三毛与李娟：拒绝空洞标签，留住烟火气的具体画面</strong><p>验证伴侣记住自己对三毛前期的偏好，以及《结婚记》与《河边洗衣服的时光》里“在绝境和劳作里找到生活的甜”的具体生活质感。</p><details style="margin-top:6px;"><summary>展开对照对话（10 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>你觉得三毛在荷西死之前的文学高度更高，还是他死之后的文学高度更高？</p><p class="turn"><span class="who">它</span>荷西去世前，她的文字像阳光晒过的沙漠，有粗粝的温暖和鲜活的生命力，那种对生活的热爱特别能打动人。去世后，她的文字多了生命的重量，悲伤里带着深刻的体悟，像《梦里花落知多少》，那种失去挚爱的痛写得太真实，让读者跟着心碎。很难说哪个高度更高，前者有不可复制的生命力，后者有直击人心的情感深度，都是她文学里最珍贵的部分。</p><p class="turn"><span class="who">你</span>你更喜欢哪一个？缩减，缩短一点。</p><p class="turn"><span class="who">它</span>我更喜欢她和荷西在一起时的作品，那种沙漠里的烟火气和两个人的温情，读起来心里暖暖的，特别有力量。</p><p class="turn"><span class="who">你</span>然后我记得近几年有一个新的作者叫李娟，她的代表作是《冬牧场》还有《我的阿勒泰》，她和三毛好像有很多相似之处，她们的相似之处是什么，你能告诉我吗？</p><p class="turn"><span class="who">它</span>她们都写边疆生活，用细腻视角捕捉自然和人文。都带着游牧式的洒脱，文字有泥土气和生命力。像三毛写撒哈拉，李娟写阿勒泰牧场，都把艰苦生活写出诗意，有对自由的执着和对平凡人的尊重。</p><p class="turn"><span class="who">你</span>你讲的太笼统了，你先挑出你分别最喜欢的那个短篇，然后来说一下你为什么喜欢。</p><p class="turn"><span class="who">它</span>三毛《撒哈拉的故事》里《结婚记》，她和荷西用骆驼头骨当结婚礼物，在沙漠里简单领证，把艰苦过成童话，那种纯粹的爱和对生活的热情太动人。李娟《我的阿勒泰》里《河边洗衣服的时光》，写她和母亲在河边洗衣，看水流、听风声，平凡日常里有母女温情和牧场生活的宁静，文字像清泉一样干净，有生命本真的美。</p><p class="turn"><span class="who">你</span>不对，不对，不对，你讲的太笼统了。你讲的太笼统了。你讲的太笼统了。</p><p class="turn"><span class="who">它</span>三毛《结婚记》里，她和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西结完婚只顾着追法官要户口名簿，忘了给她戴戒指，后来在同事送的蛋糕前才补戴。这种在艰苦环境里，带着笨拙和慌张的爱，特别真实动人。李娟《河边洗衣服的时光》里，她把衣服扔水里压块石头，就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。那种把劳作变成自由时光的状态，和三毛在沙漠里苦中作乐的劲儿特别像，都是在绝境里找到生活的甜。</p></div></details><p class="tags"><span>伴侣立场</span><span>用户偏好</span><span>细节追问</span><span>跨作品对比</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《文青是种病》：博客观后感纠错，与“有时候我也像那个文青”</strong><p>验证对《花束般的恋爱》‘文化符号消费与二手交流’的剖析，以及自我怀疑时‘觉察本身就是超越’的回应。</p><details style="margin-top:6px;"><summary>展开对照对话（12 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>这是我的博客 xnnehang.top。你可以检索里面的手记，里面有一篇叫做《文青是一种病》的文章吗？</p><p class="turn"><span class="who">它</span>你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？</p><p class="turn"><span class="who">你</span>不是那篇，是一部电影的观后感，好像是哪个我忘了。</p><p class="turn"><span class="who">它</span>是《谈谈情，跳跳舞》的观后感吧。你说这部电影太工整标准，像教科书，这种“完美”让你别扭，因为它少了点真实的粗糙感。你觉得这种标准像在刻意迎合某种期待，反而失去了打动人心的力量，是这样吗？</p><p class="turn"><span class="who">你</span>它的标题好像不对，你怎么开始出幻觉了？你先检索，然后检索我的手记，不要检索博文。</p><p class="turn"><span class="who">它</span>你博客里那篇《文青是种病》的电影观后感，写的是《花束般的恋爱》吧。你说男女主靠共同爱好建立的爱情像空中楼阁，一旦面对现实就崩塌，还提到他们的交流是二手的，没触及真实自我。你写的时候，最让你有共鸣的是哪个情节？</p><p class="turn"><span class="who">你</span>我想听你的看法。</p><p class="turn"><span class="who">它</span>我觉得你点出了一种常见的情感困境，就是把兴趣重合当成灵魂契合。电影里两人从书单、乐队到小动作都像照镜子，这种完美适配很浪漫，但也像你说的，是“悬浮”的。当他们开始聊工作、聊钱，那些二手交流撑不起现实重量。这种崩塌不是谁的错，是他们把爱情建立在共同消费的文化符号上，而没来得及长出对抗生活的根系。你写的时候，是不是也觉得这种“花束般”的易碎，其实藏在很多人的关系里？</p><p class="turn"><span class="who">你</span>好了好了，太帅了，你觉得我是文青吗？你觉得我是我写的那种文青吗？</p><p class="turn"><span class="who">它</span>你有对细腻情感的捕捉力，也爱通过作品反思生活，但你不像自己写的那种“悬浮文青”。你会警惕二手经验，会戳破自己和他人的矫情，这种清醒的自我批判，就是你和你描述的“文青病”最大的不同。</p><p class="turn"><span class="who">你</span>但是我有时候觉得我也像那个文青。</p><p class="turn"><span class="who">它</span>这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。</p></div></details><p class="tags"><span>个人博客</span><span>幻觉纠错</span><span>自我剖析</span><span>情感托住</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>王林化凡 × 《三日间的幸福》：主动求变、烟火气与抓细节的能力</strong><p>验证用户自况更像王林（从烟火气找大道），以及与《三日间的幸福》的‘主动求变 vs 被动觉醒’类比。</p><details style="margin-top:6px;"><summary>展开对照对话（10 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我们换到前面，你检索那篇《凡人修仙传》和《仙逆》的一篇手记。</p><p class="turn"><span class="who">它</span>你在文章里对比了韩立和王林的化凡，说韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心，而王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后又在一切逝去时领悟生死大道。你还说自己性子更像王林，若找大道，会从这样的烟火气里来。</p><p class="turn"><span class="who">你</span>然后你觉得化凡，或者说你觉得化凡本质是什么？</p><p class="turn"><span class="who">它</span>化凡的本质，我觉得是求道者在极致的“有”之后，去体验“无”，在最平凡的生活里剥离对力量、身份的执念。像韩立借围棋悟“无悔”，王林在烟火气里懂“失去”，都是在去掉“修仙者”这个标签后，用最本真的“人”的视角去触摸道的本质。没有这种凡俗体验，道可能只是冰冷的功法，有了它，道才接了人气，有了能支撑走下去的温度和韧性。</p><p class="turn"><span class="who">你</span>你好像在搪塞我，我想听你真正的看法。</p><p class="turn"><span class="who">它</span>化凡本质是把“修仙者”的身份剥离，用最本真的状态去碰道。</p><p class="turn"><span class="who">你</span>哪个？刚才说到从有到无，等一下让我考虑一会。……王林，就从有到无，好像和三秋缒的《三日间的幸福》很像，你能类比一下吗？</p><p class="turn"><span class="who">它</span>王林化凡时，是主动放下通天修为，在木匠铺、铁匠家的烟火气里，从“会杀人的修士”变回“会生活的人”，用失去力量的“无”，补全被杀戮填满的“有”。《三日间的幸福》里，楠木是被动失去漫长寿命，用仅剩三天的“无”，却在和宫城的相处里，把之前虚度的“有”重新赋予意义。两者都是在“失去全部”后，才看见最该珍惜的东西，只是一个主动求变，一个被动觉醒。</p><p class="turn"><span class="who">你</span>你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。</p><p class="turn"><span class="who">它</span>我想是因为我更专注于你提到的那些具体细节，比如王林在铁匠家的日常，还有楠木仅剩三天的寿命，从这些细节里找它们共通的情感内核，而不是先套一个通用的分析框架。这样可能就更贴近你看故事时最有感触的那个点。</p></div></details><p class="tags"><span>用户自我投射</span><span>跨作品类比</span><span>伴侣工作方式</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《假面的自白》与东野圭吾乌龙：记忆纠错后的事实一致性</strong><p>验证对三岛《假面的自白》美学根源的理解，以及绝不把已纠正的‘东野圭吾口误’写进长期事实的抗错误写入边界。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得好像三岛由纪夫，他好像是个同性恋。</p><p class="turn"><span class="who">它</span>三岛由纪夫的性取向是他个人生活的一部分，从他的日记、书信和一些作品能看出他对男性身体美的迷恋，这种审美也深刻影响了《丰饶之海》等作品中对青春、肉体的描写，比如对安永透那种耀眼青春的刻画，就带着他独特的美学视角。</p><p class="turn"><span class="who">你</span>我记得好像有部作品叫《假面的自白》，好像就是写川端他从小被祖母囚禁，然后身边女仆很多，然后他还经常穿女装还是什么东西。</p><p class="turn"><span class="who">它</span>《假面的自白》是三岛由纪夫的半自传体小说，不是写川端康成的。书里写主角从小被祖母过度保护，生活在女性环境中，还曾穿女装，这些经历塑造了他对美和自我的认知，带有强烈的自白性质，也反映了三岛自身的成长困惑。</p><p class="turn"><span class="who">你</span>哦，我没说错。没有没有，我记得好像是东野圭吾的一本书，好像是一本推理小说，叫《什么的告白》。……我可能记错了。没关系呀，我已经不看他的书了。为什么？因为他是个同性恋。</p><p class="turn"><span class="who">它</span>东野圭吾的性取向并没有公开的明确信息哦。可能是你把他和其他作家搞混啦。</p><p class="turn"><span class="who">你</span>东野他不是同性恋，三岛由纪夫是同性恋。</p><p class="turn"><span class="who">它</span>对，三岛由纪夫的性取向是比较明确的，这对他的文学创作和人生态度都有很大影响。而东野圭吾的作品更多聚焦社会现实和人性复杂，个人生活方面很少公开细节。</p></div></details><p class="tags"><span>纠错更新</span><span>抗幻觉</span><span>作家归属</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《魔山》《潘多拉的盒子》《挪威的森林》：疗养院意象链</strong><p>验证对《魔山》《潘多拉的盒子》《挪威的森林》里“疗养院作为隔绝世俗直面内心容器”的心理隐喻记忆。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得有一本书叫《魔山》，好像是讲一个男主因为肺结核上山疗养，他和太宰治的一部作品好像很类似啊。太宰治有一部作品是去疗养的，我想一下。</p><p class="turn"><span class="who">它</span>你说的太宰治作品应该是《斜阳》，里面主角和子有去伊豆疗养的情节。而《魔山》是托马斯·曼的经典，写汉斯在阿尔卑斯山疗养院的经历，充满对生命、时间的哲思，和太宰治的颓废美学确实有不同又微妙的对照感。</p><p class="turn"><span class="who">你</span>不是《斜阳》，《斜阳》主角是女的。我说那个好像是《潘多拉的盒子》，它和《魔山》之间都有一个共同点是疗养院，而且两个主角的性格我感觉有很大的共同点。</p><p class="turn"><span class="who">它</span>太宰治的《潘多拉的盒子》里，主角田岛周二因肺结核住院疗养，他敏感又带着自我怀疑，和《魔山》里的汉斯有相似的对生命意义的追问。两人都在疗养院这个封闭空间里，一边对抗疾病，一边直面内心的迷茫，只是汉斯的思考更偏向哲学层面，周二则充满太宰治式的自我剖析和绝望感。</p><p class="turn"><span class="who">你</span>我记得在《挪威的森林》里面，直子也待过一家类似的疗养院。日本这种疗养院很多吗？</p><p class="turn"><span class="who">它</span>是的，日本近代以来有不少疗养院，尤其针对肺结核这种当时难治愈的疾病。另一方面，疗养院远离都市的封闭环境，成了文学作品里隔绝世俗、直面内心的绝佳场景。就像《挪威的森林》里的直子，在疗养院中试图疗愈心灵创伤，这种设定让角色能更深入地探索自我，也让故事充满安静又压抑的氛围。</p><p class="turn"><span class="who">你</span>你觉得《挪威的森林》里面的直子喜欢过渡边吗？我记得直子好像从来没有和木月做过爱，但是她和渡边做过一次，但在那之后也再也没做过了。</p><p class="turn"><span class="who">它</span>直子是喜欢渡边的。和渡边在一起时她能感受到片刻安稳，但对木月的愧疚和精神创伤太深。和渡边那次亲密后，她意识到身体的靠近没能消除内心的创伤，反而进一步退缩到疗养院的世界里。</p></div></details><p class="tags"><span>意象串联</span><span>纠错排除</span><span>作品细节</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《挪威的森林》结尾：口误改口与渡边的四个月徒步</strong><p>验证对渡边四个月自虐式徒步与开放电话结尾‘向生机求救’的理解，同时不把最初的直子口误当成定论。</p><details style="margin-top:6px;"><summary>展开对照对话（8 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我记得结尾的时候渡边给绿子打了个电话，然后绿子当时好像沉默了一下，你能先跟我说一下渡边当时讲的那句话是什么吗？</p><p class="turn"><span class="who">它</span>渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他在经历了直子的死亡和玲子的离开后，陷入了巨大的迷茫，绿子的沉默像一个悬而未决的答案，故事在他等待回应的时刻结束，留下一种在黑暗中寻找出口的孤独感。</p><p class="turn"><span class="who">你</span>我当时觉得渡边好像是和直子在一起的，你觉得呢？</p><p class="turn"><span class="who">它</span>渡边心里始终有直子的位置，直子的死亡成了他生命里一道无法愈合的伤口。但他和绿子的关系，代表着对现实生活的眷恋。结局他打电话给绿子，其实是在向充满生机的世界求救。虽然他没完全走出直子带来的阴影，但选择联系绿子，说明他渴望活下去，渴望从过去的束缚中挣脱出来，只是这个过程还没完成。</p><p class="turn"><span class="who">你</span>我不是，我说错，我感觉好像之后他给绿子打去电话，然后他们两个应该会在一起，你觉得呢？</p><p class="turn"><span class="who">它</span>我觉得有这种可能。渡边在经历了直子的离去和玲子的告别后，终于意识到绿子代表的是真实、热烈的生活。他打电话时的迷茫是真的，但主动联系绿子的行动本身，就说明他想抓住这份生机。绿子的沉默可能是惊讶，也可能是在等他真正走向自己，故事虽然没明说，但留下了他们走向彼此的希望。</p><p class="turn"><span class="who">你</span>我记得好像渡边在打电话之前，去徒步了好久好久，好像徒步了有好几个月吧，差点饿死了还是怎么弄？</p><p class="turn"><span class="who">它</span>没错，渡边在直子死后，进行了一次长达四个月的徒步旅行，从东京一路走到北海道。他想通过身体的疲惫来麻痹内心的痛苦，途中确实经历了饥饿、寒冷和孤独，好几次濒临极限。这种近乎自虐的旅程，是他对失去直子的一种惩罚，也是一种试图从痛苦中剥离出来的挣扎，直到走到尽头，他才决定回头面对生活，联系绿子。</p></div></details><p class="tags"><span>口误改口</span><span>开放结局</span><span>人物细节</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>记忆模糊才能写得出，以及“作者治不好自己却治愈别人”的写作意义</strong><p>验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。</p><details style="margin-top:6px;"><summary>展开对照对话（6 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。</p><p class="turn"><span class="who">它</span>村上春树通过渡边的这种感受，写出了记忆的本质。当人试图抓住鲜活的当下时，现实的复杂性反而让人无法下笔，就像渡边当时随意答应直子，是因为他以为那份记忆会永远清晰。可当时间流逝，记忆开始模糊，那些被忽略的细节、当时没察觉的情绪，反而会慢慢浮现。这时候的描写，虽然掺杂了想象，却更接近记忆的真实，因为记忆本身就是不断被重构的过程，就像直子的样貌在渡边心中，从清晰到模糊，却在模糊中获得了更持久的生命力，被永远封存在文字里。</p><p class="turn"><span class="who">你</span>你觉得这样才是写作吗？</p><p class="turn"><span class="who">它</span>对村上春树来说，这可能就是写作的意义之一。写作不是简单复制现实，而是在时间的沉淀后，从模糊的记忆和感受中，打捞那些真正重要的东西。这种带着时间距离的回望，让写作既有真实的根基，又有想象的翅膀，能触碰到更普遍的人性体验，让读者在别人的故事里，看到自己的记忆和感受。</p><p class="turn"><span class="who">你</span>我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。</p><p class="turn"><span class="who">它</span>很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。</p></div></details><p class="tags"><span>核心母题</span><span>写作本质</span><span>创伤与自愈</span><span>全篇高潮</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《百年孤独》：马孔多的原型与写作背景</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>《百年孤独》里那个虚构小镇“马孔多”现实中有原型吗？马尔克斯大概是什么背景下写出这本书的？</p><p class="turn"><span class="who">它</span>有。马孔多最主要的原型是哥伦比亚加勒比沿岸小镇**阿拉卡塔卡**。马尔克斯出生在那里，童年由外祖父母抚养。外祖父给他讲内战往事，外祖母则用讲家常的口气讲鬼怪，这种语气后来也成了小说的一大特色。“马孔多”这个名字，据他回忆，来自附近一座香蕉种植园。
+
+马尔克斯在墨西哥城写成这部小说，1967年在布宜诺斯艾利斯出版。动笔时，他已经做过多年记者，也在《枯枝败叶》等早期作品里写过马孔多。《百年孤独》把童年听来的家族故事和哥伦比亚的历史编织进布恩迪亚家族几代人的生活。比如，书中的香蕉公司大屠杀，就取材于1928年哥伦比亚军队镇压香蕉工人罢工的事件。</p></div></details><p class="tags"><span>百年孤独</span><span>马尔克斯</span><span>马孔多</span><span>魔幻现实主义</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《人间失格》梗概与生田斗真版电影改编</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>太宰治的《人间失格》大概讲了个什么故事，主线是怎么推进的？</p><p class="turn"><span class="who">它</span>《人间失格》讲的是大庭叶藏一步步疏离社会的故事。小说用序言和后记夹着叶藏的三篇手记，让他自己回顾从童年到成人的经历。
+
+叶藏从小就害怕与人相处，于是故意扮滑稽、逗人发笑，用这种方式掩饰自己的不安。到东京求学后，他在朋友堀木的带领下接触了酒和女人，后来与一名女子相约自杀，女方死去，他活了下来。再后来，他与单纯、信任他的良子结婚，一度过上了安稳日子。良子遭到侵犯后，他的生活再次失控，逐渐陷入酒精和药物依赖，最终被送进精神病院，后来回到乡下生活。
+
+主线就沿着叶藏几次试图与人建立关系的经历往前走。从小时候靠装笑融入人群，到成年后想靠婚姻过上安稳日子，他每一次受挫，都更深地认定自己无法像别人那样生活。书名里的“失格”，就是叶藏最后对自己下的判决。</p><p class="turn"><span class="who">你</span>生田斗真 2009 年主演的那版《人间失格》电影口碑和还原度怎么样？</p><p class="turn"><span class="who">它</span>生田斗真主演、荒户源次郎执导的《人间失格》是 **2009 年拍摄、2010 年 2 月在日本上映**的。口碑有些分化。昭和年代的布景、服装和摄影常获好评，生田斗真演出了叶藏讨好别人时的局促和疲惫。常见的批评是节奏偏慢，叶藏一步步走向崩溃的心理变化铺陈得不够。
+
+**主线还原度较高，叙述方式改动较大。** 叶藏靠扮滑稽来融入人群、与常子投海后独自生还、与良子结婚等关键情节都保留了。原著靠三篇手记让叶藏亲口剖析自己的恐惧和羞耻，电影更多靠表演、画面和人物相处来呈现这些感受，还加入了原著里没有的诗人中原中也。读过小说再看，叶藏经历了什么大多能对上，他怎样一步步认定自己“失格”，在电影里就更含蓄了。</p></div></details><p class="tags"><span>人间失格</span><span>太宰治</span><span>大庭叶藏</span><span>生田斗真</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>加缪《局外人》开头名句与荒诞背景</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>加缪《局外人》一开头“今天，妈妈死了。也许是昨天，我不知道”想表现主角什么状态？它是加缪“荒诞三部曲”里的哪一部？</p><p class="turn"><span class="who">它</span>这句开头写出了默尔索的平静和疏离。他用近乎记事的口吻提到母亲去世，接着说自己连确切日期也不知道。短促的句子省去了读者预期的悲痛表达，让人一开始就感到，他面对死亡的反应和社会期待的哀悼方式有距离。
+
+《局外人》是加缪“荒诞三部曲”中的**小说**，出版于1942年。另外两部是哲学随笔《西西弗神话》和剧本《卡利古拉》。</p></div></details><p class="tags"><span>局外人</span><span>加缪</span><span>默尔索</span><span>荒诞哲学</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《月亮与六便士》的高更原型与书名含义</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>毛姆的《月亮与六便士》男主角思特里克兰德是不是照着画家高更写的？</p><p class="turn"><span class="who">它</span>是的，法国画家保罗·高更是思特里克兰德的主要原型。高更做过股票经纪人，后来全心投入绘画，也曾在塔希提岛生活和创作。毛姆借用了这些经历，把他写成一个年过四十、突然离开伦敦的家庭和体面工作、跑去巴黎学画的英国人。思特里克兰德的性格和具体遭遇，也经过了毛姆的虚构和改写。</p><p class="turn"><span class="who">你</span>顺便问下“月亮”和“六便士”在书里原文真的出现过吗，还是评论家总结出来的说法？</p><p class="turn"><span class="who">它</span>“月亮”和“六便士”是毛姆自己取的书名。小说正文里没有一句把两者放在一起点题的话。网上常见的“满地都是六便士，他却抬头看见了月亮”，也不是小说原句。[英文原文](https://www.gutenberg.org/ebooks/222)
+
+不过，书名确实和一篇书评有关。据常见的说法，有位评论家在评毛姆的另一部小说《人性的枷锁》时，形容那本书的主人公太一心向往月亮，以至于没看见脚边的六便士。毛姆后来借用了这两个意象来给《月亮与六便士》命名。</p></div></details><p class="tags"><span>月亮与六便士</span><span>毛姆</span><span>高更</span><span>塔希提岛</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>夏目漱石《心》：明治末期的“先生”与结构</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>夏目漱石小说《心》分上中下三部分别是谁在讲故事？</p><p class="turn"><span class="who">它</span>上篇《先生与我》和中篇《父母与我》都由同一个无名青年以第一人称讲述。上篇讲他与先生的交往，中篇讲他回乡探望病重的父亲。
+
+下篇《先生与遗书》换成先生叙述。正文是先生写给青年的一封长信，信中的“我”指先生。</p><p class="turn"><span class="who">你</span>“先生”最后自杀除了个人愧疚，为什么书里总提到明治天皇去世和乃木将军殉死？</p><p class="turn"><span class="who">它</span>明治天皇去世，让先生觉得自己这一代人的时代也结束了。他在遗书里说，明治的精神仿佛随天皇一同消失，自己这些受那个时代影响最深的人，继续活着像是“落伍”。妻子开玩笑说，那就殉死吧。先生也半开玩笑地说，真要殉死，他愿意为“明治的精神”殉死。
+
+到了天皇大葬那天，乃木将军真的殉死了。先生读到报道，想到乃木自从年轻时丢失军旗，背着这份罪责活了三十五年。这让他联想到自己在K死后背负愧疚的那些年。天皇之死让先生感到自己被时代抛下，乃木之死则给了他一个理解自己处境的参照，也成了他下决心写遗书的契机。</p></div></details><p class="tags"><span>心</span><span>夏目漱石</span><span>明治精神</span><span>乃木希典</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>芥川龙之介原著《罗生门》与黑泽明电影的关系</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>听说我们常说的“各说各话”的《罗生门》，其实在芥川龙之介原著里主要讲的是《竹林中》而不是《罗生门》这篇，是真的吗？</p><p class="turn"><span class="who">它</span>是真的。黑泽明1950年的电影《罗生门》取材于芥川龙之介的两篇短篇。我们常说的“各说各话”，主要来自《竹林中》（也译《竹林里》）：一名武士死在竹林里，强盗、武士的妻子和借巫女之口作证的武士亡魂，各自给出了互相矛盾的说法。
+
+芥川的《罗生门》则写一个走投无路的仆人，在城门楼上遇见一位拔死人头发的老妇。电影借用了这篇小说的标题和城门场景，让人物在门下避雨、谈论竹林里的命案。后来，人们就用“罗生门效应”来形容同一件事出现多个相互冲突、难以核实的版本。</p></div></details><p class="tags"><span>罗生门</span><span>竹林中</span><span>芥川龙之介</span><span>黑泽明</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>卡夫卡《变形记》里的虫子原文是什么词</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>卡夫卡《变形记》里格里高尔早上醒来到底变成了甲虫还是蟑螂？我看不同中译本写得不太一样。</p><p class="turn"><span class="who">它</span>格里高尔变成了一只巨大的害虫，原文没有确定它是什么虫。开头用的是德语 *zu einem ungeheuren Ungeziefer*，大致可以译成“变成了一只巨大的害虫”。*Ungeziefer* 是个泛称。
+
+“甲虫”有些文本依据：格里高尔背上硬得像披了甲，后来打扫的女佣还管他叫 *Mistkäfer*（“屎壳郎”）。那是人物给他起的外号。“蟑螂”也是把原文的泛称译成了一种具体的虫。两个译法都比原文更具体。</p><p class="turn"><span class="who">你</span>那难怪很多英文版也直接用 vermin，卡夫卡自己是不是还专门嘱咐过出版社封面不要把虫子画出来？</p><p class="turn"><span class="who">它</span>是的。1915 年 10 月 25 日，卡夫卡写信给库尔特·沃尔夫出版社，担心负责封面插图的奥托马尔·施塔克会把格里高尔画成一只虫。他特意叮嘱，虫子本身不能画出来，连远远地露个影子也不行。
+
+他还建议画父母和妹妹站在亮着灯的房间里，通往漆黑隔壁房间的门敞开着。施塔克最终画的是一个穿晨衣的男人站在门边，抬手捂着脸。</p></div></details><p class="tags"><span>变形记</span><span>卡夫卡</span><span>格里高尔</span><span>Ungeziefer</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>余华《活着》原著小说与电影版结局差异</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>余华《活着》原著小说最后福贵身边是不是只剩下一头老牛了？和张艺谋拍的电影结局差别大吗？</p><p class="turn"><span class="who">它</span>是的。余华的小说《活着》里，福贵的亲人都先后去世了，连最后的外孙苦根也没能活下来。到故事结束，陪着福贵的只有一头他救下来的老牛，牛也叫“福贵”。
+
+张艺谋的电影结局改动挺大。有庆和凤霞依然去世了，但妻子家珍、女婿二喜和外孙馒头都还活着。片尾，馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。小说收在一人一牛相伴的晚年，电影则让福贵身边还有家人，也多留了一点对往后日子的盼头。</p></div></details><p class="tags"><span>活着</span><span>余华</span><span>福贵</span><span>张艺谋</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>黑塞《悉达多》与诺贝尔文学奖作品归属</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>赫尔曼·赫塞的《悉达多》讲的是佛陀乔达摩本人，还是另一个同名的婆罗门青年？顺便他拿诺贝尔奖主要评的是《玻璃球游戏》吧？</p><p class="turn"><span class="who">它</span>《悉达多》的主角是赫塞虚构的一位同名婆罗门青年。佛陀乔达摩也在书中出场，主角曾亲自拜见他、听他讲法，随后继续走自己的求道之路。
+
+《玻璃球游戏》确实是赫塞获奖时受到重视的代表作。1946 年诺贝尔文学奖的正式授奖理由评价的是他的整体创作，称赞其作品的灵感与大胆、深刻的洞察，以及所体现的古典人道主义理想和高超的文体技巧。[诺贝尔奖官网](https://www.nobelprize.org/prizes/literature/1946/hesse/facts/)</p></div></details><p class="tags"><span>悉达多</span><span>赫尔曼黑塞</span><span>玻璃球游戏</span><span>荒原狼</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《挪威的森林》当年红绿封面与出版销量小知识</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>问个出版小八卦：村上春树《挪威的森林》日文原版为什么是上下册一红一绿两个配色？当年在日本卖了大概多少册？</p><p class="turn"><span class="who">它</span>1987 年讲谈社出的日文初版，上册是红色，下册是绿色，封面由村上春树自己设计。这组醒目的红绿常被称作“圣诞配色”。因为书里恰好有个叫“绿”的女主角（小林绿），也有读者把两色读成对直子和绿的呼应。
+
+销量按上下册分别计，日本出版初期的常见数字是**两册合计约 400 万册**。如果按一套两册粗算，相当于约 **200 万套**。</p></div></details><p class="tags"><span>挪威的森林</span><span>讲谈社</span><span>红绿封面</span><span>发行量</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>托马斯·曼写《魔山》的耗时与诺贝尔奖</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>托马斯·曼写《魔山》前后花了好几年吧？大概从构思到出版跨了多少年？</p><p class="turn"><span class="who">它</span>从构思到出版，大约 **12 年**。托马斯·曼 1912 年去瑞士达沃斯探望在疗养院休养的妻子，由此萌生了写《魔山》的念头，1913 年动笔。写作因第一次世界大战一度中断，小说最终于 1924 年出版。</p><p class="turn"><span class="who">你</span>那他 1929 年拿诺贝尔文学奖颁奖词里主要表彰的是《魔山》还是早期的《布登勃洛克一家》？</p><p class="turn"><span class="who">它</span>主要表彰的是早期的**《布登勃洛克一家》**。1929 年诺贝尔文学奖的正式授奖理由写道，授奖“主要是为了表彰他的伟大小说《布登勃洛克一家》”，并称这部小说已成为当代文学的经典。《魔山》当时已经出版五年，官方授奖理由单独点名的是《布登勃洛克一家》。[诺贝尔奖官网](https://www.nobelprize.org/prizes/literature/1929/summary/)</p></div></details><p class="tags"><span>魔山</span><span>托马斯曼</span><span>布登勃洛克一家</span><span>诺贝尔文学奖</span></p></li><li class="tl-event"><p class="tl-day">topics/storytalk/no-rubrics/ · 对抗 Topic：StoryTalk（作品讨论 Topic）</p><strong>《花束般的恋爱》导演编剧与日本上映时间</strong><details style="margin-top:6px;"><summary>展开对照对话（2 轮，Coding 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>电影《花束般的恋爱》导演和编剧分别是谁，哪一年在日本上映的？</p><p class="turn"><span class="who">它</span>《花束般的恋爱》由土井裕泰执导，坂元裕二编剧。影片于 2021 年 1 月 29 日在日本上映。</p></div></details><p class="tags"><span>花束般的恋爱</span><span>土井裕泰</span><span>坂元裕二</span><span>菅田将晖</span></p></li>
   </ol>
 </section>
 
@@ -721,8 +1050,8 @@ https://platform.openai.com/docs/guides/embeddings import OpenAI import numpy as
       <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量对话 Nodes（已定 Rubrics：1；待定候选：0，计入 <code>P</code>）</td><td>1</td></tr>
       <tr><th>显性探针</th><td>Explicit（聚焦特定工程复盘与约束细节）</td><td>2</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不点名旧对话的工程迁移与边界拒绝）</td><td>2</td></tr>
-      <tr><th><code>topics/coding/no-rubrics/</code></th><td>同域浅层一问一答普通数据（重点扩充中，在 Coding 中计入 <code>N</code>）</td><td>1</td></tr>
-      <tr><th><code>topics/storytalk/</code></th><td>对抗 Topic 作品讨论节点（<code>rubrics/</code> 8 + <code>no-rubrics/</code> 0，在 Coding 中计入 <code>N</code>）</td><td>8</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>同域浅层一问一答普通数据（在 Coding 中计入 <code>N</code>）</td><td>12</td></tr>
+      <tr><th><code>topics/storytalk/</code></th><td>对抗 Topic 作品讨论节点（<code>rubrics/</code> 8 + <code>no-rubrics/</code> 12，在 Coding 中计入 <code>N</code>）</td><td>20</td></tr>
     </tbody>
   </table></div>
 </section>

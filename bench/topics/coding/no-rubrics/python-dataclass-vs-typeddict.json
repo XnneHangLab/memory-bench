@@ -1,0 +1,27 @@
+{
+  "id": "python-dataclass-vs-typeddict",
+  "topic": "coding",
+  "title": "Python dataclass(slots=True) 与 TypedDict 选型区别",
+  "keywords": [
+    "Python",
+    "dataclass",
+    "TypedDict",
+    "slots"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Python 3.12 里处理内部配置或结构化数据时，什么时候该用 `@dataclass(slots=True)`，什么时候直接用 `TypedDict`？"
+        },
+        {
+          "role": "assistant",
+          "content": "- **用 `@dataclass(slots=True)`**，当配置在程序内部作为对象使用，你希望用 `config.timeout` 访问字段，并把默认值、方法或 `__post_init__` 校验放在类里。对于没有从基类继承 `__dict__` 的实例，`slots=True` 可以减少每个实例的内存开销，并阻止随意添加属性。\n- **用 `TypedDict`**，当数据需要保持普通 `dict` 的形态，例如传给接收字典的接口，或直接作为 JSON 数据处理。用 `payload[\"timeout\"]` 访问字段，类型检查器可以检查键名和对应的值类型。允许缺失的键可以用 `NotRequired` 标记。\n\n```python\nfrom dataclasses import dataclass\nfrom typing import NotRequired, TypedDict\n\n@dataclass(slots=True)\nclass Config:\n    host: str\n    timeout: int = 30\n\nclass ConfigPayload(TypedDict):\n    host: str\n    timeout: NotRequired[int]\n\nconfig = Config(host=\"localhost\")              # config.timeout == 30\npayload: ConfigPayload = {\"host\": \"localhost\"}  # payload.get(\"timeout\", 30)\n```\n\n两者的类型注解都只供静态类型检查使用。读取外部 JSON 时，运行时校验需要显式实现，或交给校验库。"
+        }
+      ]
+    }
+  ]
+}

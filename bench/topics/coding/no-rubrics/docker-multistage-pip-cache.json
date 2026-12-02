@@ -1,0 +1,35 @@
+{
+  "id": "docker-multistage-pip-cache",
+  "topic": "coding",
+  "title": "Dockerfile 多阶段构建与 pip --mount=type=cache 瘦身",
+  "keywords": [
+    "Docker",
+    "Dockerfile",
+    "BuildKit",
+    "pip-cache"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "写 Python 镜像的 Dockerfile 时，为什么先把 `requirements.txt` 单独 COPY 进来 `pip install`，然后再 COPY 源码？"
+        },
+        {
+          "role": "assistant",
+          "content": "这样写可以**复用 Docker 的构建缓存**，让只改源码的构建跳过依赖安装。\n\n```dockerfile\nFROM python:3.12-slim\nWORKDIR /app\n\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\n\nCOPY . .\n```\n\n只改源码时，前两步 `COPY requirements.txt` 和 `RUN pip install` 可以命中缓存，Docker 只需从最后的 `COPY . .` 开始重新构建。修改 `requirements.txt` 时，Docker 会重新执行 `pip install`。\n\n如果先 `COPY . .`，源码一改，这一步的缓存就会失效，后面的 `pip install` 也会重新执行。"
+        },
+        {
+          "role": "user",
+          "content": "如果启用了 BuildKit，配合 `--mount=type=cache,target=/root/.cache/pip` 还要不要在命令末尾顺手写 `--no-cache-dir`？"
+        },
+        {
+          "role": "assistant",
+          "content": "**不用加 `--no-cache-dir`。** 它会禁用 pip 的缓存，让 BuildKit 挂载的缓存目录失去作用。\n\n```dockerfile\nCOPY requirements.txt .\nRUN --mount=type=cache,target=/root/.cache/pip \\\n    pip install -r requirements.txt\n```\n\n挂载目录里的缓存由 BuildKit 保留，不会写进镜像层。`requirements.txt` 变化导致 `RUN` 重新执行时，pip 仍可复用已缓存的下载和 wheel。"
+        }
+      ]
+    }
+  ]
+}

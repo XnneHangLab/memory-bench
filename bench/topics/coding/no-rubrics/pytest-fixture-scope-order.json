@@ -1,0 +1,36 @@
+{
+  "id": "pytest-fixture-scope-order",
+  "topic": "coding",
+  "title": "pytest fixture scope 的执行顺序与 module/session 共享边界",
+  "keywords": [
+    "pytest",
+    "fixture",
+    "scope",
+    "module",
+    "session"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "pytest 里 `fixture(scope='module')` 和 `scope='function'` 在同一个测试文件里混用时，初始化和 teardown 顺序是怎么保证的？"
+        },
+        {
+          "role": "assistant",
+          "content": "对同一个测试需要的 fixture，pytest 会**先 setup `module`，再 setup `function`**。清理时，`function` fixture 在该测试结束后 teardown，`module` fixture 通常在整个模块的测试结束后 teardown。\n\n假设两个测试都用到这两个 fixture，且 fixture 没有参数化，顺序如下。\n\n```text\nsetup module\n  setup function\n  test_a\n  teardown function\n  setup function\n  test_b\n  teardown function\nteardown module\n```\n\n`module` fixture 在第一次被需要时才初始化，后续测试复用同一个实例。若 `function` fixture 需要使用它，可以把它声明为参数，例如 `def per_test(shared_module):`。pytest 会先初始化依赖，再初始化依赖方，清理顺序相反。`module` fixture 反过来依赖 `function` fixture 会触发 `ScopeMismatch`。\n\n可以用 `pytest --setup-show test_example.py` 查看实际的 setup 和 teardown 顺序。"
+        },
+        {
+          "role": "user",
+          "content": "如果一个 `function` fixture 依赖了 `session` fixture，会不会把 `session` fixture 提前销毁？"
+        },
+        {
+          "role": "assistant",
+          "content": "不会。pytest 在每个测试结束后清理 `function` fixture，而它依赖的 `session` fixture 会继续供后续测试复用。未参数化的 `session` fixture 在首次被需要时初始化，在整个 pytest 会话结束时清理。\n\n如果 `session` fixture 做了参数化，pytest 可能在切换参数实例时提前清理旧实例。这个时机由参数切换决定，与单个 `function` fixture 的 teardown 无关。"
+        }
+      ]
+    }
+  ]
+}

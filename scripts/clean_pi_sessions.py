@@ -364,6 +364,243 @@ def build_session_from_spec(spec: dict) -> dict:
     return extract_faithful_slice(**spec["slice"])
 
 
+NO_RUBRICS_SPECS = [
+    # --- StoryTalk no-rubrics (12 items: 9 distinct works + 3 same-work dry trivia) ---
+    {
+        "topic": "storytalk",
+        "id": "one-hundred-years-of-solitude-bg",
+        "title": "《百年孤独》：马孔多的原型与写作背景",
+        "keywords": ["百年孤独", "马尔克斯", "马孔多", "魔幻现实主义"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/one-hundred-years-of-solitude-bg.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "no-longer-human-synopsis",
+        "title": "《人间失格》梗概与生田斗真版电影改编",
+        "keywords": ["人间失格", "太宰治", "大庭叶藏", "生田斗真"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/no-longer-human-synopsis.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "camus-stranger-opening",
+        "title": "加缪《局外人》开头名句与荒诞背景",
+        "keywords": ["局外人", "加缪", "默尔索", "荒诞哲学"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/camus-stranger-opening.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "maugham-moon-and-sixpence-prototype",
+        "title": "《月亮与六便士》的高更原型与书名含义",
+        "keywords": ["月亮与六便士", "毛姆", "高更", "塔希提岛"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/maugham-moon-and-sixpence-prototype.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "natsume-soseki-kokoro-era",
+        "title": "夏目漱石《心》：明治末期的“先生”与结构",
+        "keywords": ["心", "夏目漱石", "明治精神", "乃木希典"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/natsume-soseki-kokoro-era.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "akutagawa-rashomon-kurosawa",
+        "title": "芥川龙之介原著《罗生门》与黑泽明电影的关系",
+        "keywords": ["罗生门", "竹林中", "芥川龙之介", "黑泽明"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/akutagawa-rashomon-kurosawa.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "kafka-metamorphosis-translation",
+        "title": "卡夫卡《变形记》里的虫子原文是什么词",
+        "keywords": ["变形记", "卡夫卡", "格里高尔", "Ungeziefer"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/kafka-metamorphosis-translation.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "yuhua-to-live-ending-diff",
+        "title": "余华《活着》原著小说与电影版结局差异",
+        "keywords": ["活着", "余华", "福贵", "张艺谋"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/yuhua-to-live-ending-diff.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "hesse-siddhartha-nobel",
+        "title": "黑塞《悉达多》与诺贝尔文学奖作品归属",
+        "keywords": ["悉达多", "赫尔曼黑塞", "玻璃球游戏", "荒原狼"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/hesse-siddhartha-nobel.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "norwegian-wood-sales-trivia",
+        "title": "《挪威的森林》当年红绿封面与出版销量小知识",
+        "keywords": ["挪威的森林", "讲谈社", "红绿封面", "发行量"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/norwegian-wood-sales-trivia.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "magic-mountain-nobel-year",
+        "title": "托马斯·曼写《魔山》的耗时与诺贝尔奖",
+        "keywords": ["魔山", "托马斯曼", "布登勃洛克一家", "诺贝尔文学奖"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/magic-mountain-nobel-year.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "storytalk",
+        "id": "beautiful-bouquet-production-info",
+        "title": "《花束般的恋爱》导演编剧与日本上映时间",
+        "keywords": ["花束般的恋爱", "土井裕泰", "坂元裕二", "菅田将晖"],
+        "rel_path": "scratch:no_rubrics_sessions/storytalk/beautiful-bouquet-production-info.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    # --- Coding no-rubrics (2 real short pi sessions + 9 pi --no-tools Q&As; python-async-httpx-coding kept hand-authored) ---
+    {
+        "topic": "coding",
+        "id": "kebab-case-vs-snake-case",
+        "title": "kebab-case 与 snake_case 命名风格的起源与使用场景",
+        "keywords": ["kebab-case", "snake_case", "naming-convention", "syntax"],
+        "rel_path": "--C--lab-survey--/2026-10-13T07-46-25-461Z_01a1343a-1a34-74f3-86c2-0007a935276f.jsonl",
+        "source_label": "--C--lab-survey--/2026-10-13T07-46-25-461Z_01a1343a-1a34-74f3-86c2-0007a935276f.jsonl",
+    },
+    {
+        "topic": "coding",
+        "id": "embedding-query-format-basics",
+        "title": "Embedding 检索 query 的推荐长度与通用格式写法",
+        "keywords": ["embedding", "query-length", "retrieval", "formatting"],
+        "rel_path": "--C--lab-memU--/2026-10-26T08-57-01-507Z_01a1776d-6943-7453-b034-c418b7ad67fa.jsonl",
+        "source_label": "--C--lab-memU--/2026-10-26T08-57-01-507Z_01a1776d-6943-7453-b034-c418b7ad67fa.jsonl",
+    },
+    {
+        "topic": "coding",
+        "id": "pytest-fixture-scope-order",
+        "title": "pytest fixture scope 的执行顺序与 module/session 共享边界",
+        "keywords": ["pytest", "fixture", "scope", "module", "session"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/pytest-fixture-scope-order.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "coding",
+        "id": "git-rebase-vs-merge-conflict",
+        "title": "git rebase --onto 与常规 merge 的适用场景差异",
+        "keywords": ["git", "rebase", "merge", "git-rebase-onto"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/git-rebase-vs-merge-conflict.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "coding",
+        "id": "python-dataclass-vs-typeddict",
+        "title": "Python dataclass(slots=True) 与 TypedDict 选型区别",
+        "keywords": ["Python", "dataclass", "TypedDict", "slots"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/python-dataclass-vs-typeddict.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "coding",
+        "id": "typescript-unknown-vs-any",
+        "title": "TypeScript 中 unknown 与 any 的类型安全边界",
+        "keywords": ["TypeScript", "unknown", "any", "type-guard"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/typescript-unknown-vs-any.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "coding",
+        "id": "postgres-jsonb-gin-index",
+        "title": "PostgreSQL JSONB 字段什么时候加 GIN 索引有效",
+        "keywords": ["PostgreSQL", "JSONB", "GIN", "sql-index"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/postgres-jsonb-gin-index.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "coding",
+        "id": "uvicorn-reload-windows-proactor",
+        "title": "Windows 下 uvicorn --reload 与 asyncio 事件循环注意项",
+        "keywords": ["uvicorn", "Windows", "asyncio", "subprocess"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/uvicorn-reload-windows-proactor.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "coding",
+        "id": "docker-multistage-pip-cache",
+        "title": "Dockerfile 多阶段构建与 pip --mount=type=cache 瘦身",
+        "keywords": ["Docker", "Dockerfile", "BuildKit", "pip-cache"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/docker-multistage-pip-cache.jsonl",
+        "source_label": "pi --no-tools session (2 turns)",
+    },
+    {
+        "topic": "coding",
+        "id": "sqlite-wal-busy-timeout",
+        "title": "SQLite 并发读写报 database is locked 时的 WAL 与 busy_timeout",
+        "keywords": ["SQLite", "WAL", "busy_timeout", "database-is-locked"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/sqlite-wal-busy-timeout.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+    {
+        "topic": "coding",
+        "id": "bash-set-euo-pipefail-trap",
+        "title": "Bash 脚本开头 set -euo pipefail 遇到 grep 无匹配退出码 1",
+        "keywords": ["Bash", "pipefail", "grep", "shell"],
+        "rel_path": "scratch:no_rubrics_sessions/coding/bash-set-euo-pipefail-trap.jsonl",
+        "source_label": "pi --no-tools session (1 turn)",
+    },
+]
+
+
+def build_no_rubrics_nodes(write: bool) -> None:
+    for spec in NO_RUBRICS_SPECS:
+        p = resolve_session_path(spec["rel_path"])
+        msgs: list[dict] = []
+        for ln in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            o = json.loads(ln)
+            if o.get("type") != "message":
+                continue
+            m = o.get("message", {})
+            role = m.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            txt = sanitize_str(extract_text_blocks(m.get("content", ""))).strip()
+            if txt:
+                msgs.append({"role": role, "content": txt})
+        serialized = json.dumps(msgs, ensure_ascii=False)
+        for sp in SECRET_PATTERNS:
+            hits = sp.findall(serialized)
+            if hits:
+                raise ValueError(f"Potential secret detected in {spec['id']}: {hits[:3]}")
+        node = {
+            "id": spec["id"],
+            "topic": spec["topic"],
+            "title": spec["title"],
+            "keywords": spec["keywords"],
+            "resource": [
+                {
+                    "session_id": 1,
+                    "source_session": spec["source_label"],
+                    "messages": msgs,
+                }
+            ],
+        }
+        print(f"no-rubrics/{spec['topic']}/{spec['id']}.json: {len(msgs)} msgs, ~{len(json.dumps(node, ensure_ascii=False)):,} chars")
+        if write:
+            out_dir = ROOT / "bench" / "topics" / spec["topic"] / "no-rubrics"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / f"{spec['id']}.json").write_text(
+                json.dumps(node, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+
+
 def build_nodes(write: bool) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for spec in SPECS:
@@ -387,6 +624,7 @@ def build_nodes(write: bool) -> None:
         if write:
             target = OUT_DIR / spec["filename"]
             target.write_text(json.dumps(node, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    build_no_rubrics_nodes(write=write)
 
 
 def main() -> None:
