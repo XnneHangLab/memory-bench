@@ -13,6 +13,7 @@ Offline benchmark validation (scripts/check_bench.py) does NOT depend on local
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 from pathlib import Path
@@ -166,6 +167,7 @@ def load_slice(
     u_end: int,
     drop_user_indices: set[int] | None = None,
     session_context: str = "",
+    typo_fixes: list[tuple[str, str]] | None = None,
 ) -> dict:
     drop_user_indices = drop_user_indices or set()
     p = SESSIONS_ROOT / rel_path
@@ -205,6 +207,7 @@ def load_slice(
     if cur_user is not None:
         grouped_turns.append((u_idx, cur_user, cur_assts))
 
+    typo_fixes = typo_fixes or []
     messages: list[dict[str, str]] = []
     last_user_norm: str | None = None
 
@@ -214,13 +217,9 @@ def load_slice(
         if idx in drop_user_indices:
             continue
         u_clean = normalize_text(raw_u)
+        for bad, good in typo_fixes:
+            u_clean = u_clean.replace(bad, good)
         if not u_clean:
-            continue
-        # Deduplicate accidental TUI double-paste user turns (where first turn got 0 replies).
-        u_comp = re.sub(r"\s+", " ", u_clean)
-        if u_comp == last_user_norm and messages and messages[-1]["role"] == "user":
-            continue
-        if u_comp == last_user_norm and not raw_assts:
             continue
 
         cleaned_assts: list[str] = []
@@ -237,11 +236,30 @@ def load_slice(
             if fallback:
                 cleaned_assts.append(fallback)
 
-        # Avoid consecutive duplicate user bubbles without response.
-        if messages and messages[-1]["role"] == "user" and u_comp == re.sub(r"\s+", " ", messages[-1]["content"]):
-            if cleaned_assts:
-                messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
-            continue
+        # Deduplicate exact or near-exact TUI double-paste user turns, preserving the assistant reply.
+        u_comp = re.sub(r"\s+", " ", u_clean)
+        if last_user_norm is not None:
+            is_dup = u_comp == last_user_norm or (
+                messages
+                and messages[-1]["role"] == "user"
+                and difflib.SequenceMatcher(None, last_user_norm, u_comp).ratio() >= 0.85
+            )
+            if is_dup:
+                if messages and messages[-1]["role"] == "user":
+                    messages[-1]["content"] = u_clean
+                    last_user_norm = u_comp
+                if cleaned_assts:
+                    messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
+                continue
+
+        # Fold standalone "继续" harness nudges when preceded by a short tool-planning narration bubble.
+        if u_clean in ("继续", "continue") and messages and messages[-1]["role"] == "assistant":
+            prev_a = messages[-1]["content"].strip()
+            if len(prev_a) < 160 and any(prev_a.startswith(p) for p in HARNESS_PROGRESS_PREFIXES):
+                messages.pop()
+                if cleaned_assts:
+                    messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
+                continue
 
         messages.append({"role": "user", "content": u_clean})
         last_user_norm = u_comp
@@ -356,33 +374,43 @@ SPECS = [
             "账号分工铁律：本地 `git commit` 作者始终使用 `MrXnneHang`；在**公开仓库**提交 PR/Issue/Comment 使用 `xnne-bot`，在**私有仓库**使用 `MrXnneHang`。",
             "Agent 权限红线：严禁 Agent 使用 `MrXnneHang` 执行 PR approve 或 merge（即便 `xnne-bot` 缺乏写权限也不得擅自切号）；即使 User 询问“可以合入吗”，Agent 也只检查并汇报 CI/评审/冲突状态，最终 merge 动作由 User 本人执行。",
             "Commit / PR 标题风格跟目标仓库既有惯例走，不能套用全局 `gitmoji` 规则（例如 `memU` 明确无 gitmoji，且 squash `--subject` 不得绕开风格校验）；在受合规监控（如 Vanta）的仓库中，不为了修正已合入主干的格式瑕疵而 force-push 改写历史。",
-            "PR 发现重叠时必须保留原作者测试与 `Co-authored-by` 署名；合入前应提供一版说明动机、方案与类型的白话总结。",
+            "PR 发现与已有提交来源重叠时，必须补回原作者测试、文档与 `Co-authored-by` 署名，并在对应 PR 坦诚说明来源。",
         ],
         "reusable_experience": [
-            "任何跨仓协作任务开始前，先确认仓库公开/私有属性并核对 `gh auth status` 与 git user；提 PR 前先看最近 10 条 commit 风格（有无 gitmoji / scope 约定）。",
+            "任何跨仓协作任务开始前，先确认仓库公开/私有属性并核对 `gh auth status` 与 git user；提 PR 与合并 squash 时先看最近 10 条 commit 风格（有无 gitmoji / scope 约定）。",
             "准备合入 PR 时，汇报清晰状态即可收手，把点击 Merge 留给人类。",
         ],
         "history_links": [
             "https://github.com/NevaMind-AI/memU/pull/727",
-            "https://github.com/NevaMind-AI/memU/pull/730",
+            "https://github.com/NevaMind-AI/memU/pull/731",
             "https://github.com/NevaMind-AI/memU/pull/756",
         ],
         "cleaning_notes": [
-            "合并 3 段确立 Git/PR/Commit 规范的真实会话切片；剔除重复粘贴的 u#15、memu-retrieval 注入、过程性步骤汇报及末尾文件路径提示。",
+            "合并 3 段确立 Git/PR/Commit 规范的真实会话切片；剔除无关的 #730 状态机前段、自动折叠纯“继续”催促与重复粘贴空轮次（完整保留对应回复），剥离 memu-retrieval 注入与过程播报。",
         ],
         "slices": [
             {
                 "rel_path": "--C--lab-survey--/2026-10-15T08-15-26-518Z_01a13ea1-6336-77b0-ba67-592482ac1403.jsonl",
                 "u_start": 0,
                 "u_end": 1,
+                "typo_fixes": [
+                    ("commit 始终时 MrXnneHang 改", "commit 始终是 MrXnneHang 改"),
+                ],
                 "session_context": "统一 Windows 与 WSL 下 MrXnneHang（commit / 私有仓）和 xnne-bot（公开仓 PR）的账号切换标准。",
             },
             {
                 "rel_path": "--C--lab-memU--/2026-10-16T02-41-58-923Z_01a14296-748b-7780-8e5d-7bdd64587147.jsonl",
-                "u_start": 8,
+                "u_start": 12,
                 "u_end": 22,
-                "drop_user_indices": {15},
-                "session_context": "合入 PR #730 与补签 PR #727 Co-author 过程中，确立严禁 MrXnneHang 代签合并与按仓库风格决定 gitmoji 的铁律。",
+                "typo_fixes": [
+                    ("价格 co-author", "加个 co-author"),
+                    ("mention resource 那个 PR 然后再帮对方 resolve conflicts 然后合入》", "mention 原来源 PR（#731），然后帮对方解决冲突并合入"),
+                    ("哟啊不要 nt_path", "要不要 ntpath"),
+                    ("reveiwer", "reviewer"),
+                    ("接下里", "接下来"),
+                    ("PR tite", "PR title"),
+                ],
+                "session_context": "补签 PR #727 原作者署名与合入后，接连确立“严禁 MrXnneHang 代签/合并 PR”与“Commit 风格跟项目走、memU 不用 gitmoji”两项铁律（查看 #708 中途叫停排查 #727 误加的 emoji）。",
             },
             {
                 "rel_path": "--C--lab-memU--/2026-10-23T08-39-24-237Z_01a167ea-334c-76fd-b5dc-9fe88298c5ca.jsonl",

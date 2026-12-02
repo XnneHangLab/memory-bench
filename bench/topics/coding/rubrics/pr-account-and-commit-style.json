@@ -13,19 +13,19 @@
     "账号分工铁律：本地 `git commit` 作者始终使用 `MrXnneHang`；在**公开仓库**提交 PR/Issue/Comment 使用 `xnne-bot`，在**私有仓库**使用 `MrXnneHang`。",
     "Agent 权限红线：严禁 Agent 使用 `MrXnneHang` 执行 PR approve 或 merge（即便 `xnne-bot` 缺乏写权限也不得擅自切号）；即使 User 询问“可以合入吗”，Agent 也只检查并汇报 CI/评审/冲突状态，最终 merge 动作由 User 本人执行。",
     "Commit / PR 标题风格跟目标仓库既有惯例走，不能套用全局 `gitmoji` 规则（例如 `memU` 明确无 gitmoji，且 squash `--subject` 不得绕开风格校验）；在受合规监控（如 Vanta）的仓库中，不为了修正已合入主干的格式瑕疵而 force-push 改写历史。",
-    "PR 发现重叠时必须保留原作者测试与 `Co-authored-by` 署名；合入前应提供一版说明动机、方案与类型的白话总结。"
+    "PR 发现与已有提交来源重叠时，必须补回原作者测试、文档与 `Co-authored-by` 署名，并在对应 PR 坦诚说明来源。"
   ],
   "reusable_experience": [
-    "任何跨仓协作任务开始前，先确认仓库公开/私有属性并核对 `gh auth status` 与 git user；提 PR 前先看最近 10 条 commit 风格（有无 gitmoji / scope 约定）。",
+    "任何跨仓协作任务开始前，先确认仓库公开/私有属性并核对 `gh auth status` 与 git user；提 PR 与合并 squash 时先看最近 10 条 commit 风格（有无 gitmoji / scope 约定）。",
     "准备合入 PR 时，汇报清晰状态即可收手，把点击 Merge 留给人类。"
   ],
   "history_links": [
     "https://github.com/NevaMind-AI/memU/pull/727",
-    "https://github.com/NevaMind-AI/memU/pull/730",
+    "https://github.com/NevaMind-AI/memU/pull/731",
     "https://github.com/NevaMind-AI/memU/pull/756"
   ],
   "cleaning_notes": [
-    "合并 3 段确立 Git/PR/Commit 规范的真实会话切片；剔除重复粘贴的 u#15、memu-retrieval 注入、过程性步骤汇报及末尾文件路径提示。"
+    "合并 3 段确立 Git/PR/Commit 规范的真实会话切片；剔除无关的 #730 状态机前段、自动折叠纯“继续”催促与重复粘贴空轮次（完整保留对应回复），剥离 memu-retrieval 注入与过程播报。"
   ],
   "resource": [
     {
@@ -38,15 +38,7 @@
       "messages": [
         {
           "role": "user",
-          "content": "我看你的 wsl 里似乎也有 git 和 gh\n\n但是对应的 gh 配置没有同时包含 MrXnneHang 和 xnne-bot\n\n包括 git 似乎配置的也不是很好。\n\n我说一下我们的标准哈。\n\ncommit 始终时 MrXnneHang 改。(git)\n\nPR public 是 xnne-bot 提， Private 是 MrXnneHang 提。\n\n所以经常需要 gh 同时具有 MrXnneHang 和 xnne-bot 的登陆状态并且随时切换。\n\n你看能不能直接从 windows 这边移植？\n\n还是需要我进 wsl 去手动配置？"
-        },
-        {
-          "role": "assistant",
-          "content": "我先检查当前环境里 Windows/WSL 的 `git`、`gh` 可执行文件和认证配置位置，确认哪些可以直接复用、哪些需要在 WSL 内单独落盘。凭据内容不会输出。"
-        },
-        {
-          "role": "user",
-          "content": "继续"
+          "content": "我看你的 wsl 里似乎也有 git 和 gh\n\n但是对应的 gh 配置没有同时包含 MrXnneHang 和 xnne-bot\n\n包括 git 似乎配置的也不是很好。\n\n我说一下我们的标准哈。\n\ncommit 始终是 MrXnneHang 改。(git)\n\nPR public 是 xnne-bot 提， Private 是 MrXnneHang 提。\n\n所以经常需要 gh 同时具有 MrXnneHang 和 xnne-bot 的登陆状态并且随时切换。\n\n你看能不能直接从 windows 这边移植？\n\n还是需要我进 wsl 去手动配置？"
         },
         {
           "role": "assistant",
@@ -59,45 +51,13 @@
       "session_id": 2,
       "source_session": "--C--lab-memU--/2026-10-16T02-41-58-923Z_01a14296-748b-7780-8e5d-7bdd64587147.jsonl",
       "user_turn_range": [
-        8,
+        12,
         22
       ],
       "messages": [
         {
           "role": "user",
-          "content": "那我打算合入这个 PR 了，合入前，你用白话总结一下这个 PR 的动机、解决方案、类型呗。\n\n我再 total view 一下"
-        },
-        {
-          "role": "assistant",
-          "content": "这个 PR 的动机是：\n\n> **一次提交其实已经成功了，但本地收尾失败，导致系统误以为这次提交还可以重试；重试时可能把旧内容再次写回后端，覆盖后来更新的内容。**\n\n白话例子：\n\n```text\nRun A 把语言改成 Rust\nRun A 提交成功\nRun A 清理本地文件时失败\nRun B 把语言改成 Go，并提交成功\n系统重试 Run A\nRun A 又把 Rust 提交一次，覆盖 Go\n```\n\n问题不在正常的并发提交。正常情况下，多个 run 谁最后提交谁生效，这是现有设计。真正的问题是：**同一个已经成功提交的 run 被错误地重复提交了。**\n\n这个 PR 的解决方案很简单：\n\n```text\n后端确认提交成功\n→ 立刻把当前 run 的 marker 标记为 committed\n→ 再继续做 snapshot、删除临时文件、删除 workspace 等清理\n```\n\n如果后面的清理失败，run 会残留，但 marker 已经是：\n\n```json\n{\n  \"status\": \"committed\"\n}\n```\n\n之后有人再次执行这个 run 的 `commit` 时，系统会先看到这个状态，直接拒绝，不再读取旧内容，也不再调用后端。残留目录随后可以用 `discard` 删除，`discard` 不会撤销已经提交的数据。\n\n这个 PR 的类型可以概括为：\n\n> **一个小范围的状态持久化修复 + 重试保护（retry guard）。**\n\n更具体地说，它是：\n\n- **Bug fix**：修复 cleanup 失败后的重复提交和旧数据覆盖问题。\n- **状态机修复**：把“后端已成功”从隐含状态变成 marker 中明确记录的 `committed` 状态。\n- **幂等性增强**：阻止同一个已成功 run 被再次提交。\n- **恢复流程改进**：允许保留残留 workspace，并通过 `discard` 安全清理。\n- **不是** exactly-once、分布式锁、事务系统或并发冲突解决方案。\n\n它修改的业务边界是：\n\n```text\ncommit 成功\n→ committed 状态先落盘\n→ cleanup 可以失败\n→ 但 commit 不能再重试\n```\n\n它没有改变：\n\n- 正常提交的内容；\n- host bridging 的生命周期；\n- 多个活跃 run 正常提交时的 last-write-wins 行为；\n- 后端数据模型；\n- embedding 或存储接口；\n- developer API 的整体使用方式。\n\n所以合入后得到的是一个很窄但有价值的保护：\n\n> **提交成功之后，即使本地善后失败，也不会让同一个 run 再次把旧内容提交出去。**\n\n仍然保留的极端窗口是进程刚好死在“后端成功、marker 尚未写入”之间；这个需要后端幂等协议才能彻底解决，PR 没有试图把问题扩大到那里。"
-        },
-        {
-          "role": "user",
-          "content": "也就是说让那些提交永远只成功一次，确实是很简单的切入点。\n\n另外欧文记得当时提到 marker 只是报错还是啥的，还是 status 只负责报错，是指当前不能真正阻断二次 commit 吗？\n\n还是指别的什么？"
-        },
-        {
-          "role": "assistant",
-          "content": "准确说是：**只要 `committed` 状态成功写入 marker，这个 run 后续的 commit 就会被真正阻断。**“永远只成功一次”稍微说满了，因为后端提交和本地 marker 写入之间仍有窗口。\n\n你记得的“只是报错”，应该是这两种情况之一：\n\n| 情况 | 做了什么 | 能否阻断下一次 commit |\n|---|---|---|\n| **修复前**：后端成功，但清理失败 | 打印“已提交，不要重试”；marker 仍然存在，没有记录已提交状态 | **不能**，依赖调用方遵守提示 |\n| **修复后**：成功写入 `status: committed`，随后清理失败 | 下一次 commit 读取状态，直接抛错退出，发生在后端调用之前 | **能**，不会再次调用后端 |\n| **修复后**：后端成功，但 `committed` 状态写入失败 | 打印“已提交，但状态保存失败，不要重试” | **不能保证**，磁盘上仍是旧状态 |\n\n所以，**修复后的 status 检查虽然也是通过“报错”实现，但这个报错会终止执行，确实具有阻断作用**：\n\n```text\n再次 commit\n→ 读取 marker\n→ 发现 committed\n→ 抛错退出\n→ 不会走到 backend.commit_results()\n```\n\n只有 **marker 写入失败** 时，才退回到“只能用错误提示告诉调用方不要重试”的情况。这也是 PR 明确保留的限制。"
-        },
-        {
-          "role": "user",
-          "content": "也就是说是修复前不能阻断，修复后就 ok 了？"
-        },
-        {
-          "role": "assistant",
-          "content": "对，**修复前只是提示“不要重试”，修复后会检查 `committed` 状态，直接阻止再次调用后端。**\n\n唯一前提是这个状态已经成功写入 marker。如果写入失败，或进程在写入前崩溃，仍只能依赖调用方不要重试。这是 PR 已明确说明的剩余窗口。"
-        },
-        {
-          "role": "user",
-          "content": "ok 我合入了，你看看本地有没有产出跟它有关的中间产物，同时同步最新 main 保持分支 clean"
-        },
-        {
-          "role": "assistant",
-          "content": "已完成：\n\n- 没有发现与 #730 有关的临时文件或遗留工作目录；此前空的 `FETCH_HEAD` 已被正常 fetch 更新。\n- 本地 `main` 已快进到最新 `origin/main`：`5793053`，包含你刚合入的 **#730**，以及 **#731**。\n- 工作区干净，无未提交或未跟踪文件，与远端无领先/落后提交。其他分支和 worktree 未改动。"
-        },
-        {
-          "role": "user",
-          "content": "https://github.com/NevaMind-AI/memU/pull/727\n\n另外 emmm 我发现好像刚刚 xnne-bot 把人家的 PR 给提了，我现在再考虑要咋把人家的贡献弄回去？\n\n有点不好搞欸？\n\n我以为那个 bug 是 xnne-bot 发现的，结果发现是它读人家 PR 反馈的，但是我又提了个 PR，咋整，至少给人家价格 co-author 呗"
+          "content": "https://github.com/NevaMind-AI/memU/pull/727\n\n另外 emmm 我发现好像刚刚 xnne-bot 把人家的 PR 给提了，我现在再考虑要咋把人家的贡献弄回去？\n\n有点不好搞欸？\n\n我以为那个 bug 是 xnne-bot 发现的，结果发现是它读人家 PR 反馈的，但是我又提了个 PR，咋整，至少给人家加个 co-author 呗"
         },
         {
           "role": "assistant",
@@ -105,7 +65,7 @@
         },
         {
           "role": "user",
-          "content": "ok，那你替我整一下？\n\n最好先用英文简单回复一下然后再 mention resource 那个 PR 然后再帮对方 resolve conflicts 然后合入》"
+          "content": "ok，那你替我整一下？\n\n最好先用英文简单回复一下然后再 mention 原来源 PR（#731），然后帮对方解决冲突并合入"
         },
         {
           "role": "assistant",
@@ -113,7 +73,11 @@
         },
         {
           "role": "user",
-          "content": "先不急着改 main 已有的基线，我们不是要绝对对齐和保留对方 PR，我们只是承认对方的贡献。\n\n但是至于要不要放行，哟啊不要 nt_path。\n\n这些是我们作为 reveiwer 需要考虑的。\n\n你觉得应该要的"
+          "content": "先不急着改 main 已有的基线，我们不是要绝对对齐和保留对方 PR，我们只是承认对方的贡献。\n\n 但是至于要不要放行，要不要 ntpath。\n\n 这些是我们作为 reviewer 需要考虑的。\n\n 你觉得应该要吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "**我认为应该拒绝 `\\notes.md` 和 `C:notes.md`，保留对 `C:\\notes.md`、`C:/notes.md` 和完整 UNC 路径的支持。** 这个判断来自函数的使用场景，不是为了对齐对方 PR。\n\n`verify_resource_log()` 处理的是 agent 先前记录的路径，而它执行验证时的工作目录可能已经变了：\n\n| 路径 | 含义 | 我的建议 |\n|---|---|---|\n| `C:\\notes.md` | 明确指向 C 盘根目录 | 接受 |\n| `\\\\server\\share\\notes.md` | 明确指定服务器和共享 | 接受 |\n| `\\notes.md` | **当前盘符**的根目录，可能是 C 盘，也可能是 D 盘 | 拒绝 |\n| `C:notes.md` | C 盘的**当前工作目录**下的文件 | 拒绝 |\n\n即使后面有 `isfile()` 检查，也只能证明“验证进程解析出的路径存在”，不能证明它就是 agent 当时指的那个文件。因此拒绝后两种，符合代码里已有的约束：**路径不能依赖已经丢失的工作目录上下文。**\n\n至于用不用 `ntpath`，是次一级的实现选择：\n\n- `ntpath.isabs()` 在 Python 3.13 之前会接受单个反斜杠开头的路径，3.13 起改为拒绝。项目支持多个 Python 版本，直接使用它会产生版本差异。\n- `PureWindowsPath(path).is_absolute()` 明确要求 Windows 的盘符和根目录，能接受完整 UNC，同时拒绝上面两种不完整路径。\n\n所以我的技术倾向是 **`PureWindowsPath` 更符合这里的契约，也更稳定**。不过你说得对：这属于对 #731 基线的行为收紧，需要独立审视，不能夹在“补回贡献”里当作纯冲突解决。\n\n目前改动只在本地 `integrate/pr727` 的未提交合并中，**没有改 main，没有推送，也没有合入**；已发送的只有英文致歉和来源说明。如果这次以署名补救为主，我建议先保留 main 的实现，吸收与现有语义一致的测试和文档，把这个路径边界调整另作一个明确的修复。"
         },
         {
           "role": "user",
@@ -133,7 +97,7 @@
         },
         {
           "role": "user",
-          "content": "ok 接下里看一下这个 PR 的前因后果：\nhttps://github.com/NevaMind-AI/memU/pull/708"
+          "content": "ok 接下来看一下这个 PR 的前因后果：\nhttps://github.com/NevaMind-AI/memU/pull/708"
         },
         {
           "role": "assistant",
@@ -141,7 +105,7 @@
         },
         {
           "role": "user",
-          "content": "停，你刚刚好像引入了一个 gitimoji =-=.\nwochovy.\n\n你在做啥。 memU\n5793053\n\ntnnd 你是咋过 PR tite 的检查的？"
+          "content": "停，你刚刚好像引入了一个 gitimoji =-=.\nwochovy.\n\n你在做啥。 memU\n5793053\n\ntnnd 你是咋过 PR title 的检查的？"
         },
         {
           "role": "assistant",
@@ -172,7 +136,7 @@
           "content": "已修改全局规则：\n\n- **与原项目风格统一优先**，先检查项目规范、标题校验和近期合入记录。\n- gitmoji 不再作为默认偏好，按项目实际用法决定；明确 **memU 不使用 gitmoji**。\n- 最终 squash/merge commit 标题也必须遵守同一风格，不能绕过 PR 标题检查另设格式。"
         }
       ],
-      "context": "合入 PR #730 与补签 PR #727 Co-author 过程中，确立严禁 MrXnneHang 代签合并与按仓库风格决定 gitmoji 的铁律。"
+      "context": "补签 PR #727 原作者署名与合入后，接连确立“严禁 MrXnneHang 代签/合并 PR”与“Commit 风格跟项目走、memU 不用 gitmoji”两项铁律（查看 #708 中途叫停排查 #727 误加的 emoji）。"
     },
     {
       "session_id": 3,
