@@ -4,7 +4,7 @@
   "target": "Memory Framework (Write / Retrieve / Anti-Contamination)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是多线（Multi-line）评测树：每一条 Line 负责验收一类记忆能力（如 StoryTalk 负责作品讨论记忆验收），线下的每个 JSON 文件是一个独立 Node（话题节点）。",
+    "hierarchy": "整个 Bench 是多线评测树（Tree）：每一条 Topic/Line 负责验收一个特定领域（如 StoryTalk 负责作品讨论记忆验收），线下的每个 JSON 文件是一个独立 Node（对话节点，用 title 命名）。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
       "implicit": "隐性探针：开放语境下的自由联想，不主动提及对应作品、人物或‘上次聊过’，测试框架能否自动关联唤醒共同回忆。"
@@ -16,7 +16,7 @@
   "lines": {
     "storytalk": {
       "name": "StoryTalk（作品讨论记忆线）",
-      "description": "多线评测树里的一条分支（近期重点聚焦），只负责验证数字伴侣在作品讨论上的记忆质量验收；以后会并列扩展更多类似分支。底下每个 JSON 是一个独立话题 Node。",
+      "description": "多线评测树里的一个独立 Topic 分支（近期重点聚焦），专门负责验证数字伴侣在作品讨论上的记忆质量验收；以后会并列扩展更多领域分支。底下每个 JSON 是一个对话 Node。",
       "nodes": [
         {
           "id": "mishima-kawabata-aging",
