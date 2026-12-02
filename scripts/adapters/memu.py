@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -130,6 +132,69 @@ def load_memu_embed_env(env_file: Path) -> dict[str, str]:
     return out
 
 
+DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+DEFAULT_OLLAMA_EMBED_MODEL = "bge-m3"
+
+
+def ensure_ollama_model(
+    model: str = DEFAULT_OLLAMA_EMBED_MODEL,
+    base_url: str = DEFAULT_OLLAMA_BASE_URL,
+    *,
+    start_if_needed: bool = True,
+    wait_seconds: float = 15.0,
+) -> list[str]:
+    """Ensure local Ollama daemon is running and `model` (e.g. bge-m3) is installed."""
+    api_root = base_url.rstrip("/")
+    if api_root.endswith("/v1"):
+        api_root = api_root[:-3]
+    tags_url = f"{api_root}/api/tags"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def fetch_tags() -> list[str]:
+        with opener.open(tags_url, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return [str(m.get("name", "")) for m in data.get("models", []) if m.get("name")]
+
+    try:
+        installed = fetch_tags()
+    except (urllib.error.URLError, TimeoutError, OSError):
+        if not start_if_needed:
+            raise
+        ollama_bin = shutil.which("ollama")
+        if not ollama_bin:
+            raise RuntimeError("Ollama binary not found on PATH; install Ollama or pass --embed-preset env-file")
+        popen_kwargs: dict[str, Any] = {
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(
+                subprocess, "DETACHED_PROCESS", 0
+            )
+        else:
+            popen_kwargs["start_new_session"] = True
+        subprocess.Popen([ollama_bin, "serve"], **popen_kwargs)
+
+        deadline = time.monotonic() + wait_seconds
+        last_err: Exception | None = None
+        installed = []
+        while time.monotonic() < deadline:
+            time.sleep(0.6)
+            try:
+                installed = fetch_tags()
+                break
+            except Exception as exc:
+                last_err = exc
+        else:
+            raise RuntimeError(f"Timed out waiting for Ollama daemon at {tags_url}: {last_err}")
+
+    want_base = model.split(":", 1)[0].lower()
+    if not any(m.lower() == model.lower() or m.split(":", 1)[0].lower() == want_base for m in installed):
+        raise RuntimeError(f"Ollama model {model!r} not found (installed={installed}); run `ollama pull {model}`")
+    return installed
+
+
 def resolve_pi_cli() -> tuple[str, str]:
     """Resolve `(node_exe, pi_cli_js)` so Windows avoids cmd-wrapper newline mangling."""
     node_exe = os.environ.get("PI_NODE_EXE") or shutil.which("node")
@@ -241,6 +306,7 @@ class MemUConfig:
     batch_size: int = MAX_MEMORIZE_SESSIONS
     max_batch_chars: int | None = None
     isolate_config: bool = True
+    fresh_db: bool = True
     extra_env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -248,6 +314,35 @@ class MemUConfig:
             raise ValueError(f"memU batch_size must be in 1..{MAX_MEMORIZE_SESSIONS}, got {self.batch_size}")
         if self.max_batch_chars is not None and self.max_batch_chars < 1:
             raise ValueError(f"memU max_batch_chars must be positive, got {self.max_batch_chars}")
+
+    @classmethod
+    def for_ollama_bge_m3(
+        cls,
+        db_path: Path,
+        *,
+        model: str = DEFAULT_OLLAMA_EMBED_MODEL,
+        base_url: str = DEFAULT_OLLAMA_BASE_URL,
+        batch_size: int = MAX_MEMORIZE_SESSIONS,
+        max_batch_chars: int | None = None,
+        memu_repo: Path | None = None,
+    ) -> MemUConfig:
+        """Isolated 100% local SQLite + local Ollama embedding preset (`mode=local`, zero cloud calls)."""
+        v1_url = base_url.rstrip("/")
+        if not v1_url.endswith("/v1"):
+            v1_url = f"{v1_url}/v1"
+        return cls(
+            db_path=db_path,
+            memu_repo=memu_repo,
+            memory_mode="local",
+            embed_provider="openai",
+            embed_model=model,
+            base_url=v1_url,
+            api_key="ollama",
+            batch_size=batch_size,
+            max_batch_chars=max_batch_chars,
+            isolate_config=True,
+            extra_env={"NO_PROXY": "127.0.0.1,localhost"},
+        )
 
 
 class MemUAdapter(MemoryAdapter):
@@ -358,6 +453,12 @@ class MemUAdapter(MemoryAdapter):
         )
         return batches
 
+    def reset_db(self) -> None:
+        """Delete the isolated SQLite store (plus WAL/SHM sidecars) so every rerun starts spotless."""
+        for p in (self.config.db_path, Path(f"{self.config.db_path}-wal"), Path(f"{self.config.db_path}-shm")):
+            if p.exists():
+                p.unlink()
+
     def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
@@ -369,6 +470,8 @@ class MemUAdapter(MemoryAdapter):
             )
 
         self.config.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if self.config.fresh_db:
+            self.reset_db()
         env = self._build_env()
         flags = self._common_cli_flags()
         started = time.monotonic()
