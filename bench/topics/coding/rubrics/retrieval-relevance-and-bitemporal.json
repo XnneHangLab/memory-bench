@@ -1,0 +1,90 @@
+{
+  "id": "retrieval-relevance-and-bitemporal",
+  "topic": "coding",
+  "rubrics_status": "pending",
+  "title": "检索相关性过滤失灵与双时间模型调研",
+  "tags": [
+    "Memory Architecture",
+    "Embedding Trap",
+    "Bitemporal",
+    "Agentic Search"
+  ],
+  "conclusions": [
+    "高余弦相似度（甚至 Markdown 表格分隔线 `|---|---|---|---|` 也能达到 0.647）不等于“对当前问题有用”，不能靠单一阈值判定相关性。",
+    "在 coding 场景里，高度相关但已过时的历史记忆比不召回更危险（这也是 Claude Code 曾取消 embedding 检索并转向 grep/agentic search 现场核验的工程原因）。",
+    "单一 `updated_at` 会在局部修改 segment 时把旧事实时间戳刷新到新事实之后；正确方向是双时间模型（bitemporal），区分“事实何时生效”与“记录何时修改”，检索时按需选取切片而不是把完整修改链塞进上下文。"
+  ],
+  "reusable_experience": [
+    "遇到记忆检索误注入无关高分片段时，优先追查“分段切碎丢上下文（如按行跳过标题）、Markdown 无意义格式入库、事实有效期未隔离”，而不是反复微调余弦 cut-off。",
+    "涉及代码当前状态与运行时排查时，允许空集返回并优先让 Agent 查现场代码/日志，记忆系统重点存路径线索与稳定约定，不存易腐烂状态。"
+  ],
+  "history_links": [
+    "https://github.com/MrXnneHang/xnnehang.top/issues/225",
+    "https://github.com/MrXnneHang/xnnehang.top/issues/217"
+  ],
+  "cleaning_notes": [
+    "已剥离 <file> 临时提示词壳与 11 次 memu-retrieval custom_message 自动注入，移除 compaction 摘要、thinking 与 toolCall/toolResult；跳过仅作指令拆解的 u#0 模板长提示，保留 u#1..u#6 核心技术推演。"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
+      "user_turn_range": [
+        1,
+        6
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "有点太多了，而且感觉都挺废话的，我希望看到我们现在真正的问题。\n\n以及潜在于其他工程或者博客中的真正的 solution,我想看到的不是建议。\n\n你甚至可以直接把博客、项目 link 甩给我"
+        },
+        {
+          "role": "assistant",
+          "content": "上一轮把方案目录写得太多，没把问题说透。\n\n**你这个例子里，检索把“谈论相似主题”当成了“对当前问题有用”。** “当前 pi session 的 hook 是否工作”问的是当前实例状态；Codex 安装历史、Claude hook 设计描述的是其他对象。共同出现 hook、安装、检索，让 embedding 给了高分，但这些历史记录不能提供当前实例的证据。若它们含有可复用的检查命令、日志路径，才可能值得保留。\n\n代码里能确认三个具体问题：\n\n- **memory 按行 embedding，跳过标题。** 如果宿主、项目写在标题里，正文行可能丢失区分对象所需的信息。\n- **目前只有余弦排序和阈值，没有“这条内容是否有帮助”的判断。** 阈值能否有效，还没有足够样本证明。\n- **resources 完全不经过这组阈值。** 因此调 segment 阈值，仍可能继续注入无关资源。\n\n没检查到这几条坏例的原始 segment，所以不能断言它们究竟是哪一项导致的。\n\n真正值得直接看的 solution 是下面这些：\n\n| 项目／文章 | 它实际做了什么 | 对应我们的问题 |\n|---|---|---|\n| **[Anthropic Contextual Retrieval](https://www.anthropic.com/engineering/contextual-retrieval)**（2024-09-19） | 给每个 chunk 补充文档背景，再做 embedding、BM25 和 rerank；[实现教程](https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide) | **分段后丢掉“这是谁、什么环境”的信息。** 这是最贴近当前按行分段问题的工程文章。 |\n| **[CRAG](https://github.com/HuskyInSalt/CRAG)**（2024） | 召回后另跑 retrieval evaluator，区分正确、错误、模糊的检索结果；有权重、训练和推理代码 | **召回器返回了一批内容，但可能整批都不该用。** 它把评价检索结果作为独立步骤。 |\n| **[Qwen3-Reranker](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)**（2025-06-05） | 输入 instruction、query、document，以 yes/no 打分；模型卡直接给出运行代码 | **用联合语义判断代替单纯向量距离。** 支持自定义“有帮助”的标准，但是否识别我们这些跨宿主坏例仍需实测。 |\n| **[Cohere：Interpreting Results](https://docs.cohere.com/docs/reranking-best-practices#interpreting-results)**（动态文档） | 明确说明 rerank 分数随 query 变化，并给出用领域边界样本确定过滤阈值的方法 | **换 reranker 后，不能直接套一个通用分数门槛。** |\n| **[RECOMP](https://github.com/carriex/recomp)**（2023-10-06） | 将召回内容压缩成有用信息；没有增益时允许输出空字符串；有模型和代码 | **不是每次检索都必须注入内容。** |\n\n其中 **Anthropic 是完整工程做法与自测数据，CRAG／RECOMP 是研究实现，Qwen 是可直接运行的模型**。它们都没有证明“换上后就能解决 memU 的当前坏例”；但分别给出了补足分段背景、独立判断相关性、允许拒绝全部结果的具体实现。\n\n**这批结果给出了比“主题相近”更明确的问题：Markdown 表格分隔线 `|---|---|---|---|` 被当成独立记忆检索，分数达到 0.647。** 它没有可用信息，却排进了前五。这说明高分甚至不保证候选包含有意义的内容。\n\n另外两条命中分别停在 `fill every` 和 `--session-id`，另一条从 `post**` 开始。这与代码中的**按物理行分段**一致：排版换行被切成了不完整的检索单元。来源描述是在召回后拼上的，并不能修复当初用于 embedding 的片段。\n\n这次结果还暴露了准确的数量关系：\n\n- backend 返回 **10 个 segment**，全部超过 `0.55`，过滤了 **0 个**。\n- host 只展示前 **5 个**；另外 5 个属于截断，不是相关性拒绝。\n- `context_counts.omitted=0` 只表示后续上下文投递没有再省略，没统计前面的五条截断。\n\n因此，当前有直接证据的问题是：**无信息的 Markdown 结构和断句进入了向量索引；分数过滤没有识别它们。** PR 模板、review 偏好是否无关还取决于实际检索 query——这份输出没有 query，不能逐条定性。\n\n与这个已确认问题最对应的是 **[Anthropic Contextual Retrieval](https://www.anthropic.com/engineering/contextual-retrieval)**：让检索单元携带理解它所需的背景。但像表格分隔线这样的内容，应在分段时排除，无须额外模型判断。"
+        },
+        {
+          "role": "user",
+          "content": "anthropic 我记得早期给 claude code 加了基于 embedding 的 retrieve，但是最后还是放弃并且完全阉割掉了 embedding，理由是 coding 中过时的信息会造成比较大的恶劣影响，而几乎可以用 grep 去找到任何希望知道的代码，而且同期还有一个思潮是代码即注释，因为 Agent 其实读代码不太依赖注释，比起人类，而且 Agent 更怕错误的注释。\n\nmaybe 你可以顺便结合这俩再考虑一下你提供的几篇是否都还有价值？"
+        },
+        {
+          "role": "assistant",
+          "content": "**结合这两点，我会把问题重心从“怎么挑出相关记忆”，移到“哪些信息值得以记忆形式进入 coding agent 上下文”。** 一条高度相关、但已经过时的实现描述，可能比明显无关的内容更危险；reranker 通常无法判断它是否仍然属实。\n\n你记得的 Claude Code 经历有直接来源：\n\n**[Boris Cherny、Cat Wu 访谈：Claude Code](https://www.latent.space/p/claude-code)**，2025-05-07，约 **45:30–47:00**。\n\nBoris 说早期确实用过 Voyage 给代码库建立 RAG 索引，后来采用 glob、grep 等 agentic search。理由包括：\n\n- 内部使用感觉及部分内部评测中效果更好；他也明确说主要依据是 “vibes”，没有提供公开量化对比。\n- 索引与代码会失去同步，增加复杂度。\n- 代码索引存储和外发带来安全负担。\n- 代价是更多延迟与 token。\n\n后来的官方文章也明确写了：\n\n> “glob and grep … effectively bypassing the issues of stale indexing and complex syntax trees.”\n\n来源：**[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)**，2025-09-29。\n\n所以，“曾用 embedding，后来转向实时搜索”可以核实；“因为过时信息造成严重恶果而彻底移除所有 embedding”比我找到的原话更强，不能直接当作已证实的结论。\n\n你提到错误注释的问题，与此有相同的机制：**代码、注释、记忆是同一事实的多份表示，后两者可能没有跟随实现更新。** “Agent 普遍不需要注释”我没有找到足够依据；但对可从当前代码直接核验的行为，历史摘要确实多了一次失同步的机会。设计意图、外部约束、放弃某方案的原因，则未必能从代码中恢复。\n\n据此，前面几篇的价值应这样调整：\n\n| 材料 | 对 memU 现在还有什么价值 |\n|---|---|\n| **[Anthropic Contextual Retrieval](https://www.anthropic.com/engineering/contextual-retrieval)** | 适合检索相对稳定的文档。能修复 chunk 缺少背景，却也可能让**过时内容更容易被召回**。它不适合作为“应继续自动注入代码实现记忆”的依据。 |\n| **[Qwen reranker](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)**／Cohere | 能检验“完全无关候选是否可以过滤”。对“相关但已过时”帮助有限；没有当前源码或状态证据，就无法核实。优先级应降低。 |\n| **[CRAG](https://github.com/HuskyInSalt/CRAG)** | 仍有价值的是“召回结果可以被拒绝，以及需要转向其他证据源”。对 coding，转向当前文件、日志、进程检查，比继续搜索历史描述更贴切。它的现成评价器并不会自动解决时效问题。 |\n| **[RECOMP](https://github.com/carriex/recomp)** | “允许空输出”值得保留；压缩本身优先级很低。把过时事实压缩成一句肯定陈述，甚至可能丢掉日期和适用条件。 |\n\n**这会改变对 memU 的判断：它最有价值的内容，是当前工作区难以重新获得的信息。**\n\n例如用户偏好、过去决策的理由、跨项目经验、外部资料链接、事故线索。至于“函数现在怎么实现”“hook 当前是否加载”“目前安装的是哪个版本”，当前代码和现场检查拥有更直接的证据。\n\n因此，这一轮最值得读的是上面的 **Claude Code 访谈和 2025 年 context engineering 文章**。它们提供的实际路线是：**保存轻量线索，让 agent 按需读取和核验原始材料。** 这比单纯提高自动注入记忆的语义匹配精度，更切中你指出的风险。"
+        },
+        {
+          "role": "user",
+          "content": "所以现在主要问题是，\n1. memU 把相关的话题归并到 -> 对当前话题有用的内容，而且对话题有用的有时不一定高相关度，无用的反而可能相关度拉满，所以我们不能直接以一个 cut line 直接一刀把这条记忆无关、无用切开。\n2. meMU 当前实际上没有认清什么东西是真正值得保留的，可能还同时保留了大量需要同步，且容易过时的东西。或者说过时其实不是可怕的，就比如，它其实是一个历史时间线，User A  之前住在北京， -> 现在住在上海，即时没有成功 update，这两条不同时间段的记忆都是有意义的。但是有些东西的过时是可怕的，比如代码架构。\n\n我认为主要是这俩问题的衍生，你觉得呢？\n\n还有什么大问题吗"
+        },
+        {
+          "role": "assistant",
+          "content": "我基本同意。这两个问题分别落在**读的时候如何判断有用**，以及**写的时候应该保留什么、以什么形式保留**。比“阈值没调好”更接近根因。\n\n第一点可以说得更准确：embedding 的分数衡量的是某种语义接近程度，而我们需要判断的是**这条信息能否帮助完成当前任务**。这两者没有稳定的一一对应关系。低相似度的排障经验可能有用，高相似度的其他宿主安装记录可能毫无帮助。因此，单一 cut line 可以作为粗筛，但不能承担完整的有用性判断。\n\n第二点我也赞同，但我会把“代码架构过时很危险”再细化一下：**危险来自历史事实被当成当前事实使用。**\n\n“2025 年这个项目采用架构 A，后来因为某个问题改成 B”很有价值；“这个项目采用架构 A”如果脱离时间和版本，就可能误导修改。你举的居住地同样如此：北京、上海都值得保留，但回答“现在住哪里”仍然需要明确时间关系。关键不只是删除旧信息，而是保存它的**事实时间、适用对象，以及它究竟是历史记录还是当前状态断言**。\n\n除此之外，我觉得还有两个值得单列的大问题。\n\n**第三，记忆从“被检索到”直接升级成了“主动占用上下文”，中间缺少使用决策。**\n\n即便写入质量和检索质量都提高，也不能保证每轮都需要记忆。自动注入让 agent 被动接收系统挑选的材料，而读取当前代码、日志往往更有价值。\n\n这涉及产品行为：什么时候自动提醒，什么时候只给定位线索，什么时候等 agent 主动搜索。它不能完全归到第一点，因为即使一条记忆确实有帮助，也未必值得在此刻打断、占用上下文或重复注入。\n\n**第四，系统需要守住证据来源，避免把自己的推测循环强化成记忆。**\n\n你刚才贴出的结果已经出现了一个值得警惕的现象：本轮刚讨论的 Contextual Retrieval、CRAG、RECOMP，随后就成为记忆被检索回来。它明确保留了“尚未验证”的限定，这是好的；但它也说明，**刚形成的分析可能很快重新进入后续推理**。\n\n如果后续摘要丢掉“待验证”“模型建议”“用户尚未确认”等身份，就会形成：\n\n```text\n模型提出假设 → 存成记忆 → 再次召回 → 被当作既有事实\n```\n\n这和信息过时不同：内容可能从一开始就没被证实。反复召回也不是独立证据。用户明确陈述、工具观察、模型推断和方案提议，需要保留不同的证据身份。\n\n所以我会把目前的大问题收敛成四个：\n\n| 问题 | 必须回答的问题 |\n|---|---|\n| 有用性 | 这条信息能帮助当前任务吗？ |\n| 记忆内容与时间语义 | 为什么保留它，它描述哪个时间、对象和版本？ |\n| 使用时机 | 现在值得自动注入，还是按需读取？ |\n| 证据与反馈循环 | 它是谁说的、如何证实，会不会只是模型重复自己？ |\n\n前两项是你指出的根因；后两项决定这些缺陷会被放大到什么程度。至于表格分隔线、断句、重复命中、阈值和 reranker，都是需要处理的具体问题，但不应再让它们主导整个方向。\n\n这批结果也说明：**同一次召回里，有用内容与无关内容的分数交叠，不能按“整批好／整批坏”处理。**\n\n- 第一、三条对当前讨论有帮助：已有的 memorize／evolve 设计，以及你对长期记忆内容的要求。尤其第三条说明，**“应提炼长期价值”已经被表达过，实际写入是否贯彻才是问题**。但它仍是历史记忆摘要，不能仅凭这条认定当前提取流程采用了什么规则。\n- 第二条是本轮代码调查的回流。在这段尚未结束的讨论中，它没有增加新证据；未来新会话可能有用，但实现变动后需要重新核验。\n- 最后两条 PR review 链接，目前看没有帮助。**链接可以算有用线索，但必须与当前信息需求有联系，不能因其是可追溯来源就保留。**\n\n所以，你指出的第二个问题还应包含一个区别：**系统知道“应该记什么”，与写入流程真正执行了这个标准，是两回事。** 当前值得追查的是那些操作记录、临时状态和零碎链接，为什么通过了提炼与 evolve，最终进入长期记忆。"
+        },
+        {
+          "role": "user",
+          "content": "我用脑子模拟了一下但是感觉好像它就像一个漏水的袋子很难补全。\n\n就简单以刚刚提到的增加 segment 的 modify time 来防止 agent update 时漏掉 【首先现在已经有了 segment 的 modify time 了吧】\n\n但是这个 modify time 似乎会因为 segement 的局部 update 而更新，导致旧的记忆在 time 上面新于新记忆。\n\n同时如果比较 create time 的话，我们也不能确定记忆在 create 后不再更新，不能作为依据。\n\n如果把整个 modify 链条都记录下来，那会让 retrieve 的内容膨胀到一个非常恐怖的地步，但这个是唯一一个算得上 solution 的东西，但是这个 solution 非常地暴力。\n\n仅仅针对这个问题，那些工程和博客里有具体解法吗"
+        },
+        {
+          "role": "assistant",
+          "content": "**有具体解法。这个问题已有一个成熟名字：双时间模型（bitemporal）。核心是分别记录“事实何时成立”和“系统何时知道／修改了记录”，检索时按需选择事实版本，而不是把完整修改链交给 agent。**\n\n先回答你括号里的问题：**segment 已经有 `created_at`、`updated_at`，但当前实现不是原地更新 segment。**\n\n我刚核实的本地代码是：\n\n- 文本没变，保留原 segment。\n- 文本变化，删除旧 segment、创建新 segment，两个时间重新生成。\n- 你贴出的 host hit 中，时间戳来自**来源文件**，不是 segment。\n\n见 [segment 差异处理](<memU>/src/memu/app/agentic.py:594)、[时间字段](<memU>/src/memu/database/models.py:12)。Cloud 服务内部行为不能仅凭这份本地代码断定。\n\n所以你的担忧成立：**把旧事实重新措辞或重新写入，就可能获得更晚的存储时间；create time 和 modify time 都不能代表事实的新旧。**\n\n**最贴近这个问题的实际项目是 [Graphiti](https://github.com/getzep/graphiti)。**\n\n它给事实关系记录不同时间：\n\n| 字段 | 含义 |\n|---|---|\n| `created_at` | 系统创建记录的时间 |\n| `valid_at` | 事实开始成立的时间 |\n| `invalid_at` | 事实不再成立的时间 |\n| `expired_at` | 系统将这条记录标记失效的时间 |\n\n具体做法是：\n\n1. 写入时提取事实及其有效时间。\n2. 找已有的重复或冲突事实。\n3. 对被新事实替代的旧事实设置有效期终点，保留历史。\n4. 检索支持按时间过滤，取所需事实，不要求返回全部历史链。\n\n**它甚至专门处理“旧事实晚到”的情况**：如果已有冲突事实的 `valid_at` 更晚，就让晚到的旧事实在那个时间结束，而不是因为它最后入库便把它当成最新事实。\n\n这不是 README 中的口号，可以直接看代码：\n\n- [事实时间字段：`EntityEdge`](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py)\n- [冲突与时间处理：`_apply_temporal_invalidation`、`resolve_edge_contradictions`](https://github.com/getzep/graphiti/blob/main/graphiti_core/utils/maintenance/edge_operations.py)\n- [检索时间过滤](https://github.com/getzep/graphiti/blob/main/graphiti_core/search/search_filters.py)\n- [Zep／Graphiti 论文](https://arxiv.org/abs/2501.13956)，2025-01-20。\n\n用你的例子，结果可以是：\n\n```text\nA 住北京：有效时间 [2022-01, 2024-06)\nA 住上海：有效时间 [2024-06, 未知终点)\n```\n\n今天润色“住北京”的文字，不改变这个事实区间。查询“现在住哪里”只需取上海；查询迁居经历才取两条。**存储历史会增长，但每次投递的上下文不必随之增长。**\n\n这里还有两份值得直接读的资料：\n\n- **[Martin Fowler：Bitemporal History](https://martinfowler.com/articles/bitemporal-history.html)**，2021-04-07。专门解释“实际发生时间”与“系统记录时间”，包括后来才得知过去发生的变化、追溯纠错。比 reranker 文章更切中你现在的问题。\n- **[XTDB：Temporal filters](https://docs.xtdb.com/reference/main/xtql/queries.html#temporal-filters)**，动态官方文档。数据库直接支持分别查询 valid time 与 system time：可以问“现在认为某日是什么状态”，也可以问“当时我们认为是什么状态”。历史存在数据库里，查询只返回选中的切片。\n\n**但这些实现有一个明确边界：它们解决时间的表达、保存和查询，不能保证事实及替代关系一定被正确识别。**\n\nGraphiti 在抽取时间、去重和判断冲突时使用 LLM；漏识别冲突、日期不明，依然可能留下错误或重叠事实。对于代码架构，如果系统根本没有观察到代码已经变化，也无法凭时间字段知道旧描述失效。\n\n所以确实有比“把完整 modify 链塞进 retrieve”更具体的 solution：**事实有效期与记录时间分离，历史留在存储中，检索只取需要的版本。** 剩下最难的部分是可靠地识别“这个新事实替代了哪个旧事实”，Graphiti 把它做成了明确的写入步骤，但没有消除这个判断本身的不确定性。"
+        },
+        {
+          "role": "user",
+          "content": "了解，那么双时间模型的 solution 你加入到:https://github.com/MrXnneHang/xnnehang.top/issues/\n\n作为一个 todo issue。"
+        },
+        {
+          "role": "assistant",
+          "content": "我会先查看仓库的 issue 模板和现有标题风格，再把双时间模型整理成一个 TODO issue 发布。"
+        },
+        {
+          "role": "user",
+          "content": "继续创建"
+        },
+        {
+          "role": "assistant",
+          "content": "已创建并核对：[TODO #225：memU 双时间模型调研](https://github.com/MrXnneHang/xnnehang.top/issues/225)。\n\n包含问题背景、Graphiti／Fowler／XTDB 来源，以及旧事实晚到、追溯纠错和按需检索历史的验收项。已添加 `workspace:todo`、`memU`、`research` 标签，并关联 #220。"
+        }
+      ],
+      "context": "调研 memU 余弦阈值过滤误注入跨宿主历史的问题后，User 觉得第一轮方案太泛并追问真正根因与工程解法。"
+    }
+  ],
+  "probes": []
+}

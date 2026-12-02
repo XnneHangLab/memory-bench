@@ -1,0 +1,118 @@
+{
+  "id": "simplicity-over-maintenance-debt",
+  "topic": "coding",
+  "rubrics_status": "pending",
+  "title": "复杂度与边界取舍：拒绝维护债务与虚假的弱防御",
+  "tags": [
+    "Simplicity",
+    "Maintenance Debt",
+    "Architecture Tradeoff",
+    "Keep It Simple"
+  ],
+  "conclusions": [
+    "对极小且不值得引入多版本兼容的边界，宁可保持单一规范并允许静默覆盖，也不要为它层层堆叠 `%20` 编码、fallback 回退与迁移脚本——那些都是长期维护债务。",
+    "如果一组输入变体根本无法用机械规则穷举（如 `PersonalMemory`、`Personl_Memory`、近义不同名），只保留一层不完整的自动 formatting 反而会扭曲记录身份、制造“虚假且脆弱的防御”，不如干脆拿掉转换层，把语义归并权交给 Agent、服务端按精确身份忠实执行。",
+    "非高频边界优先保证主路径简单可用，不因把所有理论边角处理完而让项目停留在设计阶段。"
+  ],
+  "reusable_experience": [
+    "当遇到“加一层启发式正则/字符串规范化去兜底少量异常输入”的方案时，先反问一句：它能穷举所有变体吗？会不会反而掩盖或篡改真实身份？若不能且只会带来双套状态，优先简化或删掉那一层。"
+  ],
+  "history_links": [
+    "https://github.com/NevaMind-AI/memU/pull/718",
+    "https://github.com/NevaMind-AI/memU/pull/733",
+    "https://github.com/NevaMind-AI/memU/issues/776",
+    "https://github.com/NevaMind-AI/memU/pull/778"
+  ],
+  "cleaning_notes": [
+    "截取围绕 recall-file 命名边界从 #718 到 #778 两轮演进的真实决策片段，合并重复粘贴与工具过渡句，保留最核心的工程取舍推演。"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "--C--lab-memU--/2026-10-13T03-20-57-372Z_01a13347-0f1b-724b-9910-6dc125649685.jsonl",
+      "user_turn_range": [
+        0,
+        3
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "https://github.com/NevaMind-AI/memU/pull/718\n\n帮我看看这个要怎么回复或者折衷。\n\n我是不希望引入 kebab-case 以外的命名的。\n\n我记得在提示词里也有提到过。recallfile names 是 kebab-case 命名的"
+        },
+        {
+          "role": "assistant",
+          "content": "你记得没错：memory 和 skill 的生成提示词都明确要求文件名和 frontmatter 的 `name` 使用 kebab-case。PR 修的碰撞也确实存在：当前 API 没有强制这个约定，`project preferences` 和 `project-preferences` 会写到同一个文件；这个 PR 选择用 `%20` 区分它们。我在核对评论后，会把“认可 bug、坚持 kebab-case”的回复整理出来。\n\n你记得没错。**我建议认可这个 bug，但要求把修复方向改成“强制 kebab-case”，不接受 `%20` / `%25` 作为新的文件名约定。**\n\n提示词里已经有明确依据，而且同时约束了文件名和 frontmatter 的 `name`：\n\n- [memory 提示词，第 60–65 行](https://github.com/NevaMind-AI/memU/blob/dc7bda8/src/memu/hosts/bridging/instructions.py#L60-L65)：要求 meaningful kebab-case name，`name: <short kebab-case name>`。\n- [skill 提示词，第 117–123 行](https://github.com/NevaMind-AI/memU/blob/dc7bda8/src/memu/hosts/bridging/instructions.py#L117-L123)：同样要求 kebab-case。\n\n不过，作者指出的问题是成立的。当前 `commit_results` 只对名字做了 `.strip()`，没有校验命名格式，所以 API 可以存入 `project preferences` 和 `project-preferences` 两条记录；镜像时空格替换成 `-`，就会覆盖同一个文件。retrieval 随后还会移除 inline content，把同一个路径交给 agent，因此可能读到另一条 memory。\n\n**所以回复时最好承认：提示词表达了设计意图，但代码没有落实这个约束。** 不能只用“提示词已经要求了”来否定 bug。\n\n我推荐的折衷是：\n\n1. **写入边界校验 kebab-case。** 对不合法的 recall-file `name` 明确报错，给出合法示例；不自动把空格换成 `-`，因为转换后仍可能与已有名字碰撞。\n2. **合法名字直接对应 `<name>.md`。** 保持数据库名字、frontmatter 和文件名一致，不引入编码规则。\n3. **已有非法名字单独处理。** retrieval 可以保留 inline content，不为它生成镜像路径；prepare 遇到这些记录时，在写镜像前明确报错并要求显式迁移，避免静默覆盖。不要自动重命名或删除旧文件。\n\n这样能保留作者的碰撞回归测试价值，但测试目标改成“拒绝非法写入、旧数据不会被错误镜像”，而不是“支持任意名字编码”。\n\n可以直接回复这段英文：\n\n> Thanks for the detailed reproduction and regression tests. The collision is a real bug, and I agree that distinct stored records must never silently overwrite the same mirror.\n>\n> I'd like to keep kebab-case as the naming contract for recall files, including both the frontmatter `name` and the Markdown filename. Our memory and skill generation prompts already explicitly require this. The gap is that the write API currently doesn't enforce that contract.\n>\n> Could we revise this fix to validate kebab-case names at the write boundary and keep valid names mapped directly to `<name>.md`, rather than introduce `%20` / `%25` filename encoding? Invalid names should produce a clear validation error rather than be silently normalized, since normalization can also create collisions.\n>\n> For existing non-conforming records, I'm open to a compatibility fallback: retrieval can retain inline content without creating a mirror, and preparation can fail clearly before writing mirrors and ask for an explicit migration. We should preserve existing data and local edits without automatically renaming or deleting them.\n>\n> This would address the overwrite bug while keeping one consistent naming convention across the store, frontmatter, and filesystem.\n\n这段态度是：**认可问题和贡献，要求调整方案，同时给旧数据留兼容出口。** 我没有修改代码或向 PR 发布评论。"
+        },
+        {
+          "role": "user",
+          "content": "我觉得静默覆盖反而是 better practice，因为这个边界很小，真的没有必要为了它去弄很多错误回退和处理。那只是维护债务"
+        },
+        {
+          "role": "assistant",
+          "content": "我同意你对维护成本的判断，上一轮我建议的 inline fallback、prepare 报错和迁移流程确实偏重了。\n\n不过这里要区分两种“覆盖”：**同一个 kebab-case 名字再次提交，last-write-wins 很合理；数据库里保留两个名字，却把它们镜像到同一个路径，会导致 retrieval 返回的内容与记录不一致。** 后者就是作者发现的问题，而不是正常的更新行为。\n\n如果你愿意让 `project preferences` 和 `project-preferences` 被视为同一个名字，那最小的折衷是：**在提交入口统一名字，数据库和文件系统都使用 `project-preferences`，冲突继续 last-write-wins。** 不需要额外的错误回退，也不需要 `%20` 编码。这会接受不规范的输入，但不会引入第二种持久化命名形式。已有的异常数据可以等实际遇到再处理，不必让这个 PR 承担一套迁移机制。\n\n可以这样回复：\n\n> Thanks for the reproduction. I'd prefer to keep a single kebab-case naming convention rather than introduce `%20` / `%25` encoding.\n>\n> Given the small scope of this edge case, I'm comfortable treating names that normalize to the same kebab-case name as the same logical recall file, with last-write-wins behavior. I don't think we need additional fallback or migration machinery for this.\n>\n> Could we normalize names at the commit boundary so that the stored name, frontmatter, and mirror filename remain consistent? That would keep the behavior simple while avoiding two distinct stored records pointing to the same mirror.\n\n如果你倾向于**连提交入口都不改，直接保留现状**，也可以关闭这个 PR；只是回复里应明确说这是接受该边界上的覆盖行为，不能说提示词已经保证不会发生。"
+        },
+        {
+          "role": "user",
+          "content": "我们当前数据库里可能存在两个名字吗？\n\n- 和空格的名字都可能存在？不应该吧"
+        },
+        {
+          "role": "assistant",
+          "content": "**按当前代码，两种名字确实可以同时存在，即使在同一 user scope、同一 track 下。** 但我没有查询实际数据库，所以不能说现有数据里已经有这种情况。\n\n空格替换发生得很晚，只在生成磁盘镜像路径时执行：\n\n```python\n# 提交入口：只去掉首尾空白，内部空格保留\nname = (item.get(\"name\") or \"\").strip()\n\n# 镜像路径：这里才把空格换成 -\nf\"{name.replace(' ', '-')}.md\"\n```\n\n三个数据库后端都按 **原始 `name` 精确匹配** 查重，没有把空格和 `-` 等同起来。因此结果可以是：\n\n| 提交的 name | 数据库里的 name | 镜像文件 |\n|---|---|---|\n| `project preferences` | `project preferences` | `project-preferences.md` |\n| `project-preferences` | `project-preferences` | `project-preferences.md` |\n\n对应代码在 [提交入口](/<memU>/src/memu/app/agentic.py:521)、[SQLite 查重](/<memU>/src/memu/database/sqlite/repositories/recall_file_repo.py:189) 和 [镜像路径](/<memU>/src/memu/hosts/bridging/recall_files.py:48)。\n\n所以你的“不应该”符合**提示词里的命名约定**，但当前代码没有保证这一点。要落实你希望的简单覆盖行为，最小方向就是把空格转 `-` 提前到提交入口、在查重之前完成；这样两种输入才会更新同一条数据库记录。"
+        },
+        {
+          "role": "user",
+          "content": "如果两种同时存在的话，那应该算是 bug 了"
+        },
+        {
+          "role": "assistant",
+          "content": "是的，**按你定义的 kebab-case 命名约定，两种名字能同时入库，本身就是 bug。** PR 发现的镜像覆盖，是这个 bug 的下游表现。\n\n因此修复方向应该是：在提交入口、查重之前统一成 kebab-case，让 `project preferences` 和 `project-preferences` 对应同一条记录，继续使用 last-write-wins。镜像文件直接使用这个名字，不需要 `%20` 编码或额外回退机制。\n\n可以这样回复：\n\n> Thanks for catching this. Recall-file names are intended to use kebab-case, as specified in both our memory and skill generation prompts.\n>\n> Allowing `project preferences` and `project-preferences` to coexist as separate stored records is the underlying bug. I'd prefer to fix this at the commit boundary by canonicalizing names before deduplication and lookup, so both inputs resolve to the same kebab-case name with last-write-wins behavior.\n>\n> Could we revise the PR in that direction and keep the mirror filename consistent with the stored name, instead of introducing `%20` / `%25` encoding?\n\n我上一轮把它描述成需要兼容的两种合法身份，不够准确；按你的设计，它们应该是同一个身份。"
+        }
+      ],
+      "context": "Review PR #718 时拒绝为兼容空格引入 %20 编码与重型回退逻辑。"
+    },
+    {
+      "session_id": 2,
+      "source_session": "--C--lab-memU--/2026-11-02T01-39-27-477Z_01a199e9-526b-764e-abaf-e8beeb8dc04f.jsonl",
+      "user_turn_range": [
+        16,
+        19
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "另外你觉得我们直接去掉这一层不算完美的 formatting 如何？\n\n好像会更加完美？"
+        },
+        {
+          "role": "assistant",
+          "content": "**如果指的是只去掉 mirror 层的 `name.replace(\" \", \"-\")`，我赞成：职责会更清楚，新用户的行为也不会改变。** 数据库入口已经统一命名，mirror 直接使用存储名字即可，无需再做第二次 formatting。\n\n```python\nreturn base_dir / subdir / f\"{name}.md\"\n```\n\n我看了调用方，prepare 和 retrieval 都通过同一个 writer 生成文件、拿到实际路径，这个修改可以集中在一处。\n\n但结合我们刚才讨论的目标，**它是清理历史逻辑，不是存量问题的完整修复**：\n\n- 新库里只有 `personal-memory`，结果完全一样。\n- 旧库只有 `personal memory`，会生成带空格的文件，但提交仍会转成 canonical 名字。\n- 旧库两条都存在，就会生成两个文件，仍会出现你担心的 agent 上下文分散。这一点与对方编码方案的效果相同。\n\n另外，旧版已经生成的 `personal-memory.md` 不会因修改路径规则自动消失，可能与新的 `personal memory.md` 一起留在目录里。\n\n所以我的判断是：**值得去掉这层重复且不完整的 formatting，但应把它定位为简化 mirror 的职责，不能说它解决了 #776。** 新库的唯一性继续由数据库写入前的规范化保证；存量是否需要整理，仍取决于实际有没有异常数据。"
+        },
+        {
+          "role": "user",
+          "content": "我是指去掉这两层，让 agent 依靠自己的认知来做命名和 update | create 的判断"
+        },
+        {
+          "role": "assistant",
+          "content": "明白，你指的是**同时去掉数据库提交前的名字规范化，以及 mirror 文件名的空格替换**，让 agent 决定名字，并通过准确使用已有名字来表达 update 或 create。\n\n**这个设计是自洽的，而且比现在两层规则不一致更容易理解。** 数据库按原始名字精确查找：名字相同就更新，不同就创建；mirror 保留同一个名字。这样 agent 提交 `personal memory`，服务就不会把它重新解释成 `personal-memory`，#776 中“编辑旧记录却写到另一条记录”的问题也会消失。\n\n但它有一个明确的取舍：**新库也不再保证这些命名变体唯一。** Agent 如果先创建 `personal-memory`，后来又创建 `personal_memory`，服务会保留两条。你之前担心的信息分散仍可能发生，只是由 agent 通过读取 mirror、遵守命名指令和复用已有名字来避免。最早的 job 指令和线上检查结果，确实支持这条路线在实践中可能已经足够。\n\n所以选择取决于你想让哪一层负责：\n\n- 要程序保证命名变体唯一，就保留规范化，并处理历史兼容。\n- 要 agent 掌握命名与记录身份，就去掉两层转换，让服务按精确名字执行。\n\n**结合 mirror 本来就是 agent 的工作依据，我倾向于你提出的方案：服务忠实执行 agent 提交的名字，命名约定放在 job 指令里。** 但路径分隔符、空字节等文件名安全校验仍必须保留；部署时也要处理旧镜像路径，避免残留文件被再次提交。这两项与自动 formatting 是不同职责。"
+        },
+        {
+          "role": "user",
+          "content": "主要是我们无法依赖规则来判定所有变体。\n\n比如 personal-memory、PersonalMemory、Personl_Memory，personal_memory，Personal Memory。\n\n这些我们无法完全覆盖。\n\n那我们仅仅只保留一个 formatting 来和之前的版本做防御看起来有点虚假和 weak。"
+        },
+        {
+          "role": "assistant",
+          "content": "对，这个理由成立。**我们能定义统一的拼写规则，却不能靠这套规则判定两个名字是否代表同一份记忆。**\n\n`personal_memory` 可以机械地转换成 `personal-memory`，但 `PersonalMemory` 的拆词、`Personl_Memory` 的拼写错误，乃至完全不同的同义名字，都需要结合内容判断。当前 formatting 只合并了一部分表面差异，却也改变了 agent 指定的记录身份，#776 就展示了这个代价。\n\n因此，更一致的职责划分是：\n\n- **Agent 负责语义判断**：读取现有 mirror，决定更新哪份记录或创建新记录；job 指令继续要求 kebab-case。\n- **服务按精确名字执行**：同名更新，异名创建，不隐式改写名字。\n- **镜像保持名字一致**：保留必要的路径安全校验，以及目标文件系统上的碰撞检查，避免静默覆盖。\n\n这样我们承诺的是“准确更新 agent 指定的记录”，而命名约定和语义去重由 agent 负责。代价也明确：agent 可能创建重复记录，但当前 formatting 同样无法全面防止这一点。\n\n**所以我支持去掉这两层 formatting。** 理由是消除不完整转换带来的身份歧义，让读、编辑、提交的名字保持一致。对于已经分裂成多条的存量，它不会自动合并，但也不会再把对旧名字的编辑偷偷转交给另一个名字。"
+        },
+        {
+          "role": "user",
+          "content": "那么你准备一个 PR?\n\n指向 main？"
+        },
+        {
+          "role": "assistant",
+          "content": "当前工作区已有的改动会留在原处。\n\n最新 `main` 仍有这两层转换。我会让提交按名字精确匹配、mirror 使用相同名字，并测试空格与连字符记录分别编辑后都写回原记录。\n\n已创建 PR，目标分支是 **`main`**：\n\n[PR #778 — fix(recall-files): preserve names across commits and mirrors](https://github.com/NevaMind-AI/memU/pull/778)\n\n移除了提交层的大小写／分隔符转换，以及 mirror 层的空格替换；保留首尾空白清理和安全校验。命名与 update/create 判断交给 agent，服务按精确名字执行。已关联 #776，并说明旧镜像残留等兼容影响。\n\n相关测试 **95 passed**；全量 **951 passed、8 skipped、1 failed**，唯一失败来自 Windows 符号链接权限。静态检查与 pre-commit 全部通过。原工作区改动未动。"
+        }
+      ],
+      "context": "复盘 #776 后决定撤掉两层半成品 formatting，让服务忠实执行 Agent 提交的精确名字（PR #778）。"
+    }
+  ],
+  "probes": []
+}
