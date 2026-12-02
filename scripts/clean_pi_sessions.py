@@ -229,14 +229,14 @@ SPECS = [
             "https://github.com/MrXnneHang/xnnehang.top/issues/217",
         ],
         "cleaning_notes": [
-            "忠实切片提取自 pi 会话 u#1..u#6，完整保留核心对话、toolCall 与 toolResult；仅剔除未参与话题讨论的 4 条 memu-retrieval hook 噪声（保留直接引发分析的 L55、L68 两条）、内部 skill 读取与 WSL 找 gh 试错折腾，并对超长网页抓取输出做 3,500 字符上限截断以保持可审查性。",
+            "忠实切片提取自 pi 会话 u#1..u#6，完整保留核心对话、toolCall 与 toolResult；仅保留唯一直接驱动话题结论的 L55 memu-retrieval 注入（|---|---|---|---| 得 0.647 分现场命中），其余 5 条无条件后台 steer 注入（含 L68 及旁支回应 L69）、无关 SKILL 读取与 WSL 找 gh 试错均已剔除，超长网页抓取输出保留 3,500 字符上限截断。",
         ],
         "slice": {
             "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
             "u_start": 1,
             "u_end": 6,
-            "keep_custom_lines": {55, 68},
-            "drop_raw_lines": {61, 62, 80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
+            "keep_custom_lines": {55},
+            "drop_raw_lines": {61, 62, 69, 80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
             "max_tool_result_chars": 3500,
             "session_context": "前情（u#0，已略去长篇调研输出）：用户让助手调研 memU 为何仅靠余弦相似度会在查询“当前 pi hook 是否工作”时误召回 Codex/Claude 历史，助手输出了一轮较泛的 reranker/过滤文献调研。本切片从用户 u#1 打断并要求直击真问题开始。",
         },
