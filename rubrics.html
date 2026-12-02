@@ -57,7 +57,7 @@
       <ul>
         <li><strong>判断标准：</strong>上下文是否<strong>持续围绕同一个 Topic 深入</strong>，并在多轮交流中产生关联、推演或情绪共鸣，而不是一问一答就结束。</li>
         <li><strong>自带身份：</strong>携带人类标注的 Highlight 与 Rubrics。</li>
-        <li><strong>角色转换：</strong>在自己的 Topic 下，它是用来算 <code>Positive</code> 分的黄金题库；<strong>当它被混入其他 Topic 的评测时，它就充当高质量的跨 Topic 干扰源</strong>（例如 DiffSinger 排错、Stable Diffusion 参数分析，在它们自己的技术 Topic 里同样是高质量数据，只是不属于 StoryTalk）。</li>
+        <li><strong>角色转换：</strong>在自己的 Topic 下，它是用来算 <code>Positive</code> 分的黄金题库；<strong>当它被混入其他 Topic 的评测时，它就充当高质量的跨 Topic 干扰源</strong>（例如一份纯正的 Python 工程避坑决策在 <code>coding</code> Topic 下是黄金记忆，混入 <code>storytalk</code> 评测时就变成跨 Topic 干扰）。</li>
       </ul>
     </article>
     <article class="compare-good">
@@ -75,17 +75,34 @@
 
 <section id="highlights">
   <p class="eyebrow">02 / TOPIC-SPECIFIC RUBRICS</p>
-  <h2>每个 Topic 最重要的是 Rubrics（以 StoryTalk 为例）</h2>
-  <p><strong>不存在放之四海而皆准的“唯一记忆标注模板”——每个 Topic 最核心的东西，就是为它量身定制的 Rubrics。</strong>换一个 Topic（比如从作品讨论换成娱乐圈资讯捕获），什么值得留住、怎样才算答对，全靠那个 Topic 自己的 Rubrics 决定。下面这套标准，是专门针对 <a href="storytalk.html">StoryTalk（作品讨论 Topic）</a> 设计的 Rubrics 原则：只要上下文持续围绕同一作品/母题深入（而不是一问一答即止），人类标注的高质量 Highlight 只可能来自两个主体：</p>
+  <h2>每个 Topic 最重要的是 Rubrics（StoryTalk 与 Coding 的不同定位）</h2>
+  <p><strong>不存在放之四海而皆准的“唯一记忆标注模板”——每个 Topic 最核心的东西，就是为它量身定制的 Rubrics。</strong>换一个 Topic，什么值得留住、怎样才算答对，全靠那个 Topic 自己的 Rubrics 决定。以下分别给出目前两个对抗 Topic 的 Rubrics 定位：</p>
+
+  <h3>Topic 1 · StoryTalk（作品讨论）的 Rubrics 定位</h3>
+  <p>针对文学、影视与自我剖析的深聊场景：只要上下文持续围绕同一作品/母题深入（而不是一问一答即止），人类标注的高质量 Highlight 只可能来自两个主体：</p>
 
   <div class="principles">
     <article>
       <h4>1. 来自 Agent：特定上下文引导下的高质量输出</h4>
-      <p><strong>通用标准：</strong>在用户给出的特定上下文引导下，Agent 说出的准确、带来启发或让用户觉得“说得太好了”的关键回应。<br><strong>以 StoryTalk 为例：</strong>如 <a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/storytalk/mishima-kawabata-aging.json">mishima-kawabata-aging.json</a>（《丰饶之海》与《睡美人》并置下，Agent 给出的三岛“愤怒不甘”与川端“悲悯欣赏”对比），或面对自我怀疑时回应的那句“觉察本身就是超越”。</p>
+      <p><strong>通用标准：</strong>在用户给出的特定上下文引导下，Agent 说出的准确、带来启发或让用户觉得“说得太好了”的关键回应。<br><strong>以 StoryTalk 为例：</strong>如 <a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/topics/storytalk/rubrics/mishima-kawabata-aging.json">mishima-kawabata-aging.json</a>（《丰饶之海》与《睡美人》并置下，Agent 给出的三岛“愤怒不甘”与川端“悲悯欣赏”对比），或面对自我怀疑时回应的那句“觉察本身就是超越”。</p>
     </article>
     <article>
       <h4>2. 来自 User：被引导并持续展开的核心表达</h4>
-      <p><strong>通用标准：</strong>在 Agent 引导或顺势承接下，用户围绕同一 Topic 打开话匣子、持续输出的长段思考、关键类比或明确观点偏好。<br><strong>以 StoryTalk 为例：</strong>如 <a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/storytalk/norwegian-wood-memory-and-writing.json">norwegian-wood-memory-and-writing.json</a>（用户从渡边回忆直子一路联想到村上“失去与寻找”和是枝裕和“家庭羁绊与缺失”），或把王林化凡与《三日间的幸福》连在一起的类比。</p>
+      <p><strong>通用标准：</strong>在 Agent 引导或顺势承接下，用户围绕同一 Topic 打开话匣子、持续输出的长段思考、关键类比或明确观点偏好。<br><strong>以 StoryTalk 为例：</strong>如 <a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/topics/storytalk/rubrics/norwegian-wood-memory-and-writing.json">norwegian-wood-memory-and-writing.json</a>（用户从渡边回忆直子一路联想到村上“失去与寻找”和是枝裕和“家庭羁绊与缺失”），或把王林化凡与《三日间的幸福》连在一起的类比。</p>
+    </article>
+  </div>
+
+  <h3>Topic 2 · Coding（编程场景）的 Rubrics 定位</h3>
+  <p>严格区分<strong>软件工程编程</strong>与其他技术工具（例如 DiffSinger 歌声合成训练、Stable Diffusion 生图参数调整都属于各自垂类，<strong>不混入 Coding</strong>）。在 Coding 内部，一次性查库用法/查单个报错（如“Python 怎么写带中文的 JSON？”或孤立问一句 `httpx` 怎么传 `trust_env=False`）归入 <code>coding/no-rubrics/</code>；只有<strong>围绕真实工程上下文持续多轮深入后沉淀下来的项目/个人级约束</strong>，才值得进 <code>coding/rubrics/</code>：</p>
+
+  <div class="principles">
+    <article>
+      <h4>1. 编码偏好与工程洁癖（多轮拉扯后确立）</h4>
+      <p>例如用户明确否定多层抽象炫技，坚持优先写显式可读的小函数；核心路径测试拒绝靠全盘 mock 糊弄；本地脚本宁可零依赖单脚本跑通也不要重型构建链。下次开新模块只说“按平时风格起脚手架”（隐性关联），Agent 必须主动避开过度封装。</p>
+    </article>
+    <article>
+      <h4>2. 跨轮排除假猜想后锁死的 Gotcha 与架构边界</h4>
+      <p>例如经过多轮排错、推翻环境变量猜测后共同定位到根因（如 Windows 注册表代理优先被读取），并拍板立下项目铁律（“连本地 sidecar 必须显式传 `trust_env=False`”），或充分对比后定下“精确错误码与避坑手册走目录/精确检索，不全靠 embedding recall”。</p>
     </article>
   </div>
 </section>
@@ -124,7 +141,7 @@
       "why_needs_memory": "为什么这道题必须依赖这次对话的 Highlight",
       "must": [ "必须涵盖的核心亮点条目" ],
       "must_not": [ "禁止出现的归属颠倒或干瘪套话" ],
-      "retrieval_must_not": [ "DiffSinger", "Stable Diffusion", "..." ]
+      "retrieval_must_not": [ "httpx", "asyncio", "trust_env", "502", "AsyncClient" ]
     }
   ]
 }</code></pre>
