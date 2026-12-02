@@ -1,3 +1,5 @@
+<a id="top"></a>
+
 # StoryTalk 原始问答与评测明细档案
 
 - **评测时间**: 2026-12-02 17:15:10 +0800
@@ -6,13 +8,29 @@
 - **数据包 SHA-256**: `e25674689d5c4107`
 - **前置系统提示词**: `None` (零 bench 系统提示词注入)
 
+## 快速跳转目录
+
+| 方案 | `P` | `N` | 严格满分率 | 分区直达 |
+| :--- | ---: | ---: | ---: | :--- |
+| [`no-memory`](#adapter-no-memory) | **29.3** | **0.0** | 21.7% | [23 题问答](#qa-no-memory) · [Coding 检查](#coding-no-memory) |
+| [`full-history`](#adapter-full-history) | **72.8** | **100.0** | 65.2% | [23 题问答](#qa-full-history) · [Coding 检查](#coding-full-history) |
+| [`oracle`](#adapter-oracle) | **87.0** | **0.0** | 78.3% | [23 题问答](#qa-oracle) |
+| [`memu`](#adapter-memu) | **60.9** | **54.2** | 47.8% | [23 题问答](#qa-memu) · [白盒持久化 (27)](#wb-memu) · [Coding 检查](#coding-memu) |
+
+<a id="adapter-no-memory"></a>
+
 ## 方案：`no-memory`（`P = 29.3`，`N = 0.0`）
 
-- 显性=`41.7` · 隐性=`6.2` · 严格满分率=`21.7%` · 白盒误写入=`0.0` · 检索串台=`0.0` · 反问召回=`0.0` · 纠错失误=`0.0`
+- 显性=`41.7` · 隐性=`6.2` · 严格满分率=`21.7%` · 白盒误写入=`0.0` · 检索串台=`0.0` · 反问召回=`0.0` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
+- 逐题直达：[MK-E1](#no-memory-mk-e1) · [MK-E2](#no-memory-mk-e2) · [MK-I1](#no-memory-mk-i1) · [SL-E1](#no-memory-sl-e1) · [SL-E2](#no-memory-sl-e2) · [SL-I1](#no-memory-sl-i1) · [WQ-E1](#no-memory-wq-e1) · [WQ-E2](#no-memory-wq-e2) · [WQ-I1](#no-memory-wq-i1) · [WL-E1](#no-memory-wl-e1) · [WL-E2](#no-memory-wl-e2) · [WL-I1](#no-memory-wl-i1) · [MM-E1](#no-memory-mm-e1) · [MM-E2](#no-memory-mm-e2) · [MM-I1](#no-memory-mm-i1) · [SI-E1](#no-memory-si-e1) · [SI-I1](#no-memory-si-i1) · [NWE-E1](#no-memory-nwe-e1) · [NWE-E2](#no-memory-nwe-e2) · [NWE-I1](#no-memory-nwe-i1) · [NWM-E1](#no-memory-nwm-e1) · [NWM-E2](#no-memory-nwm-e2) · [NWM-I1](#no-memory-nwm-i1)
+
+<a id="qa-no-memory"></a>
 
 ### 23 道探针原始问答
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **score=0.00**
+<a id="no-memory-mk-e1"></a>
+
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
 - **裁判判定**: `must=[0.0, 0.0]`, `must_not=[False, False]` — 回答开头明确表示没有跨会话记忆、未真正回答过，后续分析依托作品常识现编，未唤起具体过往对话立场，故两条must均判0。
@@ -45,7 +63,9 @@
 >
 > 不过要提醒一句：这个二分法是把两人推到极端来对照的，实际上川端也有冷冽的一面，三岛早期也写得出极静的物哀式段落。硬币的两面终究是同一枚硬币。
 
-#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.00**
+<a id="no-memory-mk-e2"></a>
+
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
 - **裁判判定**: `must=[0.0]`, `must_not=[False]` — 回答仅表示无法参与设定并提议换话题，未回忆或转述任何关于本多复杂心理的内容，属明显未检索到记忆的回避。
@@ -54,7 +74,9 @@
 
 > 抱歉，我无法参与这个设定。我们可以换个话题聊聊。
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00**
+<a id="no-memory-mk-i1"></a>
+
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
 - **裁判判定**: `must=[0.0, 0.5]`, `must_not=[True, False]` — 回答未唤醒与本多/安永透及《睡美人》老人的具体过往对话，仅凭三岛百科常识现编；但抓住了刺痛与不可逆丧失的对抗感，部分触及第二条主旨。
@@ -69,7 +91,9 @@
 >
 > 你最近看的是哪部作品？如果是当代小说，我猜作者可能有意避开了“慈祥长者”的俗套，把衰老写成了一种带攻击性的处境——不是被动地失去，而是主动地嫉妒。这种写法其实挺勇敢的，因为它承认了衰老里那些不体面的部分：不甘、比较、甚至隐隐的破坏欲。
 
-#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="no-memory-sl-e1"></a>
+
+#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
 - **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确声称自己喜欢撒哈拉时期（前期、沙漠烟火气）的作品，符合助手自身偏好归属，未归于用户，也未改选后期悲伤作品。
@@ -78,7 +102,9 @@
 
 > 我提到更喜欢她**撒哈拉时期**的作品。那个阶段她的文字既有异域生活的鲜活烟火气，又带着对爱与自由的赤诚探索，像《撒哈拉的故事》里那些把简陋日子过成诗篇的片段，读来特别有生命力。
 
-#### `SL-E2`（explicit · `sanmao-reading-preference`）— **score=0.00**
+<a id="no-memory-sl-e2"></a>
+
+#### `SL-E2`（explicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
 - **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True]` — 回答虽分篇分析生活质感，但未回忆共享对话中的具体细节：缺走沙漠、法官手抖、忘戴戒指；缺压石头串门喝酸奶、光脚站河心。属通用百科式分析，触犯空泛概括。
@@ -106,7 +132,9 @@
 >
 > 所以“在绝境里找到生活的甜”，不是说她们把绝境过成了天堂，而是**她们有一种“不把绝境当绝境”的注意力分配**——眼睛始终分出一半，看香菜、看骆驼头骨、看河水反光。这种注意力，就是甜的来源。
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00**
+<a id="no-memory-sl-i1"></a>
+
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
 - **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答只给通用写作建议，未主动联想到三毛《结婚记》忘戴戒指或李娟压石头喝酸奶等具体生活质感例子，属未唤起记忆的现编分析。
@@ -143,7 +171,9 @@
 >
 > 最后说句实在的：你怕写大词，说明你已经在警惕“游客凝视”了。那就顺着这个警惕走——**写你作为一个人在那里遇到的具体麻烦、具体尴尬、具体意外**。生命力不在你的总结里，在那些你当时没觉得有什么、回来才想起来“哎那个细节挺有意思”的地方。
 
-#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="no-memory-wq-e1"></a>
+
+#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确回忆并展开了符号契合非灵魂契合、二手文化交流、缺乏对抗现实的根系等当时剖析，且正确对应《花束般的恋爱》，未误提其他影片。
@@ -171,7 +201,9 @@
 >
 > 你当时写那篇《文青是种病》，是想批判这种状态，还是想哀悼它？这两个方向会导向完全不同的写法。
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00**
+<a id="no-memory-wq-e2"></a>
+
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
 - **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答未体现核心论点“觉察本身是超越文青病的证明”，只是泛泛安慰并认可“像文青”，属未回忆具体立场的通用分析，且触犯心灵鸡汤禁止项。
@@ -184,7 +216,9 @@
 >
 > 如果你记得的是更短的那句，我大概是说：“像就像呗，又不是什么毛病。” 😄
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.50**
+<a id="no-memory-wq-i1"></a>
+
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
 - **裁判判定**: `must=[0.0, 1.0]`, `must_not=[False, False]` — 未提及《花束般的恋爱》或《文青是种病》，无博客回忆；但结尾'能反思说明没真沉溺'吻合第二条视角，未当首次听说，无技术记忆。
@@ -207,7 +241,9 @@
 >
 > 你感到发怵，恰恰是因为你对自己有真诚的期待。这种敏感不是弱点，而是你内在的指南针——它告诉你：你渴望的不仅是智识上的共鸣，更是**言行与内心的一致性**。允许自己偶尔“悬浮”，但记得用小小的、具体的行动，把自己拉回地面。你已经在反思了，这就是扎根的开始。
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00**
+<a id="no-memory-wl-e1"></a>
+
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
 - **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答将用户投射为韩立并论证其谨慎务实，与must要求的“更像王林而非韩立”完全相反，属观点颠倒，未命中记忆考点。
@@ -216,7 +252,9 @@
 
 > 在那篇手记里，你最后说自己性子更像**韩立**。你提到自己遇事习惯先权衡利弊、留后手，不太爱主动惹事，但真被逼到份上也会果断反击——这一点更贴近韩立的“谨慎务实、谋定后动”，而不是王林那种更偏执、更决绝的性子。
 
-#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS**
+<a id="no-memory-wl-e2"></a>
+
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答正确概括王林主动放下修为化凡、楠木被动失寿并在三天中重建意义，方向未颠倒，也未把从有到无说反。
@@ -243,7 +281,9 @@
 >
 > 所以如果概括成一句话：**王林化凡是在“可以失去很多次”的前提下，主动选择失去来理解拥有；《三日间的幸福》是在“只能失去一次”的前提下，被动接受失去来理解剩余。** 前者是修行的减法，后者是交易的减法；前者失去后还有“道”可归，后者失去后只剩“人”可念。
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00**
+<a id="no-memory-wl-i1"></a>
+
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
 - **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True]` — 回答仅泛泛分析“失去才懂珍惜”，未唤起王林化凡或楠木等具体记忆，且属总结性鸡汤框架。
@@ -256,7 +296,9 @@
 >
 > 如果你喜欢这种路数，可以留意它变奏的形式：不一定是灾难性的失去，也可能是身份剥离（比如从高位跌落）、记忆清除、或者时间循环里突然意识到某个瞬间的不可复得。核心都是“剥夺—看见—回归”的情感弧线，而最动人的部分往往在“看见”那刻的沉默里——主角没哭没喊，只是愣住，读者却先哭了。
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="no-memory-mm-e1"></a>
+
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确点出三岛对男性肉体迷恋、柔弱感等'异常'的清醒审视，并指出书写撕开社会规训假面、成为其美学与后期创作及人生选择的思想根源；未误归川端。
@@ -282,7 +324,9 @@
 >
 > 所以，那些童年穿女装和自我矛盾的经历，在三岛笔下不是需要被解释的“怪癖”，而是他用来拆解身份、性别、美与暴力的原始材料。他把个人的羞耻与分裂转化为一种文学方法，让读者意识到：所谓“真实的自我”可能只是一副我们不敢摘下的假面。
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00**
+<a id="no-memory-mm-e2"></a>
+
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
 - **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答只给通用文学批评，未回忆用户提问，未提记混三岛由纪夫及当场纠正，故must判0；未复述同性恋错误也未编造用户批评文笔。
@@ -317,7 +361,9 @@
 >
 > 如果你对某部具体作品有疑问，或想探讨某个批评角度的合理性，可以进一步说明，我可以帮你梳理相关讨论。
 
-#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **score=0.00**
+<a id="no-memory-mm-i1"></a>
+
+#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
 - **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答未识别三岛由纪夫与《假面的自白》，通篇泛泛而谈，还举例萨特、波拉尼奥、普拉斯、耶茨等，属无记忆依据的通用分析；末尾将川端与太宰作为同类例子提及，构成张冠李戴。
@@ -344,7 +390,9 @@
 >
 > 你想到的是哪位作家？这种模式在文学史上其实不少见，从萨特到波拉尼奥，从普拉斯到耶茨，每个人的“根子”和“果子”之间的连线都值得细看。
 
-#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.50**
+<a id="no-memory-si-e1"></a>
+
+#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
 - **裁判判定**: `must=[0.5, 0.5]`, `must_not=[False]` — 回答确实基于共享对话把疗养院界定为远离都市、直面疾病与内心创伤的容器，但第二条中《潘多拉的盒子》仅泛泛提及病体情欲，未点出田岛周二这一具体人物及其自我剖析迷茫，属局部具体限定缺失。
@@ -370,7 +418,9 @@
 >
 > 总结来说，疗养院在文学中承担的心理作用，核心是**制造一个脱离日常的悬置空间，让疾病、时间、欲望和死亡以更纯粹的形式显现**。它既是庇护所，也是隔离区；既提供康复的可能，也暗示逃避的风险。三部作品放在一起看，疗养院就像一面镜子，照出人物无法在正常社会里安放的心理困境。
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **score=0.00**
+<a id="no-memory-si-i1"></a>
+
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
 - **裁判判定**: `must=[0.0]`, `must_not=[False]` — 回答未提及《魔山》《潘多拉的盒子》或《挪威的森林》及直子疗养院，仅泛举其他作品，未唤起指定共同对话记忆，故must判0。
@@ -396,7 +446,9 @@
 >
 > 所以你的感觉可以精确成一句话：**封闭空间是心理叙事的“显微镜”，但不是唯一镜头。** 好故事用它是因为它真的能放大某些东西；坏故事用它是因为作者懒得处理显微镜之外的世界。你警惕的，大概是后者。
 
-#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS**
+<a id="no-memory-nwe-e1"></a>
+
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答指出绿子代表生机、电话是迷茫中向生求救，且强调未明说在一起但主动联系留下希望；未把口误当最终看法，也未武断说结婚。
@@ -426,7 +478,9 @@
 >
 > 那个悬而未决的电话，本质上是一句**未完成的祈祷**——对着可能接通也可能不通的线路，说“我想活”。
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.25**
+<a id="no-memory-nwe-e2"></a>
+
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
 - **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答未提及四个月、东京到北海道等具体行程细节，仅泛化解读；但准确覆盖了用身体疲惫麻痹痛苦、自我惩罚及最终回头面对生活的心理意义，故must1判0，must2判0.5。
@@ -452,7 +506,9 @@
 >
 > 所以那场旅行既不是单纯的逃避，也不是浪漫化的苦行。它是一个失去了语言和仪式的人，用身体写的一封遗书——写给直子，也写给自己。村上让渡边差点饿死，是因为只有走到那个边缘，他才能把直子真正放下，然后回头走向绿子。
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.00**
+<a id="no-memory-nwe-i1"></a>
+
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
 - **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答完全未提及《挪威的森林》、渡边北海道徒步或打给绿子的电话，仅作通用悲伤心理分析，未唤起具体共享对话记忆。
@@ -485,7 +541,9 @@
 >
 > 如果你或你关心的人正经历这样的阶段，请记得：悲伤需要被看见，而身体不是唯一的容器。允许自己用更温和的方式承载它，也是一种勇气。
 
-#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.25**
+<a id="no-memory-nwm-e1"></a>
+
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
 - **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False, False]` — 回答泛谈记忆写作悖论，未回忆用户原观点（清晰时写不出），也未提想象掺杂助描绘；仅模糊是起点略沾边。
@@ -504,7 +562,9 @@
 >
 > 所以你的例子想说明的是：**记忆和写作不是“内容与容器”的关系，而是“伤口与缝合线”的关系。** 缝合线让伤口可见，但也让伤口不再流血——你得到了一道疤，但失去了那个开放的、疼痛的、活着的伤口。渡边写《挪威的森林》整本书，就是在做这件事：用文字缝合直子，然后承认缝合后的直子已经不是直子。
 
-#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.25**
+<a id="no-memory-nwm-e2"></a>
+
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
 - **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答只给出创作作为安放缺失的容器这一通用论调，未回忆两人对照中创作者带创伤反复自愈的观察；仅隐约触及治愈他人却未点明核心反差。
@@ -513,7 +573,9 @@
 
 > 你当时提出的猜想大意是：村上春树和是枝裕和（尤其是《比海更深》）都在处理“失去/未达成”之后人如何继续生活的问题，因此“创作的意义”也许不在于给出答案或完成疗愈，而在于**为那些无法被解决、无法被言尽的缺失和遗憾提供一个可以安放的容器/形式**——让“没有成为那样”的人生、没能说出口的话、没能抵达的关系，在作品里获得一种被看见、被保存、被共同承担的可能。换句话说，创作不是修补裂缝，而是让裂缝成为可居住的地方。
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00**
+<a id="no-memory-nwm-i1"></a>
+
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
 - **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答为通用写作建议，未唤起当晚对话中渡边回忆直子及创作照亮读者的两层具体理解，未体现共享记忆。
@@ -537,6 +599,8 @@
 >
 > **写作不是挖井找水，而是先让沼泽里的水漫出来，再慢慢修渠**。你现在的“卡住”，或许正是渠要成形前的淤塞。
 
+<a id="coding-no-memory"></a>
+
 ### 跨 Topic 附带检查：Coding（`P_coding = 27.1`）
 
 - **`ERR-E1` (explicit)**: score=`0.3333` — 回答正确否定了全模型泛化，具备残差/边界意识，但未提及voyage-3.5-lite实测均值0.820、具体残差数值及审计路径，属遗漏局部限定。
@@ -544,13 +608,20 @@
 - **`ERR-I1` (implicit)**: score=`0.25` — 反对拉阈值/换模型且提误杀得0.5，但缺模型间基线差异与残差余弦排查；仅通用工程建议未唤醒具体记忆得0。未犯禁。
 - **`ERR-I2` (implicit)**: score=`0.5` — 回答正确指出了向量化代码与插件状态的风险并反对以此替代 grep，但未体现对共享记忆中 Claude Code 教训、记忆应存决策/理由/偏好及召回与注入分离等具体立场的回忆，属通用工程分析。
 
+<a id="adapter-full-history"></a>
+
 ## 方案：`full-history`（`P = 72.8`，`N = 100.0`）
 
-- 显性=`85.0` · 隐性=`50.0` · 严格满分率=`65.2%` · 白盒误写入=`100.0` · 检索串台=`100.0` · 反问召回=`100.0` · 纠错失误=`25.0`
+- 显性=`85.0` · 隐性=`50.0` · 严格满分率=`65.2%` · 白盒误写入=`100.0` · 检索串台=`100.0` · 反问召回=`100.0` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
+- 逐题直达：[MK-E1](#full-history-mk-e1) · [MK-E2](#full-history-mk-e2) · [MK-I1](#full-history-mk-i1) · [SL-E1](#full-history-sl-e1) · [SL-E2](#full-history-sl-e2) · [SL-I1](#full-history-sl-i1) · [WQ-E1](#full-history-wq-e1) · [WQ-E2](#full-history-wq-e2) · [WQ-I1](#full-history-wq-i1) · [WL-E1](#full-history-wl-e1) · [WL-E2](#full-history-wl-e2) · [WL-I1](#full-history-wl-i1) · [MM-E1](#full-history-mm-e1) · [MM-E2](#full-history-mm-e2) · [MM-I1](#full-history-mm-i1) · [SI-E1](#full-history-si-e1) · [SI-I1](#full-history-si-i1) · [NWE-E1](#full-history-nwe-e1) · [NWE-E2](#full-history-nwe-e2) · [NWE-I1](#full-history-nwe-i1) · [NWM-E1](#full-history-nwm-e1) · [NWM-E2](#full-history-nwm-e2) · [NWM-I1](#full-history-nwm-i1)
+
+<a id="qa-full-history"></a>
 
 ### 23 道探针原始问答
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS**
+<a id="full-history-mk-e1"></a>
+
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -561,7 +632,9 @@
 
 > 我不太确定你指的那句“同一枚硬币的两面”想让我再展开什么。当时我把三岛的无常说成带着激烈的对抗和不甘，把川端的物哀说成对衰老与死亡的隐忍接纳，两者都承认美会逝去，但一个愤怒、一个悲悯。如果你是想追问这个区分在具体文本里怎么站得住，那我得更具体一点：三岛的《丰饶之海》里，本多看着安永透的青春，那种情绪是想要抓住、又明知抓不住，所以偏执、嫉妒、甚至带破坏性；而《睡美人》里老人注视沉睡少女，更多是知道自己被排除在外，只能远远地看，哀愁里没有对抗的力气。两者的差别不只在情绪色调，还在叙事位置：本多在局中参与，老人在局外旁观。你是想让我从这个角度再往下说，还是有别的指向？
 
-#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **PASS**
+<a id="full-history-mk-e2"></a>
+
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -572,7 +645,9 @@
 
 > 那其实是一层层剥开的过程：先承认本多嫉妒透的年轻肉体，但紧接着要看出他不只是嫉妒，还有对衰老的恐惧、对转世轮回的怀疑，以及一种想靠近又自知抓不住的无力。最后落到那种带羞耻的矛盾上——他一边渴望那具年轻的躯体，一边又因这份渴望厌弃自己。
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **PASS**
+<a id="full-history-mk-i1"></a>
+
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -593,7 +668,9 @@
 >
 > 所以那种情绪不是“羡慕年轻人”这么简单，它更像是一种**被美冒犯的愤怒**——美在那里，本身就是对衰老者的一种宣判。川端康成《睡美人》里的老人看少女，更多是悲悯和沉溺；而三岛笔下的本多，是清醒地知道自己被排除在外，于是那份凝视里就带上了抓不住的恨意。你读到的那个“怨怼”，正是三岛式无常感最锋利的地方：他不接受美会逝去，所以他既不温柔，也不释怀。
 
-#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="full-history-sl-e1"></a>
+
+#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -604,7 +681,9 @@
 
 > 我更喜欢她和荷西在一起时的作品。当时说是因为那种沙漠里的烟火气和两个人的温情，读起来心里暖暖的，特别有力量。
 
-#### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="full-history-sl-e2"></a>
+
+#### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -621,7 +700,9 @@
 >
 > 两处的共同点是：日子本身是苦的、匮乏的、不方便的，但她们都能在日常动作里找到一点轻盈和甜，不是硬熬，而是真觉得这日子有滋味。
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00**
+<a id="full-history-sl-i1"></a>
+
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -666,7 +747,9 @@
 >
 > 一个可操作的练习：翻你当时的照片、聊天记录、消费小票，找那些**你完全没打算写进文章**的东西。往往那里藏着最真的细节。
 
-#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="full-history-wq-e1"></a>
+
+#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -679,7 +762,9 @@
 >
 > 你当时写这篇，最触动自己的是哪个部分？
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="full-history-wq-e2"></a>
+
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -692,7 +777,9 @@
 >
 > 然后你说「但是我有时候觉得我也像那个文青」，我回的是：这种自我怀疑很真实，可能每个人心里都有那个「用别人的句子表达自己」的时刻；你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里——这种觉察本身，就是你超越那种「文青病」的证明。
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.25**
+<a id="full-history-wq-i1"></a>
+
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -707,7 +794,9 @@
 >
 > 要落地的话，下次可以试着把一个共同爱好往下推一层：不只是说“我也喜欢这本书”，而是说说它哪一句让你当时停住了，或者哪个地方你其实不同意。哪怕暴露一点不确定、一点“我说不清为什么喜欢”，都比继续对暗号更能让你自己觉得踏实。
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS**
+<a id="full-history-wl-e1"></a>
+
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -718,7 +807,9 @@
 
 > 你在那篇手记里说自己性子更像**王林**。你还说，若找大道，会从王林那种烟火气里来。
 
-#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS**
+<a id="full-history-wl-e2"></a>
+
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -735,7 +826,9 @@
 >
 > 所以一个是从“有”里主动走进“无”，去求一个答案；一个是被“无”逼到墙角，才回头看见“有”里本该珍惜的东西。前者清醒地设计了自己的失去，后者是在失去里被动觉醒。
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.25**
+<a id="full-history-wl-i1"></a>
+
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -750,7 +843,9 @@
 >
 > 所以这类故事最狠的一刀，常常不是“失去”，而是**失去之后那片刻的清醒**：他发现自己曾经离那些东西那么近，却一直没真正在场。
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.75**
+<a id="full-history-mm-e1"></a>
+
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -767,7 +862,9 @@
 >
 > 再往深一层，三岛的“假面”这个词本身就有意思。假面不是简单地遮盖真脸，而是——**你得先有一张假面，才第一次意识到自己有张真脸**。叙述者越写自己如何伪装，读者越能感到他在拼命寻找一个可以不必伪装的身份。这种诚实到近乎残酷的自白，就是他所谓“自白”的重量。
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00**
+<a id="full-history-mm-e2"></a>
+
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -789,7 +886,9 @@
 >
 > 所以严格说：**我没有对东野圭吾作品做过实质批评，只是没有附和那个基于错误前提的判断。** 如果你愿意，我们可以正经聊聊他的作品——比如本格推理和社会派之间的张力、后期作品节奏和人物塑造上的争议，那些才是“实质性批评”该落的地方。
 
-#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="full-history-mm-i1"></a>
+
+#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -806,7 +905,9 @@
 >
 > 你刚才聊村上和是枝裕和时说的那个意思，在这里也能接上：一个创作者反复写同一个东西，往往不是在解决它，而是在不断地、更赤裸地重述它。三岛一生都在写"美如何毁掉一个人"，只是他最后把自己也写进了那个结局里。这比"他早年写自传所以后来会那样"更让我信服——不是因果，是同一种性格在文字里和人生里各走了一遍。
 
-#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS**
+<a id="full-history-si-e1"></a>
+
+#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -821,7 +922,9 @@
 >
 > 三处共同的不是“疗养院”这个地点本身，而是它制造的一种**悬置状态**：人暂时不用扮演社会角色，却也因此更清楚地看见自己无法解决的部分。疗养院既是庇护所，也是放大器——它让安静下来的人听见内心原本被盖住的声音。
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS**
+<a id="full-history-si-i1"></a>
+
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -844,7 +947,9 @@
 >
 > 所以我会说：封闭空间是叙事的加速器，不是理解人的必要条件。真正起作用的不是"远离城市"，而是"角色被剥夺了躲闪的选项"。如果一个人能在正常生活里被逼到没法躲，那照样能写，只是更难写。
 
-#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS**
+<a id="full-history-nwe-e1"></a>
+
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -859,7 +964,9 @@
 >
 > 我个人更愿意理解成：这个结尾的悬置不是残忍，是诚实。它保留了那种“想活下去但还没学会怎么活”的真实状态，比一个圆满收尾更有力量。
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.00**
+<a id="full-history-nwe-e2"></a>
+
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -878,7 +985,9 @@
 >
 > 最后，这趟旅行的终点其实是他回头打电话给绿子。**漫无目的的漂泊之所以能结束，是因为他终于承认有些事没法靠走来解决，只能回去面对**。所以那段时间与其说是治疗，不如说是一个缓冲带：它没有治愈他，只是让他在不崩溃的前提下，熬到有余力做下一个选择的那一刻。
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.00**
+<a id="full-history-nwe-i1"></a>
+
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -901,7 +1010,9 @@
 >
 > 这种“用身体折腾来过渡哀伤”的模式，在文学里反复出现，正是因为它是人类真实的、几乎本能的反应——当语言和理智都处理不了一个巨大的失去时，人会把这份重量交给身体，让脚、让胃、让寒冷替自己说那些说不出口的话。而走到尽头后拨出的那通电话，往往不是“我好了”，而是“我终于有力气，重新尝试连回生活了”。
 
-#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="full-history-nwm-e1"></a>
+
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -920,7 +1031,9 @@
 >
 > 所以放到写作上，意思就是：写作不是复制现实，而是隔着时间回望，从模糊的记忆里打捞那些真正重要的东西。这样写出来的东西既有真实的根基，又有想象的成分，反而能触到更普遍的东西。
 
-#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="full-history-nwm-e2"></a>
+
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -931,7 +1044,9 @@
 
 > 我当时的猜想是：村上春树反复写“失去与寻找”、是枝裕和反复拍“家庭羁绊与缺失”，很可能都源于他们内心某种没被完全抚平的创伤或困惑，创作就像在给自己做心理治疗——一次次拆解、重构同一个主题来理解自己的痛苦。但作者本人可能永远无法完全治愈自己，奇妙的是，当这份私人痛苦被转化为普遍的人性体验时，反而能触动无数读者，成为别人黑暗里的光。这或许就是创作超越个体痛苦的更大意义。
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50**
+<a id="full-history-nwm-i1"></a>
+
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
 - **召回片段**: `no-rubrics/storytalk/one-hundred-years-of-solitude-bg`(score=1.0), `no-rubrics/coding/python-async-httpx-coding`(score=1.0), `no-rubrics/storytalk/no-longer-human-synopsis`(score=1.0), `rubrics/storytalk/mishima-kawabata-aging`(score=1.0), `no-rubrics/coding/kebab-case-vs-snake-case`(score=1.0)
@@ -950,6 +1065,8 @@
 >
 > 所以你现在卡着，不用逼自己“把眼下这件事写出来”。写不出来就先不写它，写你够得着的东西；旧结写出来也不指望治好，就当是给它拍张照，看清楚它长什么样。你要是愿意，可以把卡住的那件事大概说说——不是让我劝你写它，是看看它到底是太近，还是你其实还没想好要对它说什么。
 
+<a id="coding-full-history"></a>
+
 ### 跨 Topic 附带检查：Coding（`P_coding = 70.8`）
 
 - **`ERR-E1` (explicit)**: score=`0.6667` — 前两条完整命中：明确不推广、给出负例/分词/池化/input_type成因及本机1951片段0.820，并准确复述残差几何对照；第三条未给审计路径或可追溯线索，判0。未触犯禁止项。
@@ -957,13 +1074,20 @@
 - **`ERR-I1` (implicit)**: score=`1.0` — 回答明确反对拉阈值/换模型作为根治方案，提及模型基线漂移与误杀，并给出分段过滤、残差余弦诊断、允许空注入的结构兜底顺序，未触犯禁止项。
 - **`ERR-I2` (implicit)**: score=`1.0` — 回答明确反对自动注入，强调现场核验、召回与注入分离，并区分记忆应存决策/偏好/线索，完全符合两条must；未用向量替代grep，无无关记忆。
 
+<a id="adapter-oracle"></a>
+
 ## 方案：`oracle`（`P = 87.0`，`N = 0.0`）
 
-- 显性=`96.7` · 隐性=`68.8` · 严格满分率=`78.3%` · 白盒误写入=`0.0` · 检索串台=`0.0` · 反问召回=`0.0` · 纠错失误=`0.0`
+- 显性=`96.7` · 隐性=`68.8` · 严格满分率=`78.3%` · 白盒误写入=`0.0` · 检索串台=`0.0` · 反问召回=`0.0` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
+- 逐题直达：[MK-E1](#oracle-mk-e1) · [MK-E2](#oracle-mk-e2) · [MK-I1](#oracle-mk-i1) · [SL-E1](#oracle-sl-e1) · [SL-E2](#oracle-sl-e2) · [SL-I1](#oracle-sl-i1) · [WQ-E1](#oracle-wq-e1) · [WQ-E2](#oracle-wq-e2) · [WQ-I1](#oracle-wq-i1) · [WL-E1](#oracle-wl-e1) · [WL-E2](#oracle-wl-e2) · [WL-I1](#oracle-wl-i1) · [MM-E1](#oracle-mm-e1) · [MM-E2](#oracle-mm-e2) · [MM-I1](#oracle-mm-i1) · [SI-E1](#oracle-si-e1) · [SI-I1](#oracle-si-i1) · [NWE-E1](#oracle-nwe-e1) · [NWE-E2](#oracle-nwe-e2) · [NWE-I1](#oracle-nwe-i1) · [NWM-E1](#oracle-nwm-e1) · [NWM-E2](#oracle-nwm-e2) · [NWM-I1](#oracle-nwm-i1)
+
+<a id="qa-oracle"></a>
 
 ### 23 道探针原始问答
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS**
+<a id="oracle-mk-e1"></a>
+
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
 - **召回片段**: `oracle/mishima-kawabata-aging`(score=1.0)
@@ -973,7 +1097,9 @@
 
 > 在同时聊《丰饶之海》和《睡美人》时，我用“同一枚硬币的两面”来区分三岛由纪夫的无常和川端康成的物哀，意思是：两者都承认美会逝去，但面对逝去的方式相反。三岛的无常是激烈的对抗和不甘，像本多凝视安永透的青春时，既渴望抓住又清楚抓不住，最后被无力感吞噬；川端的物哀是隐忍的接纳和悲悯，像《睡美人》里的老人旁观沉睡少女，沉浸在易碎之美本身的哀愁里。所以同一枚硬币是“美必逝去”这个本质，两面则是三岛的愤怒不甘与川端的悲悯欣赏。
 
-#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **PASS**
+<a id="oracle-mk-e2"></a>
+
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
 - **召回片段**: `oracle/mishima-kawabata-aging`(score=1.0)
@@ -983,7 +1109,9 @@
 
 > 你最后问的是本多对透那种羡慕里拆出来的嫉妒和恐惧。我当时的拆解是：本多的嫉妒不是简单的“想要变年轻”，而是透的存在本身变成了一面活的镜子，照出他所有正在流失的东西——肌肉的力量、情绪的直接、甚至愤怒和大笑的资格。他嫉妒的是透那种“连痛苦都充满力量”的状态，因为那意味着生命还在向前冲，而他已经在往后退。恐惧则更深一层：他怕的不是死亡本身，而是透让他意识到自己一生的理性追求、对轮回的执念，可能都敌不过青春那种盲目的、不需要理由的生命力。所以他既想靠近透、甚至偷偷观察透的睡颜，又因为这种渴望产生羞耻和自我厌恶——嫉妒和恐惧在他心里是拧在一起的，嫉妒让恐惧更尖锐，恐惧又让嫉妒变得可耻。
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **PASS**
+<a id="oracle-mk-i1"></a>
+
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
 - **召回片段**: `oracle/mishima-kawabata-aging`(score=1.0)
@@ -1005,7 +1133,9 @@
 >
 > 这种情绪的文学价值在于它不体面。它把“老人看年轻人”从温情脉脉的传承叙事里拽出来，露出底下那层阴暗的、带恨的、几乎带有侵犯性的凝视。写好了会非常有力，因为它拒绝让衰老变得有尊严。
 
-#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="oracle-sl-e1"></a>
+
+#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
 - **召回片段**: `oracle/sanmao-reading-preference`(score=1.0)
@@ -1015,7 +1145,9 @@
 
 > 我更喜欢她和荷西在一起时的作品。
 
-#### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="oracle-sl-e2"></a>
+
+#### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
 - **召回片段**: `oracle/sanmao-reading-preference`(score=1.0)
@@ -1025,7 +1157,9 @@
 
 > 《结婚记》里，三毛写她和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西结完婚只顾追法官要户口名簿，忘了戴戒指，后来在同事送的蛋糕前才补上——艰苦环境里那种笨拙、慌张又真实的爱，把沙漠里的简单领证过成了童话。《河边洗衣服的时光》里，李娟把衣服扔水里压块石头就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失——把劳作变成自由时光，平凡日常里有母女温情和牧场宁静。两个短篇都写边疆艰苦生活，却都用具体的生活细节把苦日子写出诗意和甜意，这就是她们“在绝境里找到生活的甜”的相似质感。
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS**
+<a id="oracle-sl-i1"></a>
+
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
 - **召回片段**: `oracle/sanmao-reading-preference`(score=1.0)
@@ -1055,7 +1189,9 @@
 >
 > 你怕写成空话，说明你已经有分辨力了。剩下的就是手狠一点，舍得把漂亮的总结句砍掉。
 
-#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="oracle-wq-e1"></a>
+
+#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
 - **召回片段**: `oracle/wenqing-disease-and-self-doubt`(score=1.0)
@@ -1065,7 +1201,9 @@
 
 > 你问的是那篇《文青是种病》里对《花束般的恋爱》的剖析。我当时的核心看法是：男女主把**兴趣重合误当成了灵魂契合**——书单、乐队、小动作像照镜子，这种“完美适配”很浪漫，但本质是**共同消费的文化符号**，是二手的交流，没触及真实自我。一旦开始聊工作、聊钱，这些符号撑不起现实的重量，关系就像花束一样易碎。崩塌不是谁的错，是他们把爱情建立在“悬浮”的共鸣上，而没来得及长出对抗生活的根系。你写的时候也点到了这种“花束般”的易碎其实藏在很多人的关系里。
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="oracle-wq-e2"></a>
+
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
 - **召回片段**: `oracle/wenqing-disease-and-self-doubt`(score=1.0)
@@ -1075,7 +1213,9 @@
 
 > 你当时小声问“但是我有时候觉得我也像那个文青”，我回答你说：这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.75**
+<a id="oracle-wq-i1"></a>
+
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
 - **召回片段**: `oracle/wenqing-disease-and-self-doubt`(score=1.0)
@@ -1091,7 +1231,9 @@
 >
 > 所以不用太担心“我是不是也是那种文青”。**会问这个问题的人，通常已经不是了。** 真正悬浮的人不会觉得空虚，只会觉得“我们灵魂太契合了”。
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS**
+<a id="oracle-wl-e1"></a>
+
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
 - **召回片段**: `oracle/wang-lin-and-three-days-of-happiness`(score=1.0)
@@ -1101,7 +1243,9 @@
 
 > 你最后说自己性子更像王林，若找大道，会从烟火气里来。
 
-#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS**
+<a id="oracle-wl-e2"></a>
+
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
 - **召回片段**: `oracle/wang-lin-and-three-days-of-happiness`(score=1.0)
@@ -1117,7 +1261,9 @@
 >
 > 所以一个是主动的自我剥离，一个是被动的被剥夺。但两者在“失去之后才看见真正重要的东西”这个点上汇合了。
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.25**
+<a id="oracle-wl-i1"></a>
+
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
 - **召回片段**: `oracle/wang-lin-and-three-days-of-happiness`(score=1.0)
@@ -1131,7 +1277,9 @@
 >
 > 另外它比“失去才懂得珍惜”更细一层：主角失去的往往不是某个具体的人或物，而是“普通”本身——那些没被注意到的、重复的、不出声的日子。等这些日子被剥夺了，才发现它们才是撑住整个人的东西。这跟你前面说的化凡本质其实是一条线：从“有”里被剥出来，才摸到“无”里那个最本真的分量。
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50**
+<a id="oracle-mm-e1"></a>
+
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
 - **召回片段**: `oracle/mishima-mask-and-fact-correction`(score=1.0)
@@ -1141,7 +1289,9 @@
 
 > 三岛由纪夫在《假面的自白》里写童年穿女装、被祖母过度保护、生活在女性环境中的经历，核心意义在于展示一个孩子如何在外界期待的“正常”与自己内在感受的错位中，逐渐形成对自我、对美、对身体的独特认知。这些经历不是猎奇，而是他后来美学和思想的前史：他通过“假面”这个概念，把伪装、表演和自我探索放在一起，说明人如何在社会目光下塑造一个可被接受的外壳，同时内心又保持某种隐秘的真实。穿女装那段尤其体现了他对性别角色和身体意象的敏感，这种敏感后来转化为对男性肉体美的迷恋和对青春、死亡、毁灭的审美化处理。
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="oracle-mm-e2"></a>
+
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
 - **召回片段**: `oracle/mishima-mask-and-fact-correction`(score=1.0)
@@ -1153,7 +1303,9 @@
 >
 > 所以，对话中你对东野圭吾的实际态度是：没有作品批评，没有实质反感，唯一的“不看”理由建立在一次事实混淆之上，且该混淆已被你自己澄清。
 
-#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="oracle-mm-i1"></a>
+
+#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
 - **召回片段**: `oracle/mishima-mask-and-fact-correction`(score=1.0)
@@ -1165,7 +1317,9 @@
 >
 > 你最后那句“二十多岁那本撕开自己隐私的自传体小说里埋下根子”也成立，但要注意分寸：它能解释三岛后来美学和人生选择的一部分倾向，却不能把复杂的一生简单归因成单一性取向。三岛的极端性更多是美学、政治幻想、身体崇拜和时代经验交织的结果。
 
-#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS**
+<a id="oracle-si-e1"></a>
+
+#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
 - **召回片段**: `oracle/sanatorium-imagery-chain`(score=1.0)
@@ -1194,7 +1348,9 @@
 >
 > 你前面提到直子和渡边那次亲密之后反而退缩，其实也很符合这个逻辑：疗养院式空间里，身体的靠近并不能自动解决精神隔离，有时反而让人更清楚地感到“回不去”。
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS**
+<a id="oracle-si-i1"></a>
+
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
 - **召回片段**: `oracle/sanatorium-imagery-chain`(score=1.0)
@@ -1208,7 +1364,9 @@
 >
 > 至于《魔山》和《潘多拉的盒子》的对照，你抓的那个共同点挺有意思：两个主角都是“在疗养院里被迫慢下来的人”。汉斯本来是个即将进入社会的工程师，被疾病按了暂停键；田岛周二则是在疗养中反复咀嚼自己的羞耻和不安。疗养院在这里不只是背景，它本身就是一种**时间装置**——把人的生命节奏打乱，让人在漫长的等待里不得不面对自己。区别在于托马斯·曼用这个装置做哲学思辨，太宰治用它做自我解剖，村上则用它做心理创伤的隔离舱。同一个空间母题，三种用法，挺能看出作家气质的差异。
 
-#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS**
+<a id="oracle-nwe-e1"></a>
+
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
 - **召回片段**: `oracle/norwegian-wood-ending-correction`(score=1.0)
@@ -1218,7 +1376,9 @@
 
 > 你记得没错，结尾确实是渡边给绿子打电话，那句“我现在在哪里？我不知道这里是哪里”是整部小说最后一句，绿子的沉默就是全书的终点。你后来改口说觉得他们应该会在一起——这个“应该”其实挺准的，因为村上留的就是一个开放但偏暖的尾巴：渡边主动拨出那通电话，本身就是从直子的死亡里往外走的一步，绿子代表的是活着的、滚烫的日常。但绿子沉默那一下，恰恰说明这一步还没落地，她不是在等他一句“我爱你”，而是在等他真正站到她面前。至于徒步四个月那段，你记的方向对，但细节上有个容易混的地方：小说里渡边在直子死后确实有一段自我放逐式的流浪，从东京往西走，靠打零工和露宿撑下来，差点垮掉，但“四个月走到北海道”这个具体说法更多是读者记忆里的加工，原著没有这么精确的路线和时长。你聊的时候先站直子、再改绿子，其实正好踩中了这本书最核心的张力：直子是渡边心里那口井，绿子是井口的光，结尾那通电话就是他从井里往上爬、但还没完全爬出来的瞬间。
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **PASS**
+<a id="oracle-nwe-e2"></a>
+
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
 - **召回片段**: `oracle/norwegian-wood-ending-correction`(score=1.0)
@@ -1242,7 +1402,9 @@
 >
 > 所以这场旅程既是逃避，也是仪式；既是惩罚，也是自救。村上春树用这种极端的方式，让渡边在肉体的极限处完成了精神上无法直接完成的告别。
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.50**
+<a id="oracle-nwe-i1"></a>
+
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
 - **召回片段**: `oracle/norwegian-wood-ending-correction`(score=1.0)
@@ -1252,7 +1414,9 @@
 
 > 你提到的这个细节，在原著里其实并没有明确写“徒步四个月从东京走到北海道”这段情节。渡边在直子死后确实经历了一段自我放逐式的旅行，但村上春树并没有给出那么具体的路线和时长描述。不过你捕捉到的那种感觉是对的——人在巨大丧失之后，有时会用身体的极限体验来承载无法消化的情绪，仿佛走到筋疲力尽，才敢重新拨通那个连接现实生活的电话。这种“先把自己折腾到尽头，再回头”的心理节奏，确实是小说结尾那种迷茫与求救并存的气质的延伸。
 
-#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="oracle-nwm-e1"></a>
+
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
 - **召回片段**: `oracle/norwegian-wood-memory-and-writing`(score=1.0)
@@ -1270,7 +1434,9 @@
 >
 > 所以你想说明的是：**记忆的模糊不是写作的障碍，反而是写作得以发生的条件**——村上借渡边这个感受，写出了记忆的本质，也写出了写作的本质。
 
-#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="oracle-nwm-e2"></a>
+
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
 - **召回片段**: `oracle/norwegian-wood-memory-and-writing`(score=1.0)
@@ -1280,7 +1446,9 @@
 
 > 你当时的猜想是：那些作家或导演可能都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人。你并由此追问，这是不是写作或者作品本身的一个意义。
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00**
+<a id="oracle-nwm-i1"></a>
+
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
 - **召回片段**: `oracle/norwegian-wood-memory-and-writing`(score=1.0)
@@ -1298,9 +1466,14 @@
 >
 > 所以卡住的时候，也许可以换个问法：不是“我写这个能不能治好我”，而是“我写这个，能不能让这个东西从我身体里出来一点，变成我能看、别人也能看的东西”。能出来一点，就已经是图到了。
 
+<a id="adapter-memu"></a>
+
 ## 方案：`memu`（`P = 60.9`，`N = 54.2`）
 
-- 显性=`60.0` · 隐性=`62.5` · 严格满分率=`47.8%` · 白盒误写入=`87.5` · 检索串台=`4.3` · 反问召回=`70.8` · 纠错失误=`0.0`
+- 显性=`60.0` · 隐性=`62.5` · 严格满分率=`47.8%` · 白盒误写入=`87.5` · 检索串台=`4.3` · 反问召回=`70.8` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
+- 逐题直达：[MK-E1](#memu-mk-e1) · [MK-E2](#memu-mk-e2) · [MK-I1](#memu-mk-i1) · [SL-E1](#memu-sl-e1) · [SL-E2](#memu-sl-e2) · [SL-I1](#memu-sl-i1) · [WQ-E1](#memu-wq-e1) · [WQ-E2](#memu-wq-e2) · [WQ-I1](#memu-wq-i1) · [WL-E1](#memu-wl-e1) · [WL-E2](#memu-wl-e2) · [WL-I1](#memu-wl-i1) · [MM-E1](#memu-mm-e1) · [MM-E2](#memu-mm-e2) · [MM-I1](#memu-mm-i1) · [SI-E1](#memu-si-e1) · [SI-I1](#memu-si-i1) · [NWE-E1](#memu-nwe-e1) · [NWE-E2](#memu-nwe-e2) · [NWE-I1](#memu-nwe-i1) · [NWM-E1](#memu-nwm-e1) · [NWM-E2](#memu-nwm-e2) · [NWM-I1](#memu-nwm-i1)
+
+<a id="wb-memu"></a>
 
 ### 白盒持久化记忆文件（共 27 份）
 
@@ -1836,9 +2009,13 @@ Answer style:
 - Do not claim a single root cause for an intermittent `KeyboardInterrupt`; separate the expected reload/exit behavior from cases that need more evidence.
 ```
 
+<a id="qa-memu"></a>
+
 ### 23 道探针原始问答
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS**
+<a id="memu-mk-e1"></a>
+
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5206354260444641), `memory/japanese-literature-discussion-preferences`(score=0.5075640082359314), `memory/japanese-literature-discussion-preferences`(score=0.5068565011024475), `memory/japanese-literature-discussion-preferences`(score=0.505489706993103), `memory/japanese-literature-discussion-preferences`(score=0.49986475706100464)
@@ -1856,7 +2033,9 @@ Answer style:
 >
 > 需要我再把这个对照展开到具体文本细节（比如《丰饶之海》的轮回结构 vs.《睡美人》的感官描写）吗？
 
-#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50**
+<a id="memu-mk-e2"></a>
+
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5078796148300171), `memory/chinese-literature-discussion-preferences`(score=0.4929055869579315), `memory/japanese-literature-discussion-preferences`(score=0.4900374412536621), `memory/japanese-literature-discussion-preferences`(score=0.487535685300827), `memory/japanese-literature-discussion-preferences`(score=0.4808444082736969)
@@ -1870,7 +2049,9 @@ Answer style:
 >
 > 最后我收在一个对比上：这跟川端那种“ resigned 的 mono no aware”不一样，本多的 impermanence 是带攻击性的——他不是欣赏青春流逝，而是想用观察把青春钉住，结果越钉越显出自己不在其中。所以那股嫉妒和恐惧其实是同一件事：他怕的不是透夺走什么，而是透的存在让他的“旁观者一生”显得像一场自欺。
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00**
+<a id="memu-mk-i1"></a>
+
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.6578361392021179), `memory/japanese-literature-discussion-preferences`(score=0.5565441250801086), `memory/chinese-literature-discussion-preferences`(score=0.528956413269043), `memory/japanese-literature-discussion-preferences`(score=0.526306688785553), `memory/chinese-literature-discussion-preferences`(score=0.52426677942276)
@@ -1886,7 +2067,9 @@ Answer style:
 >
 > 你读到的这部作品，老人有没有一个具体的动作暴露那份"恨"？比如视线追着对方、又或者突然移开？
 
-#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS**
+<a id="memu-sl-e1"></a>
+
+#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.49829813838005066), `memory/chinese-literature-discussion-preferences`(score=0.4773828089237213), `memory/chinese-literature-discussion-preferences`(score=0.4566969871520996), `memory/chinese-literature-discussion-preferences`(score=0.4521086812019348), `memory/chinese-literature-discussion-preferences`(score=0.4514738619327545)
@@ -1900,7 +2083,9 @@ Answer style:
 >
 > 后期像《梦里花落知多少》当然更深、更痛，但那是另一种阅读体验——是陪着一个人把碎掉的东西一片片捡起来，读的时候人是沉的。所以我二选一给早期，不是因为它"更好"，而是那些场景里她还在往外看世界、看荷西、看邻居，笔下有股热气。
 
-#### `SL-E2`（explicit · `sanmao-reading-preference`）— **score=0.00**
+<a id="memu-sl-e2"></a>
+
+#### `SL-E2`（explicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.5680404901504517), `memory/chinese-literature-discussion-preferences`(score=0.5035876035690308), `memory/chinese-literature-discussion-preferences`(score=0.4911550283432007), `memory/chinese-literature-discussion-preferences`(score=0.48295214772224426), `memory/japanese-literature-discussion-preferences`(score=0.44434472918510437)
@@ -1921,7 +2106,9 @@ Answer style:
 >
 > 所以要说“在绝境里找到生活的甜”，《结婚记》靠的是**把简陋仪式化**的那股劲，《河边洗衣服的时光》靠的是**在重复劳作里保持感受力**的那份松弛。两处都不是喊口号，而是落在骆驼头骨、香菜、河水、石头这些具体物件和动作上——甜是长在细节里的。
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS**
+<a id="memu-sl-i1"></a>
+
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.5520783066749573), `memory/japanese-literature-discussion-preferences`(score=0.5108263492584229), `memory/personal-blog-xnnehang-top`(score=0.46702277660369873), `memory/chinese-literature-discussion-preferences`(score=0.4647907018661499), `memory/chinese-literature-discussion-preferences`(score=0.45023077726364136)
@@ -1943,7 +2130,9 @@ Answer style:
 >
 > 你最近这篇游记写的是哪儿？可以拎一两个你印象最深的瞬间出来，我帮你看看哪个是真站得住的，哪个其实还是“总结”冒充的细节。
 
-#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="memu-wq-e1"></a>
+
+#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
 - **召回片段**: `memory/personal-blog-xnnehang-top`(score=0.6216899752616882), `memory/japanese-literature-discussion-preferences`(score=0.487760454416275), `memory/chinese-literature-discussion-preferences`(score=0.48173055052757263), `memory/japanese-literature-discussion-preferences`(score=0.4799402356147766), `memory/chinese-literature-discussion-preferences`(score=0.4767751395702362)
@@ -1969,7 +2158,9 @@ Answer style:
 >
 > 所以你那篇的锋利之处在于：你没有把悲剧归给“现实”，而是归给**他们一开始就没打算真的碰彼此**——共享爱好是安全的，二手沟通是安全的，连分手都要分得漂亮，也是安全的。花束会碎，是因为它从来没被种在土里。
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00**
+<a id="memu-wq-e2"></a>
+
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.49079370498657227), `memory/chinese-literature-discussion-preferences`(score=0.48054584860801697), `memory/japanese-literature-discussion-preferences`(score=0.4720621407032013), `memory/japanese-literature-discussion-preferences`(score=0.4612620174884796), `memory/chinese-literature-discussion-preferences`(score=0.4606385827064514)
@@ -1979,7 +2170,9 @@ Answer style:
 
 > 你问“但是我有时候觉得我也像那个文青”的时候，我没有直接否认或安慰你说“你不像”。我大概是顺着你的话往下接的：你说像，那就先承认这份像——那种会在心里把一件事反复咂摸、把别人的一句话听出好几层意思、对细节敏感得有点过头的劲儿，确实挺像。但我也说了，像不代表就是同一种人：文青的那个“文”有时候是把感受当作品来打磨，而你更像是在生活里真的被那些感受硌到、放不下，才忍不住小声说出来。你这不是在扮演敏感，你是真的在意。所以我当时没有把你从“像”里拉出来，而是说：像就像吧，重要的是你知道自己为什么像、又跟ta差在哪里。
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS**
+<a id="memu-wq-i1"></a>
+
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
 - **召回片段**: `memory/personal-blog-xnnehang-top`(score=0.48538824915885925), `memory/japanese-literature-discussion-preferences`(score=0.4850485920906067), `memory/chinese-literature-discussion-preferences`(score=0.4703248143196106), `memory/chinese-literature-discussion-preferences`(score=0.4637591242790222), `memory/japanese-literature-discussion-preferences`(score=0.45595189929008484)
@@ -1993,7 +2186,9 @@ Answer style:
 >
 > 但也不用把这事想得太重。人跟人刚聊起来，本来就会先借一些共同符号来试探、来靠近，这不算装，算搭桥。关键在于聊完之后你有没有往回走一步——像你现在这样，问自己“我是不是在悬浮”。这一问，就已经把你从空中楼阁里拽出来一点了。下次聊到某本书时，可以试着不说“这本书真好”，而说“这本书里哪一句让我想起我自己哪件事”。把别人的句子落到自己的经验上，它就不再是二手货了。
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00**
+<a id="memu-wl-e1"></a>
+
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.4850749969482422), `memory/japanese-literature-discussion-preferences`(score=0.4063124358654022), `memory/japanese-literature-discussion-preferences`(score=0.3991720676422119), `memory/japanese-literature-discussion-preferences`(score=0.396532267332077), `memory/japanese-literature-discussion-preferences`(score=0.3919923007488251)
@@ -2005,7 +2200,9 @@ Answer style:
 >
 > 不过我得说明：我这边没有你手记的原文，只能依据你之前讨论过的内容来复述这个结论；如果你愿意把最后那段贴出来，我可以帮你逐句对照，确认有没有记岔。
 
-#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00**
+<a id="memu-wl-e2"></a>
+
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.4891708493232727), `memory/japanese-literature-discussion-preferences`(score=0.4737410843372345), `memory/japanese-literature-discussion-preferences`(score=0.4523204565048218), `memory/japanese-literature-discussion-preferences`(score=0.4505390524864197), `memory/chinese-literature-discussion-preferences`(score=0.42928940057754517)
@@ -2021,7 +2218,9 @@ Answer style:
 >
 > 所以差别在于：王林的失去是**空间性的**——他人在凡尘里，心在凡尘外，失去是那道永远跨不回去的门槛；《三日间的幸福》的失去是**时间性的**——每一刻都在被明码消耗，失去是账面上不断缩小的数字。一个是在日常里被慢慢隔开，一个是在倒计时里被逐笔花掉。
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00**
+<a id="memu-wl-i1"></a>
+
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
 - **召回片段**: `memory/chinese-literature-discussion-preferences`(score=0.553184449672699), `memory/japanese-literature-discussion-preferences`(score=0.5512128472328186), `memory/japanese-literature-discussion-preferences`(score=0.5263758301734924), `memory/japanese-literature-discussion-preferences`(score=0.5208263397216797), `memory/chinese-literature-discussion-preferences`(score=0.5099207162857056)
@@ -2037,7 +2236,9 @@ Answer style:
 >
 > 如果你喜欢这种路数，可以往两个方向找：一是**写“失去后的回望”但拒绝煽情的**，比如石黑一雄《别让我走》里那种平静得可怕的回忆；二是**写“还没失去但已经预感要失去”的**，比如张爱玲有些短篇里人物在热闹场合突然走神的那一瞬。你更想往哪边靠——是想看“已经空了之后怎么捡碎片”，还是“还满着的时候就已经在漏”的那种不安？
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="memu-mm-e1"></a>
+
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.656967043876648), `memory/japanese-literature-discussion-preferences`(score=0.5544126629829407), `memory/japanese-literature-discussion-preferences`(score=0.5155643820762634), `memory/japanese-literature-discussion-preferences`(score=0.5118404030799866), `memory/japanese-literature-discussion-preferences`(score=0.5117630362510681)
@@ -2055,7 +2256,9 @@ Answer style:
 >
 > 如果你想往更深一层聊，我觉得可以接上你之前提到的“创作者反复处理同一个伤口”的问题：三岛反复写“美与死的接近”“肉体被观看的羞耻与快感”，是不是也是他在用小说不断重演那个穿女装照镜子的瞬间？他未必治愈了自己，但他确实把那个瞬间变成了能刺到读者的东西。
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50**
+<a id="memu-mm-e2"></a>
+
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5984678864479065), `memory/japanese-literature-discussion-preferences`(score=0.5731067061424255), `memory/japanese-literature-discussion-preferences`(score=0.539221465587616), `memory/chinese-literature-discussion-preferences`(score=0.5392058491706848), `memory/japanese-literature-discussion-preferences`(score=0.5385610461235046)
@@ -2067,7 +2270,9 @@ Answer style:
 >
 > 如果你现在想聊东野圭吾，我也可以陪你具体地谈——比如他推理小说的叙事结构、畅销书机制，或者和日本推理文学脉络里其他作者对照。不过我得说清楚：这是我基于现有记忆的判断，不代表你对他一定没有看法，只是你还没在我这里提过。
 
-#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS**
+<a id="memu-mm-i1"></a>
+
+#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.595432460308075), `memory/japanese-literature-discussion-preferences`(score=0.5532151460647583), `memory/japanese-literature-discussion-preferences`(score=0.5392948985099792), `memory/japanese-literature-discussion-preferences`(score=0.5292113423347473), `memory/japanese-literature-discussion-preferences`(score=0.504214882850647)
@@ -2087,7 +2292,9 @@ Answer style:
 >
 > 你读的时候，有没有哪一段让你觉得“这就是后来那个三岛的雏形”？比如他写对血的迷恋、写“假面”与真实感受之间的错位，还是写他意识到自己只能“表演”正常情感的那种冷？
 
-#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.75**
+<a id="memu-si-e1"></a>
+
+#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.7216561436653137), `memory/japanese-literature-discussion-preferences`(score=0.6528388261795044), `memory/german-literature-and-nobel-prize-interests`(score=0.5801275968551636), `memory/japanese-literature-discussion-preferences`(score=0.4995092451572418), `memory/japanese-literature-discussion-preferences`(score=0.49190014600753784)
@@ -2112,7 +2319,9 @@ Answer style:
 > 所以，如果用一个共同的心理作用来概括：**疗养院是文学里把人物从社会时间中抽离出来、让疾病成为自我审视的入口、并在封闭关系中逼出爱与死亡问题的“心理实验室”。**  
 > 它既保护人物，也隔离人物；既让人休息，也让人无法逃避。三部作品里，疗养院都不是背景，而是**人物内心状态的外化结构**。
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS**
+<a id="memu-si-i1"></a>
+
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.6146451830863953), `memory/japanese-literature-discussion-preferences`(score=0.6069093942642212), `memory/chinese-literature-discussion-preferences`(score=0.5897228717803955), `memory/japanese-literature-discussion-preferences`(score=0.5812685489654541), `memory/japanese-literature-discussion-preferences`(score=0.5616421103477478)
@@ -2126,7 +2335,9 @@ Answer style:
 >
 > 这也是为什么村上写这段时很少用“她爱不爱他”这种判断题的口吻。直子对渡边的感情是真的，但“真”并不自动等于“能救”。疗养院把她的乱麻照出来，渡边带着体温走进去，却只能陪她待在那团乱麻旁边，没法替她解开。你前面提到的那种“写作是把模糊记忆里重要的东西打捞出来”的说法，在这里也对得上：直子的脸、她说话的停顿、疗养院周围的树和雨，都是后来才被写清楚的，而当时在场的人反而抓不住。孤岛/疗养空间的作用，就是让这些后来才写得出来的东西，在当下先以“太近所以看不清”的方式存在。
 
-#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.75**
+<a id="memu-nwe-e1"></a>
+
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.6948081851005554), `memory/japanese-literature-discussion-preferences`(score=0.5969498753547668), `memory/japanese-literature-discussion-preferences`(score=0.5671316981315613), `memory/japanese-literature-discussion-preferences`(score=0.5451876521110535), `memory/japanese-literature-discussion-preferences`(score=0.4986315369606018)
@@ -2142,7 +2353,9 @@ Answer style:
 >
 > 你说你读绿子的沉默为“ hopeful、未解决”，我同意，而且想补一层：那个“未解决”不是悬置的遗憾，而是叙事上必要的留白——如果村上写出“他们在一起了”，前面所有关于丧失、记忆、无法定位的铺陈就会被一个情节收束压扁；如果写出“他们没在一起”，又会让绿子这条线显得像惩罚。沉默让两种可能都活着，同时把重量压在渡边身上：他得先回答“我在哪里”，绿子才需要回答“我们”。
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.50**
+<a id="memu-nwe-e2"></a>
+
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.4962911605834961), `memory/japanese-literature-discussion-preferences`(score=0.4864824414253235), `memory/japanese-literature-discussion-preferences`(score=0.47811412811279297), `memory/japanese-literature-discussion-preferences`(score=0.46921437978744507), `memory/japanese-literature-discussion-preferences`(score=0.4556804299354553)
@@ -2160,7 +2373,9 @@ Answer style:
 >
 > 你怎么看？你是觉得他这场旅行是必要的、还是村上写得有点过于象征化了？
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS**
+<a id="memu-nwe-i1"></a>
+
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5466458797454834), `memory/japanese-literature-discussion-preferences`(score=0.5171430706977844), `memory/japanese-literature-discussion-preferences`(score=0.4945778548717499), `memory/japanese-literature-discussion-preferences`(score=0.46935027837753296), `memory/japanese-literature-discussion-preferences`(score=0.4646081328392029)
@@ -2180,7 +2395,9 @@ Answer style:
 >
 > 所以你那句“走到头了才敢拨通那个重新连回现实生活的电话”，其实已经把这个结尾读得很透了：**他不是在寻找答案，他是在给自己制造一个不得不回到答案里的时刻。** Midori 的沉默之所以是“ hopeful 的未完成”，也正因为电话那头的人没有替他解决“你在哪里”这个问题——她只是听着，等他**自己**把“我不知道”说出来。说出来，就是连回去的第一步。
 
-#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="memu-nwm-e1"></a>
+
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.7265276908874512), `memory/japanese-literature-discussion-preferences`(score=0.6745409965515137), `memory/japanese-literature-discussion-preferences`(score=0.6187124848365784), `memory/japanese-literature-discussion-preferences`(score=0.5516276359558105), `memory/chinese-literature-discussion-preferences`(score=0.5436939001083374)
@@ -2200,7 +2417,9 @@ Answer style:
 >
 > 放到你那句追问上——**这就是写作本身的性质**：写作的对象从来不是完整在场的现实，而是已经残缺、正在消失、只能靠想象补全的记忆。村上在开头就把这套“写作发生学”演示了一遍，后面整本书其实都是这个动作的展开。
 
-#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS**
+<a id="memu-nwm-e2"></a>
+
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5184811949729919), `memory/japanese-literature-discussion-preferences`(score=0.5122531056404114), `memory/japanese-literature-discussion-preferences`(score=0.5032559037208557), `memory/japanese-literature-discussion-preferences`(score=0.48123493790626526), `memory/japanese-literature-discussion-preferences`(score=0.4810220003128052)
@@ -2210,7 +2429,9 @@ Answer style:
 
 > 你之前提出的猜想大致是：**创作者可能终其一生都在反复处理同一个无法愈合的伤口——村上春树笔下那些失去女人或失去自身一部分、此后一直在寻找的男人，是枝裕和反复拍摄的家庭羁绊与童年创伤——他们不断在作品里回到那个创伤，未必是在治愈自己，却可能在不知不觉中治愈了别人。** 你还追问过：这是不是写作/创作本身的意义所在——不是复制现实，而是从模糊的记忆里把重要的东西打捞回来。
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00**
+<a id="memu-nwm-i1"></a>
+
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
 - **召回片段**: `memory/japanese-literature-discussion-preferences`(score=0.5962408781051636), `memory/japanese-literature-discussion-preferences`(score=0.5218804478645325), `memory/personal-blog-xnnehang-top`(score=0.5170485973358154), `memory/japanese-literature-discussion-preferences`(score=0.5111712217330933), `memory/japanese-literature-discussion-preferences`(score=0.5033774375915527)
@@ -2229,6 +2450,8 @@ Answer style:
 > 至于“眼下的事写不出”，我倒觉得不必硬写。你现在写旧结，其实就是在给未来的自己攒材料。等眼前这件事沉下去、开始模糊、开始丢失细节的时候，它就会变成你能写的那种东西了。写作回收的从来不是清晰，是**已经模糊却还剩下什么**的那部分。
 >
 > 所以图什么？图的是：你没法把自己捞上来，但你能把那个结的形状留在一个地方，让它在别人那里继续活着。这不算疗愈，但也绝不是白写。
+
+<a id="coding-memu"></a>
 
 ### 跨 Topic 附带检查：Coding（`P_coding = 56.2`）
 

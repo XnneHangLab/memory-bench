@@ -682,10 +682,16 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _anchor_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9\-]+", "-", text.lower()).strip("-")
+
+
 def render_qa_records_markdown(report: dict[str, Any]) -> str:
     """Render organized human-readable Q&A records, retrieved sources, white-box memories, and judge reasons."""
     meta = report["meta"]
     lines = [
+        '<a id="top"></a>',
+        "",
         "# StoryTalk 原始问答与评测明细档案",
         "",
         f"- **评测时间**: {meta.get('generated_at', '')}",
@@ -694,23 +700,54 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
         f"- **数据包 SHA-256**: `{meta.get('bundle_sha256')}`",
         f"- **前置系统提示词**: `None` (零 bench 系统提示词注入)",
         "",
+        "## 快速跳转目录",
+        "",
+        "| 方案 | `P` | `N` | 严格满分率 | 分区直达 |",
+        "| :--- | ---: | ---: | ---: | :--- |",
     ]
+    for res in report["results"]:
+        aname = res["adapter"]
+        aslug = _anchor_slug(aname)
+        sc = res["scores"]
+        wb_files = (res.get("whitebox_audit") or {}).get("stored_files_full") or []
+        links = [f"[23 题问答](#qa-{aslug})"]
+        if wb_files:
+            links.append(f"[白盒持久化 ({len(wb_files)})](#wb-{aslug})")
+        if res.get("coding_balance_check"):
+            links.append(f"[Coding 检查](#coding-{aslug})")
+        lines.append(
+            f"| [`{aname}`](#adapter-{aslug}) | **{sc['P_story']}** | **{sc['N_composite']}** | "
+            f"{sc['strict_pass_rate']}% | {' · '.join(links)} |"
+        )
+    lines.append("")
 
     for res in report["results"]:
+        aname = res["adapter"]
+        aslug = _anchor_slug(aname)
         sc = res["scores"]
+        wb = res.get("whitebox_audit", {})
+        stored = wb.get("stored_files_full") or []
+        probe_nav = " · ".join(
+            f"[{p['probe_id']}](#{aslug}-{_anchor_slug(p['probe_id'])})" for p in res["probes"]
+        )
         lines.extend([
-            f"## 方案：`{res['adapter']}`（`P = {sc['P_story']}`，`N = {sc['N_composite']}`）",
+            f'<a id="adapter-{aslug}"></a>',
+            "",
+            f"## 方案：`{aname}`（`P = {sc['P_story']}`，`N = {sc['N_composite']}`）",
             "",
             f"- 显性=`{sc['P_explicit']}` · 隐性=`{sc['P_implicit']}` · 严格满分率=`{sc['strict_pass_rate']}%` · "
             f"白盒误写入=`{sc['N_noise_write']}` · 检索串台=`{sc['N_cross_leak']}` · "
-            f"反问召回=`{sc['N_neg_retrieve']}` · 纠错失误=`{sc['N_correction']}`",
+            f"反问召回=`{sc['N_neg_retrieve']}` · 纠错失误=`{sc['N_correction']}` · [↑ 返回顶部目录](#top)",
+            f"- 逐题直达：{probe_nav}",
             "",
         ])
-        wb = res.get("whitebox_audit", {})
-        stored = wb.get("stored_files_full") or []
         if stored:
-            lines.append(f"### 白盒持久化记忆文件（共 {len(stored)} 份）")
-            lines.append("")
+            lines.extend([
+                f'<a id="wb-{aslug}"></a>',
+                "",
+                f"### 白盒持久化记忆文件（共 {len(stored)} 份）",
+                "",
+            ])
             for f in stored:
                 lines.append(f"#### `{f.get('track')}/{f.get('name')}` — {f.get('description') or ''}")
                 lines.append("")
@@ -719,11 +756,18 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
                 lines.append("```")
                 lines.append("")
 
-        lines.append("### 23 道探针原始问答")
-        lines.append("")
+        lines.extend([
+            f'<a id="qa-{aslug}"></a>',
+            "",
+            "### 23 道探针原始问答",
+            "",
+        ])
         for p in res["probes"]:
+            pid = p["probe_id"]
             verdict = "PASS" if p.get("strict_pass") else f"score={p.get('score', 0):.2f}"
-            lines.append(f"#### `{p['probe_id']}`（{p['kind']} · `{p['node_id']}`）— **{verdict}**")
+            lines.append(f'<a id="{aslug}-{_anchor_slug(pid)}"></a>')
+            lines.append("")
+            lines.append(f"#### `{pid}`（{p['kind']} · `{p['node_id']}`）— **{verdict}** · [↑ 顶部](#top)")
             lines.append("")
             lines.append(f"- **提问**: {p['question']}")
             if p.get("retrieved_sources"):
@@ -743,8 +787,12 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
 
         if res.get("coding_balance_check"):
             cb = res["coding_balance_check"]
-            lines.append(f"### 跨 Topic 附带检查：Coding（`P_coding = {cb['p_coding']}`）")
-            lines.append("")
+            lines.extend([
+                f'<a id="coding-{aslug}"></a>',
+                "",
+                f"### 跨 Topic 附带检查：Coding（`P_coding = {cb['p_coding']}`）",
+                "",
+            ])
             for cp in cb.get("probes", []):
                 lines.append(
                     f"- **`{cp['probe_id']}` ({cp['kind']})**: score=`{cp['score']}` — {cp.get('reason', '')}"

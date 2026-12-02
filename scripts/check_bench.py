@@ -713,6 +713,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'aria-selected="{selected_attr}">{esc(board["label"])}</button>'
         )
 
+        summary_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_eval_summary.md"
+        qa_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_qa_records.md"
+        report_url = f"{gh_blob}/{board['dir_rel']}/{board['report_name']}"
+
         # Main Scoreboard rows + breakdown rows
         main_rows = []
         detail_rows = []
@@ -730,7 +734,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
 
             main_rows.append(
-                f"<tr><th><code>{esc(adapter_labels.get(aname, aname))}</code></th>"
+                f'<tr><th><a href="{esc(qa_url)}#adapter-{esc(aname)}" target="_blank" rel="noopener"><code>{esc(adapter_labels.get(aname, aname))}</code></a></th>'
                 f'<td class="metric-cell"><span class="metric-val">{p_val:.1f}</span>'
                 f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-p" style="width:{min(100.0, max(0.0, p_val)):.1f}%"></div></div></td>'
                 f'<td class="metric-cell"><span class="metric-val">{n_val:.1f}</span>'
@@ -756,9 +760,6 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f"跨题高价值 {pool_counts.get('cross_topic_rubrics', '-')} · "
             f"跨题干扰 {pool_counts.get('cross_topic_no_rubrics', '-')}"
         )
-        summary_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_eval_summary.md"
-        qa_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_qa_records.md"
-        report_url = f"{gh_blob}/{board['dir_rel']}/{board['report_name']}"
 
         score_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
