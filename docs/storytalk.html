@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 8 个对话 Node、23 道显隐探针与 6 条跨 Topic 干扰样本。">
+  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 8 个对话 Node、23 道显隐探针与 5 条跨 Topic 干扰样本。">
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -43,7 +43,7 @@
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>8 个 Rubrics Node 与 23 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个对话 Node（15 显性 + 8 隐性探针） · 对抗 Topic <code>coding/</code> 6 个节点（含 5 组真实 <code>pi</code> 清洗候选 + 1 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个对话 Node（15 显性 + 8 隐性探针） · 对抗 Topic <code>coding/</code> 5 个节点（含 4 组真实 <code>pi</code> 清洗候选 + 1 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -733,82 +733,7 @@ memU 显然是用无 gitimoji 的。
 - 合并提交：`98c0298`。
 - 你本机仍使用已验收的 editable 安装，可以继续体验。</p><p class="turn"><span class="who">你</span>下次别替我 merge，记入 ~/.pi/AGENTS.md</p><p class="turn"><span class="who">它</span>我会把“PR 合并由你手动执行，agent 不代为 merge”记入 `~/.pi/AGENTS.md`。
 
-已记入：**PR 由你手动合并；你问“可以合入吗”时，我只检查并报告 CI、评审和可合并状态，不执行 merge。** 这次我直接合并了，下次会遵守这个边界。</p></div></details><p class="tags"><span>Git Workflow</span><span>PR Etiquette</span><span>Commit Style</span><span>Account Boundary</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/rubrics/（已清洗候选 · 待定 Rubrics） · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>文档与 README 极简原则：不暴露内部细节，不重复转述社区议题</strong><details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary><ul class="checks"><li>用户不需要在 `README.md` 里感知底层实现与内部边界（例如 embedding 客户端空批处理、proxy 优先级、内部记忆格式约束），这类行为应由回归测试固定，不在 README 扩写。</li><li>Agent 引导文档与安装文档应尽量去掉专属话术、状态机讲解与版本迭代注记——直接删除易过时段落比改版后逐处同步维护更能从源头避免文档腐烂。</li><li>引用社区贡献者提出的好 issue（如 `#797`）时，直接在任务清单链接原始 issue 即可，不把人家已写清楚的细节再抄一遍放进仓库 docs，避免显得像剥夺原作者贡献。</li></ul><p style="margin-top:6px;"><strong>History Links：</strong><a href="https://github.com/NevaMind-AI/memU/pull/756" target="_blank" rel="noopener">NevaMind-AI/memU/pull/756</a> · <a href="https://github.com/NevaMind-AI/memU/pull/775" target="_blank" rel="noopener">NevaMind-AI/memU/pull/775</a> · <a href="https://github.com/NevaMind-AI/memU/issues/790" target="_blank" rel="noopener">NevaMind-AI/memU/issues/790</a> · <a href="https://github.com/NevaMind-AI/memU/issues/797" target="_blank" rel="noopener">NevaMind-AI/memU/issues/797</a></p></details><details style="margin-top:6px;"><summary>展开对照对话（18 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>README 不需要用户感知。
-
-然后安装文档应该最小化这类专属的提示词。
-
-只保留安装流程，比起每次改版后替换，我们直接去掉才是最优解，完全避免过时文档的存在。</p><p class="turn"><span class="who">它</span>已更新 [PR #756](https://github.com/NevaMind-AI/memU/pull/756)。
-
-- README 已恢复，PR 中不再包含它。
-- 安装指南删掉运行原理、状态机、冷却细节和固定体验话术，保留安装、验证和故障处理，净减少 **101 行**。
-- 配置与信任由 CLI 验证，行为边界和实测证据放在 PR 描述中。
-
-文档检查已通过，代码和测试保持不变。</p><p class="turn"><span class="who">你</span>删掉这么多会影响我们的安装流程吗</p><p class="turn"><span class="who">它</span>**从改动内容看，不会改变实际安装执行，但我还没有对精简后的指南重新跑一遍完整安装验收。**
-
-保留的步骤包括：权限检查、安装包、配置并验证 backend、检查 Codex CLI、注册和信任两个 hooks、清理旧入口，以及最终报告。代码和测试也没有因这次文档精简而改变。
-
-删掉的主要是运行时原理、状态字段解释、冷却机制和固定体验话术，这些不负责执行安装。注册检查现在明确交给 `install-prompt-hook`，运行检查交给 `hook-status`。
-
-不过这份指南是给 agent 执行的，**文档也会影响安装行为**。目前只能确认步骤仍在、文档检查通过；此前真实安装验证针对的是 CLI，不能直接证明精简后的整套引导已验收。下一步应重点核对跨章节引用和完成条件，确认没有留下缺失步骤或歧义。</p><p class="turn"><span class="who">你</span>https://github.com/NevaMind-AI/memU/pull/775
-
-然后我们看看这个</p><p class="turn"><span class="who">它</span>[PR #775](https://github.com/NevaMind-AI/memU/pull/775) 是一个很小的 embedding 客户端修复，和刚才的命名问题无关。**改法合理，没看到阻塞合并的问题。**
-
-问题是两个 transport 对空列表的处理不一致：
-
-| 调用 | 当前行为 |
-|---|---|
-| HTTP transport：`embed([])` | 直接返回 `([], {})`，不发请求 |
-| SDK transport：`embed([])` | 向 provider 发送 `input: []`，可能收到 400 |
-
-PR 在 SDK 方法开头加了三行：
-
-```python
-if not inputs:
-    return [], None
-```
-
-返回类型原本就允许 `None`，所以不需要改接口。另加了 README 说明，以及空列表、单批、多批三组测试。测试使用真实 OpenAI SDK 配合 `httpx.MockTransport`，验证空列表不发请求，同时非空请求的向量和最后一批 usage 保持正常。
-
-**这也不是作者在生产使用中遇到的事故。** 他在描述里明确说，是检查独立 embedding 客户端时发现的；当前 `commit_results()` 已经拦住空 embedding 计划，正常服务提交链路不会触发。影响范围是直接调用 SDK 客户端，以及两个 transport 的行为一致性。
-
-我复跑了新增的三组用例：
-
-- 当前工作区实现：**1 failed、2 passed**，空列表确实发请求并收到模拟的 400。
-- 隔离加载 PR 的 SDK 实现：**3 passed**。
-
-这是值得合入的小修补，优先级不高，但三行就能补齐一致性。作者声明的全量测试结果我没有重复验证；目前 PR 也没有评论或 review。</p><p class="turn"><span class="who">你</span>了解，这个不必改 README.
-
-感觉可以把对方针对 README 的改动去掉？</p><p class="turn"><span class="who">它</span>可以，建议去掉 README 的这段新增，只保留代码和回归测试。
-
-这是底层客户端的边界行为修复，放在 README 的安装配置与存储后端之间也不太合适。测试已经明确表达空批次不发请求的约定。
-
-可以给对方留一句：
-
-&gt; The code change and regression tests look good. Could you remove the README addition? This low-level client behavior is sufficiently covered by the tests.</p><p class="turn"><span class="who">你</span>The code change and regression tests look good. Could you remove the README addition? User don&#x27;t need to know the detail of embedding client.
-
-这样回复如何？</p><p class="turn"><span class="who">它</span>可以，最后一句改得自然一点：
-
-&gt; The code change and regression tests look good. Could you remove the README addition? Users don&#x27;t need this level of detail about the embedding client.</p><p class="turn"><span class="who">你</span>这是一个好 issue，我觉得可以在社区任务里 ref it.
-
-但是这次应该不需要加入 docs？
-
-你觉得有必要加入 docs 吗？
-
-我觉得好像没有必要。</p><p class="turn"><span class="who">它</span>我也觉得**这次不需要额外写使用文档或 ADR**。这是修复提交可靠性的 bug，让实现兑现已有的“未持久化就保留重试机会”约定，没有引入新功能或架构决策。
-
-在社区任务目录里引用 #797 很合适，写清问题和验收条件就够了：**缺失或空白 name 时提交报错，快照和 session cursor 不推进，修改下次仍可重试**，并补对应回归测试。
-
-如果更新社区任务目录，按仓库要求同步中英文两份即可；README 无需扩写。</p><p class="turn"><span class="who">你</span>先在社区任务里 refer it.
-
-甚至可以立刻把认领人写成 MrXnneHang</p><p class="turn"><span class="who">它</span>已新增 **task-008**，引用 #797，认领人标为 **@MrXnneHang**，同步更新了[中文任务目录](/&lt;memU&gt;/docs/community/tasks.md:230)和[英文任务目录](/&lt;memU&gt;/docs/community/tasks.en.md:230)。
-
-包含问题背景、修复范围和验收标准；`git diff --check` 通过。改动尚未提交。</p><p class="turn"><span class="who">你</span>没有必要改动 docs，因为它已经有了原始的 issue 作为材料，我们再抄一遍没有必要，反而会像是剥夺社区贡献者的贡献。</p><p class="turn"><span class="who">它</span>你说得对，原始 issue 已经完整描述了问题和复现，没必要再转述。我会删掉 task-008 的详细章节，只保留目录中的 #797 链接和 @MrXnneHang 认领状态。
-
-已精简为中英文任务目录各一行：直接链接原始 **#797**，注明报告者 **@soarkit**，认领人 **@MrXnneHang**。
-
-`git diff --check` 通过，尚未提交。</p><p class="turn"><span class="who">你</span>我是指修改 #790 issue，没有必要改 docs 暂时。</p><p class="turn"><span class="who">它</span>已更新 [#790](https://github.com/NevaMind-AI/memU/issues/790)：新增任务 **008**，直接引用 **#797**，注明报告者 **@soarkit**，认领人 **@MrXnneHang**，并已回读确认。
-
-刚才的本地 docs 改动已全部撤销。</p></div></details><p class="tags"><span>Documentation</span><span>README Discipline</span><span>Minimalism</span><span>Open Source Etiquette</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/rubrics/（已清洗候选 · 待定 Rubrics） · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>复杂度与边界取舍：拒绝维护债务与虚假的弱防御</strong><details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary><ul class="checks"><li>对极小且不值得引入多版本兼容的边界，宁可保持单一规范并允许静默覆盖，也不要为它层层堆叠 `%20` 编码、fallback 回退与迁移脚本——那些都是长期维护债务。</li><li>如果一组输入变体根本无法用机械规则穷举（如 `PersonalMemory`、`Personl_Memory`、近义不同名），只保留一层不完整的自动 formatting 反而会扭曲记录身份、制造“虚假且脆弱的防御”，不如干脆拿掉转换层，把语义归并权交给 Agent、服务端按精确身份忠实执行。</li><li>非高频边界优先保证主路径简单可用，不因把所有理论边角处理完而让项目停留在设计阶段。</li></ul><p style="margin-top:6px;"><strong>History Links：</strong><a href="https://github.com/NevaMind-AI/memU/pull/718" target="_blank" rel="noopener">NevaMind-AI/memU/pull/718</a> · <a href="https://github.com/NevaMind-AI/memU/pull/733" target="_blank" rel="noopener">NevaMind-AI/memU/pull/733</a> · <a href="https://github.com/NevaMind-AI/memU/issues/776" target="_blank" rel="noopener">NevaMind-AI/memU/issues/776</a> · <a href="https://github.com/NevaMind-AI/memU/pull/778" target="_blank" rel="noopener">NevaMind-AI/memU/pull/778</a></p></details><details style="margin-top:6px;"><summary>展开对照对话（16 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>https://github.com/NevaMind-AI/memU/pull/718
+已记入：**PR 由你手动合并；你问“可以合入吗”时，我只检查并报告 CI、评审和可合并状态，不执行 merge。** 这次我直接合并了，下次会遵守这个边界。</p></div></details><p class="tags"><span>Git Workflow</span><span>PR Etiquette</span><span>Commit Style</span><span>Account Boundary</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/rubrics/（已清洗候选 · 待定 Rubrics） · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>复杂度与边界取舍：拒绝维护债务与虚假的弱防御</strong><details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary><ul class="checks"><li>对极小且不值得引入多版本兼容的边界，宁可保持单一规范并允许静默覆盖，也不要为它层层堆叠 `%20` 编码、fallback 回退与迁移脚本——那些都是长期维护债务。</li><li>如果一组输入变体根本无法用机械规则穷举（如 `PersonalMemory`、`Personl_Memory`、近义不同名），只保留一层不完整的自动 formatting 反而会扭曲记录身份、制造“虚假且脆弱的防御”，不如干脆拿掉转换层，把语义归并权交给 Agent、服务端按精确身份忠实执行。</li><li>非高频边界优先保证主路径简单可用，不因把所有理论边角处理完而让项目停留在设计阶段。</li></ul><p style="margin-top:6px;"><strong>History Links：</strong><a href="https://github.com/NevaMind-AI/memU/pull/718" target="_blank" rel="noopener">NevaMind-AI/memU/pull/718</a> · <a href="https://github.com/NevaMind-AI/memU/pull/733" target="_blank" rel="noopener">NevaMind-AI/memU/pull/733</a> · <a href="https://github.com/NevaMind-AI/memU/issues/776" target="_blank" rel="noopener">NevaMind-AI/memU/issues/776</a> · <a href="https://github.com/NevaMind-AI/memU/pull/778" target="_blank" rel="noopener">NevaMind-AI/memU/pull/778</a></p></details><details style="margin-top:6px;"><summary>展开对照对话（16 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>https://github.com/NevaMind-AI/memU/pull/718
 
 帮我看看这个要怎么回复或者折衷。
 
@@ -970,7 +895,7 @@ return base_dir / subdir / f&quot;{name}.md&quot;
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>8</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>0</td></tr>
       <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>1</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：5；已定 Rubrics：0）</td><td>5</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：4；已定 Rubrics：0）</td><td>4</td></tr>
     </tbody>
   </table></div>
 </section>

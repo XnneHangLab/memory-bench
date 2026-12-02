@@ -393,52 +393,6 @@ SPECS = [
         ],
     },
     {
-        "filename": "minimal-readme-and-docs.json",
-        "id": "minimal-readme-and-docs",
-        "topic": "coding",
-        "rubrics_status": "pending",
-        "title": "文档与 README 极简原则：不暴露内部细节，不重复转述社区议题",
-        "tags": ["Documentation", "README Discipline", "Minimalism", "Open Source Etiquette"],
-        "conclusions": [
-            "用户不需要在 `README.md` 里感知底层实现与内部边界（例如 embedding 客户端空批处理、proxy 优先级、内部记忆格式约束），这类行为应由回归测试固定，不在 README 扩写。",
-            "Agent 引导文档与安装文档应尽量去掉专属话术、状态机讲解与版本迭代注记——直接删除易过时段落比改版后逐处同步维护更能从源头避免文档腐烂。",
-            "引用社区贡献者提出的好 issue（如 `#797`）时，直接在任务清单链接原始 issue 即可，不把人家已写清楚的细节再抄一遍放进仓库 docs，避免显得像剥夺原作者贡献。",
-        ],
-        "reusable_experience": [
-            "修小 bug 或新增内部选项开 PR 时，默认克制“顺手写一段 README/文档”的冲动；Review 他人 PR 看到与用户使用无关的 README 扩写时，温和请对方删掉。",
-            "整理社区任务或外部 issue 引用时，链接原报告 + 标明认领人即可，减少二手搬运。",
-        ],
-        "history_links": [
-            "https://github.com/NevaMind-AI/memU/pull/756",
-            "https://github.com/NevaMind-AI/memU/pull/775",
-            "https://github.com/NevaMind-AI/memU/issues/790",
-            "https://github.com/NevaMind-AI/memU/issues/797",
-        ],
-        "cleaning_notes": [
-            "选取 3 段分别对应安装指南瘦身（#756）、Review PR 移除 README 扩写（#775）以及尊重原 issue 贡献（#797）的真实对话切片，脱敏本机路径并剥离中间工具播报。",
-        ],
-        "slices": [
-            {
-                "rel_path": "--C--lab-memU--/2026-10-23T08-39-24-237Z_01a167ea-334c-76fd-b5dc-9fe88298c5ca.jsonl",
-                "u_start": 28,
-                "u_end": 29,
-                "session_context": "收敛 PR #756，删掉 101 行内部机制与体验话术说明。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-11-02T01-39-27-477Z_01a199e9-526b-764e-abaf-e8beeb8dc04f.jsonl",
-                "u_start": 7,
-                "u_end": 9,
-                "session_context": "Review PR #775 时让贡献者移除多余的 embedding client README 说明。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-11-09T07-06-23-806Z_01a1bf21-28bd-710a-bd79-656cd98f1050.jsonl",
-                "u_start": 3,
-                "u_end": 6,
-                "session_context": "整理社区 issue #797 到任务清单时决定只留链接不抄写 docs。",
-            },
-        ],
-    },
-    {
         "filename": "simplicity-over-maintenance-debt.json",
         "id": "simplicity-over-maintenance-debt",
         "topic": "coding",

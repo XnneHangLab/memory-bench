@@ -62,7 +62,7 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现已收入 5 组从 pi 真实工程会话清洗出的高复用经验候选（rubrics_status: pending，待后续定 Rubrics 与探针）。",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现已收入 4 组从 pi 真实工程会话清洗出的高复用经验候选（rubrics_status: pending，待后续定 Rubrics 与探针）。",
       "rubrics": [
         {
           "id": "retrieval-relevance-and-bitemporal",
@@ -78,11 +78,6 @@
           "id": "pr-account-and-commit-style",
           "path": "bench/topics/coding/rubrics/pr-account-and-commit-style.json",
           "goal": "提炼结论与可复用经验（待定 Rubrics）：commit 用 MrXnneHang、公开 PR 用 xnne-bot、禁止 Agent 用 MrXnneHang 审批合入或越权 merge、commit 风格跟项目走不强加 gitmoji（memU#727、#730、#756）。"
-        },
-        {
-          "id": "minimal-readme-and-docs",
-          "path": "bench/topics/coding/rubrics/minimal-readme-and-docs.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：README 不暴露底层客户端与内部约束细节、安装文档极简化、引用社区贡献者 issue 不重复搬运 docs（memU#756、#775、#790、#797）。"
         },
         {
           "id": "simplicity-over-maintenance-debt",
