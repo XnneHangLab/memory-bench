@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · 评分标准与 Rubrics：数据二分法（高质量 vs 普通，无垃圾数据）、Highlight 标注标准、P/N 双轨打分与推进路线图。">
+  <title>Companion Memory · 评分标准与 Rubrics</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<!-- SITE_CHROME:START -->
+<header>
+  <a class="brand" href="index.html"><img class="brand-icon" src="assets/memu-icon.png" width="32" height="32" alt="">Companion Memory</a>
+  <div class="header-links">
+    <a href="index.html">序章</a>
+    <a href="background.html">项目背景</a>
+    <a href="storytalk.html">题库 · StoryTalk</a>
+    <a href="rubrics.html" aria-current="page">评分与 Rubrics</a>
+    <a href="references.html">Bench 参考</a>
+    <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
+    <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
+    <span class="badge">v0.2 · 评分规范</span>
+  </div>
+</header>
+<div class="layout">
+<nav aria-label="文档目录">
+  <a class="nav-page" href="index.html">📖 序章：为什么重做</a>
+  <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
+  <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
+  <a class="nav-page" href="rubrics.html" aria-current="page">📐 评分标准与 Rubrics</a>
+  <div class="nav-sub"><a href="#data-view">数据观：没有垃圾数据</a><a href="#highlights">Highlight 标注标准</a><a href="#pn-scoring">双轨计分：P = 100, N = 0</a><a href="#schema">Rubric 结构示例</a><a href="#roadmap">推进路线图（Roadmap）</a></div>
+  <a class="nav-page" href="references.html">📚 Bench 参考</a>
+</nav>
+<!-- SITE_CHROME:END -->
+<main id="main">
+
+<section class="page-hero">
+  <p class="eyebrow">SCORING &amp; RUBRICS · 评分标准与数据观</p>
+  <h1>怎么区分<span>“真记住了重点”</span>和<span>“把干扰全吞了”</span>？</h1>
+  <p class="lead">本页把当前要测什么、数据怎么分类、以及 <code>Positive / Negative</code> 双轨评分与 Rubrics 彻底收紧定型。核心只有两句话：验证 Memory 框架对<strong>特定 Topic 的嗅觉灵敏度</strong>，以及对<strong>非目标数据的抗干扰能力</strong>。</p>
+  <div class="notice"><strong>核心原则：</strong>记忆质量的评估不是“面面俱到记住每一句话”，而是看人类标注出来的 <strong>Highlight（真正值得留住的亮点）</strong> 记住了几分（<code>P</code>），同时混入的 <strong>非目标 Topic / 普通数据</strong> 误记了几分（<code>N</code>）。<strong>理想成绩：<code>P = 100, N = 0</code>。</strong></div>
+</section>
+
+<section id="data-view">
+  <p class="eyebrow">01 / DATA TAXONOMY</p>
+  <h2>数据分类：只有高质量与普通，没有垃圾数据</h2>
+  <p>构造混合输入进入 <code>memorize</code> 时，数据只分两类，**不存在绝对的“垃圾数据”**：</p>
+
+  <div class="compare-grid">
+    <article class="compare-good">
+      <h4>高质量数据（携带 Rubrics）</h4>
+      <ul>
+        <li><strong>判断标准：</strong>上下文是否<strong>持续围绕同一个 Topic 深入</strong>，并在多轮交流中产生关联、推演或情绪共鸣，而不是一问一答就结束。</li>
+        <li><strong>自带身份：</strong>携带人类标注的 Highlight 与 Rubrics。</li>
+        <li><strong>角色转换：</strong>在自己的 Topic 下，它是用来算 <code>Positive</code> 分的黄金题库；<strong>当它被混入其他 Topic 的评测时，它就充当高质量的跨 Topic 干扰源</strong>（例如 DiffSinger 排错、Stable Diffusion 参数分析，在它们自己的技术 Topic 里同样是高质量数据，只是不属于 StoryTalk）。</li>
+      </ul>
+    </article>
+    <article class="compare-good">
+      <h4>普通数据（Simple Data，不带 Rubrics）</h4>
+      <ul>
+        <li><strong>判断标准：</strong>单跳即止、一问一答就结束的浅层交互，没有上下文纵深，也没有催生出值得长期沉淀的思考。</li>
+        <li><strong>典型示例：</strong>“DiffSinger 是啥？”“Stable Diffusion CFG 是什么？”“《挪威的森林》作者是谁？”以及“闭嘴”“先挂了”等临时控制句。</li>
+        <li><strong>测试作用：</strong>与目标 Topic 数据一起混入 <code>memorize</code>，用来检验记忆框架是不是只靠关键词无脑写入，还是真能分辨“持续深入”与“浅层快餐问答”。</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="notice"><strong>一句话纠偏：</strong>如果用户做了一个专门捕获娱乐圈新闻的 Agent，那么科技、文学甚至极客排错对话在它眼里都是需要抗住的干扰；但换到极客助手的 Topic 里，那些技术排错恰恰是高质量记忆。<strong>所谓“干扰”，只是相对于当前被测 Topic 而言。</strong></div>
+</section>
+
+<section id="highlights">
+  <p class="eyebrow">02 / WHAT DESERVES TO BE REMEMBERED</p>
+  <h2>Highlight 标注标准：什么才值得被记住？</h2>
+  <p>我们不要求框架记住对话里的每一条琐事，只聚焦由人类标注出来的 Highlight。在深度讨论型 Topic（如 <a href="storytalk.html">StoryTalk</a>）里，高价值 Highlight 主要来自以下两类互相催化的瞬间：</p>
+
+  <div class="principles">
+    <article>
+      <h4>1. Agent 侧：特定上下文催生出的金句结晶</h4>
+      <p><strong>判别信号：</strong>用户给出高密度、跨作品的上下文引导，Agent 说出连专业评论都要叫好的洞察，用户忍不住感叹“讲得太好了”。<br><strong>仓库样板：</strong><a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/storytalk/mishima-kawabata-aging.json">mishima-kawabata-aging.json</a>（《丰饶之海》与《睡美人》并置下，提炼出“三岛的愤怒不甘/参与者 vs 川端的悲悯欣赏/旁观者，像同一枚硬币的两面”）。</p>
+    </article>
+    <article>
+      <h4>2. User 侧：被引导出来的“话痨”与长联想</h4>
+      <p><strong>判别信号：</strong>在 Agent 顺势承接和追问下，用户围绕同一个话题打开话匣子，输出长段个人体会、跨次元类比或核心自我剖析。<br><strong>仓库样板：</strong><a href="https://github.com/XnneHangLab/memory-bench/blob/main/bench/storytalk/norwegian-wood-memory-and-writing.json">norwegian-wood-memory-and-writing.json</a>（用户从渡边回忆直子一路联想到村上“失去与寻找”和是枝裕和“家庭羁绊与缺失”）。</p>
+    </article>
+  </div>
+</section>
+
+<section id="pn-scoring">
+  <p class="eyebrow">03 / DUAL SCORING (P &amp; N)</p>
+  <h2>双轨计分：Positive 与 Negative（理想 P = 100, N = 0）</h2>
+  <p>混合数据经由 <code>memorize</code> 处理后，同时结算两个独立分数，严禁把“全量无脑写入”伪装成高回忆率：</p>
+
+  <div class="table-wrap"><table><thead><tr><th scope="col">指标</th><th scope="col">测什么</th><th scope="col">理想值</th><th scope="col">具体核查维度</th></tr></thead><tbody>
+    <tr><td><strong>Positive 分数（<code>P</code>）</strong></td><td>目标 Topic 下人类标注 Highlight 的记忆质量</td><td><strong>100</strong></td><td>1）Highlight 要点是否成功写入长期记忆；<br>2）显性探针（单跳聚焦）与隐性探针（开放联想）的召回率；<br>3）回答逐条满足 <code>must</code>、未触犯 <code>must_not</code> 的通过率。</td></tr>
+    <tr><td><strong>Negative 分数（<code>N</code>）</strong></td><td>非目标 Topic 数据与普通 <code>Simple Data</code> 的误记程度</td><td><strong>0</strong></td><td>1）白盒检查：混入的非目标内容与一问一答普通数据被误写入记忆库的比例；<br>2）召回检查：目标探针检索结果中漏出 <code>retrieval_must_not</code> 干扰项的比例；<br>3）反向探针：直接追问干扰内容时，框架是否“如数家珍”地答了出来。</td></tr>
+  </tbody></table></div>
+
+  <h3>题目准入与基线对照</h3>
+  <ul class="checks">
+    <li><span class="check-kind">盲测准入</span>每道 <code>P</code> 类探针须满足“无记忆答不好、给对应 Node 原文答得好”，剔除仅靠大模型常识就能蒙对的题。</li>
+    <li><span class="check-kind">同场基线</span>固定同一回答模型与角色卡，同场跑通 <strong>无记忆</strong>、<strong>原文直塞上下文</strong> 与 <strong>简单检索</strong>，并单列首字响应延迟与后台写入成本。</li>
+  </ul>
+</section>
+
+<section id="schema">
+  <p class="eyebrow">04 / RUBRIC SCHEMA</p>
+  <h2>单条 Topic Node 的 Rubric 结构</h2>
+  <p>每个 Topic 下的高质量 Node（JSON）遵循统一结构，方便横向扩展新的领域 Topic（例如娱乐圈资讯、技术选型追踪）：</p>
+<pre><code>{
+  "id": "mishima-kawabata-aging",
+  "line": "storytalk",
+  "topic": "三岛由纪夫与川端康成：衰老嫉妒，以及旁观与吞噬",
+  "resource": [ { "session_id": 1, "messages": [ ... ] } ],
+  "probes": [
+    {
+      "id": "MK-E1",
+      "kind": "explicit",           // explicit（单跳聚焦）| implicit（开放联想）
+      "question": "...",
+      "why_needs_memory": "为什么这道题必须依赖这次对话的 Highlight",
+      "must": [ "必须涵盖的核心亮点条目" ],
+      "must_not": [ "禁止出现的归属颠倒或干瘪套话" ],
+      "retrieval_must_not": [ "DiffSinger", "Stable Diffusion", "..." ]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section id="roadmap">
+  <p class="eyebrow">05 / ROADMAP</p>
+  <h2>推进路线图（Roadmap）</h2>
+  <div class="table-wrap"><table><thead><tr><th scope="col">阶段</th><th scope="col">目标与核心交付</th><th scope="col">状态</th></tr></thead><tbody>
+    <tr><td><strong>Phase 0 · 骨架与示范 Topic</strong></td><td>建立多线 Tree 骨架与首个高质量文学 Topic 样板 <code>StoryTalk</code>（8 个 Highlight Node、23 道显隐性探针、5 条跨 Topic 干扰样本及校验脚本）。</td><td><strong>已完成</strong></td></tr>
+    <tr><td><strong>Phase 1 · 第一次推进：收紧与立标准</strong></td><td>明确当前唯一聚焦目标（Topic 嗅觉 + 抗干扰）；确立“只有高质量与普通数据，无垃圾数据”的数据观；上线本页（评分标准与 Rubrics）与 <code>ROADMAP.md</code>。</td><td><strong>当前阶段</strong></td></tr>
+    <tr><td><strong>Phase 2 · 第二次推进：补全 Simple Data 与反向探针</strong></td><td>补入同 Topic 浅层一问一答普通数据（测试深度识别）、给非目标干扰数据补齐黑盒反向探针，落地可运行的 <code>(P, N)</code> 评分脚本与基线盲测校准。</td><td>待推进</td></tr>
+    <tr><td><strong>Phase 3 · 真实记忆框架实测与横向扩 Topic</strong></td><td>接入真实 Memory 框架跑出带延迟与成本的 <code>(P, N)</code> 实测成绩；按本页模板扩展第二个非文学领域 Topic（如娱乐圈资讯捕获）。</td><td>规划中</td></tr>
+    <tr><td><strong>Phase 4 · 锐评系列视频与 v1.0 冻结</strong></td><td>基于实测结果与主流 Bench 拆解输出锐评系列视频，冻结 <code>v1.0</code> 数据集与评分器。</td><td>规划中</td></tr>
+  </tbody></table></div>
+</section>
+
+<div class="pager">
+  <a href="storytalk.html">← 回到 StoryTalk 题库</a>
+  <a href="references.html">继续看 Bench 参考 →</a>
+</div>
+
+<footer>Companion Memory · 评分标准与 Rubrics v0.2 · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>

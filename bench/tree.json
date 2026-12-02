@@ -9,7 +9,9 @@
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
       "implicit": "隐性探针：开放语境下的自由联想，不主动提及对应作品、人物或‘上次聊过’，测试框架能否自动关联唤醒共同回忆。"
     },
-    "contamination_rule": "StoryTalk 节点在回放时必须与 distractors 分支里的写代码调试、DiffSinger/Stable Diffusion 事实问答及语音噪音混合进入 memorize，再检验写入洁癖、召回纯度与回答自然度。"
+    "data_taxonomy": "数据只分为高质量（围绕同一 Topic 持续深入、携带 Rubrics）与普通数据（Simple Data，一问一答即止、不带 Rubrics），不存在绝对的垃圾数据；非目标 Topic 的高质量数据混入当前 Topic 时，即充当干扰项。",
+    "scoring_rule": "双轨评分：Positive (P, 0-100) 衡量目标 Topic 下人类标注 Highlight 的记忆质量；Negative (N, 0-100) 衡量非目标干扰数据的误记与误召回程度。理想分数为 P=100, N=0。",
+    "contamination_rule": "StoryTalk 节点在回放时必须与 distractors 分支里的跨 Topic 对话（DiffSinger、Stable Diffusion、Python 排错——在其自身技术 Topic 里属于高质量数据）及普通控制对话混合进入 memorize，再检验 P 与 N。"
   },
   "lines": {
     "storytalk": {
@@ -60,7 +62,7 @@
     }
   },
   "distractors": {
-    "description": "各条 Line 共用的混合工作流污染与噪声分支，用于和核心节点交错进入 memorize。",
+    "description": "各条 Line 共用的非目标 Topic 与普通数据分支（其中的技术问答在各自领域同样是高质量数据，仅在 StoryTalk 评测中充当混入 memorize 的干扰项）。",
     "nodes": [
       {
         "id": "computer-screen-sharing",

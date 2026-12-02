@@ -18,6 +18,7 @@
     <a href="index.html" aria-current="page">序章</a>
     <a href="background.html">项目背景</a>
     <a href="storytalk.html">题库 · StoryTalk</a>
+    <a href="rubrics.html">评分与 Rubrics</a>
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
@@ -30,6 +31,7 @@
   <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">StoryTalk 线检查点</a><a href="#scoring">评测树与三层判分</a></div>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
   <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
+  <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
   <a class="nav-page" href="references.html">📚 Bench 参考</a>
 </nav>
 <!-- SITE_CHROME:END -->
@@ -43,8 +45,8 @@
     <a class="action primary" href="#moments">🕰️ 先看题：StoryTalk 线检查点</a>
     <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 完整题库</a>
   </div>
-  <p class="context-note"><strong>只服务一个对象：</strong>长期数字伴侣与数字永生形态（如《可塑性记忆》中的艾拉、Neuro-sama、以及本作题库中的<code>大肥鱼</code>）。<strong>被测对象永远是 Memory 框架本身</strong>（写入提炼、召回排序、纠错更新与抗污染），而不是底座大模型的文采；我们固定同一个回答模型与无剧透角色卡，只检验可观察的记忆行为与交互代价。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.2 多线评测树已立项。以后会陆续接入更多平级分支，近期先聚焦于 <a href="storytalk.html">StoryTalk</a>（负责作品讨论记忆质量验收），下设 8 个话题 Node、23 道显/隐性探针与 5 条混合工作流污染素材。完整规范见 <a href="background.html">项目背景</a>。</div>
+  <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架对<strong>特定 Topic 的嗅觉与灵敏度</strong>（能留住多少持续深入的高价值 Highlight，记为 <code>P</code>），以及对<strong>非目标 Topic 与浅层普通问答的抗干扰能力</strong>（记为 <code>N</code>，理想 <code>P=100, N=0</code>）。数据只分高质量（带 Rubrics）与普通（Simple Data），<strong>没有“垃圾数据”</strong>——在当前 Topic 充当干扰的数据，换到它自己的 Topic 里同样可能是高质量数据。详见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前状态：</strong>v0.2 收紧口径阶段。示范分支 <a href="storytalk.html">StoryTalk</a> 收录 8 个话题 Node、23 道显/隐性探针与 5 条跨 Topic 干扰样本；计分口径与路线图见 <a href="rubrics.html">评分标准与 Rubrics</a>。</div>
 </section>
 
 <section id="why">
@@ -195,20 +197,20 @@
   <p class="eyebrow">04 / READ MORE</p>
   <h2>继续阅读</h2>
   <div class="page-cards">
-    <a class="card-link" href="background.html">
-      <p class="card-tag">唯一事实来源</p>
-      <h3>项目背景：我们要做什么 →</h3>
-      <p>写给人类与协作 Agent 的完整背景规范：Tree · Line · Node 结构、显隐性探针与技术污染混合规则。</p>
+    <a class="card-link" href="rubrics.html">
+      <p class="card-tag">评分与数据观</p>
+      <h3>评分标准、Rubrics 与 Roadmap →</h3>
+      <p>说清“高质量 vs 普通（无垃圾数据）”、Highlight 标注标准、P=100 / N=0 双轨计分及推进路线图。</p>
     </a>
     <a class="card-link" href="storytalk.html">
       <p class="card-tag">分支 · StoryTalk（近期聚焦）</p>
       <h3>StoryTalk：8 个 Node 与 23 道探针 →</h3>
-      <p>作品讨论记忆线：完整对话节点、显性单跳 / 隐性开放联想探针，以及 DiffSinger / SD / 写代码污染数据。</p>
+      <p>作品讨论记忆线：完整对话节点、显性单跳 / 隐性开放联想探针，以及用于混合测试的跨 Topic 干扰数据。</p>
     </a>
-    <a class="card-link" href="references.html">
-      <p class="card-tag">Bench 参考</p>
-      <h3>参考了哪些 Bench →</h3>
-      <p>LoCoMo、LongMemEval、BEAM、HaluMem、LifeSide、ANCHOR 等 14 套工作的规模，以及后续的锐评系列预告。</p>
+    <a class="card-link" href="background.html">
+      <p class="card-tag">唯一事实来源</p>
+      <h3>项目背景：我们要做什么 →</h3>
+      <p>写给人类与协作 Agent 的完整背景规范：Tree · Line · Node 结构、显隐性探针与干扰混合规则。</p>
     </a>
   </div>
 </section>

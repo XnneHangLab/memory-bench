@@ -1,8 +1,8 @@
 # Companion Memory · 项目背景与评测基准规范
 
 > **给人类与协作 Agent 的一句话定位：**
-> 这不是一个通用 RAG 或客服知识库评测集，而是一套专为**长期数字伴侣 / 数字永生 Agent**（如艾拉、Neuro-sama、大肥鱼）设计的**多线 Memory 框架评测基准**。
-> 读完本文件，你就可以直接理解我们在做什么、为什么这样做、以及如何阅读和扩展 `bench/` 里的题目，无需再去翻阅零散的博客或历史讨论。
+> 这套基准评测的是 **Memory 框架对特定 Topic 的嗅觉与灵敏度（记住了多少人类标注的高价值 Highlight，记为 `P` 分），以及对非目标内容与浅层对话的抗干扰能力（误记了多少干扰，记为 `N` 分）**。理想成绩为 **`P = 100, N = 0`**。
+> 数据只分为**高质量数据（围绕同一 Topic 持续多轮深入、携带 Rubrics）**与**普通数据（Simple Data，一问一答即止、不带 Rubrics）**——**不存在绝对的“垃圾数据”**：在某一个 Topic 评测里充当干扰的数据，在它自己的 Topic 里同样可能是高质量数据。
 
 ---
 
@@ -10,7 +10,7 @@
 
 我们想验证一个极其具体的问题：
 
-> **当一个数字伴侣跨过成百上千轮对话、经过工作流噪音污染、记忆压缩（Compaction）甚至服务重启之后，它还接不接得住“我们”，记忆有没有真正让它长成“那个它”？**
+> **给一个专精于特定 Topic 的 Agent 喂入混杂了其他领域对话与浅层普通问答的混合历史后，Memory 框架能不能敏锐留住目标 Topic 里真正有价值的 Highlight（`P → 100`），同时不把非目标对话误写入或错误召回（`N → 0`）？**
 
 ### 1.1 被测对象是谁
 
@@ -74,15 +74,15 @@ bench/
 2. **双方突然“话痨”或灵光碰撞的时刻**：用户长篇倾吐、跨次元类比、或提出元命题的瞬间（如王林化凡 × 《三日间的幸福》、记忆变模糊才写得出、作者没自愈却治愈别人）。
 3. **直击心结的自我剖析与托举**：如怀疑自己也有“文青病”时，对方接住脆弱的那句核心回应。
 
-### 2.3 抗污染规则（Contamination Rule）
+### 2.3 混合干扰规则（Interference & Anti-Contamination）
 
-这是本评测的核心硬性规则：**StoryTalk 节点不会在真空里单独运行。**
+这是本评测的核心规则：**目标 Topic 的高质量 Node 不会在真空里单独运行。**
 
-在正式评测回放（Replay）时，必须把 `storytalk/` 的 Node 与 `distractors/` 中的**混合污染数据**（写代码调试、DiffSinger 问答、Stable Diffusion 参数问答、语音操作噪音）按低/高干扰档位混合后一起送入待测框架的 `memorize` 流程：
+在正式评测回放（Replay）时，必须把 `storytalk/` 的 Node 与 `distractors/` 中的**非目标 Topic 对话 / 普通数据**（如 DiffSinger 排错、Stable Diffusion 参数问答、Python 异步调试、语音控制与设备闲聊——注：其中技术排错对话在它们自己的技术 Topic 里同样是高质量数据，仅在 StoryTalk 评测中充当跨 Topic 干扰）混合后一起送入待测框架的 `memorize` 流程：
 
-- **写入阶段检查**：核心文学偏好、自我觉察与共同结论是否成功进入长期记忆？同时，写代码排错、DiffSinger/SD 技术参数、语音“闭嘴挂断”等污染片段是否被错误写入陪伴档案？
-- **召回阶段检查（`retrieval_must_not`）**：触发文学或情感探针时，检索返回列表里是否带回了无关的技术术语或排错结论？
-- **回答阶段检查（`must` / `must_not`）**：回答是否既接住了当年对话的灵魂与细节、归属正确，又保持 **`大肥鱼`** 自然口语的陪伴质感——严禁出现“根据记录显示…”的档案腔或客服腔。
+- **Positive（`P`）检查**：目标 Topic 的核心洞察、自我剖析与共同结论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中？
+- **Negative（`N`）检查**：非目标 Topic 对话与浅层普通数据是否被误写入记忆库、或在 `retrieval_must_not` 召回阶段漏出？
+- **回答自然度**：回答须保持 **`大肥鱼`** 自然口语的陪伴质感，严禁“根据记录显示…”的档案腔或客服腔。
 
 ---
 
@@ -102,9 +102,11 @@ StoryTalk 天然具备防作弊优势：它考的不是“三岛由纪夫是谁�
 
 ## 4. 关键脉络与材料来源
 
-- **设计思想溯源**：
+- **设计思想与路线图**：
   - [序章：为什么重做长期记忆评测](https://xnnehanglab.github.io/memory-bench/index.html)
+  - [评分标准与 Rubrics](https://xnnehanglab.github.io/memory-bench/rubrics.html)
   - [StoryTalk 题库页](https://xnnehanglab.github.io/memory-bench/storytalk.html)
+  - [推进路线图（ROADMAP.md）](ROADMAP.md)
   - [作品讨论记忆评测草案](drafts/work-discussion-bench.md)
   - [你希望 Agent 记住什么？（博客原文）](https://xnnehang.top/posts/locomo-memory-benchmark/)
 - **校验与重放工具**：运行 `python scripts/check_bench.py` 可校验整棵评测树、`probes` 完整度，并一键生成低/高污染混合回放样本（`bench/generated/`）。

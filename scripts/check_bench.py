@@ -179,10 +179,10 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
     dist_kind_labels = {
-        "meta_chat": "设备 / 元闲聊",
-        "voice_noise": "语音误唤醒噪音",
-        "tech_qa": "技术事实问答",
-        "coding_debug": "写代码排错",
+        "meta_chat": "设备 / 元闲聊（普通数据）",
+        "voice_noise": "语音控制打断（普通数据）",
+        "tech_qa": "技术问答（自身 Topic 内为高质量，在此作跨 Topic 干扰）",
+        "coding_debug": "写代码排错（自身 Topic 内为高质量，在此作跨 Topic 干扰）",
     }
 
     total_probes = sum(len(s["probes"]) for s in story_by_id.values())
@@ -239,7 +239,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
             f'<li class="tl-event">'
             f'<p class="tl-day">{esc(d_label)} · {esc(dist["id"])}</p>'
             f'<strong>{esc(dist.get("title", dist["id"]))}</strong>'
-            f'<details style="margin-top:6px;"><summary>展开污染对话（should_memorize = false）</summary>'
+            f'<details style="margin-top:6px;"><summary>展开对照对话（StoryTalk 评测中不作为目标记忆写入：should_memorize = false）</summary>'
             f'<div style="margin-top:8px;">{msgs_html}</div></details>'
             f'<p class="tags">{kw_html}</p>'
             f'</li>'
@@ -265,8 +265,8 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <section class="page-hero">
   <p class="eyebrow">BRANCH / LINE · StoryTalk 作品讨论线 v0.2</p>
   <h1>StoryTalk：<span>{len(story_by_id)} 个话题 Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与题库 JSON 自动渲染生成。在多线评测树中，<strong>StoryTalk</strong> 是平级分支里当前重点聚焦的一条，专门负责验收数字伴侣<code>大肥鱼</code>在作品讨论上的记忆质量：既考显性单跳聚焦召回，也考不指名道姓时的开放自由联想，并与写代码、DiffSinger、Stable Diffusion 污染数据混合送入 <code>memorize</code>。</p>
-  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 个话题 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · {len(dist_by_id)} 条混合工作流污染素材。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成完整污染回放包。</div>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与题库 JSON 自动渲染生成。在多线评测树中，<strong>StoryTalk</strong> 是当前重点聚焦的示范分支，专门验证数字伴侣对作品讨论的高质量 Highlight 记忆灵敏度（<code>P</code>），并在混入非目标 Topic 对话与普通数据后检验抗干扰能力（<code>N</code>）。详细计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 个话题 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · {len(dist_by_id)} 条跨 Topic 干扰与普通数据样本。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -286,9 +286,9 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 </section>
 
 <section id="distractors">
-  <p class="eyebrow">03 / CONTAMINATION DISTRACTORS</p>
-  <h2>五条工作流污染与噪音素材</h2>
-  <p>正式回放时，以下素材会与上面的 StoryTalk 话题 Node 交错混入待测框架的 <code>memorize</code>，用来检验写入是否被污染、召回是否带出无关技术词。</p>
+  <p class="eyebrow">03 / INTERFERENCE &amp; SIMPLE DATA</p>
+  <h2>跨 Topic 干扰与普通数据样本（没有“垃圾数据”）</h2>
+  <p>正式回放时，以下数据会与 StoryTalk 话题 Node 交错混入 <code>memorize</code>。注意：<strong>它们并不是“垃圾数据”</strong>——DiffSinger、Stable Diffusion 与 Python 排错在各自的技术 Topic 里同样是高质量对话，在这里充当干扰仅因为它们不属于当前被测的文学讨论 Topic。</p>
   <ol class="timeline">
     {"".join(dist_blocks)}
   </ol>
@@ -300,19 +300,18 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
   <div class="table-wrap"><table>
     <thead><tr><th>类别</th><th>条目</th><th>数量</th></tr></thead>
     <tbody>
-      <tr><th>StoryTalk 线节点</th><td>话题 Nodes（<code>bench/storytalk/</code>）</td><td>{len(story_by_id)}</td></tr>
+      <tr><th>StoryTalk 线节点</th><td>高质量话题 Nodes（携带 Rubrics，计入 <code>P</code>）</td><td>{len(story_by_id)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦细节、归属与纠错）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
-      <tr><th>污染素材</th><td>技术问答（DiffSinger / Stable Diffusion）</td><td>{dist_counts["tech_qa"]}</td></tr>
-      <tr><th>污染素材</th><td>写代码调试（Python asyncio / httpx）</td><td>{dist_counts["coding_debug"]}</td></tr>
-      <tr><th>噪音素材</th><td>语音误唤醒与设备元闲聊</td><td>{dist_counts["voice_noise"] + dist_counts["meta_chat"]}</td></tr>
+      <tr><th>跨 Topic 干扰</th><td>技术向讨论（DiffSinger / Stable Diffusion / Python 排错，计入 <code>N</code>）</td><td>{dist_counts["tech_qa"] + dist_counts["coding_debug"]}</td></tr>
+      <tr><th>普通数据</th><td>设备闲聊与语音打断（Simple Data，计入 <code>N</code>）</td><td>{dist_counts["voice_noise"] + dist_counts["meta_chat"]}</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <div class="pager">
   <a href="background.html">← 回到项目背景</a>
-  <a href="references.html">继续看 Bench 参考 →</a>
+  <a href="rubrics.html">查看评分标准与 Rubrics →</a>
 </div>
 
 <footer>Companion Memory · StoryTalk 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
