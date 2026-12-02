@@ -11,7 +11,14 @@ from .base import (
     RetrievedChunk,
     flatten_messages_for_text,
 )
-from .memu import MemUAdapter, MemUConfig, PiExecutor, load_memu_embed_env, session_to_memu_input
+from .memu import (
+    MemUAdapter,
+    MemUConfig,
+    PiExecutor,
+    ensure_ollama_model,
+    load_memu_embed_env,
+    session_to_memu_input,
+)
 
 __all__ = [
     "FullHistoryAdapter",
@@ -25,6 +32,7 @@ __all__ = [
     "ProbePayload",
     "RetrieveResult",
     "RetrievedChunk",
+    "ensure_ollama_model",
     "flatten_messages_for_text",
     "load_memu_embed_env",
     "session_to_memu_input",

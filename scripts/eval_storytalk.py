@@ -36,6 +36,7 @@ from adapters import (  # noqa: E402
     OracleAdapter,
     PiExecutor,
     RetrieveResult,
+    ensure_ollama_model,
     load_memu_embed_env,
 )
 
@@ -832,6 +833,14 @@ def main() -> None:
     parser.add_argument("--render-only", type=Path, default=None, help="Re-render Markdown summary & Q&A files from an existing report JSON without calling any LLM")
     parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
     parser.add_argument("--publish-dir", type=Path, default=None, help="Also export curated summary + Q&A records to a tracked dir")
+    parser.add_argument(
+        "--embed-preset",
+        default="ollama-bge-m3",
+        choices=("ollama-bge-m3", "env-file"),
+        help="Embedding preset for local isolated MemU runs (default: local Ollama bge-m3)",
+    )
+    parser.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
+    parser.add_argument("--ollama-model", default="bge-m3")
     parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--max-batch-chars", type=int, default=24000)
@@ -883,6 +892,7 @@ def main() -> None:
         for r in prev.get("results", []):
             results_by_name[r["adapter"]] = r
 
+    memu_embed_meta: dict[str, Any] = {}
     for name in selected:
         if name == "no-memory":
             results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords)
@@ -896,16 +906,35 @@ def main() -> None:
                 for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
                     if p.exists():
                         p.unlink()
-            embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
-            cfg = MemUConfig(
-                db_path=db_path,
-                embed_provider=embed_env.get("MEMU_EMBED_PROVIDER"),
-                embed_model=embed_env.get("MEMU_EMBED_MODEL"),
-                base_url=embed_env.get("MEMU_BASE_URL"),
-                api_key=embed_env.get("MEMU_API_KEY"),
-                batch_size=args.batch_size,
-                max_batch_chars=args.max_batch_chars,
-            )
+            if args.embed_preset == "ollama-bge-m3":
+                ensure_ollama_model(args.ollama_model, args.ollama_base_url)
+                cfg = MemUConfig.for_ollama_bge_m3(
+                    db_path=db_path,
+                    model=args.ollama_model,
+                    base_url=args.ollama_base_url,
+                    batch_size=args.batch_size,
+                    max_batch_chars=args.max_batch_chars,
+                )
+            else:
+                embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
+                cfg = MemUConfig(
+                    db_path=db_path,
+                    memory_mode="local",
+                    embed_provider=embed_env.get("MEMU_EMBED_PROVIDER"),
+                    embed_model=embed_env.get("MEMU_EMBED_MODEL"),
+                    base_url=embed_env.get("MEMU_BASE_URL"),
+                    api_key=embed_env.get("MEMU_API_KEY"),
+                    batch_size=args.batch_size,
+                    max_batch_chars=args.max_batch_chars,
+                )
+            memu_embed_meta = {
+                "memu_memory_mode": cfg.memory_mode,
+                "memu_embed_preset": args.embed_preset,
+                "memu_embed_provider": cfg.embed_provider,
+                "memu_embed_model": cfg.embed_model,
+                "memu_embed_base_url": cfg.base_url,
+                "memu_isolated_db": str(db_path),
+            }
             executor = PiExecutor(model=args.pi_model, logs_dir=args.run_dir / "pi_executor_logs")
             ad = MemUAdapter(cfg, executor=executor)
             results_by_name[name] = evaluate_adapter(
@@ -932,6 +961,7 @@ def main() -> None:
             "pi_executor_model": args.pi_model,
             "memu_batch_size": args.batch_size,
             "memu_max_batch_chars": args.max_batch_chars,
+            **memu_embed_meta,
             "prompt_injection": None,
         },
         "mix_plan": bundle.get("mix_plan", {}),

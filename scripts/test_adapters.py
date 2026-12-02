@@ -75,6 +75,17 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
 def assert_memu_adapter(st: dict, cd: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="memu-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
+        ollama_cfg = MemUConfig.for_ollama_bge_m3(db_path=tmp_dir / "ollama.sqlite3", batch_size=3, max_batch_chars=24000)
+        assert ollama_cfg.memory_mode == "local" and ollama_cfg.isolate_config is True
+        assert ollama_cfg.embed_provider == "openai" and ollama_cfg.embed_model == "bge-m3"
+        assert ollama_cfg.base_url == "http://127.0.0.1:11434/v1"
+        ollama_env = MemUAdapter(ollama_cfg)._build_env()
+        assert ollama_env["MEMU_MEMORY_MODE"] == "local"
+        assert ollama_env["MEMU_EMBED_MODEL"] == "bge-m3"
+        assert ollama_env["MEMU_EVENTS_BASE_URL"] == ""
+        assert ollama_env["MEMU_TEMPLATE_BASE_URL"] == ""
+        assert Path(ollama_env["MEMU_CONFIG"]).is_file()
+
         adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "bench.sqlite3"))
 
         # 1. Batch export across all 33 sessions (including coding session with tool_calls/toolResult/custom_message)
