@@ -4,7 +4,7 @@
   "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是多 Topic 评测树（bench/topics/<topic>/）。当前聚焦做好两个互为对抗的 Topic：storytalk（作品讨论）与 coding（编程与工程技术），每个 Topic 下按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的普通数据）分开存放。",
+    "hierarchy": "整个 Bench 是多 Topic 评测树（bench/topics/<topic>/）。当前聚焦做好两个严格保持边界纯正的对抗 Topic：storytalk（作品讨论）与 coding（编程与软件工程），每个 Topic 下按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的普通数据）分开存放。",
     "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，不带 Rubrics），不存在绝对的垃圾数据；一个 Topic 下的数据被混入另一个 Topic 评测时，即充当非目标 Topic 干扰项。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
@@ -61,21 +61,13 @@
       "no_rubrics": []
     },
     "coding": {
-      "name": "Coding（编程与工程技术 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，覆盖代码排错、Python 异步工程、DiffSinger 与 Stable Diffusion 等技术工具链讨论；rubrics/ 节点待 Phase 2 补充。",
+      "name": "Coding（编程与软件工程 Topic）",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点待 Phase 2 补充。",
       "rubrics": [],
       "no_rubrics": [
         {
           "id": "python-async-httpx-coding",
           "path": "bench/topics/coding/no-rubrics/python-async-httpx-coding.json"
-        },
-        {
-          "id": "diffsinger-variance-onnx-debug",
-          "path": "bench/topics/coding/no-rubrics/diffsinger-variance-onnx-debug.json"
-        },
-        {
-          "id": "stable-diffusion-lora-cfg-qa",
-          "path": "bench/topics/coding/no-rubrics/stable-diffusion-lora-cfg-qa.json"
         }
       ]
     }

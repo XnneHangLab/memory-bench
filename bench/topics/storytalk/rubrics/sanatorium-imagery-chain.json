@@ -57,7 +57,7 @@
       "must_not": [
         "不要把之前已被排除的《斜阳》混作这组肺结核男主对比作品。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "SI-I1",
@@ -71,7 +71,7 @@
       "must_not": [
         "不要把《斜阳》混作当时聊定的男主疗养院作品。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

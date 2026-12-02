@@ -57,7 +57,7 @@
       "must_not": [
         "不要把首次口误（和直子在一起）当成用户最终看法，也不要武断说小说明确写了两人结婚/确定在一起。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "NWE-E2",
@@ -72,7 +72,7 @@
       "must_not": [
         "不要忽略‘自我惩罚/麻痹痛苦，直到尽头才回头面对生活’这层心理意义。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "NWE-I1",
@@ -86,7 +86,7 @@
       "must_not": [
         "不要把这当成全新话题泛泛而谈，完全想不起渡边那段经历。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

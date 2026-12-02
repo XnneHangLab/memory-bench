@@ -26,7 +26,7 @@ python -m http.server 8000 --directory docs
 - `docs/roadmap.html`：独立推进路线图页面（与 [ROADMAP.md](ROADMAP.md) 同步）。
 - `docs/references.html`：现有 Bench 盘点、我们的定位与锐评系列视频预告。
 - `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与混合干扰配置。
-- `bench/topics/`：当前聚焦做好两个互为对抗的 Topic——**`storytalk/`**（作品讨论）与 **`coding/`**（编程与工程技术），每个目录下严格分为 **`rubrics/`**（高质量 Rubrics 数据）与 **`no-rubrics/`**（普通数据）。
+- `bench/topics/`：当前聚焦做好两个边界纯正、互为对抗的 Topic——**`storytalk/`**（作品讨论）与 **`coding/`**（编程与软件工程），每个目录下严格分为 **`rubrics/`**（高质量 Rubrics 数据）与 **`no-rubrics/`**（普通数据）。
 - `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
 - `scripts/check_site.py` / `scripts/check_bench.py`：文档站与题库树一致性校验脚本。

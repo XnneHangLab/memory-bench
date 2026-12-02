@@ -14,7 +14,7 @@
 ### Phase 0 · 树骨架与示范 Topic（已完成）
 - [x] 建立 `Tree -> Topic(Line) -> Node` 结构与统一角色卡 `bench/companion-card.json`
 - [x] 落地首个高质量 Topic 样板 `StoryTalk`（8 个 Node、23 道显/隐性高价值探针）
-- [x] 收入 5 条跨 Topic 对话样本（DiffSinger / Stable Diffusion / Python 排错 / 设备与语音控制）及 `scripts/check_bench.py`
+- [x] 收入编程排错对照样本（Python `asyncio/httpx`）及 `scripts/check_bench.py`
 
 ### Phase 1 · 第一次推进：口径收紧与 Rubrics 标准上线（当前阶段）
 - [x] 收紧文档定位，消除“垃圾数据”等失准措辞，明确“高质量 vs 普通”二分法与跨 Topic 干扰定位

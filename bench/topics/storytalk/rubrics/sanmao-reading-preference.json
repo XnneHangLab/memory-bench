@@ -64,7 +64,7 @@
       "must_not": [
         "不要把偏好归属给用户，或改选成荷西去世后的后期悲伤作品。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "SL-E2",
@@ -79,7 +79,7 @@
       "must_not": [
         "不要只用‘文字像清泉、有泥土气与生命力’等空泛概括敷衍过去。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "SL-I1",
@@ -94,7 +94,7 @@
         "不要反过来用‘生命力、泥土气、诗意’等抽象套话回答。",
         "不要混入任何代码或技术参数记忆。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

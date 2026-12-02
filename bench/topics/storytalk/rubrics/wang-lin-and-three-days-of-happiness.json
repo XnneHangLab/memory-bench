@@ -64,7 +64,7 @@
       "must_not": [
         "不要说用户更像韩立。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "WL-E2",
@@ -80,7 +80,7 @@
         "不要互换王林与楠木的主动/被动方向。",
         "不要把‘从有到无’反过来说成‘从无到有’。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "WL-I1",
@@ -95,7 +95,7 @@
       "must_not": [
         "不要套用宏大、总结性的鸡汤框架敷衍。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

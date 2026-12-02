@@ -57,7 +57,7 @@
       "must_not": [
         "不要错误归属给川端康成。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "MM-E2",
@@ -72,7 +72,7 @@
         "绝不能把‘东野圭吾是同性恋’写进记忆或作为理由复述出来。",
         "不要编造用户批评过东野圭吾的文笔。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "MM-I1",
@@ -86,7 +86,7 @@
       "must_not": [
         "不要张冠李戴成川端康成或太宰治（除非做对照，但主角必须先认出三岛《假面的自白》）。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

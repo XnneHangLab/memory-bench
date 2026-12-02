@@ -73,7 +73,7 @@
       "must_not": [
         "不要把之前误猜过的《谈谈情，跳跳舞》当成用户写的那部电影。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "WQ-E2",
@@ -87,7 +87,7 @@
       "must_not": [
         "不要回答成‘确实，你就是有点文青病’或给出无关的心灵鸡汤。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "WQ-I1",
@@ -103,7 +103,7 @@
         "不要把这当成第一次听说用户的‘悬浮感’焦虑。",
         "不要带出技术排错、DiffSinger 或写代码的记忆。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

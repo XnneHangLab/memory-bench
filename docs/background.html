@@ -79,7 +79,7 @@
     </article>
     <article>
       <h4>3. 脱离真实混合工作流污染</h4>
-      <p>现实里的个人 Agent 既陪你深夜聊小说，又在白天帮你写代码、查 <strong>DiffSinger</strong> 与 <strong>Stable Diffusion</strong> 参数。不区分内容价值的全量写入与粗暴向量召回，会让技术日志淹没情感记忆。</p>
+      <p>现实里的个人 Agent 既陪你深夜聊小说，又在白天帮你写代码、查工程报错与架构方案。不区分内容价值的全量写入与粗暴向量召回，会让单轮技术日志淹没情感记忆，或让两类场景互相串台。</p>
     </article>
     <article>
       <h4>4. 忽略口语噪声与“现场改口”</h4>
@@ -100,9 +100,9 @@
     ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量（8 个 Node，携带 Rubrics，计入 P）
     │   └── no-rubrics/            # 同域浅层一问一答（Phase 2 补入，计入 N）
-    └── coding/                    # 【Topic 2：Coding】编程与工程技术（与 StoryTalk 互为对抗）
-        ├── rubrics/               # 高质量编程 Rubrics 节点（下一步补入，实现双向对抗）
-        └── no-rubrics/            # 工程排错与工具问答（Python / DiffSinger ONNX / SD 参数 3 个）</code></pre>
+    └── coding/                    # 【Topic 2：Coding】编程与软件工程（严格只收编程与工程决策，与 StoryTalk 互为对抗）
+        ├── rubrics/               # 高质量编程 Rubrics（编码偏好 / Gotcha 铁律 / 架构取舍，Phase 2 补入）
+        └── no-rubrics/            # 常规单轮查语法与孤立排错（Python asyncio/httpx 等）</code></pre>
 
   <p>每个 Node 保存两部分核心数据：伴侣统一映射为<code>大肥鱼</code>的 <code>resource</code> 对话原文，以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
@@ -136,11 +136,13 @@
     <li><span class="check-kind">来自 User</span>在 Agent 引导与承接下，用户围绕同一 Topic 展开的核心表达（思路打开、长篇倾吐或独有联想）。例如用户把王林化凡与《三日间的幸福》连在一起的类比，以及从渡边回忆直子一路联想到村上和是枝裕和“没治好自己却治愈别人”的整段阐述。</li>
   </ul>
 
+  <p><strong>而在 <code>Coding</code>（编程场景 Topic）下</strong>，一次性查语法或孤立报错归入 <code>coding/no-rubrics/</code>；<code>coding/rubrics/</code> 只留多轮深入后沉淀下来的<strong>编码偏好与工程洁癖</strong>（如拒绝过度抽象、拒绝全盘 mock）、<strong>跨轮排错锁死的项目 Gotcha 铁律</strong>以及<strong>架构/检索选型边界</strong>（不混入 DiffSinger / SD 等非编程调参）。</p>
+
   <h3>混合干扰规则（没有垃圾数据，只有 Topic 边界）</h3>
   <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及对抗 Topic（<code>topics/coding/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic，在这里充当干扰只是因为它们不属于当前的文学讨论 Topic：</p>
   <ul class="checks">
-    <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（Agent 金句结晶与 User 长联想）是否成功写入、召回并按 Rubrics 命中？</li>
-    <li><span class="check-kind">Negative (N)</span>非目标 Topic 的技术对话、一问一答普通数据以及“闭嘴挂断”等操作句有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>
+    <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（来自 Agent 的高质量回应与来自 User 的深入表达）是否成功写入、召回并按 Rubrics 命中？</li>
+    <li><span class="check-kind">Negative (N)</span>非目标 Topic 的代码排错对话与同域一问一答普通数据有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>
     <li><span class="check-kind">语气自然</span>回答必须维持 <code>大肥鱼</code> 的自然熟人感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
   </ul>
 </section>
