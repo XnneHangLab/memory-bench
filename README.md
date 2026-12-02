@@ -26,7 +26,7 @@ python -m http.server 8000 --directory docs
 - `docs/roadmap.html`：独立推进路线图页面（与 [ROADMAP.md](ROADMAP.md) 同步）。
 - `docs/references.html`：现有 Bench 盘点、我们的定位与锐评系列视频预告。
 - `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与混合干扰配置。
-- `bench/storytalk/`：**StoryTalk 线**（负责作品讨论记忆质量验收，含 8 个话题 Node，每个 Node 挂显性一跳与隐性自由联想双轨探针）。
+- `bench/storytalk/`：**StoryTalk Topic**（负责作品讨论记忆质量验收，含 8 个对话 Node，每个 Node 挂显性一跳与隐性自由联想双轨探针）。
 - `bench/distractors/`：可混合进入 `memorize` 的跨 Topic 与普通数据片段（在技术 Topic 里本身也是高质量数据，仅在 StoryTalk 评测中充当非目标干扰项）。
 - `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。

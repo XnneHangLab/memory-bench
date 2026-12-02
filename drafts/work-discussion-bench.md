@@ -9,7 +9,7 @@ bench/
 ├── companion-card.json                 # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
 ├── tree.json                           # 多线评测树总清单：声明各条 Line、Node 与污染混合规则
 ├── storytalk/                          # 【Line：StoryTalk】作品讨论记忆质量验收（8 个 Node）
-│   └── sanmao-reading-preference.json  # 一个话题 Node，含显性（一跳聚焦）+ 隐性（开放联想）探针
+│   └── sanmao-reading-preference.json  # 一个对话 Node，含显性（一跳聚焦）+ 隐性（开放联想）探针
 └── distractors/                        # 共用干扰与污染分支
     ├── computer-screen-sharing.json    # 操作/设备元闲聊
     ├── voice-wake-up-interruption.json # 语音误唤醒与挂断噪音
@@ -18,7 +18,7 @@ bench/
     └── python-async-httpx-coding.json      # Python asyncio/httpx 写代码排错
 ```
 
-目录按 Line 组织评测分支。每条 Line 下，每个 JSON 文件是一个独立的话题 **Node**，保存同一话题的 `resource` 对话和一组 `probes`。新增话题 Node 时加一个文件并在 `bench/tree.json` 登记，同一话题的追问加到该 Node 的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
+目录按 Topic / Line 组织评测分支。每条分支下，每个 JSON 文件是一个独立的对话 **Node**（用 `title` 命名，避免与上层 `Topic` 混淆），保存同一片段的 `resource` 对话和一组 `probes`。新增对话 Node 时加一个文件并在 `bench/tree.json` 登记，追问加到该 Node 的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
 
 | 字段 | 内容 |
 | --- | --- |

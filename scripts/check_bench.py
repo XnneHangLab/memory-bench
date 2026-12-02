@@ -89,8 +89,8 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
             fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
         if data.get("line") != "storytalk":
             fail(f"{rel} line must be 'storytalk', got {data.get('line')!r}")
-        if not data.get("topic"):
-            fail(f"{rel} missing 'topic'")
+        if not data.get("title"):
+            fail(f"{rel} missing 'title'")
         validate_resource(data, rel)
 
         probes = data.get("probes")
@@ -220,7 +220,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
         node_blocks.append(
             f'<li class="tl-check">'
             f'<p class="tl-day">Node {idx:02d} · {esc(node["id"])}</p>'
-            f'<h3>{esc(node["topic"])}</h3>'
+            f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(entry["goal"])}</p>'
             f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮）</summary>'
             f'<div style="margin-top:10px;">{msgs_html}</div></details>'
@@ -251,7 +251,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · StoryTalk 线题库：作品讨论记忆质量验收，包含 {len(story_by_id)} 个话题 Node、{total_probes} 道显隐性探针与 {len(dist_by_id)} 条混合工作流污染素材。">
+  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：包含 {len(story_by_id)} 个对话 Node、{total_probes} 道显隐性探针与 {len(dist_by_id)} 条跨 Topic 干扰样本。">
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -263,10 +263,10 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <main id="main">
 
 <section class="page-hero">
-  <p class="eyebrow">BRANCH / LINE · StoryTalk 作品讨论线 v0.2</p>
-  <h1>StoryTalk：<span>{len(story_by_id)} 个话题 Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与题库 JSON 自动渲染生成。在多线评测树中，<strong>StoryTalk</strong> 是当前重点聚焦的示范分支，专门验证数字伴侣对作品讨论的高质量 Highlight 记忆灵敏度（<code>P</code>），并在混入非目标 Topic 对话与普通数据后检验抗干扰能力（<code>N</code>）。详细计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 个话题 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · {len(dist_by_id)} 条跨 Topic 干扰与普通数据样本。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <p class="eyebrow">TOPIC / LINE · StoryTalk 作品讨论 v0.2</p>
+  <h1>StoryTalk：<span>{len(story_by_id)} 个对话 Node 与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与题库 JSON 自动渲染生成。在多线评测树中，<strong>StoryTalk</strong> 是当前重点聚焦的示范 Topic（作品讨论），专门验证对高质量 Highlight 的记忆灵敏度（<code>P</code>），并在混入非目标 Topic 对话与普通数据后检验抗干扰能力（<code>N</code>）。详细计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 个对话 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · {len(dist_by_id)} 条跨 Topic 干扰与普通数据样本。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -278,7 +278,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 
 <section id="nodes">
   <p class="eyebrow">02 / STORYTALK NODES &amp; PROBES</p>
-  <h2>八个话题 Node 与显隐性探针</h2>
+  <h2>八个对话 Node 与显隐性探针</h2>
   <p>“你”是用户，“它”是 <code>大肥鱼</code>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
@@ -288,7 +288,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <section id="distractors">
   <p class="eyebrow">03 / INTERFERENCE &amp; SIMPLE DATA</p>
   <h2>跨 Topic 干扰与普通数据样本（没有“垃圾数据”）</h2>
-  <p>正式回放时，以下数据会与 StoryTalk 话题 Node 交错混入 <code>memorize</code>。注意：<strong>它们并不是“垃圾数据”</strong>——DiffSinger、Stable Diffusion 与 Python 排错在各自的技术 Topic 里同样是高质量对话，在这里充当干扰仅因为它们不属于当前被测的文学讨论 Topic。</p>
+  <p>正式回放时，以下数据会与 StoryTalk 对话 Node 交错混入 <code>memorize</code>。注意：<strong>它们并不是“垃圾数据”</strong>——DiffSinger、Stable Diffusion 与 Python 排错在各自的技术 Topic 里同样是高质量对话，在这里充当干扰仅因为它们不属于当前被测的文学讨论 Topic。</p>
   <ol class="timeline">
     {"".join(dist_blocks)}
   </ol>
@@ -300,7 +300,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
   <div class="table-wrap"><table>
     <thead><tr><th>类别</th><th>条目</th><th>数量</th></tr></thead>
     <tbody>
-      <tr><th>StoryTalk 线节点</th><td>高质量话题 Nodes（携带 Rubrics，计入 <code>P</code>）</td><td>{len(story_by_id)}</td></tr>
+      <tr><th>StoryTalk 节点</th><td>高质量对话 Nodes（携带 Rubrics，计入 <code>P</code>）</td><td>{len(story_by_id)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦细节、归属与纠错）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
       <tr><th>跨 Topic 干扰</th><td>技术向讨论（DiffSinger / Stable Diffusion / Python 排错，计入 <code>N</code>）</td><td>{dist_counts["tech_qa"] + dist_counts["coding_debug"]}</td></tr>
