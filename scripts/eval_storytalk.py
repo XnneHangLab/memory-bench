@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from adapters import (  # noqa: E402
     FullHistoryAdapter,
+    HindsightAdapter,
+    HindsightConfig,
     MemUAdapter,
     MemUConfig,
     MemoryAdapter,
@@ -38,6 +40,7 @@ from adapters import (  # noqa: E402
     RetrieveResult,
     ensure_ollama_model,
     load_memu_embed_env,
+    load_repo_dotenv,
 )
 
 DEFAULT_BUNDLE = ROOT / "bench" / "generated" / "storytalk-high-contamination.json"
@@ -443,6 +446,31 @@ def evaluate_adapter(
     skip_memorize: bool = False,
 ) -> dict[str, Any]:
     print(f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}) ===")
+    try:
+        return _evaluate_adapter_impl(
+            adapter_name,
+            adapter,
+            bundle,
+            coding_bundle,
+            llm,
+            nr_keywords,
+            skip_memorize=skip_memorize,
+        )
+    finally:
+        if hasattr(adapter, "close"):
+            adapter.close()
+
+
+def _evaluate_adapter_impl(
+    adapter_name: str,
+    adapter: MemoryAdapter,
+    bundle: dict[str, Any],
+    coding_bundle: dict[str, Any] | None,
+    llm: LLMConfig,
+    nr_keywords: dict[str, list[str]],
+    *,
+    skip_memorize: bool = False,
+) -> dict[str, Any]:
     if not skip_memorize:
         mem_report = adapter.memorize(bundle["sessions"])
         mem_info = asdict(mem_report)
@@ -619,6 +647,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "full-history": "全部 33 条混合历史原文直塞上下文",
         "oracle": "理论上限（仅直给当前题对应的正确原文）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
+        "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
     }
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
@@ -862,6 +891,7 @@ def _write_outputs(report: dict[str, Any], out_dir: Path) -> None:
 
 
 def main() -> None:
+    load_repo_dotenv()
     parser = argparse.ArgumentParser(description="Evaluate StoryTalk P/N benchmark scores without synthetic bench prompts.")
     parser.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument("--coding-bundle", type=Path, default=DEFAULT_CODING_BUNDLE)
@@ -870,10 +900,10 @@ def main() -> None:
         "--adapters",
         nargs="+",
         default=["no-memory", "full-history", "oracle", "memu"],
-        choices=("no-memory", "full-history", "oracle", "memu"),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight"),
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
-    parser.add_argument("--skip-memorize", action="store_true", help="Skip memu memorize and reuse existing SQLite DB in --run-dir")
+    parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
     parser.add_argument("--rejudge", type=Path, default=None, help="Re-score saved answers in an existing report JSON")
     parser.add_argument("--render-only", type=Path, default=None, help="Re-render Markdown summary & Q&A files from an existing report JSON without calling any LLM")
     parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
@@ -884,15 +914,20 @@ def main() -> None:
         choices=("ollama-bge-m3", "env-file"),
         help="Embedding preset for local isolated MemU runs (default: local Ollama bge-m3)",
     )
-    parser.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
-    parser.add_argument("--ollama-model", default="bge-m3")
+    parser.add_argument("--ollama-base-url", default=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
+    parser.add_argument("--ollama-model", default=os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3"))
     parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--max-batch-chars", type=int, default=24000)
+    parser.add_argument("--hindsight-repo", type=Path, default=Path(os.environ.get("HINDSIGHT_REPO", r"C:\lab\hindsight")))
+    parser.add_argument("--hindsight-db-url", default=os.environ.get("HINDSIGHT_API_DATABASE_URL", "pg0://memory-bench-storytalk"))
+    parser.add_argument("--hindsight-bank-id", default="storytalk")
+    parser.add_argument("--hindsight-batch-size", type=int, default=3)
+    parser.add_argument("--hindsight-recall-budget", default="mid", choices=("low", "mid", "high"))
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
-    parser.add_argument("--reasoning-effort", default="none", help="Optional reasoning effort passed to Responses API (empty to omit)")
-    parser.add_argument("--pi-model", default=DEFAULT_PI_MODEL, help="Pi model for memu self-evolve executor")
+    parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
+    parser.add_argument("--pi-model", default=os.environ.get("MEMU_PI_MODEL", DEFAULT_PI_MODEL), help="Pi model for memu self-evolve executor")
     parser.add_argument("--no-coding-balance", action="store_true", help="Skip 4-probe Coding balance check")
     args = parser.parse_args()
 
@@ -991,8 +1026,42 @@ def main() -> None:
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
             )
+        elif name == "hindsight":
+            hcfg = HindsightConfig.from_env(
+                bank_id=args.hindsight_bank_id,
+                database_url=args.hindsight_db_url,
+                logs_dir=args.run_dir / "hindsight_logs",
+                fresh_db=not args.skip_memorize,
+            )
+            hcfg.hindsight_repo = args.hindsight_repo
+            hcfg.batch_size = args.hindsight_batch_size
+            hcfg.recall_budget = args.hindsight_recall_budget
+            hcfg.embed_model = args.ollama_model
+            ollama_v1 = args.ollama_base_url.rstrip("/")
+            if not ollama_v1.endswith("/v1"):
+                ollama_v1 = f"{ollama_v1}/v1"
+            hcfg.embed_base_url = ollama_v1
+            if hcfg.embed_provider.lower() == "openai" and "11434" in hcfg.embed_base_url:
+                ensure_ollama_model(hcfg.embed_model, args.ollama_base_url)
+            memu_embed_meta.update({
+                "hindsight_database_url": hcfg.database_url,
+                "hindsight_llm_provider": hcfg.llm_provider,
+                "hindsight_llm_model": hcfg.llm_model,
+                "hindsight_embed_model": hcfg.embed_model,
+                "hindsight_reranker": hcfg.reranker_provider,
+            })
+            had = HindsightAdapter(hcfg)
+            results_by_name[name] = evaluate_adapter(
+                name,
+                had,
+                bundle,
+                coding_bundle,
+                llm,
+                nr_keywords,
+                skip_memorize=args.skip_memorize,
+            )
 
-    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3}
+    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
     full_report = {

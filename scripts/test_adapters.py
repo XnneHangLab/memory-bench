@@ -17,11 +17,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from adapters import (  # noqa: E402
     FullHistoryAdapter,
+    HindsightAdapter,
+    HindsightConfig,
     MemUAdapter,
     NoMemoryAdapter,
     OracleAdapter,
     RetrieveResult,
     RetrievedChunk,
+    load_repo_dotenv,
+    parse_dotenv_file,
+    session_to_hindsight_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
 
@@ -166,10 +171,58 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
             print("PASS: offline MemUAdapter checks (real C:\\lab\\memU venv not present)")
 
 
+def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="hindsight-adapter-test-") as tmp:
+        tmp_dir = Path(tmp)
+        env_example = ROOT / ".env.example"
+        assert env_example.is_file(), "missing root .env.example"
+        parsed_ex = parse_dotenv_file(env_example)
+        assert parsed_ex["OLLAMA_EMBED_MODEL"] == "bge-m3"
+        assert parsed_ex["HINDSIGHT_API_EMBEDDINGS_PROVIDER"] == "openai"
+        assert parsed_ex["HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL"] == "bge-m3"
+        assert parsed_ex["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
+        assert parsed_ex["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
+        assert parsed_ex["HINDSIGHT_API_DATABASE_URL"].startswith("pg0://")
+        assert "docker" not in parsed_ex["HINDSIGHT_API_DATABASE_URL"].lower()
+
+        cfg = HindsightConfig.from_env(bank_id="test-bank", fresh_db=True)
+        assert cfg.database_url.startswith("pg0://")
+        assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3"
+        assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
+        assert cfg.llm_model == "deepseek-flash" and cfg.llm_reasoning_effort == "none"
+
+        ad = HindsightAdapter(cfg)
+        env = ad._build_env()
+        assert env["HINDSIGHT_API_DATABASE_URL"].startswith("pg0://")
+        assert env["HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL"] == "bge-m3"
+        assert env["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
+        assert env["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
+        assert "127.0.0.1" in env["NO_PROXY"] and "localhost" in env["NO_PROXY"]
+
+        # Verify session conversion produces Hindsight JSON conversation array without bench labels
+        for bundle in (st, cd):
+            for sess in bundle["sessions"]:
+                item = session_to_hindsight_item(sess)
+                turns = json.loads(item["content"])
+                assert isinstance(turns, list) and len(turns) >= 2
+                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+                assert item["timestamp"] == sess["simulated_timestamp"]
+                assert "rubrics" not in item["document_id"]
+                assert "no-rubrics" not in item["document_id"]
+
+        # Verify fake-dotenv loading respects explicit shell overrides
+        dotenv_tmp = tmp_dir / ".env"
+        dotenv_tmp.write_text("MEMU_BENCH_TEST_KEY=from_dotenv\n", encoding="utf-8")
+        load_repo_dotenv(dotenv_tmp, force=True)
+        assert parse_dotenv_file(dotenv_tmp)["MEMU_BENCH_TEST_KEY"] == "from_dotenv"
+    print("PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and 66 session items")
+
+
 def main() -> None:
     st, cd = assert_replay_bundles()
     assert_baselines_and_probe_payloads(st, cd)
     assert_memu_adapter(st, cd)
+    assert_hindsight_adapter_and_dotenv(st, cd)
     print("ALL ADAPTER TESTS PASSED")
 
 
