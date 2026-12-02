@@ -49,8 +49,8 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
         probe = st["probes"][0]
         res = ad.retrieve(probe["question"], topic="storytalk", probe=probe)
         payload = ad.prepare_probe_payload(probe, st, res)
-        msgs = payload.to_chat_messages()
-        assert "大肥鱼" in msgs[0]["content"]
+        assert not hasattr(payload, "system_prompt")
+        assert payload.question == probe["question"]
         if adapter_cls is NoMemoryAdapter:
             assert rep.sessions_ingested == 0 and len(res.chunks) == 0
         elif adapter_cls is OracleAdapter:
@@ -58,16 +58,14 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
         elif adapter_cls is FullHistoryAdapter:
             assert len(res.chunks) == 33
 
-    # Verify Coding probe prompt does not masquerade as literary companion persona
     ad = OracleAdapter()
     ad.memorize(cd["sessions"])
     cprobe = cd["probes"][0]
     cres = ad.retrieve(cprobe["question"], topic="coding", probe=cprobe)
     cpayload = ad.prepare_probe_payload(cprobe, cd, cres)
-    cmsgs = cpayload.to_chat_messages()
-    assert "大肥鱼" not in cmsgs[0]["content"]
+    assert cpayload.question == cprobe["question"]
     assert len(cres.chunks) == 1 and "0.820" in cres.chunks[0].text
-    print("PASS: NoMemory, Oracle, and FullHistory adapters + StoryTalk/Coding probe payloads")
+    print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload")
 
 
 def assert_memu_adapter(st: dict, cd: dict) -> None:
@@ -80,13 +78,15 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
         batches = adapter.export_memorize_batches(cd["sessions"], export_dir)
         assert [len(b) for b in batches] == [10, 10, 10, 3], f"unexpected batch sizes: {[len(b) for b in batches]}"
 
-        # Verify custom_message L55 from embedding-retrieval-relevance survived projection
+        # Verify custom_message L55 survived verbatim without bench-injected wrapper prompts or timestamp prefixes
         coding_file = next(export_dir.glob("*embedding-retrieval-relevance.json"))
         coding_payload = json.loads(coding_file.read_text(encoding="utf-8"))
         assert coding_payload["schema_version"] == "1.0"
         types_present = {it["type"] for it in coding_payload["items"]}
         assert types_present == {"message", "tool_call", "tool_result"}, types_present
-        assert any("[custom_message:memu-retrieval]" in it["content"] for it in coding_payload["items"] if it["type"] == "message")
+        msg_contents = [it["content"] for it in coding_payload["items"] if it["type"] == "message"]
+        assert not any("[session_timestamp:" in c or "[custom_message:" in c for c in msg_contents)
+        assert any("memU retrieval completed successfully." in c for c in msg_contents)
 
         # 2. Prepare probe payload formatting
         fake_ret = RetrieveResult(
@@ -94,7 +94,7 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
             latency_ms=12.3,
         )
         pp = adapter.prepare_probe_payload(cd["probes"][0], cd, fake_ret)
-        assert "0.057" in pp.to_chat_messages()[1]["content"]
+        assert "0.057" in pp.retrieved.render_context_block()
 
         # 3. Validate against real C:\lab\memU Pydantic MemorizeInput + isolated CLI prepare/discard if present
         memu_py = Path(r"C:\lab\memU\.venv\Scripts\python.exe")

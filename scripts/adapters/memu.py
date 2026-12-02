@@ -30,24 +30,17 @@ def session_to_memu_input(session: dict[str, Any]) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     pending_context: list[str] = []
 
-    ts = session.get("simulated_timestamp")
-    prefix = f"[session_timestamp: {ts}]\n" if ts else ""
-
     for msg in session.get("messages", []):
         role = msg.get("role")
         content = str(msg.get("content", "")).strip()
 
         if role == "custom_message":
-            ctype = msg.get("custom_type", "context")
             if content:
-                pending_context.append(f"[custom_message:{ctype}]\n{content}")
+                pending_context.append(content)
             continue
 
         if role == "user":
             parts = []
-            if prefix:
-                parts.append(prefix.rstrip())
-                prefix = ""
             if pending_context:
                 parts.extend(pending_context)
                 pending_context.clear()
@@ -62,9 +55,6 @@ def session_to_memu_input(session: dict[str, Any]) -> dict[str, Any]:
             if pending_context:
                 items.append({"type": "message", "role": "user", "content": "\n\n".join(pending_context)})
                 pending_context.clear()
-            if prefix:
-                items.append({"type": "message", "role": "user", "content": prefix.strip()})
-                prefix = ""
             if content:
                 items.append({"type": "message", "role": "assistant", "content": content})
             for tc in msg.get("tool_calls", []):

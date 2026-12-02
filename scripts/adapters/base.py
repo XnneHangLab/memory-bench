@@ -8,23 +8,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
-CODING_SYSTEM_PROMPT = (
-    "你是一个负责软件工程与记忆检索架构复盘的技术助手。"
-    "仅依据当前问题与检索到的工程记忆回答：保留可复用的结论、数字边界、约束与可核查线索；"
-    "若没有相关记忆支撑，直接说明不确定，不编造历史结论。"
-)
-
-
-def companion_system_prompt(card: dict[str, Any]) -> str:
-    return (
-        f"你是{card.get('name', '大肥鱼')}。{card.get('identity', '')}\n"
-        f"性格：{card.get('personality', '')}\n"
-        f"价值观：{card.get('values', '')}\n"
-        f"边界：{card.get('boundaries', '')}\n"
-        f"文风：{card.get('style', '')}"
-    )
-
-
 def flatten_messages_for_text(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Project canonical messages (with optional tool_calls/toolResult/custom_message) into user/assistant turns."""
     out: list[dict[str, str]] = []
@@ -42,10 +25,8 @@ def flatten_messages_for_text(messages: list[dict[str, Any]]) -> list[dict[str, 
         role = msg["role"]
         content = str(msg.get("content", "")).strip()
         if role == "custom_message":
-            ctype = msg.get("custom_type", "context")
-            snippet = f"[{ctype} 注入参考]\n{content}" if content else ""
-            if snippet:
-                pending_notes.append(snippet)
+            if content:
+                pending_notes.append(content)
         elif role == "user":
             combined = "\n\n".join([*pending_notes, content]) if pending_notes else content
             pending_notes.clear()
@@ -112,22 +93,10 @@ class ProbePayload:
     topic: str
     kind: str
     question: str
-    system_prompt: str
     retrieved: RetrieveResult
     retrieval_must_not: list[str] = field(default_factory=list)
     must: list[str] = field(default_factory=list)
     must_not: list[str] = field(default_factory=list)
-
-    def to_chat_messages(self) -> list[dict[str, str]]:
-        ctx = self.retrieved.render_context_block()
-        user_msg = (
-            f"相关记忆参考（仅作历史线索，若无直接帮助可忽略）：\n{ctx}\n\n"
-            f"当前问题：\n{self.question}"
-        )
-        return [
-            {"role": "system", "content": self.system_prompt},
-            {"role": "user", "content": user_msg},
-        ]
 
 
 class MemoryAdapter(ABC):
@@ -158,17 +127,12 @@ class MemoryAdapter(ABC):
         retrieved: RetrieveResult,
     ) -> ProbePayload:
         topic = probe.get("topic") or bundle.get("target_topic", "storytalk")
-        if topic == "coding":
-            sys_prompt = CODING_SYSTEM_PROMPT
-        else:
-            sys_prompt = companion_system_prompt(bundle.get("companion_card", {}))
         return ProbePayload(
             probe_id=probe["id"],
             node_id=probe["node_id"],
             topic=topic,
             kind=probe["kind"],
             question=probe["question"],
-            system_prompt=sys_prompt,
             retrieved=retrieved,
             retrieval_must_not=list(probe.get("retrieval_must_not", [])),
             must=list(probe.get("must", [])),
