@@ -10,6 +10,7 @@ import argparse
 import html
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -617,6 +618,9 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> None:
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
+    tz_cst = timezone(timedelta(hours=8))
+    base_day = datetime(2026, 10, 1, 0, 0, tzinfo=tz_cst)
+
     for preset_name, preset in tree.get("replay_presets", {}).items():
         target_topic = preset["target_topic"]
         target_entries = tree["topics"][target_topic]["rubrics"]
@@ -630,8 +634,37 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                 for e in entries:
                     interference_entries.append((tid, bucket_name, e["id"]))
 
+        # Collect distractor keywords from nodes actually mixed into this replay.
+        interference_keywords: list[str] = []
+        seen_kw: set[str] = set()
+        for tid, bucket_name, nid in interference_entries:
+            inode = rubric_nodes.get(nid) or no_rubric_nodes[nid]
+            cand_kws = list(inode.get("keywords", []))
+            if tid != target_topic and bucket_name == "rubrics":
+                # Include topic-specific anchor tags/words only when cross-topic
+                cand_kws.extend(inode.get("tags", []))
+            for kw in cand_kws:
+                k_clean = str(kw).strip()
+                k_low = k_clean.lower()
+                if len(k_clean) >= 2 and k_low not in seen_kw:
+                    seen_kw.add(k_low)
+                    interference_keywords.append(k_clean)
+
         sessions = []
         probes = []
+        last_dt = base_day - timedelta(days=1)
+
+        def next_timestamp(topic: str) -> str:
+            nonlocal last_dt
+            # Advance monotonically: daytime hours (14:xx) for coding, evening hours (22:xx) for storytalk.
+            hour_slot = 14 if topic == "coding" else 22
+            cand = last_dt.replace(hour=hour_slot, minute=0, second=0, microsecond=0)
+            if cand <= last_dt:
+                cand += timedelta(days=1)
+            else:
+                cand += timedelta(minutes=15)
+            last_dt = cand
+            return cand.isoformat()
 
         def emit_interference(item: tuple[str, str, str]) -> None:
             tid, bucket_name, nid = item
@@ -639,6 +672,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             for s in inode["resource"]:
                 sessions.append({
                     "session_index": len(sessions) + 1,
+                    "simulated_timestamp": next_timestamp(tid),
                     "topic": tid,
                     "bucket": bucket_name,
                     "node_id": nid,
@@ -658,9 +692,14 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             if slot_idx < len(target_entries):
                 entry = target_entries[slot_idx]
                 node = rubric_nodes[entry["id"]]
+                target_blob = json.dumps(node["resource"], ensure_ascii=False).lower()
+                derived_must_not = [
+                    kw for kw in interference_keywords if kw.lower() not in target_blob
+                ]
                 for s in node["resource"]:
                     sessions.append({
                         "session_index": len(sessions) + 1,
+                        "simulated_timestamp": next_timestamp(target_topic),
                         "topic": target_topic,
                         "bucket": "rubrics",
                         "node_id": node["id"],
@@ -669,10 +708,12 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                     })
                 end_idx = len(sessions)
                 for p in node["probes"]:
+                    merged_rmn = list(dict.fromkeys([*p.get("retrieval_must_not", []), *derived_must_not]))
                     probes.append({
                         "node_id": node["id"],
                         "topic": target_topic,
                         **p,
+                        "retrieval_must_not": merged_rmn,
                         "after_replay_session": end_idx,
                     })
 

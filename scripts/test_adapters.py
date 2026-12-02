@@ -1,0 +1,146 @@
+"""Offline verification for Replay bundles, baseline adapters, and MemUAdapter (`memu memorize` / `retrieve`).
+
+Usage:
+  python scripts/test_adapters.py
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from adapters import (  # noqa: E402
+    FullHistoryAdapter,
+    MemUAdapter,
+    NoMemoryAdapter,
+    OracleAdapter,
+    RetrieveResult,
+    RetrievedChunk,
+)
+from adapters.memu import MemUConfig  # noqa: E402
+
+
+def assert_replay_bundles() -> tuple[dict, dict]:
+    st = json.loads((ROOT / "bench" / "generated" / "storytalk-high-contamination.json").read_text(encoding="utf-8"))
+    cd = json.loads((ROOT / "bench" / "generated" / "coding-high-contamination.json").read_text(encoding="utf-8"))
+    for name, bundle in (("storytalk", st), ("coding", cd)):
+        sessions = bundle["sessions"]
+        assert len(sessions) == 33, f"{name} expected 33 sessions, got {len(sessions)}"
+        ts_list = [s["simulated_timestamp"] for s in sessions]
+        assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), f"{name} timestamps not strictly monotonic"
+        for probe in bundle["probes"]:
+            assert probe["retrieval_must_not"], f"{name} probe {probe['id']} missing derived retrieval_must_not"
+    assert len(st["probes"]) == 23
+    assert len(cd["probes"]) == 4
+    print("PASS: replay bundles monotonic timestamps and derived retrieval_must_not")
+    return st, cd
+
+
+def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
+    for adapter_cls in (NoMemoryAdapter, OracleAdapter, FullHistoryAdapter):
+        ad = adapter_cls()
+        rep = ad.memorize(st["sessions"])
+        probe = st["probes"][0]
+        res = ad.retrieve(probe["question"], topic="storytalk", probe=probe)
+        payload = ad.prepare_probe_payload(probe, st, res)
+        assert not hasattr(payload, "system_prompt")
+        assert payload.question == probe["question"]
+        if adapter_cls is NoMemoryAdapter:
+            assert rep.sessions_ingested == 0 and len(res.chunks) == 0
+        elif adapter_cls is OracleAdapter:
+            assert len(res.chunks) == 1 and res.chunks[0].source == probe["node_id"]
+        elif adapter_cls is FullHistoryAdapter:
+            assert len(res.chunks) == 33
+
+    ad = OracleAdapter()
+    ad.memorize(cd["sessions"])
+    cprobe = cd["probes"][0]
+    cres = ad.retrieve(cprobe["question"], topic="coding", probe=cprobe)
+    cpayload = ad.prepare_probe_payload(cprobe, cd, cres)
+    assert cpayload.question == cprobe["question"]
+    assert len(cres.chunks) == 1 and "0.820" in cres.chunks[0].text
+    print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload")
+
+
+def assert_memu_adapter(st: dict, cd: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="memu-adapter-test-") as tmp:
+        tmp_dir = Path(tmp)
+        adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "bench.sqlite3"))
+
+        # 1. Batch export across all 33 sessions (including coding session with tool_calls/toolResult/custom_message)
+        export_dir = tmp_dir / "exported"
+        batches = adapter.export_memorize_batches(cd["sessions"], export_dir)
+        assert [len(b) for b in batches] == [10, 10, 10, 3], f"unexpected batch sizes: {[len(b) for b in batches]}"
+
+        # Verify custom_message L55 survived verbatim without bench-injected wrapper prompts or timestamp prefixes
+        coding_file = next(export_dir.glob("*embedding-retrieval-relevance.json"))
+        coding_payload = json.loads(coding_file.read_text(encoding="utf-8"))
+        assert coding_payload["schema_version"] == "1.0"
+        types_present = {it["type"] for it in coding_payload["items"]}
+        assert types_present == {"message", "tool_call", "tool_result"}, types_present
+        msg_contents = [it["content"] for it in coding_payload["items"] if it["type"] == "message"]
+        assert not any("[session_timestamp:" in c or "[custom_message:" in c for c in msg_contents)
+        assert any("memU retrieval completed successfully." in c for c in msg_contents)
+
+        # 2. Prepare probe payload formatting
+        fake_ret = RetrieveResult(
+            chunks=[RetrievedChunk(text="扣掉公共方向后，git status 残差仅 0.057。", source="memu-audit.md", score=0.71, track="memory")],
+            latency_ms=12.3,
+        )
+        pp = adapter.prepare_probe_payload(cd["probes"][0], cd, fake_ret)
+        assert "0.057" in pp.retrieved.render_context_block()
+
+        # 3. Validate against real C:\lab\memU Pydantic MemorizeInput + isolated CLI prepare/discard if present
+        memu_py = Path(r"C:\lab\memU\.venv\Scripts\python.exe")
+        if memu_py.is_file():
+            validator_code = (
+                "import json, pathlib, sys; "
+                "from memu.app.memorize.input import MemorizeInput; "
+                "files = sorted(pathlib.Path(sys.argv[1]).glob('0*.json')); "
+                "assert len(files) == 33; "
+                "[MemorizeInput.model_validate(json.loads(p.read_text(encoding='utf-8'))) for p in files]; "
+                "print('MEMU_PYDANTIC_OK', len(files))"
+            )
+            r = subprocess.run([str(memu_py), "-c", validator_code, str(export_dir)], capture_output=True, text=True, check=True)
+            assert "MEMU_PYDANTIC_OK 33" in r.stdout
+
+            # Also verify StoryTalk batch against MemorizeInput
+            st_dir = tmp_dir / "st_export"
+            adapter.export_memorize_batches(st["sessions"], st_dir)
+            r2 = subprocess.run([str(memu_py), "-c", validator_code, str(st_dir)], capture_output=True, text=True, check=True)
+            assert "MEMU_PYDANTIC_OK 33" in r2.stdout
+
+            # Test live `memu list-files` and `memu memorize prepare` + `discard` against isolated DB + isolated MEMU_CONFIG
+            env = adapter._build_env()
+            listed = adapter._run_cli(["list-files", *adapter._common_cli_flags()], env=env)
+            assert listed == {"recall_files": []}, f"unexpected non-empty isolated DB: {listed}"
+
+            coding_batch_files = [str(coding_file), str(batches[0][0])]
+            prepared = adapter._run_cli(["memorize", "prepare", *coding_batch_files, *adapter._common_cli_flags()], env=env)
+            run_id = prepared["run_id"]
+            try:
+                assert prepared["jobs"] and prepared["executor_prompt"]
+                assert Path(prepared["workspace"]).is_dir()
+            finally:
+                discarded = adapter._run_cli(["memorize", "discard", run_id, "--json"], env=env)
+                assert discarded.get("discarded") is True
+            print("PASS: live memU MemorizeInput schema validation (66 sessions) + isolated prepare/discard/list-files")
+        else:
+            print("PASS: offline MemUAdapter checks (real C:\\lab\\memU venv not present)")
+
+
+def main() -> None:
+    st, cd = assert_replay_bundles()
+    assert_baselines_and_probe_payloads(st, cd)
+    assert_memu_adapter(st, cd)
+    print("ALL ADAPTER TESTS PASSED")
+
+
+if __name__ == "__main__":
+    main()
