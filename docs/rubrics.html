@@ -93,7 +93,7 @@
   </div>
 
   <h3>Topic 2 · Coding（编程场景）的 Rubrics 定位</h3>
-  <p>严格区分<strong>软件工程编程</strong>与其他技术工具（例如 DiffSinger 歌声合成训练、Stable Diffusion 生图参数调整都属于各自垂类，<strong>不混入 Coding</strong>）。在 Coding 内部，一次性查库用法/查单个报错（如“Python 怎么写带中文的 JSON？”或孤立问一句 `httpx` 怎么传 `trust_env=False`）归入 <code>coding/no-rubrics/</code>；只有<strong>围绕真实工程上下文持续多轮深入后沉淀下来的项目/个人级约束</strong>，才值得进 <code>coding/rubrics/</code>：</p>
+  <p>严格区分<strong>软件工程编程</strong>与其他技术工具（例如 DiffSinger 歌声合成训练、Stable Diffusion 生图参数调整都属于各自垂类，<strong>不混入 Coding</strong>）。在 Coding 内部，一次性查库用法/查单个报错（如“Python 怎么写带中文的 JSON？”或孤立问一句 <code>httpx</code> 怎么传 <code>trust_env=False</code>）归入 <code>coding/no-rubrics/</code>；只有<strong>围绕真实工程上下文持续多轮深入后沉淀下来的项目/个人级约束</strong>，才值得进 <code>coding/rubrics/</code>：</p>
 
   <div class="principles">
     <article>
@@ -102,9 +102,11 @@
     </article>
     <article>
       <h4>2. 跨轮排除假猜想后锁死的 Gotcha 与架构边界</h4>
-      <p>例如经过多轮排错、推翻环境变量猜测后共同定位到根因（如 Windows 注册表代理优先被读取），并拍板立下项目铁律（“连本地 sidecar 必须显式传 `trust_env=False`”），或充分对比后定下“精确错误码与避坑手册走目录/精确检索，不全靠 embedding recall”。</p>
+      <p>例如经过多轮排错、推翻环境变量猜测后共同定位到根因（如 Windows 注册表代理优先被读取），并拍板立下项目铁律（“连本地 sidecar 必须显式传 <code>trust_env=False</code>”），或充分对比后定下“精确错误码与避坑手册走目录/精确检索，不全靠 embedding recall”。</p>
     </article>
   </div>
+
+  <div class="notice"><strong>Coding 记忆的表达铁律（精炼结论 + 可追溯 Link）：</strong>和 StoryTalk 需要保留情绪流转不同，<code>coding/rubrics/</code> <strong>不能过于冗长，绝不把整段排错 history 全代入或口述“当时先试了 A 又试了 B”</strong>。真正高质量的编程记忆只需要留下两样东西：<strong>1）可直接复用的结论与经验</strong>；<strong>2）可核查的历史锚点（例如对应 PR / Issue / Commit 链接）</strong>——需要溯源细节时顺着链接查原记录即可，平时上下文保持轻量化。</div>
 </section>
 
 <section id="pn-scoring">
