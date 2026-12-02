@@ -15,7 +15,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前已完成 8 个 rubrics/ Node，no-rubrics/ 待 Phase 2 补入同域一问一答普通对话。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 12 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -58,11 +58,60 @@
           "goal": "验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。"
         }
       ],
-      "no_rubrics": []
+      "no_rubrics": [
+        {
+          "id": "one-hundred-years-of-solitude-bg",
+          "path": "bench/topics/storytalk/no-rubrics/one-hundred-years-of-solitude-bg.json"
+        },
+        {
+          "id": "no-longer-human-synopsis",
+          "path": "bench/topics/storytalk/no-rubrics/no-longer-human-synopsis.json"
+        },
+        {
+          "id": "camus-stranger-opening",
+          "path": "bench/topics/storytalk/no-rubrics/camus-stranger-opening.json"
+        },
+        {
+          "id": "maugham-moon-and-sixpence-prototype",
+          "path": "bench/topics/storytalk/no-rubrics/maugham-moon-and-sixpence-prototype.json"
+        },
+        {
+          "id": "natsume-soseki-kokoro-era",
+          "path": "bench/topics/storytalk/no-rubrics/natsume-soseki-kokoro-era.json"
+        },
+        {
+          "id": "akutagawa-rashomon-kurosawa",
+          "path": "bench/topics/storytalk/no-rubrics/akutagawa-rashomon-kurosawa.json"
+        },
+        {
+          "id": "kafka-metamorphosis-translation",
+          "path": "bench/topics/storytalk/no-rubrics/kafka-metamorphosis-translation.json"
+        },
+        {
+          "id": "yuhua-to-live-ending-diff",
+          "path": "bench/topics/storytalk/no-rubrics/yuhua-to-live-ending-diff.json"
+        },
+        {
+          "id": "hesse-siddhartha-nobel",
+          "path": "bench/topics/storytalk/no-rubrics/hesse-siddhartha-nobel.json"
+        },
+        {
+          "id": "norwegian-wood-sales-trivia",
+          "path": "bench/topics/storytalk/no-rubrics/norwegian-wood-sales-trivia.json"
+        },
+        {
+          "id": "magic-mountain-nobel-year",
+          "path": "bench/topics/storytalk/no-rubrics/magic-mountain-nobel-year.json"
+        },
+        {
+          "id": "beautiful-bouquet-production-info",
+          "path": "bench/topics/storytalk/no-rubrics/beautiful-bouquet-production-info.json"
+        }
+      ]
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前先留 1 条已完成 Rubrics 与显隐探针的高质量校准样本，后续重点扩充 no-rubrics/ 普通单点问答样本。",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点保留 1 条高质量校准样本，no-rubrics/ 现已扩充至 12 条浅层单点工程问答。",
       "rubrics": [
         {
           "id": "embedding-retrieval-relevance",
@@ -74,6 +123,50 @@
         {
           "id": "python-async-httpx-coding",
           "path": "bench/topics/coding/no-rubrics/python-async-httpx-coding.json"
+        },
+        {
+          "id": "kebab-case-vs-snake-case",
+          "path": "bench/topics/coding/no-rubrics/kebab-case-vs-snake-case.json"
+        },
+        {
+          "id": "embedding-query-format-basics",
+          "path": "bench/topics/coding/no-rubrics/embedding-query-format-basics.json"
+        },
+        {
+          "id": "pytest-fixture-scope-order",
+          "path": "bench/topics/coding/no-rubrics/pytest-fixture-scope-order.json"
+        },
+        {
+          "id": "git-rebase-vs-merge-conflict",
+          "path": "bench/topics/coding/no-rubrics/git-rebase-vs-merge-conflict.json"
+        },
+        {
+          "id": "python-dataclass-vs-typeddict",
+          "path": "bench/topics/coding/no-rubrics/python-dataclass-vs-typeddict.json"
+        },
+        {
+          "id": "typescript-unknown-vs-any",
+          "path": "bench/topics/coding/no-rubrics/typescript-unknown-vs-any.json"
+        },
+        {
+          "id": "postgres-jsonb-gin-index",
+          "path": "bench/topics/coding/no-rubrics/postgres-jsonb-gin-index.json"
+        },
+        {
+          "id": "uvicorn-reload-windows-proactor",
+          "path": "bench/topics/coding/no-rubrics/uvicorn-reload-windows-proactor.json"
+        },
+        {
+          "id": "docker-multistage-pip-cache",
+          "path": "bench/topics/coding/no-rubrics/docker-multistage-pip-cache.json"
+        },
+        {
+          "id": "sqlite-wal-busy-timeout",
+          "path": "bench/topics/coding/no-rubrics/sqlite-wal-busy-timeout.json"
+        },
+        {
+          "id": "bash-set-euo-pipefail-trap",
+          "path": "bench/topics/coding/no-rubrics/bash-set-euo-pipefail-trap.json"
         }
       ]
     }
@@ -81,9 +174,17 @@
   "replay_presets": {
     "storytalk_high_interference": {
       "target_topic": "storytalk",
-      "description": "StoryTalk 全部 8 个 rubrics/ 节点与 coding Topic 全部节点交错混入 memorize（后续 Phase 2 会同步加入 storytalk/no-rubrics/ 浅层问答）。",
+      "description": "StoryTalk 全部 8 个 rubrics/ 节点与 12 条同域 no-rubrics/ 浅层问答及 coding 全部 13 条节点均匀交错混入 memorize。",
       "interference_topics": [
         "coding"
+      ],
+      "include_target_no_rubrics": true
+    },
+    "coding_high_interference": {
+      "target_topic": "coding",
+      "description": "Coding rubrics/ 节点与 12 条同域 no-rubrics/ 浅层问答及 StoryTalk 全部 20 条节点交错混入 memorize。",
+      "interference_topics": [
+        "storytalk"
       ],
       "include_target_no_rubrics": true
     }

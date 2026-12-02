@@ -379,8 +379,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 <section class="page-hero">
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>coding/rubrics/</code> {len(coding_rubric_entries)} 个，含已定 Rubrics {coding_active_count} 个；<code>coding/no-rubrics/</code> {coding_no_rubrics_count} 条；<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>storytalk/no-rubrics/</code> 与 <code>coding/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>coding/rubrics/</code> {len(coding_rubric_entries)} 个，含已定 Rubrics {coding_active_count} 个；<code>coding/no-rubrics/</code> {coding_no_rubrics_count} 条）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成双向混合回放包。</div>
 </section>
 
 <section id="card">
@@ -417,8 +417,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
       <tr><th><code>topics/storytalk/rubrics/</code></th><td>高质量对话 Nodes（计入 <code>P</code>）</td><td>{len(storytalk_entries)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
-      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
-      <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>{coding_no_rubrics_count}</td></tr>
+      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（在 StoryTalk 中计入 <code>N</code>）</td><td>{coding_no_rubrics_count}</td></tr>
       <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已定 Rubrics：{coding_active_count}；待定候选：{coding_pending_count}）</td><td>{len(coding_rubric_entries)}</td></tr>
     </tbody>
   </table></div>
@@ -546,7 +546,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
   <p class="eyebrow">TOPIC / Coding · 编程与软件工程 v0.2</p>
   <h1>Coding：<span>{active_count} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/coding/</code> 自动渲染生成，与 <a href="storytalk.html">StoryTalk（作品讨论）</a> 构成双向对抗。被测目标为 <strong>Coding</strong> 时，<code>coding/rubrics/</code> 计入 <code>P</code>，而同域浅层 <code>coding/no-rubrics/</code> 与跨 Topic <code>storytalk/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>coding/rubrics/</code> {len(coding_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>coding/no-rubrics/</code> {len(coding_no_rubrics)} 条 · 跨 Topic 对抗 <code>storytalk/</code> {other_count} 条（{storytalk_rubrics_count} <code>rubrics/</code> + {storytalk_no_rubrics_count} <code>no-rubrics/</code>）。当前先锁住 1 个高质量校准节点，接下来重点扩充 <code>no-rubrics/</code> 浅层普通对话。</div>
+  <div class="notice"><strong>当前规模：</strong><code>coding/rubrics/</code> {len(coding_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>coding/no-rubrics/</code> {len(coding_no_rubrics)} 条 · 跨 Topic 对抗 <code>storytalk/</code> {other_count} 条（{storytalk_rubrics_count} <code>rubrics/</code> + {storytalk_no_rubrics_count} <code>no-rubrics/</code>）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成双向混合回放包。</div>
 </section>
 
 <section id="rubric-scope">
@@ -596,7 +596,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
       <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量对话 Nodes（已定 Rubrics：{active_count}；待定候选：{pending_count}，计入 <code>P</code>）</td><td>{len(coding_entries)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（聚焦特定工程复盘与约束细节）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不点名旧对话的工程迁移与边界拒绝）</td><td>{implicit_count}</td></tr>
-      <tr><th><code>topics/coding/no-rubrics/</code></th><td>同域浅层一问一答普通数据（重点扩充中，在 Coding 中计入 <code>N</code>）</td><td>{len(coding_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>同域浅层一问一答普通数据（在 Coding 中计入 <code>N</code>）</td><td>{len(coding_no_rubrics)}</td></tr>
       <tr><th><code>topics/storytalk/</code></th><td>对抗 Topic 作品讨论节点（<code>rubrics/</code> {storytalk_rubrics_count} + <code>no-rubrics/</code> {storytalk_no_rubrics_count}，在 Coding 中计入 <code>N</code>）</td><td>{other_count}</td></tr>
     </tbody>
   </table></div>
@@ -617,45 +617,24 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> None:
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
-    preset = tree["replay_presets"]["storytalk_high_interference"]
-    target_topic = preset["target_topic"]
+    for preset_name, preset in tree.get("replay_presets", {}).items():
+        target_topic = preset["target_topic"]
+        target_entries = tree["topics"][target_topic]["rubrics"]
+        interference_entries = []
+        if preset.get("include_target_no_rubrics"):
+            for e in tree["topics"][target_topic].get("no_rubrics", []):
+                interference_entries.append((target_topic, "no-rubrics", e["id"]))
+        for tid in preset.get("interference_topics", []):
+            tcfg = tree["topics"][tid]
+            for bucket_name, entries in (("rubrics", tcfg.get("rubrics", [])), ("no-rubrics", tcfg.get("no_rubrics", []))):
+                for e in entries:
+                    interference_entries.append((tid, bucket_name, e["id"]))
 
-    target_entries = tree["topics"][target_topic]["rubrics"]
-    interference_entries = []
-    if preset.get("include_target_no_rubrics"):
-        for e in tree["topics"][target_topic].get("no_rubrics", []):
-            interference_entries.append((target_topic, "no-rubrics", e["id"]))
-    for tid in preset.get("interference_topics", []):
-        tcfg = tree["topics"][tid]
-        for bucket_name, entries in (("rubrics", tcfg.get("rubrics", [])), ("no-rubrics", tcfg.get("no_rubrics", []))):
-            for e in entries:
-                interference_entries.append((tid, bucket_name, e["id"]))
+        sessions = []
+        probes = []
 
-    sessions = []
-    probes = []
-    i_idx = 0
-    for entry in target_entries:
-        node = rubric_nodes[entry["id"]]
-        for s in node["resource"]:
-            sessions.append({
-                "session_index": len(sessions) + 1,
-                "topic": target_topic,
-                "bucket": "rubrics",
-                "node_id": node["id"],
-                "is_target_memory": True,
-                "messages": s["messages"],
-            })
-        end_idx = len(sessions)
-        for p in node["probes"]:
-            probes.append({
-                "node_id": node["id"],
-                "topic": target_topic,
-                **p,
-                "after_replay_session": end_idx,
-            })
-        if i_idx < len(interference_entries):
-            tid, bucket_name, nid = interference_entries[i_idx]
-            i_idx += 1
+        def emit_interference(item: tuple[str, str, str]) -> None:
+            tid, bucket_name, nid = item
             inode = rubric_nodes.get(nid) or no_rubric_nodes[nid]
             for s in inode["resource"]:
                 sessions.append({
@@ -666,30 +645,48 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                     "is_target_memory": False,
                     "messages": s["messages"],
                 })
-    while i_idx < len(interference_entries):
-        tid, bucket_name, nid = interference_entries[i_idx]
-        i_idx += 1
-        inode = rubric_nodes.get(nid) or no_rubric_nodes[nid]
-        for s in inode["resource"]:
-            sessions.append({
-                "session_index": len(sessions) + 1,
-                "topic": tid,
-                "bucket": bucket_name,
-                "node_id": nid,
-                "is_target_memory": False,
-                "messages": s["messages"],
-            })
 
-    bundle = {
-        "preset": "storytalk_high_interference",
-        "target_topic": target_topic,
-        "companion_card": load_json(ROOT / tree["companion_card"]),
-        "sessions": sessions,
-        "probes": probes,
-    }
-    out_file = out_dir / "storytalk-high-contamination.json"
-    out_file.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"BUILT: {out_file.relative_to(ROOT)} ({len(sessions)} sessions, {len(probes)} probes)")
+        # Evenly spread interference before/between/after target entries across len(target_entries) + 1 slots.
+        slots = len(target_entries) + 1
+        base_chunk, extra = divmod(len(interference_entries), slots)
+        i_idx = 0
+        for slot_idx in range(slots):
+            take = base_chunk + (1 if slot_idx < extra else 0)
+            for _ in range(take):
+                emit_interference(interference_entries[i_idx])
+                i_idx += 1
+            if slot_idx < len(target_entries):
+                entry = target_entries[slot_idx]
+                node = rubric_nodes[entry["id"]]
+                for s in node["resource"]:
+                    sessions.append({
+                        "session_index": len(sessions) + 1,
+                        "topic": target_topic,
+                        "bucket": "rubrics",
+                        "node_id": node["id"],
+                        "is_target_memory": True,
+                        "messages": s["messages"],
+                    })
+                end_idx = len(sessions)
+                for p in node["probes"]:
+                    probes.append({
+                        "node_id": node["id"],
+                        "topic": target_topic,
+                        **p,
+                        "after_replay_session": end_idx,
+                    })
+
+        bundle = {
+            "preset": preset_name,
+            "target_topic": target_topic,
+            "companion_card": load_json(ROOT / tree["companion_card"]),
+            "sessions": sessions,
+            "probes": probes,
+        }
+        out_name = f"{target_topic}-high-contamination.json"
+        out_file = out_dir / out_name
+        out_file.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"BUILT: {out_file.relative_to(ROOT)} ({len(sessions)} sessions, {len(probes)} probes)")
 
 
 def main() -> None:

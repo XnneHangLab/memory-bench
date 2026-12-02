@@ -1,0 +1,27 @@
+{
+  "id": "postgres-jsonb-gin-index",
+  "topic": "coding",
+  "title": "PostgreSQL JSONB 字段什么时候加 GIN 索引有效",
+  "keywords": [
+    "PostgreSQL",
+    "JSONB",
+    "GIN",
+    "sql-index"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Postgres 里一张表有个 `metadata jsonb` 字段，我常按 `metadata->>'env' = 'prod'` 查询，直接建普通 GIN 索引会走索引吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "不会。`metadata->>'env'` 提取的是 `text`，对 `metadata` 整列建的 GIN 索引无法支持这个文本等值条件。\n\n保留原查询的话，可以建 B-tree 表达式索引：\n\n```sql\nCREATE INDEX idx_my_table_env ON my_table ((metadata->>'env'));\n```\n\n如果想用整列的 GIN 索引，可以把条件改成 JSONB 包含查询 `WHERE metadata @> '{\"env\":\"prod\"}'::jsonb`。\n\n实际是否走索引由优化器决定。表很小或 `prod` 占比很高时，顺序扫描可能更快，可以用 `EXPLAIN` 查看计划。"
+        }
+      ]
+    }
+  ]
+}

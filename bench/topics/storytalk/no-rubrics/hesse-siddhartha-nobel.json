@@ -1,0 +1,27 @@
+{
+  "id": "hesse-siddhartha-nobel",
+  "topic": "storytalk",
+  "title": "黑塞《悉达多》与诺贝尔文学奖作品归属",
+  "keywords": [
+    "悉达多",
+    "赫尔曼黑塞",
+    "玻璃球游戏",
+    "荒原狼"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "赫尔曼·赫塞的《悉达多》讲的是佛陀乔达摩本人，还是另一个同名的婆罗门青年？顺便他拿诺贝尔奖主要评的是《玻璃球游戏》吧？"
+        },
+        {
+          "role": "assistant",
+          "content": "《悉达多》的主角是赫塞虚构的一位同名婆罗门青年。佛陀乔达摩也在书中出场，主角曾亲自拜见他、听他讲法，随后继续走自己的求道之路。\n\n《玻璃球游戏》确实是赫塞获奖时受到重视的代表作。1946 年诺贝尔文学奖的正式授奖理由评价的是他的整体创作，称赞其作品的灵感与大胆、深刻的洞察，以及所体现的古典人道主义理想和高超的文体技巧。[诺贝尔奖官网](https://www.nobelprize.org/prizes/literature/1946/hesse/facts/)"
+        }
+      ]
+    }
+  ]
+}

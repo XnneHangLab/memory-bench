@@ -1,0 +1,35 @@
+{
+  "id": "kebab-case-vs-snake-case",
+  "topic": "coding",
+  "title": "kebab-case 与 snake_case 命名风格的起源与使用场景",
+  "keywords": [
+    "kebab-case",
+    "snake_case",
+    "naming-convention",
+    "syntax"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "--C--lab-survey--/2026-10-13T07-46-25-461Z_01a1343a-1a34-74f3-86c2-0007a935276f.jsonl",
+      "messages": [
+        {
+          "role": "user",
+          "content": "kebab-case 和 snake-case 都是啥意思啊，有啥起源和关联没有"
+        },
+        {
+          "role": "assistant",
+          "content": "它们都是**把多个单词拼成一个名字的命名风格**，区别主要是用什么符号分隔。\n\n| 风格 | 示例 | 中文常见叫法 |\n|---|---|---|\n| **kebab-case** | `user-profile-name` | 短横线命名、烤串命名 |\n| **snake_case** | `user_profile_name` | 下划线命名、蛇形命名 |\n| camelCase | `userProfileName` | 小驼峰命名 |\n| PascalCase | `UserProfileName` | 大驼峰命名 |\n\n注意：蛇形命名通常写作 **`snake_case`**，让名称本身也符合它描述的格式。你写的 `snake-case` 能让人理解，但它本身采用的是 kebab-case 😄\n\n**名字的来源都是形象比喻：**\n\n- **kebab** 是烤肉串。`user-profile-name` 看起来像几个单词被短横线串在一起，所以叫“烤串命名”。这种风格也叫过 *hyphen-separated*、*dash-case*，以及 *Lisp case*——Lisp 里很常见。\n- **snake** 是蛇。`user_profile_name` 中的下划线把单词连成一条贴着底部延伸的长串，因此叫“蛇形命名”。下划线分隔的写法很早就存在于 C、Unix 等编程传统中；“snake case”这个名称是后来形成的，具体首创者和时间不太好确定。\n\n**它们的关联是：都用显式分隔符解决“名字里不能直接放空格”的问题。** 写法通常比这些昵称更早出现，并不是某个人一次性发明了一整套动物命名体系。\n\n实际选择常常取决于使用场景：\n\n- **网址、CSS 类名**常用 `kebab-case`：如 `/user-profile`、`.nav-item`。\n- **Python 变量和函数名、部分数据库字段**常用 `snake_case`：如 `user_name`、`get_user()`。\n\n一个关键原因是：在 Python、JavaScript 等很多语言里，`user-name` 会被解析成 **`user` 减去 `name`**，不能直接当普通变量名；`user_name` 则可以。所以它们不只是审美不同，也受语法限制。"
+        },
+        {
+          "role": "user",
+          "content": "了解了"
+        },
+        {
+          "role": "assistant",
+          "content": "嗯，记住就行：`kebab-case` 用短横线串起来，`snake_case` 用下划线连起来。"
+        }
+      ]
+    }
+  ]
+}
