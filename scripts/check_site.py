@@ -5,7 +5,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-REQUIRED_PAGES = ("index.html", "background.html", "storytalk.html", "coding.html", "rubrics.html", "roadmap.html", "references.html")
+REQUIRED_PAGES = ("index.html", "background.html", "storytalk.html", "coding.html", "rubrics.html", "leaderboard.html", "roadmap.html", "references.html")
 
 
 class Page(HTMLParser):
@@ -42,6 +42,7 @@ def main():
     assert {"card", "nodes", "distractors", "coverage"} <= set(pages["storytalk.html"].ids)
     assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["coding.html"].ids)
     assert {"data-view", "highlights", "pn-scoring", "schema"} <= set(pages["rubrics.html"].ids)
+    assert {"boards", "baselines", "qa-compare", "whitebox", "history"} <= set(pages["leaderboard.html"].ids)
     assert {"overview", "phases", "next"} <= set(pages["roadmap.html"].ids)
     assert {"scale-ref", "our-bench", "sharp-review"} <= set(pages["references.html"].ids)
 
