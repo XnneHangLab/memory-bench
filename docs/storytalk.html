@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 8 个对话 Node、23 道显隐探针与 3 条跨 Topic 干扰样本。">
+  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 8 个对话 Node、23 道显隐探针与 2 条跨 Topic 干扰样本。">
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -43,7 +43,7 @@
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>8 个 Rubrics Node 与 23 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个对话 Node（15 显性 + 8 隐性探针） · 对抗 Topic <code>coding/</code> 3 个节点（含 2 组真实 <code>pi</code> 清洗候选 + 1 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个对话 Node（15 显性 + 8 隐性探针） · 对抗 Topic <code>coding/</code> 2 个节点（含 1 组真实 <code>pi</code> 清洗候选 + 1 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -192,165 +192,7 @@ Boris 说早期确实用过 Voyage 给代码库建立 RAG 索引，后来采用 
 | 使用时机 | 现在值得自动注入，还是按需读取？ |
 | 证据与反馈循环 | 它是谁说的、如何证实，会不会只是模型重复自己？ |
 
-前两项是你指出的根因；后两项决定这些缺陷会被放大到什么程度。至于表格分隔线、断句、重复命中、阈值和 reranker，都是需要处理的具体问题，但不应再让它们主导整个方向。</p></div></details><p class="tags"><span>Embedding Retrieval</span><span>Relevance Filtering</span><span>Stale Context</span><span>Agentic Search</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/rubrics/（已清洗候选 · 待定 Rubrics） · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>单一修改时间倒挂与双时间模型调研</strong><p>承接关于记忆过时问题的讨论，用户设想在记忆 segment 上用 modify time / create time 判断新旧，却意识到“局部改动旧记录会让旧事实时间戳反超新事实”，而全量注入修改链又会让上下文爆炸。助手随后核对 memU 本地代码时间戳实现并调研 Graphiti、Martin Fowler 与 XTDB 的双时间模型（bitemporal），最终在 MrXnneHang/xnnehang.top#225 建了公开调研 Issue。</p><details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary><ul class="checks"><li>只用单一的 `updated_at` 或 `created_at` 无法代表记忆内容的新旧：只要局部修改了旧记录的措辞（memU 当前文本变更走删旧建新），旧事实的存储时间就会晚于后来发生的新事实。</li><li>把整串修改链全量塞进检索结果会让上下文急剧膨胀，不具备可用性。</li><li>成熟解法是双时间模型（bitemporal）：把“事实什么时候生效/失效”（如 Graphiti 的 `valid_at`、`invalid_at`）和“系统什么时候创建/标记失效”（`created_at`、`expired_at`）分开存储，检索时只按需选取对应版本。</li></ul><p style="margin-top:6px;"><strong>History Links：</strong><a href="https://github.com/MrXnneHang/xnnehang.top/issues/225" target="_blank" rel="noopener">MrXnneHang/xnnehang.top/issues/225</a></p></details><details style="margin-top:6px;"><summary>展开对照对话（17 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我用脑子模拟了一下但是感觉好像它就像一个漏水的袋子很难补全。
-
-就简单以刚刚提到的增加 segment 的 modify time 来防止 agent update 时漏掉 【首先现在已经有了 segment 的 modify time 了吧】
-
-但是这个 modify time 似乎会因为 segement 的局部 update 而更新，导致旧的记忆在 time 上面新于新记忆。
-
-同时如果比较 create time 的话，我们也不能确定记忆在 create 后不再更新，不能作为依据。
-
-如果把整个 modify 链条都记录下来，那会让 retrieve 的内容膨胀到一个非常恐怖的地步，但这个是唯一一个算得上 solution 的东西，但是这个 solution 非常地暴力。
-
-仅仅针对这个问题，那些工程和博客里有具体解法吗</p><p class="turn"><span class="who">它</span>我会先核实 segment 时间戳现在的更新语义，再查这类“记录更新时间不等于事实有效时间”的具体实现，重点看它们如何避免把完整修改历史塞进检索上下文。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>bash</code>: <code>{&quot;command&quot;: &quot;grep -nE &#x27;new_texts|stored|stale_ids|additions|create_segment|updated_at|created_at&#x27; &lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py &lt;lab&gt;/memU-pi-retrieval-hook/src/memu/database/models.py &lt;lab&gt;/memU-pi-retrieval-hook/src</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (bash · 3,520 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:111:    has to be fetched, so an unchanged caption keeps the one already stored.
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:112:    ``stale_ids`` are surplus rows for the same url, dropped after the survivor
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:120:    stale_ids: list[str]
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:127:    stale_ids: list[str]
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:128:    additions: list[tuple[str, int]]
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:442:                    stale_ids=[res.id for res in matches[1:]],
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:458:        ``created_at`` survive a recommit the way a recall file&#x27;s do; only a genuinely
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:469:                # Caption unchanged, so no vector was fetched: carry the stored one over.
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:496:            for stale_id in plan.stale_ids:
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:594:        &quot;&quot;&quot;Diff a file&#x27;s stored segments against the texts it will have after the write.
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:600:        new_texts = self._commit_segment_texts_for_file(
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:603:        # A file that does not exist yet cannot have stored segments, so it needs no read.
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:604:        stored = store.recall_file_segment_repo.list_segments_for_file(existing.id) if existing else []
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:605:        stored_texts = {seg.text for seg in stored}
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:606:        new_set = set(new_texts)
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:608:            stale_ids=[seg.id for seg in stored if seg.text not in new_set],
-&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:609:...</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>bash</code>: <code>{&quot;command&quot;: &quot;python3 - &lt;&lt;&#x27;PY&#x27;\nimport urllib.request,re,html,concurrent.futures\nitems=[(&#x27;readme&#x27;,&#x27;https://raw.githubusercontent.com/getzep/graphiti/main/README.md&#x27;,[&#x27;temporal&#x27;,&#x27;invalid&#x27;,&#x27;LLM&#x27;]),(&#x27;invalidate&#x27;,&#x27;https://raw.githubusercontent.</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (bash · 2,738 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">readme https://raw.githubusercontent.com/getzep/graphiti/main/README.md
- Graphiti A Framework for Building Temporal Knowledge Graphs [![Lint](https://github.com/getzep/Graphiti/actions/workflows/lint.yml/badge.svg?style=flat)](https://github.com/getzep/Graphiti/actions/workflows/lint.yml) [![Unit Tests](https://github.com/getzep/Graphiti/actions/workflows/unit_tests.yml/badge.svg)](https://github.com/getzep/Graphiti/actions/workflows/unit_tests.yml) [![MyPy Check](https://github.com/getzep/Graphiti/actions/workflows/typecheck.yml/badge.svg)](https://github.com/getzep/Graphiti/actions/workflows/typecheck.yml) [![GitHub Repo stars](https://img.shields.io/github/stars/getzep/graphiti)](https://github.com/getzep/graphiti/stargazers) [![arXiv](https://img.shields.io/badge/arXiv-2501.13956-b31b1b.svg?style=flat)](https://arxiv.org/abs/2501.13956) [![Release](https://img.shields.io/github/v/release/getzep/graphiti?style=flat&amp;label=Release&amp;color=limegreen)](https://github.com/getzep/graphiti/releases) &gt; [!NOTE] &gt; **We&#x27;re Hiring!** Build context graphs that power reliable, personalized, fast production AI agents. &gt; Come build with us — we&#x27;re hiring Engineers and Developer Relations folks. [View open roles](https://www.getzep.com/careers/). ⭐ *Help us reach more developers and grow the Graphiti c
- open roles](https://www.getzep.com/careers/). ⭐ *Help us reach more developers and grow the Graphiti community. Star this repo!* Graphiti is a framework for building and querying temporal context graphs for AI agents. Unlike static knowledge graphs, Graphiti&#x27;s context graphs track how facts change over time, maintain provenance to source data, and support both prescribed and learned ontology — making them purpose-built for agents operating on evolving, real-world data. Unlike traditional retrieval-augmented generation (RAG) methods, Graphiti continuously integrates user interactions, structured and unstructured enterprise data, and external information into a coherent, queryable gra...</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>bash</code>: <code>{&quot;command&quot;: &quot;python3 - &lt;&lt;&#x27;PY&#x27;\nimport urllib.request\ns=urllib.request.urlopen(&#x27;https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/utils/maintenance/edge_operations.py&#x27;,timeout=20).read().decode()\nfor name in [&#x27;async def </code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (bash · 3,474 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">async def resolve_extracted_edge(
-    llm_client: LLMClient,
-    extracted_edge: EntityEdge,
-    related_edges: list[EntityEdge],
-    existing_edges: list[EntityEdge],
-    episode: EpisodicNode,
-    edge_type_candidates: dict[str, type[BaseModel]] | None = None,
-    *,
-    clients: GraphitiClients | None = None,
-) -&gt; tuple[EntityEdge, list[EntityEdge], list[EntityEdge]]:
-    &quot;&quot;&quot;Fully resolve one edge on its own: dedupe it, date it, then apply contradictions.
-
-    This wrapper resolves one edge and applies its temporal contradictions.
-    &quot;&quot;&quot;
-    resolver_kwargs = {&#x27;clients&#x27;: clients} if clients is not None else {}
-    resolved_edge, duplicate_edges, candidates = await _dedupe_extracted_edge(
-        llm_client,
-        extracted_edge,
-        related_edges,
-        existing_edges,
-        episode,
-        edge_type_candidates,
-        **resolver_kwargs,
-    )
-    if candidates is None:
-        return resolved_edge, [], duplicate_edges
-    invalidated_edges = _apply_temporal_invalidation(resolved_edge, candidates)
-    return resolved_edge, invalidated_edges, duplicate_edges
-
-
-async def _dedupe_extracted_edge(
-    llm_client: LLMClient,
-    extracted_edge: EntityEdge,
-    related_edges: list[EntityEdge],
-    existing_edges: list[EntityEdge],
-    episode: EpisodicNode,
-    edge_type_candidates: dict[str, type[BaseModel]] | None = None,
-    *,
-    clients: GraphitiClients | None = None,
-) -&gt; tuple[EntityEdge, list[EntityEdge], list[EntityEdge] | None]:
-    &quot;&quot;&quot;Deduplicate an extracted edge and gather the edges it might contradict.
-
-    Stops before contradiction so the caller can apply temporal invalidation after
-    the edge is dated.
-    Returns (resolved_edge, duplicate_edges, invalidation_candidates). Candidates is
-    None when the edge took an early return and must skip contradiction entirely;
-    an empty list would instead mean &quot;no candidates, but still run the checks&quot;.
-
-    Parameters
-    ----------
-    llm_client : LLMClient
-        Client used to invoke the LL...</pre></details><p class="turn"><span class="who">它</span>**有具体解法。这个问题已有一个成熟名字：双时间模型（bitemporal）。核心是分别记录“事实何时成立”和“系统何时知道／修改了记录”，检索时按需选择事实版本，而不是把完整修改链交给 agent。**
-
-先回答你括号里的问题：**segment 已经有 `created_at`、`updated_at`，但当前实现不是原地更新 segment。**
-
-我刚核实的本地代码是：
-
-- 文本没变，保留原 segment。
-- 文本变化，删除旧 segment、创建新 segment，两个时间重新生成。
-- 你贴出的 host hit 中，时间戳来自**来源文件**，不是 segment。
-
-见 [segment 差异处理](&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/app/agentic.py:594)、[时间字段](&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/database/models.py:12)。Cloud 服务内部行为不能仅凭这份本地代码断定。
-
-所以你的担忧成立：**把旧事实重新措辞或重新写入，就可能获得更晚的存储时间；create time 和 modify time 都不能代表事实的新旧。**
-
-**最贴近这个问题的实际项目是 [Graphiti](https://github.com/getzep/graphiti)。**
-
-它给事实关系记录不同时间：
-
-| 字段 | 含义 |
-|---|---|
-| `created_at` | 系统创建记录的时间 |
-| `valid_at` | 事实开始成立的时间 |
-| `invalid_at` | 事实不再成立的时间 |
-| `expired_at` | 系统将这条记录标记失效的时间 |
-
-具体做法是：
-
-1. 写入时提取事实及其有效时间。
-2. 找已有的重复或冲突事实。
-3. 对被新事实替代的旧事实设置有效期终点，保留历史。
-4. 检索支持按时间过滤，取所需事实，不要求返回全部历史链。
-
-**它甚至专门处理“旧事实晚到”的情况**：如果已有冲突事实的 `valid_at` 更晚，就让晚到的旧事实在那个时间结束，而不是因为它最后入库便把它当成最新事实。
-
-这不是 README 中的口号，可以直接看代码：
-
-- [事实时间字段：`EntityEdge`](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py)
-- [冲突与时间处理：`_apply_temporal_invalidation`、`resolve_edge_contradictions`](https://github.com/getzep/graphiti/blob/main/graphiti_core/utils/maintenance/edge_operations.py)
-- [检索时间过滤](https://github.com/getzep/graphiti/blob/main/graphiti_core/search/search_filters.py)
-- [Zep／Graphiti 论文](https://arxiv.org/abs/2501.13956)，2025-01-20。
-
-用你的例子，结果可以是：
-
-```text
-A 住北京：有效时间 [2022-01, 2024-06)
-A 住上海：有效时间 [2024-06, 未知终点)
-```
-
-今天润色“住北京”的文字，不改变这个事实区间。查询“现在住哪里”只需取上海；查询迁居经历才取两条。**存储历史会增长，但每次投递的上下文不必随之增长。**
-
-这里还有两份值得直接读的资料：
-
-- **[Martin Fowler：Bitemporal History](https://martinfowler.com/articles/bitemporal-history.html)**，2021-04-07。专门解释“实际发生时间”与“系统记录时间”，包括后来才得知过去发生的变化、追溯纠错。比 reranker 文章更切中你现在的问题。
-- **[XTDB：Temporal filters](https://docs.xtdb.com/reference/main/xtql/queries.html#temporal-filters)**，动态官方文档。数据库直接支持分别查询 valid time 与 system time：可以问“现在认为某日是什么状态”，也可以问“当时我们认为是什么状态”。历史存在数据库里，查询只返回选中的切片。
-
-**但这些实现有一个明确边界：它们解决时间的表达、保存和查询，不能保证事实及替代关系一定被正确识别。**
-
-Graphiti 在抽取时间、去重和判断冲突时使用 LLM；漏识别冲突、日期不明，依然可能留下错误或重叠事实。对于代码架构，如果系统根本没有观察到代码已经变化，也无法凭时间字段知道旧描述失效。
-
-所以确实有比“把完整 modify 链塞进 retrieve”更具体的 solution：**事实有效期与记录时间分离，历史留在存储中，检索只取需要的版本。** 剩下最难的部分是可靠地识别“这个新事实替代了哪个旧事实”，Graphiti 把它做成了明确的写入步骤，但没有消除这个判断本身的不确定性。</p><p class="turn"><span class="who">你</span>了解，那么双时间模型的 solution 你加入到:https://github.com/MrXnneHang/xnnehang.top/issues/
-
-作为一个 todo issue。</p><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>bash</code>: <code>{&quot;command&quot;: &quot;&#x27;/mnt/c/Program Files/GitHub CLI/gh.exe&#x27; api repos/MrXnneHang/xnnehang.top/contents/.github/ISSUE_TEMPLATE/todo.md --jq .content | python3 -c &#x27;import sys,base64; print(base64.b64decode(sys.stdin.read()).decode())&#x27;&quot;, &quot;timeout&quot;: </code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (bash · 414 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">---
-name: Todo
-about: Record public work for the Todo workspace
-labels: [&#x27;workspace:todo&#x27;]
----
-
-&lt;!-- This Issue will be published on xnnehang.top/todo/. Do not include private information. --&gt;
-
-## What should happen?
-
-&lt;!-- Describe the intended outcome and any useful context. --&gt;
-
-## Acceptance checks
-
-- [ ]
-
-&lt;!-- Add any useful labels. Labels become tags on the public Todo page. Comments are not published. --&gt;</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>write</code>: <code>{&quot;content&quot;: &quot;## What should happen?\n\n调研并验证 memU 的双时间模型：区分“事实何时成立／失效”（valid time）与“系统何时记录／修订”（record time），避免旧事实因润色、重新分段或补录而获得较新的存储时间，进而被当作最新事实。\n\n例如：用户先住北京、后住上海，两条历史都值得保留；今天修改北京记录的措辞，不应改变迁居顺序。代码架构的历史记录也应保留时间／版本边界，当前实现仍需读取源码核验。\n\n参考 Grap</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (write · 66 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">Successfully wrote to ~/AppData/Local/Temp/memu-bitemporal-todo.md</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>bash</code>: <code>{&quot;command&quot;: &quot;&#x27;/mnt/c/Program Files/GitHub CLI/gh.exe&#x27; issue create -R MrXnneHang/xnnehang.top --title &#x27;memU: 调研双时间模型，区分事实有效时间与记录修订时间&#x27; --body-file &#x27;~/AppData\\Local\\Temp\\memu-bitemporal-todo.md&#x27; --label workspace:todo --label memU --label </code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (bash · 53 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">https://github.com/MrXnneHang/xnnehang.top/issues/225</pre></details><p class="turn"><span class="who">你</span>继续创建</p><p class="turn"><span class="who">它</span>已创建并核对：[TODO #225：memU 双时间模型调研](https://github.com/MrXnneHang/xnnehang.top/issues/225)。
-
-包含问题背景、Graphiti／Fowler／XTDB 来源，以及旧事实晚到、追溯纠错和按需检索历史的验收项。已添加 `workspace:todo`、`memU`、`research` 标签，并关联 #220。</p></div></details><p class="tags"><span>Bitemporal</span><span>Memory Versioning</span><span>Graphiti</span><span>Data Modeling</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li>
+前两项是你指出的根因；后两项决定这些缺陷会被放大到什么程度。至于表格分隔线、断句、重复命中、阈值和 reranker，都是需要处理的具体问题，但不应再让它们主导整个方向。</p></div></details><p class="tags"><span>Embedding Retrieval</span><span>Relevance Filtering</span><span>Stale Context</span><span>Agentic Search</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · 对抗 Topic：Coding（编程与软件工程 Topic）</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li>
   </ol>
 </section>
 
@@ -365,7 +207,7 @@ labels: [&#x27;workspace:todo&#x27;]
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>8</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>0</td></tr>
       <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>1</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：2；已定 Rubrics：0）</td><td>2</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：1；已定 Rubrics：0）</td><td>1</td></tr>
     </tbody>
   </table></div>
 </section>

@@ -62,17 +62,12 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现已将一次真实 pi 调研会话按主题拆出 2 条互不混杂的高质量样本（rubrics_status: pending）用于校准标准。",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现先保留 1 条聚焦 Embedding 相关性过滤的单主题高质量校准样本（rubrics_status: pending）。",
       "rubrics": [
         {
           "id": "embedding-retrieval-relevance",
           "path": "bench/topics/coding/rubrics/embedding-retrieval-relevance.json",
           "goal": "提炼结论与可复用经验（待定 Rubrics）：余弦高分易捞进无意义符号/跨宿主噪声、相关不等于有用、代码现状易过时不如现场 grep（xnnehang.top#217）。"
-        },
-        {
-          "id": "bitemporal-memory-model",
-          "path": "bench/topics/coding/rubrics/bitemporal-memory-model.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：局部改写导致 updated_at 倒挂，需区分事实生效时间与记录修改时间的双时间模型（xnnehang.top#225）。"
         }
       ],
       "no_rubrics": [

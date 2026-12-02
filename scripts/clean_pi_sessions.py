@@ -240,38 +240,6 @@ SPECS = [
             "session_context": "前情（u#0，已略去长篇文献综述）：用户让助手调研 memU 为何在查询“当前 pi hook 是否工作”时误召回 Codex/Claude 历史，本切片从用户 u#1 打断并追问真正根因开始。",
         },
     },
-    {
-        "filename": "bitemporal-memory-model.json",
-        "id": "bitemporal-memory-model",
-        "topic": "coding",
-        "rubrics_status": "pending",
-        "title": "单一修改时间倒挂与双时间模型调研",
-        "summary": "承接关于记忆过时问题的讨论，用户设想在记忆 segment 上用 modify time / create time 判断新旧，却意识到“局部改动旧记录会让旧事实时间戳反超新事实”，而全量注入修改链又会让上下文爆炸。助手随后核对 memU 本地代码时间戳实现并调研 Graphiti、Martin Fowler 与 XTDB 的双时间模型（bitemporal），最终在 MrXnneHang/xnnehang.top#225 建了公开调研 Issue。",
-        "tags": ["Bitemporal", "Memory Versioning", "Graphiti", "Data Modeling"],
-        "conclusions": [
-            "只用单一的 `updated_at` 或 `created_at` 无法代表记忆内容的新旧：只要局部修改了旧记录的措辞（memU 当前文本变更走删旧建新），旧事实的存储时间就会晚于后来发生的新事实。",
-            "把整串修改链全量塞进检索结果会让上下文急剧膨胀，不具备可用性。",
-            "成熟解法是双时间模型（bitemporal）：把“事实什么时候生效/失效”（如 Graphiti 的 `valid_at`、`invalid_at`）和“系统什么时候创建/标记失效”（`created_at`、`expired_at`）分开存储，检索时只按需选取对应版本。",
-        ],
-        "reusable_experience": [
-            "只要记忆系统支持对旧事实重新措辞、补充或局部修订，就不要把数据库的 `created_at`/`updated_at` 当成“事实发生先后”的依据，必须把事实生效时间与记录写入时间分开。",
-        ],
-        "history_links": [
-            "https://github.com/MrXnneHang/xnnehang.top/issues/225",
-        ],
-        "cleaning_notes": [
-            "拆自 pi 会话 2026-11-06 u#4..u#6，聚焦“时间戳倒挂与双时间模型调研及 #225 建单”；剔除未作用于对话的后台 memu-retrieval 注入与 WSL 找 gh 路径试错，完整保留 agentic.py/models.py grep、Graphiti 源码摘录与创建 Issue #225 工具轨迹。",
-        ],
-        "slice": {
-            "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
-            "u_start": 4,
-            "u_end": 6,
-            "keep_custom_lines": set(),
-            "drop_raw_lines": {80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
-            "max_tool_result_chars": 3500,
-            "session_context": "前情（承接 u#1..u#3 对记忆过时的讨论）：双方刚确认历史演进与当前状态需要时间区分，用户随即开始推导单纯依赖 modify time/create time 是否可行的漏洞。",
-        },
-    },
 ]
 
 
