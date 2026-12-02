@@ -18,6 +18,7 @@
     <a href="index.html" aria-current="page">序章</a>
     <a href="background.html">项目背景</a>
     <a href="storytalk.html">题库 · StoryTalk</a>
+    <a href="coding.html">题库 · Coding</a>
     <a href="rubrics.html">评分与 Rubrics</a>
     <a href="roadmap.html">Roadmap</a>
     <a href="references.html">Bench 参考</a>
@@ -32,6 +33,7 @@
   <div class="nav-sub"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">StoryTalk 线检查点</a><a href="#scoring">评测树与三层判分</a></div>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
   <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
+  <a class="nav-page" href="coding.html">💻 题库：Coding</a>
   <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
   <a class="nav-page" href="roadmap.html">🗺️ 路线图：Roadmap</a>
   <a class="nav-page" href="references.html">📚 Bench 参考</a>
@@ -45,10 +47,11 @@
   <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条客观事实”。我们真正想知道的是：当你深夜和它聊完《丰饶之海》《花束般的恋爱》《仙逆》与《挪威的森林》，白天又让它写代码、排错 Python 异步请求与讨论工程架构之后——跨过这些不同 Topic 的交叉干扰，它还接得住你吗？</p>
   <div class="hero-actions">
     <a class="action primary" href="#moments">🕰️ 先看题：StoryTalk 线检查点</a>
-    <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 完整题库</a>
+    <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 题库</a>
+    <a class="action secondary" href="coding.html">💻 浏览 Coding 题库</a>
   </div>
   <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架对<strong>特定 Topic 的嗅觉与灵敏度</strong>（能留住多少持续深入的高价值 Highlight，记为 <code>P</code>），以及对<strong>非目标 Topic 与浅层普通问答的抗干扰能力</strong>（记为 <code>N</code>，理想 <code>P=100, N=0</code>）。数据只分高质量（带 Rubrics）与普通（Simple Data），<strong>没有“垃圾数据”</strong>——在当前 Topic 充当干扰的数据，换到它自己的 Topic 里同样可能是高质量数据。详见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.2 收紧口径阶段。暂时只做两个边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论，8 个 <code>rubrics/</code> Node）与 <strong>Coding</strong>（编程与软件工程，当前 1 个 <code>no-rubrics/</code> Node，待补 <code>rubrics/</code> 与更多纯编程语料）；计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>，进度规划见 <a href="roadmap.html">Roadmap</a>。</div>
+  <div class="notice"><strong>当前状态：</strong>v0.2 双向对抗收紧阶段。当前聚焦两个边界纯正、互为对抗的 Topic：<strong><a href="storytalk.html">StoryTalk</a></strong>（作品讨论，8 个 <code>rubrics/</code> Node / 23 道探针）与 <strong><a href="coding.html">Coding</a></strong>（编程与软件工程，1 个已定 Rubrics 校准 Node / 4 道探针 + 1 个 <code>no-rubrics/</code> Node，接下来重点扩充低质量普通对照问答）；计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>，进度规划见 <a href="roadmap.html">Roadmap</a>。</div>
 </section>
 
 <section id="why">
@@ -205,9 +208,14 @@
       <p>说清“高质量 vs 普通（无垃圾数据）”、Highlight 标注标准、P=100 / N=0 双轨计分及推进路线图。</p>
     </a>
     <a class="card-link" href="storytalk.html">
-      <p class="card-tag">分支 · StoryTalk（近期聚焦）</p>
+      <p class="card-tag">分支 · StoryTalk（作品讨论）</p>
       <h3>StoryTalk：8 个 Node 与 23 道探针 →</h3>
       <p>作品讨论记忆线：完整对话节点、显性单跳 / 隐性开放联想探针，以及用于混合测试的跨 Topic 干扰数据。</p>
+    </a>
+    <a class="card-link" href="coding.html">
+      <p class="card-tag">分支 · Coding（软件工程）</p>
+      <h3>Coding：1 个 Node 与 4 道探针 →</h3>
+      <p>编程与工程记忆线：真实 <code>pi</code> 检索实测与四条结构约束、同域浅层普通问答及与 StoryTalk 的双向对抗。</p>
     </a>
     <a class="card-link" href="background.html">
       <p class="card-tag">唯一事实来源</p>
