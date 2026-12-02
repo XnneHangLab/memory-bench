@@ -18,14 +18,15 @@ python -m http.server 8000 --directory docs
 
 ## 内容与状态
 
-- **`BACKGROUND.md`**：**项目背景与规范（唯一事实来源）**——给人类和协作 Agent 读的完整背景定义（测什么、Tree & Line 结构、显隐性探针、抗污染规则）。
-- `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、评测树与三层判分）。
+- **`BACKGROUND.md`** & **`ROADMAP.md`**：**项目背景与路线图（唯一事实来源）**——明确评测 Topic 嗅觉（`P`）与抗干扰（`N`）、“只有高质量与普通，没有垃圾数据”的数据观及分阶段推进计划。
+- `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、评测树与双轨判分）。
 - `docs/background.html`：文档站版“项目背景：我们要做什么”。
 - `docs/storytalk.html`：由 `python scripts/check_bench.py --render` 生成的 StoryTalk 线题库展示页。
-- `docs/references.html`：Bench 参考（14 套参考工作的规模对照、落点与锐评系列预告）。
-- `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与污染混合配置。
-- `bench/storytalk/`：**StoryTalk 线**（负责作品讨论记忆质量验收，含 8 个话题 Node，每个 Node 挂显性一跳/多跳与隐性自由联想双轨探针）。
-- `bench/distractors/`：可混合进入 `memorize` 的污染与噪声片段（电脑共享/语音误唤醒、DiffSinger/Stable Diffusion 技术问答、Python 代码调试）。
+- `docs/rubrics.html`：评分标准、Highlight 标注准则、`(P, N)` 双轨计分与 Roadmap 页面。
+- `docs/references.html`：现有 Bench 盘点、我们的定位与锐评系列视频预告。
+- `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与混合干扰配置。
+- `bench/storytalk/`：**StoryTalk 线**（负责作品讨论记忆质量验收，含 8 个话题 Node，每个 Node 挂显性一跳与隐性自由联想双轨探针）。
+- `bench/distractors/`：可混合进入 `memorize` 的跨 Topic 与普通数据片段（在技术 Topic 里本身也是高质量数据，仅在 StoryTalk 评测中充当非目标干扰项）。
 - `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
 - `scripts/check_site.py` / `scripts/check_bench.py`：文档站与题库树一致性校验脚本。
