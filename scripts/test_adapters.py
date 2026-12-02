@@ -32,13 +32,17 @@ def assert_replay_bundles() -> tuple[dict, dict]:
     for name, bundle in (("storytalk", st), ("coding", cd)):
         sessions = bundle["sessions"]
         assert len(sessions) == 33, f"{name} expected 33 sessions, got {len(sessions)}"
+        node_ids = [s["node_id"] for s in sessions]
+        assert len(node_ids) == len(set(node_ids)), f"{name} contains duplicate nodes"
+        assert bundle.get("mix_plan", {}).get("deterministic") is True
+        assert bundle.get("mix_plan", {}).get("single_occurrence_verified") is True
         ts_list = [s["simulated_timestamp"] for s in sessions]
         assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), f"{name} timestamps not strictly monotonic"
         for probe in bundle["probes"]:
             assert probe["retrieval_must_not"], f"{name} probe {probe['id']} missing derived retrieval_must_not"
     assert len(st["probes"]) == 23
     assert len(cd["probes"]) == 4
-    print("PASS: replay bundles monotonic timestamps and derived retrieval_must_not")
+    print("PASS: replay bundles deterministic, deduplicated, monotonic timestamps, and mix_plan")
     return st, cd
 
 
@@ -87,6 +91,14 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
         msg_contents = [it["content"] for it in coding_payload["items"] if it["type"] == "message"]
         assert not any("[session_timestamp:" in c or "[custom_message:" in c for c in msg_contents)
         assert any("memU retrieval completed successfully." in c for c in msg_contents)
+
+        # 1b. Size-aware batching isolates oversize 66KB coding/rubrics session into a solo batch
+        sized_adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "bench.sqlite3", batch_size=3, max_batch_chars=24000))
+        sized_dir = tmp_dir / "sized_export"
+        sized_batches = sized_adapter.export_memorize_batches(st["sessions"], sized_dir)
+        solo_batches = [b for b in sized_batches if any("embedding-retrieval-relevance" in p.name for p in b)]
+        assert len(solo_batches) == 1 and len(solo_batches[0]) == 1, f"expected solo coding batch, got {solo_batches}"
+        assert all(1 <= len(b) <= 3 for b in sized_batches)
 
         # 2. Prepare probe payload formatting
         fake_ret = RetrieveResult(

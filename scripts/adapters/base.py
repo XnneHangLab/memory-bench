@@ -201,6 +201,20 @@ class FullHistoryAdapter(MemoryAdapter):
         self._sessions = list(sessions)
         return MemorizeReport(sessions_ingested=len(sessions), batches=1, latency_ms=0.0)
 
+    def list_stored_memories(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "track": s.get("bucket", "history"),
+                "name": f"{s.get('topic')}/{s.get('node_id')}",
+                "description": f"Full raw session #{s.get('session_index')}",
+                "content": _format_session_transcript(s),
+                "node_id": s.get("node_id"),
+                "bucket": s.get("bucket"),
+                "is_target_memory": bool(s.get("is_target_memory")),
+            }
+            for s in self._sessions
+        ]
+
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
         chunks = [
             RetrievedChunk(

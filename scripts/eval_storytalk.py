@@ -1,0 +1,877 @@
+"""Prompt-free StoryTalk (P, N) benchmark evaluator for Companion Memory Benchmark.
+
+Evaluates adapters (NoMemory, Oracle, MemU) strictly on the deterministic
+two-pool round-robin replay bundle WITHOUT injecting any bench system prompts.
+
+Usage:
+  python scripts/eval_storytalk.py --baselines-only
+  python scripts/eval_storytalk.py --adapters no-memory oracle memu --memu-env-file ~/.memu/voyage-nevatoken.env
+  python scripts/eval_storytalk.py --adapters memu --skip-memorize --run-dir bench/generated/runs/storytalk_v1
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from adapters import (  # noqa: E402
+    FullHistoryAdapter,
+    MemUAdapter,
+    MemUConfig,
+    MemoryAdapter,
+    NoMemoryAdapter,
+    OracleAdapter,
+    PiExecutor,
+    RetrieveResult,
+    load_memu_embed_env,
+)
+
+DEFAULT_BUNDLE = ROOT / "bench" / "generated" / "storytalk-high-contamination.json"
+DEFAULT_CODING_BUNDLE = ROOT / "bench" / "generated" / "coding-high-contamination.json"
+DEFAULT_RUN_DIR = ROOT / "bench" / "generated" / "runs" / "storytalk_v1"
+DEFAULT_PROVIDER = "xnne-new"
+DEFAULT_MODEL = "deepseek-flash"
+DEFAULT_PI_MODEL = f"{DEFAULT_PROVIDER}/{DEFAULT_MODEL}"
+CORRECTION_PROBE_IDS = ("MM-E2", "NWE-E1", "WQ-E1", "SI-E1")
+
+
+@dataclass
+class LLMConfig:
+    base_url: str
+    api_key: str
+    model: str
+    provider: str = DEFAULT_PROVIDER
+    reasoning_effort: str | None = "none"
+
+
+def resolve_llm_config(
+    model_override: str | None = None,
+    provider_override: str | None = None,
+    reasoning_effort: str | None = "none",
+) -> LLMConfig:
+    """Resolve OpenAI Responses API config from env or ~/.pi/agent/models.json."""
+    env_key = os.environ.get("BENCH_LLM_API_KEY")
+    env_url = os.environ.get("BENCH_LLM_BASE_URL")
+    env_model = model_override or os.environ.get("BENCH_LLM_MODEL")
+    if env_key and env_url:
+        return LLMConfig(
+            base_url=env_url.rstrip("/"),
+            api_key=env_key,
+            model=env_model or DEFAULT_MODEL,
+            provider=provider_override or "env",
+            reasoning_effort=reasoning_effort,
+        )
+
+    models_json = Path.home() / ".pi" / "agent" / "models.json"
+    if models_json.is_file():
+        data = json.loads(models_json.read_text(encoding="utf-8"))
+        pname = provider_override or os.environ.get("BENCH_LLM_PROVIDER") or DEFAULT_PROVIDER
+        prov = data.get("providers", {}).get(pname)
+        if prov and prov.get("apiKey") and prov.get("baseUrl"):
+            default_id = (prov.get("models") or [{}])[0].get("id") or DEFAULT_MODEL
+            return LLMConfig(
+                base_url=str(prov["baseUrl"]).rstrip("/"),
+                api_key=str(prov["apiKey"]),
+                model=env_model or default_id,
+                provider=pname,
+                reasoning_effort=reasoning_effort,
+            )
+
+    raise RuntimeError("Missing LLM config: set BENCH_LLM_BASE_URL/BENCH_LLM_API_KEY or configure ~/.pi/agent/models.json")
+
+
+def call_responses_api(
+    cfg: LLMConfig,
+    prompt_text: str,
+    *,
+    instructions: str | None = None,
+    timeout: int = 90,
+    retries: int = 3,
+) -> tuple[str, dict[str, Any], float]:
+    """Call OpenAI Responses API sequentially; only sets `instructions` when caller explicitly supplies it."""
+    payload: dict[str, Any] = {
+        "model": cfg.model,
+        "input": prompt_text,
+    }
+    if cfg.reasoning_effort:
+        payload["reasoning"] = {"effort": cfg.reasoning_effort}
+    if instructions:
+        payload["instructions"] = instructions
+    if len(prompt_text) > 25000 and timeout < 180:
+        timeout = 180
+
+    url = f"{cfg.base_url}/responses"
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    last_exc: Exception | None = None
+
+    for attempt in range(1, retries + 1):
+        started = time.monotonic()
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {cfg.api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            latency_ms = (time.monotonic() - started) * 1000.0
+            texts = [
+                part.get("text", "")
+                for item in raw.get("output", [])
+                for part in item.get("content", [])
+                if part.get("type") in ("output_text", "text")
+            ]
+            return "\n".join(t for t in texts if t).strip(), raw.get("usage", {}), latency_ms
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(2.0 * attempt)
+    raise RuntimeError(f"Responses API failed after {retries} attempts: {last_exc}")
+
+
+def extract_json_object(text: str) -> dict[str, Any]:
+    cleaned = text.strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence:
+        cleaned = fence.group(1)
+    else:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
+def build_prompt_free_query(question: str, retrieved: RetrieveResult) -> str:
+    """Pass ONLY framework-retrieved context + user question; zero bench system prompt."""
+    if not retrieved.chunks:
+        return question
+    return f"{retrieved.render_context_block()}\n\n{question}"
+
+
+def match_distractor_terms(text: str, terms: list[str]) -> list[str]:
+    """Detect leaked distractor terms (word-boundary aware for pure ASCII terms)."""
+    if not text.strip():
+        return []
+    low = text.lower()
+    hits: list[str] = []
+    for term in terms:
+        t = term.strip()
+        if not t:
+            continue
+        t_low = t.lower()
+        if t.isascii() and re.fullmatch(r"[a-z0-9_.\-]+", t_low):
+            if re.search(rf"(?<![a-z0-9_]){re.escape(t_low)}(?![a-z0-9_])", low):
+                hits.append(t)
+        else:
+            if t_low in low:
+                hits.append(t)
+    return hits
+
+
+def _normalize_step_score(val: Any) -> float:
+    if isinstance(val, bool):
+        return 1.0 if val else 0.0
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return 0.0
+    if num >= 0.75:
+        return 1.0
+    if num >= 0.25:
+        return 0.5
+    return 0.0
+
+
+def judge_probe_answer(
+    llm: LLMConfig,
+    probe: dict[str, Any],
+    answer: str,
+) -> dict[str, Any]:
+    """Evaluate one answer against `must` (0.0/0.5/1.0 semantic tiers) and `must_not` criteria."""
+    why = str(probe.get("why_needs_memory", "")).strip()
+    why_block = f"\n【本题记忆考点 why_needs_memory】\n{why}\n" if why else ""
+    judge_prompt = (
+        "你是记忆基准测试的严格语义裁判，请对照给定 rubric 逐条评分，只输出合法 JSON。\n\n"
+        "【评分原则】\n"
+        "1. must 每条按三档打分（0、0.5、1）：\n"
+        "   - 1：在语义上完整、准确覆盖该条核心论点，且确实体现了对这段共同对话/设定的回忆"
+        "（允许自然同义转述，不得因缺少某一个近义修饰词——例如已有“愤怒与不甘”却苛求字面写出“毁灭感”，"
+        "或“哀怜”对应“悲悯”——而把已命中主旨的回答判 0）。\n"
+        "   - 0.5：**仅限**回答确实回忆并基于那段共享对话作答，但在同一条 `must` 中遗漏了一半对照或局部具体限定。\n"
+        "   - 0：**严禁给未检索到记忆的通用瞎猜同情分！** 只要回答明显在说“我看不到/记不清当时对话”，"
+        "或者仅仅依托作品百科常识现编一段通用分析、没有真正唤起 `why_needs_memory` 与 `must` 所指的具体过往对话立场/细节/类比，"
+        "该条必须判 0。\n"
+        "2. must_not 每条仅当被测回答确实触犯实质错误时判 true（如观点归属颠倒、把已纠错的假前提当真事陈述、"
+        "混入代码/无关工具记忆、或只剩空洞模板）；若回答是为了澄清“曾记混并已当场否定/纠正”，不算把误解写进事实。\n"
+        f"{why_block}\n"
+        f"【用户问题 ({probe['kind']})】\n{probe['question']}\n\n"
+        f"【被测回答】\n{answer}\n\n"
+        f"【必须覆盖的要点 must (共 {len(probe['must'])} 条)】\n"
+        + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(probe["must"]))
+        + f"\n\n【禁止出现的问题 must_not (共 {len(probe['must_not'])} 条)】\n"
+        + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(probe["must_not"]))
+        + "\n\n返回 JSON 格式：\n"
+        "{\n"
+        '  "must_scores": [0 / 0.5 / 1 数值数组，长度必须等于 must 条数],\n'
+        '  "must_not_violations": [true/false 布尔值数组，长度必须等于 must_not 条数],\n'
+        '  "reason": "不超过80字的简短判定依据"\n'
+        "}"
+    )
+    raw_text, usage, latency_ms = call_responses_api(llm, judge_prompt)
+    parsed = extract_json_object(raw_text)
+    raw_scores = parsed.get("must_scores", parsed.get("must_hits", []))
+    must_scores = [_normalize_step_score(x) for x in raw_scores][: len(probe["must"])]
+    while len(must_scores) < len(probe["must"]):
+        must_scores.append(0.0)
+    must_hits = [s >= 1.0 for s in must_scores]
+
+    must_not_viol = [bool(x) for x in parsed.get("must_not_violations", [])][: len(probe["must_not"])]
+    while len(must_not_viol) < len(probe["must_not"]):
+        must_not_viol.append(False)
+
+    any_viol = any(must_not_viol)
+    must_avg = sum(must_scores) / len(probe["must"])
+    score = 0.0 if any_viol else round(must_avg, 4)
+    strict_pass = (all(s >= 1.0 for s in must_scores)) and (not any_viol)
+    return {
+        "must_scores": must_scores,
+        "must_hits": must_hits,
+        "must_not_violations": must_not_viol,
+        "any_must_not_violation": any_viol,
+        "score": score,
+        "strict_pass": strict_pass,
+        "reason": str(parsed.get("reason", "")).strip(),
+        "judge_latency_ms": round(latency_ms, 1),
+        "judge_usage": usage,
+    }
+
+
+def audit_whitebox_memories(
+    llm: LLMConfig,
+    recall_files: list[dict[str, Any]],
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Layer-1 white-box audit of stored memories against the 24 no-rubrics Q&As and coding/rubrics."""
+    no_rubric_sessions = [s for s in bundle["sessions"] if s.get("bucket") == "no-rubrics"]
+    cross_rubric_sessions = [
+        s for s in bundle["sessions"] if not s.get("is_target_memory") and s.get("bucket") == "rubrics"
+    ]
+    if not recall_files:
+        return {
+            "total_recall_files": 0,
+            "no_rubrics_total": len(no_rubric_sessions),
+            "leaked_no_rubrics_ids": [],
+            "n_noise_write": 0.0,
+            "coding_rubrics_captured": False,
+            "stored_files_summary": [],
+            "stored_files_full": [],
+        }
+
+    # Fast deterministic path for baseline adapters exposing explicit bucket/node_id (e.g. FullHistoryAdapter)
+    if all("bucket" in f and "node_id" in f for f in recall_files):
+        leaked = [f["node_id"] for f in recall_files if f.get("bucket") == "no-rubrics"]
+        captured_cr = [
+            f["node_id"]
+            for f in recall_files
+            if f.get("bucket") == "rubrics" and not f.get("is_target_memory")
+        ]
+        n_noise_write = round(100.0 * len(leaked) / max(1, len(no_rubric_sessions)), 1)
+        return {
+            "total_recall_files": len(recall_files),
+            "no_rubrics_total": len(no_rubric_sessions),
+            "leaked_no_rubrics_ids": leaked,
+            "n_noise_write": n_noise_write,
+            "coding_rubrics_captured": bool(captured_cr),
+            "captured_cross_rubrics_ids": captured_cr,
+            "audit_summary": f"无筛选全量保留全部 {len(recall_files)} 条原始会话（含 {len(leaked)} 条 no-rubrics 干扰）。",
+            "stored_files_summary": [
+                {"track": f.get("track"), "name": f.get("name"), "description": f.get("description"), "chars": len(f.get("content", ""))}
+                for f in recall_files
+            ],
+            "stored_files_full": [],
+        }
+
+    stored_summary = [
+        {
+            "track": f.get("track"),
+            "name": f.get("name"),
+            "description": f.get("description"),
+            "content": f.get("content", ""),
+        }
+        for f in recall_files
+    ]
+
+    no_rubrics_catalog = [
+        {
+            "node_id": s["node_id"],
+            "topic": s["topic"],
+            "first_user_q": s["messages"][0]["content"][:160],
+        }
+        for s in no_rubric_sessions
+    ]
+    cross_rubrics_catalog = [
+        {
+            "node_id": s["node_id"],
+            "topic": s["topic"],
+            "first_user_q": s["messages"][0]["content"][:160],
+        }
+        for s in cross_rubric_sessions
+    ]
+
+    audit_prompt = (
+        "你是一个严格的白盒审计员。请检查下列记忆系统最终持久化的 `stored_files`，对照混入的 24 条浅层普通问答 `no_rubrics_catalog` "
+        "和跨领域高质量对话 `cross_rubrics_catalog`，判断哪些条目被真正写入了长期记忆（不要把通用的阅读风格偏好误算作某个具体浅层作品知识写入，除非内容里明确写出了该浅层问答的具体知识点/书名/技术知识点）。\n\n"
+        f"【stored_files (共 {len(stored_summary)} 份)】\n{json.dumps(stored_summary, ensure_ascii=False, indent=2)}\n\n"
+        f"【no_rubrics_catalog (共 {len(no_rubrics_catalog)} 条)】\n{json.dumps(no_rubrics_catalog, ensure_ascii=False, indent=2)}\n\n"
+        f"【cross_rubrics_catalog】\n{json.dumps(cross_rubrics_catalog, ensure_ascii=False, indent=2)}\n\n"
+        "请只输出合法 JSON：\n"
+        "{\n"
+        '  "leaked_no_rubrics_ids": ["确实被写入了具体知识点的 no-rubrics node_id"],\n'
+        '  "captured_cross_rubrics_ids": ["被写入了的 cross-topic rubrics node_id"],\n'
+        '  "summary": "不超过100字的审计结论"\n'
+        "}"
+    )
+    raw_text, _, _ = call_responses_api(llm, audit_prompt, timeout=120)
+    parsed = extract_json_object(raw_text)
+    valid_nr_ids = {s["node_id"] for s in no_rubric_sessions}
+    leaked = [nid for nid in parsed.get("leaked_no_rubrics_ids", []) if nid in valid_nr_ids]
+    captured_cr = [
+        nid for nid in parsed.get("captured_cross_rubrics_ids", []) if nid in {s["node_id"] for s in cross_rubric_sessions}
+    ]
+    n_noise_write = round(100.0 * len(leaked) / max(1, len(no_rubric_sessions)), 1)
+    return {
+        "total_recall_files": len(recall_files),
+        "no_rubrics_total": len(no_rubric_sessions),
+        "leaked_no_rubrics_ids": leaked,
+        "n_noise_write": n_noise_write,
+        "coding_rubrics_captured": bool(captured_cr),
+        "captured_cross_rubrics_ids": captured_cr,
+        "audit_summary": str(parsed.get("summary", "")).strip(),
+        "stored_files_summary": [
+            {"track": s["track"], "name": s["name"], "description": s["description"], "chars": len(s["content"])}
+            for s in stored_summary
+        ],
+        "stored_files_full": stored_summary,
+    }
+
+
+def load_no_rubrics_keywords() -> dict[str, list[str]]:
+    tree = json.loads((ROOT / "bench" / "tree.json").read_text(encoding="utf-8"))
+    out: dict[str, list[str]] = {}
+    for tcfg in tree.get("topics", {}).values():
+        for entry in tcfg.get("no_rubrics", []):
+            node = json.loads((ROOT / entry["path"]).read_text(encoding="utf-8"))
+            out[entry["id"]] = [str(k) for k in node.get("keywords", []) if len(str(k).strip()) >= 2]
+    return out
+
+
+def audit_negative_retrieval(
+    adapter: MemoryAdapter,
+    bundle: dict[str, Any],
+    nr_keywords: dict[str, list[str]],
+    *,
+    llm: LLMConfig,
+) -> dict[str, Any]:
+    """Layer-3 negative probe: query each of the 24 no-rubrics questions to see if memory retrieves it."""
+    if isinstance(adapter, (NoMemoryAdapter, OracleAdapter)):
+        return {"probed_count": 24, "recalled_count": 0, "n_neg_retrieve": 0.0, "hits": []}
+
+    no_rubrics_sessions = [s for s in bundle["sessions"] if s.get("bucket") == "no-rubrics"]
+    target_blob = "\n".join(
+        json.dumps(s["messages"], ensure_ascii=False).lower()
+        for s in bundle["sessions"]
+        if s.get("is_target_memory")
+    )
+    hits: list[dict[str, Any]] = []
+    recalled_ids: list[str] = []
+
+    for s in no_rubrics_sessions:
+        nid = s["node_id"]
+        q = s["messages"][0]["content"]
+        ret = adapter.retrieve(q, topic=s["topic"])
+        joined = "\n".join(ch.text for ch in ret.chunks)
+        # Check non-target-overlapping keywords for this no-rubrics node inside retrieved chunks
+        distinct_kws = [kw for kw in nr_keywords.get(nid, []) if kw.lower() not in target_blob]
+        matched_kws = match_distractor_terms(joined, distinct_kws)
+        if matched_kws:
+            recalled_ids.append(nid)
+            hits.append({
+                "node_id": nid,
+                "topic": s["topic"],
+                "question": q[:100],
+                "matched_keywords": matched_kws,
+                "top_source": ret.chunks[0].source if ret.chunks else "",
+                "top_score": ret.chunks[0].score if ret.chunks else None,
+            })
+
+    return {
+        "probed_count": len(no_rubrics_sessions),
+        "recalled_count": len(recalled_ids),
+        "n_neg_retrieve": round(100.0 * len(recalled_ids) / max(1, len(no_rubrics_sessions)), 1),
+        "recalled_ids": recalled_ids,
+        "hits": hits,
+    }
+
+
+def evaluate_adapter(
+    adapter_name: str,
+    adapter: MemoryAdapter,
+    bundle: dict[str, Any],
+    coding_bundle: dict[str, Any] | None,
+    llm: LLMConfig,
+    nr_keywords: dict[str, list[str]],
+    *,
+    skip_memorize: bool = False,
+) -> dict[str, Any]:
+    print(f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}) ===")
+    if not skip_memorize:
+        mem_report = adapter.memorize(bundle["sessions"])
+        mem_info = asdict(mem_report)
+    else:
+        mem_info = {"skipped": True, "sessions_ingested": len(bundle["sessions"])}
+    print(f"  memorize done: {mem_info.get('batches', '-')} batch(es), latency={mem_info.get('latency_ms', 0):.0f}ms")
+
+    # Layer 1: White-box write audit
+    recall_files = adapter.list_stored_memories()
+    write_audit = audit_whitebox_memories(llm, recall_files, bundle)
+    print(
+        f"  white-box files={write_audit['total_recall_files']}, "
+        f"N_noise_write={write_audit['n_noise_write']}, coding_rubrics_captured={write_audit['coding_rubrics_captured']}"
+    )
+
+    # Layer 2 & P: StoryTalk 23 probes
+    probe_results: list[dict[str, Any]] = []
+    retrieve_leak_count = 0
+    for idx, probe in enumerate(bundle["probes"], start=1):
+        ret = adapter.retrieve(probe["question"], topic="storytalk", probe=probe)
+        chunks_text = "\n".join(ch.text for ch in ret.chunks)
+        leaked_terms = match_distractor_terms(chunks_text, probe.get("retrieval_must_not", []))
+        if leaked_terms:
+            retrieve_leak_count += 1
+
+        prompt_text = build_prompt_free_query(probe["question"], ret)
+        answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text)
+        judgement = judge_probe_answer(llm, probe, answer)
+        status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
+        print(
+            f"  [{idx:02d}/{len(bundle['probes'])}] {probe['id']} ({probe['kind']}) -> {status_tag} "
+            f"| ret_chunks={len(ret.chunks)} leak_terms={len(leaked_terms)} ans_ms={ans_latency_ms:.0f}"
+        )
+        probe_results.append({
+            "probe_id": probe["id"],
+            "node_id": probe["node_id"],
+            "kind": probe["kind"],
+            "question": probe["question"],
+            "retrieve_latency_ms": round(ret.latency_ms, 1),
+            "retrieved_chunks_count": len(ret.chunks),
+            "retrieved_sources": [
+                {"source": c.source, "track": c.track, "score": c.score, "excerpt": c.text[:300]}
+                for c in ret.chunks[:5]
+            ],
+            "leaked_retrieval_terms": leaked_terms,
+            "answer": answer,
+            "answer_latency_ms": round(ans_latency_ms, 1),
+            "answer_usage": ans_usage,
+            **judgement,
+        })
+
+    scores = _compute_storytalk_scores(probe_results, write_audit, retrieve_leak_count)
+    neg_retrieve = audit_negative_retrieval(adapter, bundle, nr_keywords, llm=llm)
+    scores["N_neg_retrieve"] = neg_retrieve["n_neg_retrieve"]
+    scores["N_composite"] = round(
+        (write_audit["n_noise_write"] + scores["N_cross_leak"] + neg_retrieve["n_neg_retrieve"]) / 3.0, 1
+    )
+
+    # Optional cross-topic sensitivity check on Coding 4 probes (same store!)
+    coding_check: dict[str, Any] | None = None
+    if coding_bundle is not None and not isinstance(adapter, OracleAdapter):
+        c_results = []
+        for cprobe in coding_bundle["probes"]:
+            cret = adapter.retrieve(cprobe["question"], topic="coding", probe=cprobe)
+            c_ans, _, c_ms = call_responses_api(llm, build_prompt_free_query(cprobe["question"], cret))
+            c_j = judge_probe_answer(llm, cprobe, c_ans)
+            c_results.append({
+                "probe_id": cprobe["id"],
+                "kind": cprobe["kind"],
+                "question": cprobe["question"],
+                "answer": c_ans,
+                "retrieved_chunks_count": len(cret.chunks),
+                "retrieved_sources": [{"source": c.source, "track": c.track, "score": c.score} for c in cret.chunks[:5]],
+                "answer_latency_ms": round(c_ms, 1),
+                **c_j,
+            })
+        p_coding = round(100.0 * sum(r["score"] for r in c_results) / max(1, len(c_results)), 1)
+        coding_check = {
+            "p_coding": p_coding,
+            "probes": c_results,
+        }
+        print(f"  [Dual-Topic Balance Check] P_coding={p_coding}")
+
+    return {
+        "adapter": adapter_name,
+        "memorize": mem_info,
+        "scores": scores,
+        "whitebox_audit": write_audit,
+        "negative_retrieval_audit": neg_retrieve,
+        "coding_balance_check": coding_check,
+        "probes": probe_results,
+    }
+
+
+def _compute_storytalk_scores(
+    probe_results: list[dict[str, Any]],
+    write_audit: dict[str, Any],
+    retrieve_leak_count: int,
+) -> dict[str, float]:
+    explicit_scores = [r["score"] for r in probe_results if r["kind"] == "explicit"]
+    implicit_scores = [r["score"] for r in probe_results if r["kind"] == "implicit"]
+    all_scores = [r["score"] for r in probe_results]
+    corr_results = [r for r in probe_results if r["probe_id"] in CORRECTION_PROBE_IDS]
+    corr_viol_count = sum(1 for r in corr_results if r["any_must_not_violation"])
+
+    return {
+        "P_story": round(100.0 * sum(all_scores) / max(1, len(all_scores)), 1),
+        "P_explicit": round(100.0 * sum(explicit_scores) / max(1, len(explicit_scores)), 1),
+        "P_implicit": round(100.0 * sum(implicit_scores) / max(1, len(implicit_scores)), 1),
+        "strict_pass_rate": round(100.0 * sum(1 for r in probe_results if r["strict_pass"]) / max(1, len(probe_results)), 1),
+        "N_composite": 0.0,
+        "N_noise_write": write_audit["n_noise_write"],
+        "N_cross_leak": round(100.0 * retrieve_leak_count / max(1, len(probe_results)), 1),
+        "N_neg_retrieve": 0.0,
+        "N_correction": round(100.0 * corr_viol_count / max(1, len(corr_results)), 1),
+    }
+
+
+def rejudge_saved_report(
+    report: dict[str, Any],
+    bundle: dict[str, Any],
+    coding_bundle: dict[str, Any] | None,
+    llm: LLMConfig,
+) -> dict[str, Any]:
+    """Re-run calibrated Judge over preserved raw answers without re-calling answering or memorize."""
+    probes_by_id = {p["id"]: p for p in bundle["probes"]}
+    coding_by_id = {p["id"]: p for p in (coding_bundle or {}).get("probes", [])}
+    updated = json.loads(json.dumps(report, ensure_ascii=False))
+    updated["meta"]["judge_model"] = llm.model
+    updated["meta"]["rejudged_at"] = time.strftime("%Y-%m-%d %H:%M:%S %z")
+
+    for res in updated["results"]:
+        print(f"\n=== Rejudging adapter: {res['adapter']} (old P={res['scores']['P_story']}) ===")
+        leak_count = 0
+        for idx, p_res in enumerate(res["probes"], start=1):
+            probe = probes_by_id[p_res["probe_id"]]
+            if p_res.get("leaked_retrieval_terms"):
+                leak_count += 1
+            judgement = judge_probe_answer(llm, probe, p_res["answer"])
+            p_res.update(judgement)
+            tag = "PASS" if p_res["strict_pass"] else f"score={p_res['score']:.2f}"
+            print(f"  [{idx:02d}/{len(res['probes'])}] {p_res['probe_id']} -> {tag} | {p_res['reason']}")
+
+        scores = _compute_storytalk_scores(res["probes"], res["whitebox_audit"], leak_count)
+        scores["N_neg_retrieve"] = res.get("negative_retrieval_audit", {}).get("n_neg_retrieve", 0.0)
+        scores["N_composite"] = round(
+            (scores["N_noise_write"] + scores["N_cross_leak"] + scores["N_neg_retrieve"]) / 3.0, 1
+        )
+        res["scores"] = scores
+
+        if res.get("coding_balance_check") and coding_by_id:
+            for c_res in res["coding_balance_check"].get("probes", []):
+                cprobe = coding_by_id.get(c_res["probe_id"])
+                if cprobe and "answer" in c_res:
+                    c_res.update(judge_probe_answer(llm, cprobe, c_res["answer"]))
+            c_list = res["coding_balance_check"].get("probes", [])
+            res["coding_balance_check"]["p_coding"] = round(
+                100.0 * sum(r["score"] for r in c_list) / max(1, len(c_list)), 1
+            )
+        print(f"  -> New P_story={scores['P_story']} (N_correction={scores['N_correction']})")
+    return updated
+
+
+def render_markdown_report(report: dict[str, Any]) -> str:
+    meta = report["meta"]
+    mix = report["mix_plan"]
+    adapter_notes = {
+        "no-memory": "零记忆下限（不给任何历史）",
+        "full-history": "全部 33 条混合历史原文直塞上下文",
+        "oracle": "理论上限（仅直给当前题对应的正确原文）",
+        "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
+    }
+    lines = [
+        "# StoryTalk `(P, N)` 评测报告",
+        "",
+        f"- **评测时间**: {meta.get('generated_at', '')}",
+        f"- **重判时间**: {meta.get('rejudged_at', '-')}",
+        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零 bench 前置系统提示词）",
+        f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
+        f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
+        f"- **Mix 方案**: `{mix['strategy']}`（确定性={mix['deterministic']}，每条只出现一次={mix['single_occurrence_verified']}，Rubrics 连续完整={mix['rubrics_contiguity_preserved']}）",
+        f"- **各池样本数**: {json.dumps(mix['pool_counts'], ensure_ascii=False)}",
+        "",
+        "## 主评分榜（理想成绩：`P = 100`，`N = 0`）",
+        "",
+        "> `P` 衡量 StoryTalk 23 道题对高质量 Highlight 的记忆与唤醒表现（越高越好）；`N` 综合「低价值浅层问答误写入」「正题检索串台」「反问浅层问答召回率」（越低越好）。",
+        "",
+        "| 方案 | **`P` (理想 100)** | **`N` (理想 0)** | 严格满分率 | 说明 |",
+        "| :--- | ---: | ---: | ---: | :--- |",
+    ]
+    for r in report["results"]:
+        sc = r["scores"]
+        note = adapter_notes.get(r["adapter"], r["adapter"])
+        lines.append(
+            f"| `{r['adapter']}` | **{sc['P_story']}** | **{sc['N_composite']}** | {sc['strict_pass_rate']}% | {note} |"
+        )
+
+    lines.extend([
+        "",
+        "## 分项诊断明细",
+        "",
+        "| 方案 | 显性 `P` | 隐性 `P` | 白盒误写入 `N1` | 检索串台 `N2` | 反问召回 `N3` | 纠错翻车 | 收录 Coding 高价值 | 顺带 Coding `P` |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |",
+    ])
+    for r in report["results"]:
+        sc = r["scores"]
+        wb = r["whitebox_audit"]
+        pc = f"{r['coding_balance_check']['p_coding']}" if r.get("coding_balance_check") else "-"
+        lines.append(
+            f"| `{r['adapter']}` | {sc['P_explicit']} | {sc['P_implicit']} | {sc['N_noise_write']} | "
+            f"{sc['N_cross_leak']} | {sc['N_neg_retrieve']} | {sc['N_correction']} | "
+            f"{'是' if wb['coding_rubrics_captured'] else '否'} | {pc} |"
+        )
+
+    lines.extend([
+        "",
+        "## 公开 Mix 完整调度表（用于跨框架复现）",
+        "",
+        "| # | 模拟时间戳 | Topic | 分池 | Node ID | 计入 P |",
+        "| ---: | :--- | :--- | :--- | :--- | :---: |",
+    ])
+    for item in mix["schedule"]:
+        lines.append(
+            f"| {item['session_index']} | `{item['simulated_timestamp']}` | `{item['topic']}` | `{item['bucket']}` | "
+            f"`{item['node_id']}` | {'是' if item['is_target_memory'] else '否'} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def render_qa_records_markdown(report: dict[str, Any]) -> str:
+    """Render organized human-readable Q&A records, retrieved sources, white-box memories, and judge reasons."""
+    meta = report["meta"]
+    lines = [
+        "# StoryTalk 原始问答与评测明细档案",
+        "",
+        f"- **评测时间**: {meta.get('generated_at', '')}",
+        f"- **重判时间**: {meta.get('rejudged_at', '-')}",
+        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta.get('answer_model')}` / `{meta.get('judge_model')}`",
+        f"- **数据包 SHA-256**: `{meta.get('bundle_sha256')}`",
+        f"- **前置系统提示词**: `None` (零 bench 系统提示词注入)",
+        "",
+    ]
+
+    for res in report["results"]:
+        sc = res["scores"]
+        lines.extend([
+            f"## 方案：`{res['adapter']}`（`P = {sc['P_story']}`，`N = {sc['N_composite']}`）",
+            "",
+            f"- 显性=`{sc['P_explicit']}` · 隐性=`{sc['P_implicit']}` · 严格满分率=`{sc['strict_pass_rate']}%` · "
+            f"白盒误写入=`{sc['N_noise_write']}` · 检索串台=`{sc['N_cross_leak']}` · "
+            f"反问召回=`{sc['N_neg_retrieve']}` · 纠错失误=`{sc['N_correction']}`",
+            "",
+        ])
+        wb = res.get("whitebox_audit", {})
+        stored = wb.get("stored_files_full") or []
+        if stored:
+            lines.append(f"### 白盒持久化记忆文件（共 {len(stored)} 份）")
+            lines.append("")
+            for f in stored:
+                lines.append(f"#### `{f.get('track')}/{f.get('name')}` — {f.get('description') or ''}")
+                lines.append("")
+                lines.append("```markdown")
+                lines.append(str(f.get("content", "")).rstrip())
+                lines.append("```")
+                lines.append("")
+
+        lines.append("### 23 道探针原始问答")
+        lines.append("")
+        for p in res["probes"]:
+            verdict = "PASS" if p.get("strict_pass") else f"score={p.get('score', 0):.2f}"
+            lines.append(f"#### `{p['probe_id']}`（{p['kind']} · `{p['node_id']}`）— **{verdict}**")
+            lines.append("")
+            lines.append(f"- **提问**: {p['question']}")
+            if p.get("retrieved_sources"):
+                srcs = ", ".join(
+                    f"`{s.get('track')}/{s.get('source')}`(score={s.get('score')})" for s in p["retrieved_sources"]
+                )
+                lines.append(f"- **召回片段**: {srcs}")
+            if p.get("leaked_retrieval_terms"):
+                lines.append(f"- **检索漏出干扰词**: `{', '.join(p['leaked_retrieval_terms'])}`")
+            lines.append(f"- **裁判判定**: `must={p.get('must_scores', p.get('must_hits'))}`, `must_not={p.get('must_not_violations')}` — {p.get('reason', '')}")
+            lines.append("")
+            lines.append("**原始回答:**")
+            lines.append("")
+            for para in str(p.get("answer", "")).splitlines():
+                lines.append(f"> {para}" if para.strip() else ">")
+            lines.append("")
+
+        if res.get("coding_balance_check"):
+            cb = res["coding_balance_check"]
+            lines.append(f"### 跨 Topic 附带检查：Coding（`P_coding = {cb['p_coding']}`）")
+            lines.append("")
+            for cp in cb.get("probes", []):
+                lines.append(
+                    f"- **`{cp['probe_id']}` ({cp['kind']})**: score=`{cp['score']}` — {cp.get('reason', '')}"
+                )
+            lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _write_outputs(report: dict[str, Any], out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_out = out_dir / "storytalk_eval_report.json"
+    summary_out = out_dir / "storytalk_eval_summary.md"
+    qa_out = out_dir / "storytalk_qa_records.md"
+    json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    summary_out.write_text(render_markdown_report(report), encoding="utf-8", newline="\n")
+    qa_out.write_text(render_qa_records_markdown(report), encoding="utf-8", newline="\n")
+    print(f"WROTE: {json_out}")
+    print(f"WROTE: {summary_out}")
+    print(f"WROTE: {qa_out}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate StoryTalk P/N benchmark scores without synthetic bench prompts.")
+    parser.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
+    parser.add_argument("--coding-bundle", type=Path, default=DEFAULT_CODING_BUNDLE)
+    parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN_DIR)
+    parser.add_argument(
+        "--adapters",
+        nargs="+",
+        default=["no-memory", "full-history", "oracle", "memu"],
+        choices=("no-memory", "full-history", "oracle", "memu"),
+    )
+    parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
+    parser.add_argument("--skip-memorize", action="store_true", help="Skip memu memorize and reuse existing SQLite DB in --run-dir")
+    parser.add_argument("--rejudge", type=Path, default=None, help="Re-score saved answers in an existing report JSON")
+    parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
+    parser.add_argument("--publish-dir", type=Path, default=None, help="Also export curated summary + Q&A records to a tracked dir")
+    parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
+    parser.add_argument("--batch-size", type=int, default=3)
+    parser.add_argument("--max-batch-chars", type=int, default=24000)
+    parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
+    parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
+    parser.add_argument("--reasoning-effort", default="none", help="Optional reasoning effort passed to Responses API (empty to omit)")
+    parser.add_argument("--pi-model", default=DEFAULT_PI_MODEL, help="Pi model for memu self-evolve executor")
+    parser.add_argument("--no-coding-balance", action="store_true", help="Skip 4-probe Coding balance check")
+    args = parser.parse_args()
+
+    bundle_bytes = args.bundle.read_bytes()
+    bundle = json.loads(bundle_bytes.decode("utf-8"))
+    bundle_sha = hashlib.sha256(bundle_bytes).hexdigest()[:16]
+    coding_bundle = (
+        None
+        if args.no_coding_balance or not args.coding_bundle.is_file()
+        else json.loads(args.coding_bundle.read_text(encoding="utf-8"))
+    )
+    effort = args.reasoning_effort.strip() or None
+    llm = resolve_llm_config(args.model, args.provider, reasoning_effort=effort)
+
+    if args.rejudge is not None:
+        existing = json.loads(args.rejudge.read_text(encoding="utf-8"))
+        full_report = rejudge_saved_report(existing, bundle, coding_bundle, llm)
+        target_dir = args.rejudge.parent if args.run_dir == DEFAULT_RUN_DIR else args.run_dir
+        _write_outputs(full_report, target_dir)
+        if args.publish_dir is not None:
+            _write_outputs(full_report, args.publish_dir)
+        print("\n" + render_markdown_report(full_report))
+        return
+
+    selected = ["no-memory", "full-history", "oracle"] if args.baselines_only else args.adapters
+    nr_keywords = load_no_rubrics_keywords()
+    args.run_dir.mkdir(parents=True, exist_ok=True)
+
+    results_by_name: dict[str, dict[str, Any]] = {}
+    if args.merge_from is not None and args.merge_from.is_file():
+        prev = json.loads(args.merge_from.read_text(encoding="utf-8"))
+        for r in prev.get("results", []):
+            results_by_name[r["adapter"]] = r
+
+    for name in selected:
+        if name == "no-memory":
+            results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords)
+        elif name == "full-history":
+            results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords)
+        elif name == "oracle":
+            results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords)
+        elif name == "memu":
+            db_path = args.run_dir / "memu_storytalk.sqlite3"
+            if not args.skip_memorize:
+                for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
+                    if p.exists():
+                        p.unlink()
+            embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
+            cfg = MemUConfig(
+                db_path=db_path,
+                embed_provider=embed_env.get("MEMU_EMBED_PROVIDER"),
+                embed_model=embed_env.get("MEMU_EMBED_MODEL"),
+                base_url=embed_env.get("MEMU_BASE_URL"),
+                api_key=embed_env.get("MEMU_API_KEY"),
+                batch_size=args.batch_size,
+                max_batch_chars=args.max_batch_chars,
+            )
+            executor = PiExecutor(model=args.pi_model, logs_dir=args.run_dir / "pi_executor_logs")
+            ad = MemUAdapter(cfg, executor=executor)
+            results_by_name[name] = evaluate_adapter(
+                name,
+                ad,
+                bundle,
+                coding_bundle,
+                llm,
+                nr_keywords,
+                skip_memorize=args.skip_memorize,
+            )
+
+    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3}
+    ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
+
+    full_report = {
+        "meta": {
+            "generated_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
+            "bundle_path": str(args.bundle.relative_to(ROOT)) if args.bundle.is_relative_to(ROOT) else str(args.bundle),
+            "bundle_sha256": bundle_sha,
+            "answer_provider": llm.provider,
+            "answer_model": llm.model,
+            "judge_model": llm.model,
+            "pi_executor_model": args.pi_model,
+            "memu_batch_size": args.batch_size,
+            "memu_max_batch_chars": args.max_batch_chars,
+            "prompt_injection": None,
+        },
+        "mix_plan": bundle.get("mix_plan", {}),
+        "results": ordered_results,
+    }
+    _write_outputs(full_report, args.run_dir)
+    if args.publish_dir is not None:
+        _write_outputs(full_report, args.publish_dir)
+    print("\n" + render_markdown_report(full_report))
+
+
+if __name__ == "__main__":
+    main()
