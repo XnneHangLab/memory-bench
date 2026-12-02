@@ -77,22 +77,38 @@ def extract_text_blocks(content: object) -> str:
     return str(content)
 
 
+def truncate_tool_result(text: str, max_chars: int | None) -> str:
+    if max_chars is None or len(text) <= max_chars:
+        return text
+    cut = text[:max_chars].rstrip()
+    # Try to end cleanly on a line boundary if it doesn't throw away too much.
+    nl = cut.rfind("\n")
+    if nl > int(max_chars * 0.6):
+        cut = cut[:nl].rstrip()
+    return f"{cut}\n... [truncated: {len(text):,} chars -> kept {len(cut):,} chars]"
+
+
 def extract_faithful_slice(
     rel_path: str,
     u_start: int,
     u_end: int,
     session_context: str = "",
+    keep_custom_lines: set[int] | None = None,
+    drop_raw_lines: set[int] | None = None,
+    max_tool_result_chars: int | None = 3500,
 ) -> dict:
     p = SESSIONS_ROOT / rel_path
     if not p.is_file():
         raise FileNotFoundError(f"Missing pi session log: {p}")
 
+    keep_custom_lines = keep_custom_lines or set()
+    drop_raw_lines = drop_raw_lines or set()
     events: list[dict] = []
     u_idx = -1
     in_slice = False
 
     with p.open("r", encoding="utf-8", errors="replace") as f:
-        for line in f:
+        for lno, line in enumerate(f, start=1):
             line = line.strip()
             if not line:
                 continue
@@ -100,7 +116,7 @@ def extract_faithful_slice(
             ev_type = obj.get("type")
 
             if ev_type == "custom_message":
-                if not in_slice:
+                if not in_slice or lno not in keep_custom_lines:
                     continue
                 content = sanitize_str(str(obj.get("content", "")).strip())
                 if content:
@@ -125,11 +141,11 @@ def extract_faithful_slice(
                 if txt:
                     u_idx += 1
                     in_slice = u_start <= u_idx <= u_end
-                    if in_slice:
+                    if in_slice and lno not in drop_raw_lines:
                         events.append({"role": "user", "content": txt})
                 continue
 
-            if not in_slice:
+            if not in_slice or lno in drop_raw_lines:
                 continue
 
             if role == "assistant":
@@ -162,7 +178,7 @@ def extract_faithful_slice(
                     events.append(entry)
 
             elif role == "toolResult":
-                txt = sanitize_str(extract_text_blocks(raw_content)).strip()
+                txt = truncate_tool_result(sanitize_str(extract_text_blocks(raw_content)).strip(), max_tool_result_chars)
                 tr_entry = {
                     "role": "toolResult",
                     "tool_call_id": msg.get("toolCallId", ""),
@@ -196,7 +212,8 @@ SPECS = [
         "id": "retrieval-relevance-and-bitemporal",
         "topic": "coding",
         "rubrics_status": "pending",
-        "title": "检索相关性过滤失灵与双时间模型调研",
+        "title": "检索过滤失灵与双时间模型",
+        "summary": "围绕 memU embedding 余弦过滤误召回无关历史的问题，结合 Claude Code 放弃代码向量检索的案例与 Graphiti/XTDB 双时间模型剖析根因并创建 TODO #225。",
         "tags": ["Memory Architecture", "Embedding Trap", "Bitemporal", "Agentic Search"],
         "conclusions": [
             "高余弦相似度（甚至 Markdown 表格分隔线 `|---|---|---|---|` 也能达到 0.647）不等于“对当前问题有用”，不能靠单一阈值判定相关性。",
@@ -212,12 +229,15 @@ SPECS = [
             "https://github.com/MrXnneHang/xnnehang.top/issues/217",
         ],
         "cleaning_notes": [
-            "忠实切片提取自 pi 会话 u#1..u#6（仅剔除文件头、compaction 与隐藏 thinking 块，并将本机路径脱敏为 ~ / <lab>/）：完整保留 user 原话、assistant 正文与 toolCall（bash/read/write）、对应 toolResult 原文输出，以及本场直接参与诊断的 memu-retrieval custom_message（如 |---|---|---|---| 得 0.647 分的现场命中）。",
+            "忠实切片提取自 pi 会话 u#1..u#6，完整保留核心对话、toolCall 与 toolResult；仅剔除未参与话题讨论的 4 条 memu-retrieval hook 噪声（保留直接引发分析的 L55、L68 两条）、内部 skill 读取与 WSL 找 gh 试错折腾，并对超长网页抓取输出做 3,500 字符上限截断以保持可审查性。",
         ],
         "slice": {
             "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
             "u_start": 1,
             "u_end": 6,
+            "keep_custom_lines": {55, 68},
+            "drop_raw_lines": {61, 62, 80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
+            "max_tool_result_chars": 3500,
             "session_context": "调研 memU 余弦阈值过滤误注入跨宿主历史的问题并完成首轮代码调查后，User 觉得第一轮方案目录太泛，追问真正根因与工程解法。",
         },
     }
@@ -233,6 +253,7 @@ def build_nodes(write: bool) -> None:
             "topic": spec["topic"],
             "rubrics_status": spec["rubrics_status"],
             "title": spec["title"],
+            "summary": spec["summary"],
             "tags": spec["tags"],
             "conclusions": spec["conclusions"],
             "reusable_experience": spec["reusable_experience"],

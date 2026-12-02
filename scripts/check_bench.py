@@ -107,6 +107,8 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
             probes = data.get("probes")
             if is_pending:
                 pending_rubrics_count += 1
+                if not isinstance(data.get("summary"), str) or not data["summary"].strip():
+                    fail(f"{rel} pending rubrics node must define non-empty 'summary'")
                 for req_list_key in ("conclusions", "reusable_experience", "history_links"):
                     val = data.get(req_list_key)
                     if not isinstance(val, list) or not val or not all(isinstance(x, str) and x.strip() for x in val):
@@ -308,6 +310,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                 kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
                 is_pending = node.get("rubrics_status") == "pending"
                 status_tag = "（已清洗候选 · 待定 Rubrics）" if is_pending else ""
+                summary_html = f'<p>{esc(node["summary"])}</p>' if node.get("summary") else ""
                 takeaway_html = ""
                 if is_pending:
                     concl_lis = "".join(f"<li>{esc(c)}</li>" for c in node.get("conclusions", []))
@@ -324,6 +327,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                     f'<li class="tl-event">'
                     f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
+                    f'{summary_html}'
                     f'{takeaway_html}'
                     f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary>'
                     f'<div style="margin-top:8px;">{msgs_html}</div></details>'
