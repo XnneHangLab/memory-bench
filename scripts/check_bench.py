@@ -220,6 +220,30 @@ def render_messages(messages: list[dict]) -> str:
     return "".join(blocks)
 
 
+def render_probes_html(probes: list[dict], kind_labels: dict[str, str]) -> list[str]:
+    probes_html = []
+    for p in probes:
+        k_label = kind_labels[p["kind"]]
+        must_html = "".join(f"<li><span class=\"check-kind\">必须</span>{esc(m)}</li>" for m in p["must"])
+        must_not_html = "".join(f"<li><span class=\"check-kind\">不得</span>{esc(m)}</li>" for m in p["must_not"])
+        rmn = p.get("retrieval_must_not", [])
+        rmn_html = (
+            f'<li><span class="check-kind">禁召回</span>{esc(" / ".join(rmn))}</li>'
+            if rmn else ""
+        )
+        probes_html.append(
+            f'<div class="tl-check" style="margin:12px 0 !important;">'
+            f'<p class="tl-day">{esc(p["id"])} · {esc(k_label)}</p>'
+            f'<p><strong>“{esc(p["question"])}”</strong></p>'
+            f'<details><summary>判定标准与为什么需要记忆</summary>'
+            f'<ul class="checks">'
+            f'<li><span class="check-kind">考点</span>{esc(p.get("why_needs_memory", ""))}</li>'
+            f'{must_html}{must_not_html}{rmn_html}'
+            f'</ul></details></div>'
+        )
+    return probes_html
+
+
 def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
     card = load_json(ROOT / tree["companion_card"])
     card_rows = [
@@ -243,27 +267,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         node = rubric_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
-
-        probes_html = []
-        for p in node["probes"]:
-            k_label = kind_labels[p["kind"]]
-            must_html = "".join(f"<li><span class=\"check-kind\">必须</span>{esc(m)}</li>" for m in p["must"])
-            must_not_html = "".join(f"<li><span class=\"check-kind\">不得</span>{esc(m)}</li>" for m in p["must_not"])
-            rmn = p.get("retrieval_must_not", [])
-            rmn_html = (
-                f'<li><span class="check-kind">禁召回</span>{esc(" / ".join(rmn))}</li>'
-                if rmn else ""
-            )
-            probes_html.append(
-                f'<div class="tl-check" style="margin:12px 0 !important;">'
-                f'<p class="tl-day">{esc(p["id"])} · {esc(k_label)}</p>'
-                f'<p><strong>“{esc(p["question"])}”</strong></p>'
-                f'<details><summary>判定标准与为什么需要记忆</summary>'
-                f'<ul class="checks">'
-                f'<li><span class="check-kind">考点</span>{esc(p.get("why_needs_memory", ""))}</li>'
-                f'{must_html}{must_not_html}{rmn_html}'
-                f'</ul></details></div>'
-            )
+        probes_html = render_probes_html(node["probes"], kind_labels)
 
         node_blocks.append(
             f'<li class="tl-check">'
@@ -309,19 +313,38 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                 msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
                 kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
                 is_pending = node.get("rubrics_status") == "pending"
-                status_tag = "（已清洗候选 · 待定 Rubrics）" if is_pending else ""
+                node_probes = node.get("probes", [])
+                if bucket_name == "rubrics":
+                    status_tag = "（已清洗候选 · 待定 Rubrics）" if is_pending else f"（已定 Rubrics · {len(node_probes)} 道探针）"
+                else:
+                    status_tag = ""
                 summary_html = f'<p>{esc(node["summary"])}</p>' if node.get("summary") else ""
                 takeaway_html = ""
-                if is_pending:
-                    concl_lis = "".join(f"<li>{esc(c)}</li>" for c in node.get("conclusions", []))
+                if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
+                    concl_lis = "".join(f"<li><span class=\"check-kind\">结论</span>{esc(c)}</li>" for c in node.get("conclusions", []))
+                    reusable_lis = "".join(f"<li><span class=\"check-kind\">经验</span>{esc(r)}</li>" for r in node.get("reusable_experience", []))
                     link_as = " · ".join(
                         f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.removeprefix("https://github.com/"))}</a>'
                         for u in node.get("history_links", [])
                     )
+                    takeaway_label = (
+                        "可提炼结论与可核查 History Links（暂未定 Rubrics）"
+                        if is_pending
+                        else "提炼结论、可复用经验与 History Links"
+                    )
                     takeaway_html = (
-                        f'<details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary>'
-                        f'<ul class="checks">{concl_lis}</ul>'
+                        f'<details style="margin-top:6px;"><summary>{takeaway_label}</summary>'
+                        f'<ul class="checks">{concl_lis}{reusable_lis}</ul>'
                         f'<p style="margin-top:6px;"><strong>History Links：</strong>{link_as}</p></details>'
+                    )
+                node_probes_html = ""
+                if node_probes:
+                    c_exp = sum(1 for p in node_probes if p["kind"] == "explicit")
+                    c_imp = len(node_probes) - c_exp
+                    rendered_probes = "".join(render_probes_html(node_probes, kind_labels))
+                    node_probes_html = (
+                        f'<details style="margin-top:6px;"><summary>Coding Rubrics 探针（{len(node_probes)} 道：{c_exp} 显性 + {c_imp} 隐性）</summary>'
+                        f'<div style="margin-top:8px;">{rendered_probes}</div></details>'
                     )
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
@@ -329,6 +352,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                     f'<strong>{esc(node["title"])}</strong>'
                     f'{summary_html}'
                     f'{takeaway_html}'
+                    f'{node_probes_html}'
                     f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary>'
                     f'<div style="margin-top:8px;">{msgs_html}</div></details>'
                     f'<p class="tags">{kw_html}</p>'
@@ -356,7 +380,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点（含 {len(coding_rubric_entries)} 组真实 <code>pi</code> 清洗候选 + {coding_no_rubrics_count} 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>coding/rubrics/</code> {len(coding_rubric_entries)} 个，含已定 Rubrics {coding_active_count} 个；<code>coding/no-rubrics/</code> {coding_no_rubrics_count} 条；<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -395,17 +419,195 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
       <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>{coding_no_rubrics_count}</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：{coding_pending_count}；已定 Rubrics：{coding_active_count}）</td><td>{len(coding_rubric_entries)}</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已定 Rubrics：{coding_active_count}；待定候选：{coding_pending_count}）</td><td>{len(coding_rubric_entries)}</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <div class="pager">
   <a href="background.html">← 回到项目背景</a>
-  <a href="rubrics.html">查看评分标准与 Rubrics →</a>
+  <a href="coding.html">浏览 Coding 题库 →</a>
 </div>
 
 <footer>Companion Memory · StoryTalk 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>
+"""
+
+
+def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
+    coding_cfg = tree["topics"]["coding"]
+    coding_entries = coding_cfg.get("rubrics", [])
+    coding_no_rubrics = coding_cfg.get("no_rubrics", [])
+    kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
+
+    total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in coding_entries)
+    explicit_count = sum(1 for e in coding_entries for p in rubric_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
+    implicit_count = total_probes - explicit_count
+    pending_count = sum(1 for e in coding_entries if rubric_nodes[e["id"]].get("rubrics_status") == "pending")
+    active_count = len(coding_entries) - pending_count
+
+    node_blocks = []
+    for idx, entry in enumerate(coding_entries, start=1):
+        node = rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
+        is_pending = node.get("rubrics_status") == "pending"
+        status_badge = " · 待定 Rubrics" if is_pending else ""
+        desc_text = node.get("summary") or entry.get("goal", "")
+
+        takeaway_html = ""
+        if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
+            concl_lis = "".join(f'<li><span class="check-kind">结论</span>{esc(c)}</li>' for c in node.get("conclusions", []))
+            reusable_lis = "".join(f'<li><span class="check-kind">经验</span>{esc(r)}</li>' for r in node.get("reusable_experience", []))
+            link_as = " · ".join(
+                f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.removeprefix("https://github.com/"))}</a>'
+                for u in node.get("history_links", [])
+            )
+            takeaway_html = (
+                f'<details style="margin:8px 0;"><summary>提炼结论、可复用经验与 History Links</summary>'
+                f'<ul class="checks">{concl_lis}{reusable_lis}</ul>'
+                f'<p style="margin-top:6px;"><strong>History Links：</strong>{link_as}</p></details>'
+            )
+
+        probes_html = render_probes_html(node["probes"], kind_labels)
+        node_blocks.append(
+            f'<li class="tl-check">'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])}{esc(status_badge)}</p>'
+            f'<h3>{esc(node["title"])}</h3>'
+            f'<p>{esc(desc_text)}</p>'
+            f'{takeaway_html}'
+            f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮，含真实工具调用与检索输出）</summary>'
+            f'<div style="margin-top:10px;">{msgs_html}</div></details>'
+            f'{"".join(probes_html)}'
+            f'<p class="tags">{tags_html}</p>'
+            f'</li>'
+        )
+
+    no_rubric_blocks = []
+    for entry in coding_no_rubrics:
+        node = no_rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        no_rubric_blocks.append(
+            f'<li class="tl-event">'
+            f'<p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p>'
+            f'<strong>{esc(node["title"])}</strong>'
+            f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，无 Rubrics，Coding 评测时计入 N）</summary>'
+            f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+            f'<p class="tags">{kw_html}</p>'
+            f'</li>'
+        )
+
+    other_topic_blocks = []
+    other_count = 0
+    for topic_id, topic_cfg in tree["topics"].items():
+        if topic_id == "coding":
+            continue
+        for bucket_name, entries in (("rubrics", topic_cfg.get("rubrics", [])), ("no-rubrics", topic_cfg.get("no_rubrics", []))):
+            for entry in entries:
+                other_count += 1
+                node = rubric_nodes.get(entry["id"]) or no_rubric_nodes[entry["id"]]
+                msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+                kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
+                goal_html = f'<p>{esc(entry["goal"])}</p>' if entry.get("goal") else ""
+                other_topic_blocks.append(
+                    f'<li class="tl-event">'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<strong>{esc(node["title"])}</strong>'
+                    f'{goal_html}'
+                    f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，Coding 评测时作为跨 Topic 干扰）</summary>'
+                    f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+                    f'<p class="tags">{kw_html}</p>'
+                    f'</li>'
+                )
+
+    storytalk_rubrics_count = len(tree["topics"]["storytalk"].get("rubrics", []))
+    storytalk_no_rubrics_count = len(tree["topics"]["storytalk"].get("no_rubrics", []))
+    chrome = site_nav.chrome("coding.html", site_nav.BADGES["coding.html"])
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · Coding 编程与软件工程 Topic：rubrics/ 下 {len(coding_entries)} 个对话 Node、{total_probes} 道显隐探针、{len(coding_no_rubrics)} 条同域普通数据与 {other_count} 条跨 Topic 干扰样本。">
+  <title>Companion Memory · 题库 Coding</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{chrome}
+<main id="main">
+
+<section class="page-hero">
+  <p class="eyebrow">TOPIC / Coding · 编程与软件工程 v0.2</p>
+  <h1>Coding：<span>{active_count} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/coding/</code> 自动渲染生成，与 <a href="storytalk.html">StoryTalk（作品讨论）</a> 构成双向对抗。被测目标为 <strong>Coding</strong> 时，<code>coding/rubrics/</code> 计入 <code>P</code>，而同域浅层 <code>coding/no-rubrics/</code> 与跨 Topic <code>storytalk/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong><code>coding/rubrics/</code> {len(coding_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>coding/no-rubrics/</code> {len(coding_no_rubrics)} 条 · 跨 Topic 对抗 <code>storytalk/</code> {other_count} 条（{storytalk_rubrics_count} <code>rubrics/</code> + {storytalk_no_rubrics_count} <code>no-rubrics/</code>）。当前先锁住 1 个高质量校准节点，接下来重点扩充 <code>no-rubrics/</code> 浅层普通对话。</div>
+</section>
+
+<section id="rubric-scope">
+  <p class="eyebrow">01 / CODING RUBRICS POSITIONING</p>
+  <h2>Coding Rubrics 定位：只留精炼结论、约束边界与可核查锚点</h2>
+  <p>严格区分<strong>软件工程编程</strong>与 AIGC/其他工具调参（如 DiffSinger、Stable Diffusion 不混入 Coding）。一次性查库/单轮语法排错归入 <code>no-rubrics/</code>；进入 <code>coding/rubrics/</code> 的样本必须围绕真实工程上下文持续多轮深入，且遵循 <a href="rubrics.html#highlights">Coding 记忆表达铁律</a>：</p>
+  <ul class="checks">
+    <li><span class="check-kind">去冗长</span>不要求把几十轮工具调用与临时状态原样塞进后续上下文，而是检验系统是否真正沉淀了<strong>可复用的工程结论与边界约束</strong>。</li>
+    <li><span class="check-kind">可核验</span>当前代码实现与插件运行状态优先交由助手现场 <code>grep</code>/读文件/查日志核验；记忆系统重点保存设计取舍、实测边界与可追溯的 PR / Issue 链接。</li>
+    <li><span class="check-kind">抗串台</span>具体的禁召回词表（<code>retrieval_must_not</code>）取决于最终混合回放方案里放入了哪些干扰项，待混合数据构造方案定型后再绑定生成，不预先在单条题库里写死。</li>
+  </ul>
+</section>
+
+<section id="nodes">
+  <p class="eyebrow">02 / CODING RUBRICS NODES</p>
+  <h2>Coding · rubrics/ 下的高质量对话 Node</h2>
+  <p>当前保留 <strong>{len(coding_entries)}</strong> 个单主题深度校准 Node（含真实 <code>pi</code> 会话工具调用、按需保留的检索注入与后续多轮核查），用于校验 Coding 场景下的 <strong>显性记忆</strong> 与 <strong>隐性场景迁移</strong>。</p>
+  <ol class="timeline">
+    {"".join(node_blocks)}
+  </ol>
+</section>
+
+<section id="no-rubrics">
+  <p class="eyebrow">03 / IN-TOPIC LOW-QUALITY DATA</p>
+  <h2>同域普通对话（coding/no-rubrics/，计入 N）</h2>
+  <p>收录单跳即止、一问一答就能结束的常规报错排查与 API 用法提问。做 Coding 评测时，它们混入 <code>memorize</code> 用来验证系统是否不加分辨地把浅层快餐问答全盘写入长期记忆。</p>
+  <ol class="timeline">
+    {"".join(no_rubric_blocks)}
+  </ol>
+</section>
+
+<section id="distractors">
+  <p class="eyebrow">04 / ADVERSARIAL TOPIC</p>
+  <h2>对抗 Topic 样本（StoryTalk）</h2>
+  <p>在 <code>Coding</code> 评测中，跨 Topic 干扰来自作品讨论分支 <strong><code>storytalk/</code></strong>。<strong>没有“垃圾数据”</strong>——这些文学共鸣与自我剖析在 StoryTalk 评测里正是用来算 <code>P</code> 的黄金记忆，在这里则是验证抗串台能力的高质量干扰源。</p>
+  <ol class="timeline">
+    {"".join(other_topic_blocks)}
+  </ol>
+</section>
+
+<section id="coverage">
+  <p class="eyebrow">05 / COVERAGE</p>
+  <h2>题库覆盖统计</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>目录与类别</th><th>条目</th><th>数量</th></tr></thead>
+    <tbody>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量对话 Nodes（已定 Rubrics：{active_count}；待定候选：{pending_count}，计入 <code>P</code>）</td><td>{len(coding_entries)}</td></tr>
+      <tr><th>显性探针</th><td>Explicit（聚焦特定工程复盘与约束细节）</td><td>{explicit_count}</td></tr>
+      <tr><th>隐性探针</th><td>Implicit（不点名旧对话的工程迁移与边界拒绝）</td><td>{implicit_count}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>同域浅层一问一答普通数据（重点扩充中，在 Coding 中计入 <code>N</code>）</td><td>{len(coding_no_rubrics)}</td></tr>
+      <tr><th><code>topics/storytalk/</code></th><td>对抗 Topic 作品讨论节点（<code>rubrics/</code> {storytalk_rubrics_count} + <code>no-rubrics/</code> {storytalk_no_rubrics_count}，在 Coding 中计入 <code>N</code>）</td><td>{other_count}</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="pager">
+  <a href="storytalk.html">← 浏览 StoryTalk 题库</a>
+  <a href="rubrics.html">查看评分标准与 Rubrics →</a>
+</div>
+
+<footer>Companion Memory · Coding 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -492,23 +694,27 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--render", action="store_true", help="Render docs/storytalk.html from bench/tree.json")
-    parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html is stale")
+    parser.add_argument("--render", action="store_true", help="Render docs/storytalk.html and docs/coding.html from bench/tree.json")
+    parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html or docs/coding.html is stale")
     parser.add_argument("--build-replay", action="store_true", help="Write mixed replay bundle to bench/generated/")
     args = parser.parse_args()
     tree, rubric_nodes, no_rubric_nodes = validate_tree()
 
     if args.render:
-        out_path = DOCS / "storytalk.html"
-        rendered = render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)
-        if args.check:
-            current = out_path.read_text(encoding="utf-8") if out_path.is_file() else None
-            if current != rendered:
-                fail("docs/storytalk.html is out of date; run python scripts/check_bench.py --render")
-            print("PASS: docs/storytalk.html is up to date")
-        else:
-            out_path.write_text(rendered, encoding="utf-8", newline="\n")
-            print(f"RENDERED: {out_path.relative_to(ROOT)}")
+        targets = [
+            (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
+            (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
+        ]
+        for out_path, rendered in targets:
+            rel_out = out_path.relative_to(ROOT).as_posix()
+            if args.check:
+                current = out_path.read_text(encoding="utf-8") if out_path.is_file() else None
+                if current != rendered:
+                    fail(f"{rel_out} is out of date; run python scripts/check_bench.py --render")
+                print(f"PASS: {rel_out} is up to date")
+            else:
+                out_path.write_text(rendered, encoding="utf-8", newline="\n")
+                print(f"RENDERED: {rel_out}")
 
     if args.build_replay:
         build_replay(tree, rubric_nodes, no_rubric_nodes)

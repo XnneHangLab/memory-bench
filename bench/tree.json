@@ -62,12 +62,12 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现先保留 1 条聚焦 Embedding 相关性过滤的单主题高质量校准样本（rubrics_status: pending）。",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前先留 1 条已完成 Rubrics 与显隐探针的高质量校准样本，后续重点扩充 no-rubrics/ 普通单点问答样本。",
       "rubrics": [
         {
           "id": "embedding-retrieval-relevance",
           "path": "bench/topics/coding/rubrics/embedding-retrieval-relevance.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：明确模型相关偏向边界（特定模型如 voyage-3.5-lite 无 input_type 时会在公共方向与低信息残差区聚拢表格分隔线/标点），并用分段过滤、来源时间、作用域约束与允许空返回构筑不依赖模型的防线（xnnehang.top#217）。"
+          "goal": "验证对 Embedding 相似度偏向边界与 memU 四条不依赖模型的结构防线（分段过滤、来源时间、作用域约束、允许空返回）的显隐性记忆与抗误用（xnnehang.top#217）。"
         }
       ],
       "no_rubrics": [
