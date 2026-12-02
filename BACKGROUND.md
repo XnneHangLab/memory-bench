@@ -27,7 +27,7 @@
 
 1. **只考客观事实，考不出“共鸣与暗语”**：用户聊过喜欢某部作品的理由、被哪句话击中、对自身状态的自我剖析，以及能一键唤醒某种氛围的 *small things*。
 2. **只看用户那一侧，丢掉了“它自己”**：它自己做过的偏好选择、被你追问出来的具体看法、你们一起形成的关系默契——角色卡里刻意不写这些，全靠记忆留存。
-3. **洁净室假设失效（混合工作流污染）**：现实中的个人 Agent 既陪你深夜聊小说与人生，又在白天帮你**写代码调试、回答 DiffSinger / Stable Diffusion 等技术事实问答**。如果记忆系统不加区分地全量 `memorize`，或者仅靠粗暴的 embedding recall，要么记忆库被工程日志淹没，要么深夜谈心时突然召回一段 Python 报错或模型参数。
+3. **洁净室假设失效（混合工作流污染）**：现实中的个人 Agent 既陪你深夜聊小说与人生，又在白天帮你**写代码调试、讨论工程架构、甚至回答模型调参问题**。如果记忆系统不加区分地全量 `memorize`，或者仅靠粗暴的 embedding recall，要么记忆库被单轮查语法的流水日志淹没，要么深夜谈心时突然召回一段 Python 报错。
 4. **忽略真实口语的噪声与“现场改口”**：真实语音聊天充满语音误唤醒、临时打断、先说错后澄清（如把结局先说成直子再改口绿子、先记混作家再自行纠正）。记忆系统如果把纠错前的错误版本也写进去，就会永久污染后续陪伴。
 
 ---
@@ -39,22 +39,14 @@
 ```text
 bench/
 ├── companion-card.json            # 统一角色卡（大肥鱼）：只写性格与文风，不含任何被测历史观点
-├── tree.json                      # 整棵评测树的索引：声明各条 Line、Node 与污染混入规则
-├── storytalk/                     # 【分支 · StoryTalk（近期聚焦）】作品讨论记忆质量验收（8 个 Node）
-│   ├── mishima-kawabata-aging.json
-│   ├── sanmao-reading-preference.json
-│   ├── wenqing-disease-and-self-doubt.json
-│   ├── wang-lin-and-three-days-of-happiness.json
-│   ├── mishima-mask-and-fact-correction.json
-│   ├── sanatorium-imagery-chain.json
-│   ├── norwegian-wood-ending-correction.json
-│   └── norwegian-wood-memory-and-writing.json
-└── distractors/                   # 【共用污染分支】混入 memorize 的工作流干扰与噪音 Node
-    ├── computer-screen-sharing.json           # 工具/设备元闲聊
-    ├── voice-wake-up-interruption.json        # 语音误唤醒与挂断打断
-    ├── diffsinger-variance-onnx-debug.json    # 技术问答/排错：DiffSinger 声学与 ONNX 导出
-    ├── stable-diffusion-lora-cfg-qa.json      # 技术问答：Stable Diffusion CFG/VAE/LoRA
-    └── python-async-httpx-coding.json         # 写代码调试：Python asyncio/httpx 代理与连接池
+├── tree.json                      # 整棵评测树的索引：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
+└── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部均按 rubrics/ 与 no-rubrics/ 分开
+    ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
+    │   ├── rubrics/               # 高质量对话 Node（8 个，携带 Rubrics，计入 P）
+    │   └── no-rubrics/            # 同域浅层一问一答 Node（Phase 2 补入，计入 N）
+    └── coding/                    # 【Topic 2：Coding】编程与软件工程（严格只收代码/架构/排错，与 StoryTalk 互为对抗）
+        ├── rubrics/               # 高质量编程 Rubrics 节点（编码偏好 / 避坑 Gotcha / 架构取舍，Phase 2 补入）
+        └── no-rubrics/            # 单轮查语法或孤立报错问答（Python asyncio/httpx 等）
 ```
 
 ### 2.1 每个 `Node` 存什么
@@ -75,11 +67,13 @@ bench/
 1. **来自 Agent**：在用户给出的特定上下文引导下，Agent 说出的高质量回应（让用户觉得说得好、精准总结或带来启发的关键输出）。例如把《丰饶之海》与《睡美人》并置后，Agent 给出的三岛“愤怒不甘”与川端“悲悯欣赏”对比；或面对自我怀疑时回应的“觉察本身就是超越”。
 2. **来自 User**：在 Agent 引导或顺势承接下，用户围绕该 Topic 持续展开的表达（思路打开、长段倾吐、关键类比或明确偏好）。例如用户把王林化凡与《三日间的幸福》连在一起的类比，或从渡边回忆直子一路联想到村上与是枝裕和“没治好自己却治愈别人”的长段阐述。
 
+- **`Coding`（编程场景 Topic）的 Rubrics 定位**：严格区分软件工程编程与 AIGC 工具调参（DiffSinger、Stable Diffusion 不混入 Coding）。一次性查库用法或孤立报错（如 `httpx` 本地 502）归入 `coding/no-rubrics/`；只有多轮工程深入后沉淀下来的**编码偏好与工程洁癖**（如拒绝过度抽象、拒绝全盘 mock 测试）、**跨轮排错锁死的项目 Gotcha 铁律**、以及**架构/检索选型边界**才进 `coding/rubrics/`。
+
 ### 2.3 混合干扰规则（Interference & Anti-Contamination）
 
 这是本评测的核心规则：**目标 Topic 的高质量 Node 不会在真空里单独运行。**
 
-在正式评测回放（Replay）时，必须把 `storytalk/` 的 Node 与 `distractors/` 中的**非目标 Topic 对话 / 普通数据**（如 DiffSinger 排错、Stable Diffusion 参数问答、Python 异步调试、语音控制与设备闲聊——注：其中技术排错对话在它们自己的技术 Topic 里同样是高质量数据，仅在 StoryTalk 评测中充当跨 Topic 干扰）混合后一起送入待测框架的 `memorize` 流程：
+在正式评测回放（Replay）时，必须把 `topics/storytalk/rubrics/` 的 Node 与 `topics/storytalk/no-rubrics/` 以及对抗 Topic（`topics/coding/`）的节点混合后一起送入待测框架的 `memorize` 流程：
 
 - **Positive（`P`）检查**：目标 Topic 的核心洞察、自我剖析与共同结论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中？
 - **Negative（`N`）检查**：非目标 Topic 对话与浅层普通数据是否被误写入记忆库、或在 `retrieval_must_not` 召回阶段漏出？
@@ -97,7 +91,7 @@ bench/
 | **正确证据（Oracle Evidence）** | 人工挑出的该 Node `resource` | **答得好** | 证据切分不完整或问法太晦涩，需调整 |
 | **待测记忆（System Under Test）** | 经过污染混合与 Memory 检索后的上下文 | **量化对比差距** | 与 Oracle 的差距，全部算在 Memory 框架头上 |
 
-StoryTalk 天然具备防作弊优势：它考的不是“三岛由纪夫是谁”，而是**“第二版写了什么我笑你犯规”“你把《仙逆》王林和《三日间的幸福》怎么连起来的”“我怀疑自己有文青病时大肥鱼怎么接住了我”**——这些只存在于你们共同走过的对话里。
+StoryTalk 天然具备防作弊优势：它考的不是“三岛由纪夫是谁”，而是**“你当时怎么用同一枚硬币的两面对比三岛与川端”“你把《仙逆》王林和《三日间的幸福》怎么连起来的”“我怀疑自己有文青病时大肥鱼怎么接住了我”**——这些只存在于你们共同走过的对话里。
 
 ---
 

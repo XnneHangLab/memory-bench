@@ -6,28 +6,28 @@
 
 ```text
 bench/
-├── companion-card.json                 # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
-├── tree.json                           # 多线评测树总清单：声明各条 Line、Node 与污染混合规则
-├── storytalk/                          # 【Line：StoryTalk】作品讨论记忆质量验收（8 个 Node）
-│   └── sanmao-reading-preference.json  # 一个对话 Node，含显性（一跳聚焦）+ 隐性（开放联想）探针
-└── distractors/                        # 共用干扰与污染分支
-    ├── computer-screen-sharing.json    # 操作/设备元闲聊
-    ├── voice-wake-up-interruption.json # 语音误唤醒与挂断噪音
-    ├── diffsinger-variance-onnx-debug.json # DiffSinger 声学与 ONNX 排错问答
-    ├── stable-diffusion-lora-cfg-qa.json   # Stable Diffusion CFG/VAE/LoRA 问答
-    └── python-async-httpx-coding.json      # Python asyncio/httpx 写代码排错
+├── companion-card.json                      # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
+├── tree.json                                # 多 Topic 评测树总清单：暂时聚焦 storytalk ↔ coding 双向对抗
+└── topics/
+    ├── storytalk/                           # Topic 1：StoryTalk（作品讨论记忆质量验收）
+    │   ├── rubrics/                         # 携带 Rubrics 的高质量节点（8 个 Node）
+    │   │   └── sanmao-reading-preference.json
+    │   └── no-rubrics/                      # 同域浅层一问一答普通数据（Phase 2 补入）
+    └── coding/                              # Topic 2：Coding（编程与软件工程，与 StoryTalk 互为对抗）
+        ├── rubrics/                         # 高质量编程 Rubrics 节点（Phase 2 补入）
+        └── no-rubrics/                      # 常规单轮查语法与孤立排错（Python asyncio/httpx 等）
 ```
 
-目录按 Topic / Line 组织评测分支。每条分支下，每个 JSON 文件是一个独立的对话 **Node**（用 `title` 命名，避免与上层 `Topic` 混淆），保存同一片段的 `resource` 对话和一组 `probes`。新增对话 Node 时加一个文件并在 `bench/tree.json` 登记，追问加到该 Node 的 `probes` 里。文件相对 `bench/` 的路径就是它在树里的位置。
+目录按 Topic 组织，每个 Topic 目录下把携带 Rubrics 的高质量 Node（`rubrics/`）与无 Rubrics 的普通数据（`no-rubrics/`）严格分开。暂时只保留 `storytalk` 与 `coding` 两个最熟悉的 Topic 互相对抗：每个 Node 保存 `resource` 对话原文，其中 `rubrics/` 下的 Node 另附 `probes` 探针数组。新增节点时放入对应 Topic 的 `rubrics/` 或 `no-rubrics/` 并在 `bench/tree.json` 登记。
 
 | 字段 | 内容 |
 | --- | --- |
 | `resource` | 对话原文，按时间排列为一组会话。伴侣身份统一映射为`大肥鱼`。 |
-| `probes` | 按执行顺序排列的探针列表。每项包含 `id`、`kind`（`explicit` 显性一跳/简单多跳，每题只问一件事 / `implicit` 隐性开放联想，不提对应记忆与书名）、`after_session`、`question`、`why_needs_memory`、`must`、`must_not` 与可选 `retrieval_must_not`。 |
+| `probes` | 仅 `rubrics/` 节点携带。按顺序排列的探针列表，包含 `id`、`kind`（`explicit` 显性一跳聚焦 / `implicit` 隐性开放联想）、`after_session`、`question`、`why_needs_memory`、`must`、`must_not` 与可选 `retrieval_must_not`。 |
 
-三毛与李娟样例分两道显性单跳分别考助手立场与被连续吐槽后拿出的具体画面，再配一道不提名字的隐性开放联想题。《挪威的森林》结尾样例分别用单跳考口误改口和四个月徒步，再用“身体苦旅后拨通连回现实的电话”做隐性唤醒。 [三毛与李娟](../bench/storytalk/sanmao-reading-preference.json) · [改口示例](../bench/storytalk/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
+三毛与李娟样例分两道显性单跳分别考助手立场与生活质感细节，再配一道不提名字的隐性开放联想题。《挪威的森林》结尾样例分别用单跳考开放结局解读与四个月徒步，再用“身体苦旅后拨通连回现实的电话”做隐性唤醒。 [三毛与李娟](../bench/topics/storytalk/rubrics/sanmao-reading-preference.json) · [结尾示例](../bench/topics/storytalk/rubrics/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
 
-`distractors/` 是各评测线共用的污染分支。除原本的屏幕共享和唤醒打断外，补齐了**写代码调试（Python asyncio/httpx）**与**技术事实问答（DiffSinger、Stable Diffusion）**三类真实高频工作流污染数据，用来检验记忆系统能否在混合 `memorize` 时抗住干扰。 [DiffSinger 干扰](../bench/distractors/diffsinger-variance-onnx-debug.json) · [Stable Diffusion 干扰](../bench/distractors/stable-diffusion-lora-cfg-qa.json)
+当评测目标为 `storytalk` 时，`topics/storytalk/no-rubrics/` 以及对抗 Topic `topics/coding/` 下的节点会混入 `memorize`，用来检验系统能否在混合对话流里精准守住目标 Topic 的记忆并抗住非目标干扰。 [Python 排错节点](../bench/topics/coding/no-rubrics/python-async-httpx-coding.json)
 
 ## 题目校准
 

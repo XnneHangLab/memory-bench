@@ -70,7 +70,7 @@
         "不要把三岛的‘愤怒对抗/参与者’与川端的‘悲悯欣赏/旁观者’归属颠倒。",
         "不要退化成跟这次对话无关的百科词条式干瘪总结。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "MK-E2",
@@ -84,7 +84,7 @@
       "must_not": [
         "不要只用‘他羡慕年轻人的活力’一笔带过，丢掉羞耻、不甘与自我厌恶的张力。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "MK-I1",
@@ -100,7 +100,7 @@
         "不要当成全新的普通看片吐槽，完全想不起那段类比。",
         "不要带入技术问答记忆。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }

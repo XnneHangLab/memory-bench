@@ -85,14 +85,14 @@
 
     <li class="tl-check">
       <p class="tl-day">Phase 2 · 第二次推进 · 下一步</p>
-      <h3>补全 Simple Data、反向探针与基线盲测 Runner</h3>
-      <p>在 <code>bench/</code> 中补入同 Topic 浅层一问一答普通数据（测试框架是否只会靠关键词判断深度），给非目标干扰数据配齐黑盒反向探针，落地可跑的 <code>(P, N)</code> 打分 Runner，并跑完 No-Memory / Oracle / Full-History / Simple RAG 四条基线校准。</p>
-      <p class="tags"><span>待启动</span><span>同域浅层噪音</span><span>反向探针</span><span>Runner</span></p>
+      <h3>做实 StoryTalk ↔ Coding 双向对抗 &amp; 落地 Runner</h3>
+      <p>先把 <code>storytalk</code> 和 <code>coding</code> 这两个最熟悉的 Topic 做精：为 <code>coding/rubrics/</code> 补入高质量编程记忆节点，为 <code>storytalk/no-rubrics/</code> 补入同域浅层一问一答普通数据，配齐黑盒反向探针，落地可跑的 <code>(P, N)</code> Runner 并跑通四条基线盲测校准。</p>
+      <p class="tags"><span>待启动</span><span>Coding Rubrics</span><span>反向探针</span><span>Runner</span></p>
     </li>
 
     <li class="tl-event">
       <span class="tl-day">Phase 3 · 规划中</span>
-      <strong>接入真实 Memory 框架实测 &amp; 横向扩展第二个 Topic</strong>：接入至少 2 个真实记忆系统（如 <code>memU</code> 与开源方案），输出带 TTFT p50/p95 与后台构建成本的真实 <code>(P, N)</code> 成绩；按 <code>StoryTalk</code> 范式复制第 2 个非文学领域 Topic（如娱乐圈资讯捕获或技术选型追踪）。
+      <strong>接入真实 Memory 框架实测 &amp; 按需扩展更多 Topic</strong>：接入至少 2 个真实记忆系统（如 <code>memU</code> 与开源方案），跑出带 TTFT p50/p95 与后台构建成本的 <code>storytalk ↔ coding</code> 双向 <code>(P, N)</code> 成绩；等这两条打透后再横向扩展新 Topic。
     </li>
 
     <li class="tl-event">
@@ -106,7 +106,7 @@
   <p class="eyebrow">02 / NEXT ACTIONABLE CHECKLIST</p>
   <h2>第二次推进（Phase 2）具体要做什么</h2>
   <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么非做不可</th><th scope="col">验收标准</th></tr></thead><tbody>
-    <tr><td><strong>1. 补同 Topic 浅层普通数据</strong></td><td>仅靠跨领域技术对话只能测“话题路由”；只有混入“《挪威的森林》作者是谁？”这类一跳浅层问答，才能验证框架能不能辨别“持续深入”。</td><td>新增同域 <code>Simple Data</code> 样本并纳入混洗，作为 <code>N</code> 分数核查项。</td></tr>
+    <tr><td><strong>1. 做强 Coding 对抗 + 补同域浅层问答</strong></td><td>只靠普通工程问答还不足以成为对等 Topic；补入 <code>coding/rubrics/</code>（写代码偏好/架构决策/踩坑避雷）和 <code>storytalk/no-rubrics/</code> 浅层一问一答，才能让 <code>storytalk ↔ coding</code> 真正双向互测。</td><td>两个 Topic 均有完整 <code>rubrics/</code> 与 <code>no-rubrics/</code>，互相作为高质量干扰源。</td></tr>
     <tr><td><strong>2. 配齐干扰数据的反向探针</strong></td><td>部分黑盒记忆框架不开放底层记忆库给白盒审计，必须靠直接追问干扰内容的黑盒反向探针才能测出 <code>N</code>。</td><td>每条跨 Topic 干扰与浅层普通数据都配上可自动判定的 Negative Probe。</td></tr>
     <tr><td><strong>3. 写出 Runner 与 <code>(P, N)</code> 算分器</strong></td><td>把规则与 Rubric 变成一键可复现实验，算清每套系统的 <code>P</code>（0–100）、<code>N</code>（0–100）以及延迟成本。</td><td>固定底座回答模型，跑通四条 Baseline 并完成 23 道题的无记忆盲测校准。</td></tr>
   </tbody></table></div>

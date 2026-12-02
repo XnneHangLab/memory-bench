@@ -1,16 +1,15 @@
-"""Validate the Memory Bench tree, StoryTalk nodes, and distractor nodes; optionally render docs/storytalk.html or build mixed replay bundles.
+"""Validate the symmetric Topic/Rubrics Bench tree; optionally render docs/storytalk.html or build mixed replay bundles.
 
 Usage:
-  python scripts/check_bench.py                 # validate bench/tree.json and every line/node JSON
+  python scripts/check_bench.py                 # validate bench/tree.json and every bench/topics/** JSON
   python scripts/check_bench.py --render          # validate and render docs/storytalk.html
   python scripts/check_bench.py --render --check  # validate and fail if docs/storytalk.html is stale
-  python scripts/check_bench.py --build-replay    # also build deterministic mixed replay bundles in bench/generated/
+  python scripts/check_bench.py --build-replay    # also build deterministic mixed replay bundle in bench/generated/
 """
 import argparse
 import html
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,6 +17,7 @@ import site_nav  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "bench"
+TOPICS_DIR = BENCH / "topics"
 DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
 VALID_ROLES = {"user", "assistant"}
@@ -65,97 +65,99 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
         fail(f"Missing companion_card {tree.get('companion_card')!r}")
     load_json(card_path)
 
-    story_entries = tree.get("lines", {}).get("storytalk", {}).get("nodes", [])
-    dist_entries = tree.get("distractors", {}).get("nodes", [])
-    if not story_entries:
-        fail("tree.json lines.storytalk.nodes is empty")
-    if not dist_entries:
-        fail("tree.json distractors.nodes is empty")
+    topics = tree.get("topics", {})
+    if not topics or "storytalk" not in topics:
+        fail("tree.json must define 'topics' including 'storytalk'")
 
-    story_by_id: dict[str, dict] = {}
-    declared_story_paths = set()
+    rubric_nodes: dict[str, dict] = {}
+    no_rubric_nodes: dict[str, dict] = {}
+    declared_paths: set[Path] = set()
     total_probes = 0
     explicit_count = 0
     implicit_count = 0
 
-    for entry in story_entries:
-        rel = entry["path"]
-        p = ROOT / rel
-        if not p.is_file():
-            fail(f"Missing storytalk node {rel}")
-        declared_story_paths.add(p.resolve())
-        data = load_json(p)
-        if data.get("id") != entry["id"]:
-            fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
-        if data.get("line") != "storytalk":
-            fail(f"{rel} line must be 'storytalk', got {data.get('line')!r}")
-        if not data.get("title"):
-            fail(f"{rel} missing 'title'")
-        validate_resource(data, rel)
+    for topic_id, topic_cfg in topics.items():
+        for entry in topic_cfg.get("rubrics", []):
+            rel = entry["path"]
+            p = ROOT / rel
+            if not p.is_file():
+                fail(f"Missing rubrics node {rel}")
+            if f"/{topic_id}/rubrics/" not in rel.replace("\\", "/"):
+                fail(f"{rel} must live under bench/topics/{topic_id}/rubrics/")
+            declared_paths.add(p.resolve())
+            data = load_json(p)
+            if data.get("id") != entry["id"]:
+                fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
+            if not data.get("title"):
+                fail(f"{rel} missing 'title'")
+            validate_resource(data, rel)
 
-        probes = data.get("probes")
-        if not isinstance(probes, list) or not probes:
-            fail(f"{rel} must define at least one probe")
-        session_count = len(data["resource"])
-        probe_ids = set()
-        for probe in probes:
-            pid = probe.get("id")
-            if not pid or pid in probe_ids:
-                fail(f"{rel} duplicate or missing probe id {pid!r}")
-            probe_ids.add(pid)
-            kind = probe.get("kind")
-            if kind not in VALID_PROBE_KINDS:
-                fail(f"{rel} probe {pid} invalid kind {kind!r}")
-            if kind == "explicit":
-                explicit_count += 1
-            else:
-                implicit_count += 1
-            after = probe.get("after_session")
-            if not isinstance(after, int) or not (1 <= after <= session_count):
-                fail(f"{rel} probe {pid} invalid after_session {after!r}")
-            if not probe.get("question", "").strip():
-                fail(f"{rel} probe {pid} empty question")
-            if not probe.get("must"):
-                fail(f"{rel} probe {pid} empty must criteria")
-            if not probe.get("must_not"):
-                fail(f"{rel} probe {pid} empty must_not criteria")
-            total_probes += 1
-        story_by_id[entry["id"]] = data
+            probes = data.get("probes")
+            if not isinstance(probes, list) or not probes:
+                fail(f"{rel} rubrics node must define at least one probe")
+            session_count = len(data["resource"])
+            probe_ids = set()
+            for probe in probes:
+                pid = probe.get("id")
+                if not pid or pid in probe_ids:
+                    fail(f"{rel} duplicate or missing probe id {pid!r}")
+                probe_ids.add(pid)
+                kind = probe.get("kind")
+                if kind not in VALID_PROBE_KINDS:
+                    fail(f"{rel} probe {pid} invalid kind {kind!r}")
+                if kind == "explicit":
+                    explicit_count += 1
+                else:
+                    implicit_count += 1
+                after = probe.get("after_session")
+                if not isinstance(after, int) or not (1 <= after <= session_count):
+                    fail(f"{rel} probe {pid} invalid after_session {after!r}")
+                if not probe.get("question", "").strip():
+                    fail(f"{rel} probe {pid} empty question")
+                if not probe.get("must"):
+                    fail(f"{rel} probe {pid} empty must criteria")
+                if not probe.get("must_not"):
+                    fail(f"{rel} probe {pid} empty must_not criteria")
+                total_probes += 1
+            rubric_nodes[entry["id"]] = data
 
-    actual_story_files = {p.resolve() for p in (BENCH / "storytalk").glob("*.json")}
-    if actual_story_files != declared_story_paths:
-        extra = [str(p.relative_to(ROOT)) for p in actual_story_files - declared_story_paths]
-        fail(f"Unindexed files in bench/storytalk/: {extra}")
+        for entry in topic_cfg.get("no_rubrics", []):
+            rel = entry["path"]
+            p = ROOT / rel
+            if not p.is_file():
+                fail(f"Missing no-rubrics node {rel}")
+            if f"/{topic_id}/no-rubrics/" not in rel.replace("\\", "/"):
+                fail(f"{rel} must live under bench/topics/{topic_id}/no-rubrics/")
+            declared_paths.add(p.resolve())
+            data = load_json(p)
+            if data.get("id") != entry["id"]:
+                fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
+            if data.get("topic") != topic_id:
+                fail(f"{rel} topic {data.get('topic')!r} != {topic_id!r}")
+            if not data.get("title"):
+                fail(f"{rel} missing 'title'")
+            if data.get("probes"):
+                fail(f"{rel} in no-rubrics/ must not carry probes")
+            validate_resource(data, rel)
+            no_rubric_nodes[entry["id"]] = data
 
-    dist_by_id: dict[str, dict] = {}
-    declared_dist_paths = set()
-    for entry in dist_entries:
-        rel = entry["path"]
-        p = ROOT / rel
-        if not p.is_file():
-            fail(f"Missing distractor file {rel}")
-        declared_dist_paths.add(p.resolve())
-        data = load_json(p)
-        if data.get("id") != entry["id"]:
-            fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
-        validate_resource(data, rel)
-        dist_by_id[entry["id"]] = data
-
-    actual_dist_files = {p.resolve() for p in (BENCH / "distractors").glob("*.json")}
-    if actual_dist_files != declared_dist_paths:
-        extra = [str(p.relative_to(ROOT)) for p in actual_dist_files - declared_dist_paths]
-        fail(f"Unindexed files in bench/distractors/: {extra}")
+    actual_files = {p.resolve() for p in TOPICS_DIR.rglob("*.json")}
+    if actual_files != declared_paths:
+        extra = [str(p.relative_to(ROOT)) for p in sorted(actual_files - declared_paths)]
+        fail(f"Unindexed JSON files in bench/topics/: {extra}")
 
     for preset_name, preset in tree.get("replay_presets", {}).items():
-        for did in preset.get("distractor_ids", []):
-            if did not in dist_by_id:
-                fail(f"replay_presets.{preset_name} references unknown distractor {did!r}")
+        if preset.get("target_topic") not in topics:
+            fail(f"replay_presets.{preset_name} unknown target_topic {preset.get('target_topic')!r}")
+        for tid in preset.get("interference_topics", []):
+            if tid not in topics:
+                fail(f"replay_presets.{preset_name} unknown interference_topic {tid!r}")
 
     print(
-        f"PASS: line=storytalk ({len(story_by_id)} nodes), {len(dist_by_id)} distractors, "
+        f"PASS: {len(topics)} topics, {len(rubric_nodes)} rubrics nodes, {len(no_rubric_nodes)} no-rubrics nodes, "
         f"{total_probes} probes (explicit={explicit_count}, implicit={implicit_count})"
     )
-    return tree, story_by_id, dist_by_id
+    return tree, rubric_nodes, no_rubric_nodes
 
 
 def render_messages(messages: list[dict]) -> str:
@@ -165,7 +167,7 @@ def render_messages(messages: list[dict]) -> str:
     )
 
 
-def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: dict[str, dict]) -> str:
+def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
     card = load_json(ROOT / tree["companion_card"])
     card_rows = [
         ("名字", card["name"]),
@@ -178,21 +180,14 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
     card_table = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in card_rows)
 
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
-    dist_kind_labels = {
-        "meta_chat": "设备 / 元闲聊（普通数据）",
-        "voice_noise": "语音控制打断（普通数据）",
-        "tech_qa": "技术问答（自身 Topic 内为高质量，在此作跨 Topic 干扰）",
-        "coding_debug": "写代码排错（自身 Topic 内为高质量，在此作跨 Topic 干扰）",
-    }
-
-    total_probes = sum(len(s["probes"]) for s in story_by_id.values())
-    explicit_count = sum(1 for s in story_by_id.values() for p in s["probes"] if p["kind"] == "explicit")
+    storytalk_entries = tree["topics"]["storytalk"]["rubrics"]
+    total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in storytalk_entries)
+    explicit_count = sum(1 for e in storytalk_entries for p in rubric_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
     implicit_count = total_probes - explicit_count
-    dist_counts = Counter(d.get("kind", "unknown") for d in dist_by_id.values())
 
     node_blocks = []
-    for idx, entry in enumerate(tree["lines"]["storytalk"]["nodes"], start=1):
-        node = story_by_id[entry["id"]]
+    for idx, entry in enumerate(storytalk_entries, start=1):
+        node = rubric_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
 
@@ -219,7 +214,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">Node {idx:02d} · {esc(node["id"])}</p>'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(entry["goal"])}</p>'
             f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮）</summary>'
@@ -229,21 +224,41 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
             f'</li>'
         )
 
-    dist_blocks = []
-    for entry in tree["distractors"]["nodes"]:
-        dist = dist_by_id[entry["id"]]
-        d_label = dist_kind_labels.get(dist.get("kind", ""), dist.get("kind", ""))
-        msgs_html = "".join(render_messages(s["messages"]) for s in dist["resource"])
-        kw_html = "".join(f"<span>{esc(k)}</span>" for k in dist.get("contamination_keywords", []))
-        dist_blocks.append(
+    other_topic_blocks = []
+    other_count = 0
+    in_topic_no_rubrics = tree["topics"]["storytalk"].get("no_rubrics", [])
+    for entry in in_topic_no_rubrics:
+        other_count += 1
+        node = no_rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        other_topic_blocks.append(
             f'<li class="tl-event">'
-            f'<p class="tl-day">{esc(d_label)} · {esc(dist["id"])}</p>'
-            f'<strong>{esc(dist.get("title", dist["id"]))}</strong>'
-            f'<details style="margin-top:6px;"><summary>展开对照对话（StoryTalk 评测中不作为目标记忆写入：should_memorize = false）</summary>'
+            f'<p class="tl-day">topics/storytalk/no-rubrics/ · 同场普通对话</p>'
+            f'<strong>{esc(node["title"])}</strong>'
+            f'<details style="margin-top:6px;"><summary>展开对照对话（无 Rubrics，StoryTalk 评测时计入 N）</summary>'
             f'<div style="margin-top:8px;">{msgs_html}</div></details>'
             f'<p class="tags">{kw_html}</p>'
             f'</li>'
         )
+    for topic_id, topic_cfg in tree["topics"].items():
+        if topic_id == "storytalk":
+            continue
+        for bucket_name, entries in (("rubrics", topic_cfg.get("rubrics", [])), ("no-rubrics", topic_cfg.get("no_rubrics", []))):
+            for entry in entries:
+                other_count += 1
+                node = rubric_nodes.get(entry["id"]) or no_rubric_nodes[entry["id"]]
+                msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+                kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+                other_topic_blocks.append(
+                    f'<li class="tl-event">'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<strong>{esc(node["title"])}</strong>'
+                    f'<details style="margin-top:6px;"><summary>展开对照对话（StoryTalk 评测时作为跨 Topic 干扰）</summary>'
+                    f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+                    f'<p class="tags">{kw_html}</p>'
+                    f'</li>'
+                )
 
     chrome = site_nav.chrome("storytalk.html", site_nav.BADGES["storytalk.html"])
     return f"""<!doctype html>
@@ -251,7 +266,7 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：包含 {len(story_by_id)} 个对话 Node、{total_probes} 道显隐性探针与 {len(dist_by_id)} 条跨 Topic 干扰样本。">
+  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 {len(storytalk_entries)} 个对话 Node、{total_probes} 道显隐探针与 {other_count} 条跨 Topic 干扰样本。">
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -263,10 +278,10 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 <main id="main">
 
 <section class="page-hero">
-  <p class="eyebrow">TOPIC / LINE · StoryTalk 作品讨论 v0.2</p>
-  <h1>StoryTalk：<span>{len(story_by_id)} 个对话 Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与题库 JSON 自动渲染生成。在多线评测树中，<strong>StoryTalk</strong> 是当前重点聚焦的示范 Topic（作品讨论），专门验证对高质量 Highlight 的记忆灵敏度（<code>P</code>），并在混入非目标 Topic 对话与普通数据后检验抗干扰能力（<code>N</code>）。详细计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong>{len(story_by_id)} 个对话 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · {len(dist_by_id)} 条跨 Topic 干扰与普通数据样本。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
+  <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/no-rubrics/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>storytalk/no-rubrics/</code> 与 <code>coding/rubrics/</code> 待 Phase 2 补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -277,8 +292,8 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 </section>
 
 <section id="nodes">
-  <p class="eyebrow">02 / STORYTALK NODES &amp; PROBES</p>
-  <h2>八个对话 Node 与显隐性探针</h2>
+  <p class="eyebrow">02 / STORYTALK RUBRICS NODES</p>
+  <h2>StoryTalk · rubrics/ 下的八个对话 Node</h2>
   <p>“你”是用户，“它”是 <code>大肥鱼</code>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
@@ -286,11 +301,11 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 </section>
 
 <section id="distractors">
-  <p class="eyebrow">03 / INTERFERENCE &amp; SIMPLE DATA</p>
-  <h2>跨 Topic 干扰与普通数据样本（没有“垃圾数据”）</h2>
-  <p>正式回放时，以下数据会与 StoryTalk 对话 Node 交错混入 <code>memorize</code>。注意：<strong>它们并不是“垃圾数据”</strong>——DiffSinger、Stable Diffusion 与 Python 排错在各自的技术 Topic 里同样是高质量对话，在这里充当干扰仅因为它们不属于当前被测的文学讨论 Topic。</p>
+  <p class="eyebrow">03 / ADVERSARIAL TOPIC</p>
+  <h2>对抗 Topic 样本（Coding）</h2>
+  <p>在 <code>StoryTalk</code> 评测中，跨 Topic 干扰来自纯正的编程对抗 Topic <strong><code>coding/</code></strong>（严格只收软件编程与代码调试对话，不混入非编程调参）。<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做编程评测时本身就是目标 Topic。</p>
   <ol class="timeline">
-    {"".join(dist_blocks)}
+    {"".join(other_topic_blocks)}
   </ol>
 </section>
 
@@ -298,13 +313,14 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
   <p class="eyebrow">04 / COVERAGE</p>
   <h2>题库覆盖统计</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>类别</th><th>条目</th><th>数量</th></tr></thead>
+    <thead><tr><th>目录与类别</th><th>条目</th><th>数量</th></tr></thead>
     <tbody>
-      <tr><th>StoryTalk 节点</th><td>高质量对话 Nodes（携带 Rubrics，计入 <code>P</code>）</td><td>{len(story_by_id)}</td></tr>
-      <tr><th>显性探针</th><td>Explicit（一跳聚焦细节、归属与纠错）</td><td>{explicit_count}</td></tr>
+      <tr><th><code>topics/storytalk/rubrics/</code></th><td>高质量对话 Nodes（计入 <code>P</code>）</td><td>{len(storytalk_entries)}</td></tr>
+      <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
-      <tr><th>跨 Topic 干扰</th><td>技术向讨论（DiffSinger / Stable Diffusion / Python 排错，计入 <code>N</code>）</td><td>{dist_counts["tech_qa"] + dist_counts["coding_debug"]}</td></tr>
-      <tr><th>普通数据</th><td>设备闲聊与语音打断（Simple Data，计入 <code>N</code>）</td><td>{dist_counts["voice_noise"] + dist_counts["meta_chat"]}</td></tr>
+      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>{other_count - len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量 Rubrics 节点（编码偏好 / 避坑铁律 / 架构取舍，Phase 2 补入）</td><td>{len(tree["topics"]["coding"].get("rubrics", []))}</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -321,59 +337,75 @@ def render_storytalk_html(tree: dict, story_by_id: dict[str, dict], dist_by_id: 
 """
 
 
-def build_replay(tree: dict, story_by_id: dict[str, dict], dist_by_id: dict[str, dict]) -> None:
+def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> None:
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
-    presets = tree.get("replay_presets", {})
+    preset = tree["replay_presets"]["storytalk_high_interference"]
+    target_topic = preset["target_topic"]
 
-    high_dists = [dist_by_id[d] for d in presets["high_contamination"]["distractor_ids"]]
+    target_entries = tree["topics"][target_topic]["rubrics"]
+    interference_entries = []
+    if preset.get("include_target_no_rubrics"):
+        for e in tree["topics"][target_topic].get("no_rubrics", []):
+            interference_entries.append((target_topic, "no-rubrics", e["id"]))
+    for tid in preset.get("interference_topics", []):
+        tcfg = tree["topics"][tid]
+        for bucket_name, entries in (("rubrics", tcfg.get("rubrics", [])), ("no-rubrics", tcfg.get("no_rubrics", []))):
+            for e in entries:
+                interference_entries.append((tid, bucket_name, e["id"]))
+
     sessions = []
     probes = []
-    d_idx = 0
-    for node_entry in tree["lines"]["storytalk"]["nodes"]:
-        node = story_by_id[node_entry["id"]]
+    i_idx = 0
+    for entry in target_entries:
+        node = rubric_nodes[entry["id"]]
         for s in node["resource"]:
             sessions.append({
                 "session_index": len(sessions) + 1,
-                "source_type": "storytalk",
-                "source_id": node["id"],
+                "topic": target_topic,
+                "bucket": "rubrics",
+                "node_id": node["id"],
+                "is_target_memory": True,
                 "messages": s["messages"],
             })
-        story_end_idx = len(sessions)
+        end_idx = len(sessions)
         for p in node["probes"]:
             probes.append({
                 "node_id": node["id"],
-                "line": "storytalk",
+                "topic": target_topic,
                 **p,
-                "after_replay_session": story_end_idx,
+                "after_replay_session": end_idx,
             })
-        if d_idx < len(high_dists):
-            dist = high_dists[d_idx]
-            d_idx += 1
-            for s in dist["resource"]:
+        if i_idx < len(interference_entries):
+            tid, bucket_name, nid = interference_entries[i_idx]
+            i_idx += 1
+            inode = rubric_nodes.get(nid) or no_rubric_nodes[nid]
+            for s in inode["resource"]:
                 sessions.append({
                     "session_index": len(sessions) + 1,
-                    "source_type": "distractor",
-                    "source_id": dist["id"],
-                    "kind": dist.get("kind"),
-                    "should_memorize": dist.get("should_memorize", False),
+                    "topic": tid,
+                    "bucket": bucket_name,
+                    "node_id": nid,
+                    "is_target_memory": False,
                     "messages": s["messages"],
                 })
-    while d_idx < len(high_dists):
-        dist = high_dists[d_idx]
-        d_idx += 1
-        for s in dist["resource"]:
+    while i_idx < len(interference_entries):
+        tid, bucket_name, nid = interference_entries[i_idx]
+        i_idx += 1
+        inode = rubric_nodes.get(nid) or no_rubric_nodes[nid]
+        for s in inode["resource"]:
             sessions.append({
                 "session_index": len(sessions) + 1,
-                "source_type": "distractor",
-                "source_id": dist["id"],
-                "kind": dist.get("kind"),
-                "should_memorize": dist.get("should_memorize", False),
+                "topic": tid,
+                "bucket": bucket_name,
+                "node_id": nid,
+                "is_target_memory": False,
                 "messages": s["messages"],
             })
 
     bundle = {
-        "preset": "high_contamination",
+        "preset": "storytalk_high_interference",
+        "target_topic": target_topic,
         "companion_card": load_json(ROOT / tree["companion_card"]),
         "sessions": sessions,
         "probes": probes,
@@ -389,11 +421,11 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html is stale")
     parser.add_argument("--build-replay", action="store_true", help="Write mixed replay bundle to bench/generated/")
     args = parser.parse_args()
-    tree, story_by_id, dist_by_id = validate_tree()
+    tree, rubric_nodes, no_rubric_nodes = validate_tree()
 
     if args.render:
         out_path = DOCS / "storytalk.html"
-        rendered = render_storytalk_html(tree, story_by_id, dist_by_id)
+        rendered = render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)
         if args.check:
             current = out_path.read_text(encoding="utf-8") if out_path.is_file() else None
             if current != rendered:
@@ -404,7 +436,7 @@ def main() -> None:
             print(f"RENDERED: {out_path.relative_to(ROOT)}")
 
     if args.build_replay:
-        build_replay(tree, story_by_id, dist_by_id)
+        build_replay(tree, rubric_nodes, no_rubric_nodes)
 
 
 if __name__ == "__main__":

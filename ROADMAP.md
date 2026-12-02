@@ -14,7 +14,7 @@
 ### Phase 0 · 树骨架与示范 Topic（已完成）
 - [x] 建立 `Tree -> Topic(Line) -> Node` 结构与统一角色卡 `bench/companion-card.json`
 - [x] 落地首个高质量 Topic 样板 `StoryTalk`（8 个 Node、23 道显/隐性高价值探针）
-- [x] 收入 5 条跨 Topic 对话样本（DiffSinger / Stable Diffusion / Python 排错 / 设备与语音控制）及 `scripts/check_bench.py`
+- [x] 收入编程排错对照样本（Python `asyncio/httpx`）及 `scripts/check_bench.py`
 
 ### Phase 1 · 第一次推进：口径收紧与 Rubrics 标准上线（当前阶段）
 - [x] 收紧文档定位，消除“垃圾数据”等失准措辞，明确“高质量 vs 普通”二分法与跨 Topic 干扰定位
@@ -22,13 +22,13 @@
 - [x] 建立本 `ROADMAP.md` 与页内路线图
 
 ### Phase 2 · 第二次推进：补全 Simple Data、反向探针与校准跑分（下一步）
-- [ ] 在 `bench/` 补入 **同 Topic 浅层一问一答普通数据**（如 1 轮文学快餐问答，检验框架能否分辨“深入讨论”与“浅层查询”）
+- [ ] 为 `coding` Topic 补入高质量 **`rubrics/`** 节点，并在 `storytalk/no-rubrics/` 补入 **同域浅层一问一答普通数据**，让 `storytalk` 与 `coding` 真正构成双向互为对抗的两个标杆 Topic
 - [ ] 为非目标 Topic 干扰样本配齐 **黑盒反向探针（Negative Probes）**，并落地自动化计算 `P`（0–100）与 `N`（0–100）的 Runner 与评分器
 - [ ] 跑通 **No-Memory / Oracle Evidence / Full-History / Simple RAG** 四条基线，完成全量题目盲测准入校准
 
-### Phase 3 · 真实 Memory 框架实测与横向扩 Topic
-- [ ] 接入真实 Memory 框架（如 `memU` 及开源记忆方案），输出带 TTFT p50/p95 与后台构建成本的真实 `(P, N)` 成绩
-- [ ] 参照 `StoryTalk` 范式，扩展第 2 个非文学领域 Topic（例如娱乐圈资讯捕获或技术选型追踪），验证跨领域复用性
+### Phase 3 · 真实 Memory 框架实测与后续扩展 Topic
+- [ ] 接入真实 Memory 框架（如 `memU` 及开源记忆方案），输出带 TTFT p50/p95 与后台构建成本的真实 `storytalk ↔ coding` 双向 `(P, N)` 成绩
+- [ ] 在两个标杆 Topic 跑熟后，再按需扩展更多领域 Topic（如娱乐圈资讯捕获等）
 
 ### Phase 4 · 锐评系列视频与 v1.0 冻结
 - [ ] 结合实测经验与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频

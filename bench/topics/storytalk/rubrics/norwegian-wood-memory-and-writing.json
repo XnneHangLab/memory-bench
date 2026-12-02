@@ -50,7 +50,7 @@
         "不要反过来说成‘记忆越清晰越容易准确写出来’。",
         "不要说写作必须客观无误地复制当时的一切。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "NWM-E2",
@@ -65,7 +65,7 @@
       "must_not": [
         "不要说成‘只要多写几部作品，作家就能彻底治好自己的创伤’。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     },
     {
       "id": "NWM-I1",
@@ -80,7 +80,7 @@
         "不要变成冷冰冰的心理咨询说教或‘根据记录你上次说过’的档案腔。",
         "不要混入写代码、DiffSinger 或 Stable Diffusion 的污染记忆。"
       ],
-      "retrieval_must_not": ["DiffSinger", "Stable Diffusion", "CFG", "LoRA", "ONNX", "httpx"]
+      "retrieval_must_not": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "PoolTimeout"]
     }
   ]
 }
