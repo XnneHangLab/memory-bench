@@ -9,6 +9,7 @@ Usage:
 import argparse
 import html
 import json
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -19,6 +20,7 @@ import site_nav  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "bench"
 TOPICS_DIR = BENCH / "topics"
+RESULTS_DIR = BENCH / "results"
 DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
 VALID_ROLES = {"user", "assistant", "toolResult", "custom_message"}
@@ -615,6 +617,385 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 """
 
 
+def _version_sort_key(version_name: str) -> tuple[tuple[int, ...], str]:
+    nums = tuple(int(n) for n in re.findall(r"\d+", version_name))
+    return (nums, version_name)
+
+
+def discover_result_boards() -> list[dict]:
+    """Discover all versioned evaluation reports under bench/results/<version>/*_eval_report.json."""
+    if not RESULTS_DIR.is_dir():
+        return []
+    boards = []
+    version_dirs = sorted(
+        (d for d in RESULTS_DIR.iterdir() if d.is_dir()),
+        key=lambda d: _version_sort_key(d.name),
+        reverse=True,
+    )
+    topic_rank = {"storytalk": 0, "coding": 1}
+    for vdir in version_dirs:
+        report_files = sorted(
+            vdir.glob("*_eval_report.json"),
+            key=lambda p: (topic_rank.get(p.stem.split("_")[0], 9), p.name),
+        )
+        for rfile in report_files:
+            data = load_json(rfile)
+            topic = rfile.name.split("_", 1)[0]
+            topic_title = {"storytalk": "StoryTalk", "coding": "Coding"}.get(topic, topic.title())
+            board_id = f"{vdir.name}-{topic}"
+            boards.append({
+                "board_id": board_id,
+                "version": vdir.name,
+                "topic": topic,
+                "topic_title": topic_title,
+                "label": f"{vdir.name} · {topic_title}",
+                "report": data,
+                "dir_rel": f"bench/results/{vdir.name}",
+                "report_name": rfile.name,
+            })
+    return boards
+
+
+def _pill_class(score: float, *, strict_pass: bool = False) -> str:
+    if strict_pass or score >= 0.99:
+        return "pill pill-good"
+    if score <= 0.0:
+        return "pill pill-bad"
+    return "pill pill-mid"
+
+
+def render_leaderboard_html(boards: list[dict]) -> str:
+    chrome = site_nav.chrome("leaderboard.html", site_nav.BADGES["leaderboard.html"])
+    gh_blob = "https://github.com/XnneHangLab/memory-bench/blob/main"
+    adapter_labels = {
+        "no-memory": "no-memory",
+        "full-history": "full-history",
+        "oracle": "oracle",
+        "memu": "memu",
+    }
+    adapter_descs = {
+        "no-memory": "零记忆下限（只输原问题）",
+        "full-history": "全部 33 条混杂历史直塞上下文",
+        "oracle": "理论上限（按题精准直给对应原文）",
+        "memu": "memU 端到端沉淀 + 向量单跳检索",
+    }
+
+    if not boards:
+        empty_body = (
+            '<section class="page-hero" id="boards"><p class="eyebrow">LEADERBOARD · 跑分榜</p>'
+            '<h1>暂无已归档跑分数据</h1><p class="lead">运行 <code>python scripts/eval_storytalk.py --publish-dir bench/results/v0.2</code> 后重新渲染即可显示。</p></section>'
+            '<section id="baselines"></section><section id="qa-compare"></section><section id="whitebox"></section><section id="history"></section>'
+        )
+        return (
+            f'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>Companion Memory · 跑分榜</title>'
+            f'<link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png"><script src="theme.js?v=2"></script><link rel="stylesheet" href="style.css"></head>'
+            f'<body><a class="skip" href="#main">跳到正文</a>{chrome}<main id="main">{empty_body}</main></div></body></html>\n'
+        )
+
+    tabs_html = []
+    score_panels = []
+    qa_panels = []
+    wb_panels = []
+    history_rows = []
+
+    for b_idx, board in enumerate(boards):
+        bid = board["board_id"]
+        ver = board["version"]
+        rep = board["report"]
+        meta = rep.get("meta", {})
+        mix = rep.get("mix_plan", {})
+        results = rep.get("results", [])
+        hidden_attr = "" if b_idx == 0 else " hidden"
+        selected_attr = "true" if b_idx == 0 else "false"
+
+        tabs_html.append(
+            f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(bid)}" '
+            f'aria-selected="{selected_attr}">{esc(board["label"])}</button>'
+        )
+
+        # Main Scoreboard rows + breakdown rows
+        main_rows = []
+        detail_rows = []
+        by_adapter = {}
+        for r in results:
+            aname = r["adapter"]
+            sc = r["scores"]
+            wb = r.get("whitebox_audit", {})
+            by_adapter[aname] = sc
+            p_val = float(sc.get("P_story", 0.0))
+            n_val = float(sc.get("N_composite", 0.0))
+            strict_rate = sc.get("strict_pass_rate", 0.0)
+            note = adapter_descs.get(aname, aname)
+            if aname == "memu" and meta.get("memu_batch_size"):
+                note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
+
+            main_rows.append(
+                f"<tr><th><code>{esc(adapter_labels.get(aname, aname))}</code></th>"
+                f'<td class="metric-cell"><span class="metric-val">{p_val:.1f}</span>'
+                f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-p" style="width:{min(100.0, max(0.0, p_val)):.1f}%"></div></div></td>'
+                f'<td class="metric-cell"><span class="metric-val">{n_val:.1f}</span>'
+                f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-n" style="width:{min(100.0, max(0.0, n_val)):.1f}%"></div></div></td>'
+                f"<td>{strict_rate:.1f}%</td>"
+                f"<td>{esc(note)}</td></tr>"
+            )
+            cb = r.get("coding_balance_check")
+            pc = f"{cb['p_coding']}" if cb else "-"
+            cr_txt = "是" if wb.get("coding_rubrics_captured") else "否"
+            detail_rows.append(
+                f"<tr><th><code>{esc(aname)}</code></th>"
+                f"<td>{sc.get('P_explicit', 0.0)}</td><td>{sc.get('P_implicit', 0.0)}</td>"
+                f"<td>{sc.get('N_noise_write', 0.0)}</td><td>{sc.get('N_cross_leak', 0.0)}</td>"
+                f"<td>{sc.get('N_neg_retrieve', 0.0)}</td><td>{sc.get('N_correction', 0.0)}</td>"
+                f"<td>{cr_txt}</td><td>{pc}</td></tr>"
+            )
+
+        pool_counts = mix.get("pool_counts", {})
+        pool_str = (
+            f"目标 Rubrics {pool_counts.get('target_rubrics', '-')} · "
+            f"同域干扰 {pool_counts.get('in_topic_no_rubrics', '-')} · "
+            f"跨题高价值 {pool_counts.get('cross_topic_rubrics', '-')} · "
+            f"跨题干扰 {pool_counts.get('cross_topic_no_rubrics', '-')}"
+        )
+        summary_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_eval_summary.md"
+        qa_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_qa_records.md"
+        report_url = f"{gh_blob}/{board['dir_rel']}/{board['report_name']}"
+
+        score_panels.append(
+            f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
+            f'<div class="notice"><strong>{esc(board["label"])}：</strong>'
+            f'模型 <code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code> · '
+            f'前置系统提示词 <code>None</code> · '
+            f'Mix <code>{esc(mix.get("strategy", "-"))}</code>（{esc(pool_str)}） · '
+            f'Hash <code>{esc(meta.get("bundle_sha256", "-"))}</code> · '
+            f'<a href="{esc(summary_url)}" target="_blank" rel="noopener">Summary.md ↗</a> · '
+            f'<a href="{esc(qa_url)}" target="_blank" rel="noopener">完整问答档 ↗</a> · '
+            f'<a href="{esc(report_url)}" target="_blank" rel="noopener">原始 JSON ↗</a></div>'
+            f'<div class="table-wrap"><table><thead><tr>'
+            f'<th>方案</th><th><code>P</code>（越高越好 · 理想 100）</th><th><code>N</code>（越低越好 · 理想 0）</th><th>严格满分率</th><th>方案定位</th>'
+            f'</tr></thead><tbody>{"".join(main_rows)}</tbody></table></div>'
+            f'<details style="margin-top:10px;"><summary>展开 {esc(board["label"])} 分项诊断明细（显隐拆分 + 三层 N 构成 + 附带 Coding 测试）</summary>'
+            f'<div class="table-wrap"><table><thead><tr>'
+            f'<th>方案</th><th>显性 P</th><th>隐性 P</th><th>白盒误写入 N1</th><th>检索串台 N2</th><th>反问召回 N3</th><th>纠错翻车</th><th>收录 Coding</th><th>顺带 Coding P</th>'
+            f'</tr></thead><tbody>{"".join(detail_rows)}</tbody></table></div></details>'
+            f'</div>'
+        )
+
+        # Inline Q&A 4-way comparison for newest 3 boards; older boards link to GitHub archive to keep HTML snappy.
+        if b_idx < 3 and results:
+            probe_order = [p["probe_id"] for p in results[0].get("probes", [])]
+            probe_maps = [{p["probe_id"]: p for p in r.get("probes", [])} for r in results]
+            probe_blocks = []
+            for pid in probe_order:
+                ref = probe_maps[0][pid]
+                score_badges = []
+                cards_html = []
+                for r, pmap in zip(results, probe_maps, strict=True):
+                    pr = pmap.get(pid)
+                    if not pr:
+                        continue
+                    sc_val = float(pr.get("score", 0.0))
+                    verdict_txt = "PASS" if pr.get("strict_pass") else f"{sc_val:.2f}"
+                    pcls = _pill_class(sc_val, strict_pass=bool(pr.get("strict_pass")))
+                    score_badges.append(f'<span class="{pcls}">{esc(r["adapter"])}: {verdict_txt}</span>')
+                    ret_srcs = pr.get("retrieved_sources") or []
+                    ret_html = ""
+                    if ret_srcs:
+                        src_txt = ", ".join(f"{s.get('track')}/{s.get('source')}" for s in ret_srcs[:4])
+                        ret_html = f'<p style="margin:4px 0;color:var(--muted);font-size:.8rem;"><strong>召回：</strong><code>{esc(src_txt)}</code></p>'
+                    leaks = pr.get("leaked_retrieval_terms") or []
+                    leak_html = (
+                        f'<p style="margin:4px 0;color:var(--bad-ink);font-size:.8rem;"><strong>漏出词：</strong><code>{esc(", ".join(leaks))}</code></p>'
+                        if leaks else ""
+                    )
+                    cards_html.append(
+                        f'<article class="qa-card">'
+                        f'<div class="qa-card-head"><strong><code>{esc(r["adapter"])}</code></strong><span class="{pcls}">{verdict_txt}</span></div>'
+                        f'<p style="margin:0;color:var(--muted);font-size:.82rem;">{esc(pr.get("reason", ""))}</p>'
+                        f'{ret_html}{leak_html}'
+                        f'<blockquote>{esc(pr.get("answer", ""))}</blockquote>'
+                        f'</article>'
+                    )
+                kind_cn = "显性" if ref.get("kind") == "explicit" else "隐性"
+                probe_blocks.append(
+                    f'<li class="tl-check">'
+                    f'<p class="tl-day">{esc(pid)} · {kind_cn} · <code>{esc(ref.get("node_id", ""))}</code></p>'
+                    f'<p><strong>“{esc(ref.get("question", ""))}”</strong></p>'
+                    f'<div class="tags" style="margin:6px 0 10px;">{"".join(score_badges)}</div>'
+                    f'<details><summary>展开各方案原始回答、召回片段与裁判依据</summary>'
+                    f'<div class="qa-grid">{"".join(cards_html)}</div></details>'
+                    f'</li>'
+                )
+            qa_panels.append(
+                f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
+                f'<ol class="timeline">{"".join(probe_blocks)}</ol>'
+                f'</div>'
+            )
+        else:
+            qa_panels.append(
+                f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
+                f'<div class="notice">该历史版本的逐题原始问答已归档至 <a href="{esc(qa_url)}" target="_blank" rel="noopener">{esc(board["dir_rel"])}/{esc(board["topic"])}_qa_records.md ↗</a>（页面仅内联展示最近 3 个版本的逐题折叠明细，防止单页过重）。</div>'
+                f'</div>'
+            )
+
+        # White-box stored recall files + Mix schedule panel
+        wb_blocks = []
+        for r in results:
+            wb = r.get("whitebox_audit", {})
+            stored_full = wb.get("stored_files_full") or []
+            if not stored_full:
+                continue
+            leaked_ids = wb.get("leaked_no_rubrics_ids") or []
+            cards = []
+            for sf in stored_full:
+                cards.append(
+                    f'<div class="wb-item">'
+                    f'<strong><code>{esc(sf.get("track"))}/{esc(sf.get("name"))}</code></strong>'
+                    f'<p style="margin:4px 0;color:var(--muted);">{esc(sf.get("description") or "")}</p>'
+                    f'<details><summary>查看写入正文（{len(sf.get("content", ""))} 字符）</summary>'
+                    f'<pre>{esc(sf.get("content", ""))}</pre></details>'
+                    f'</div>'
+                )
+            wb_blocks.append(
+                f'<details style="margin:12px 0;"><summary><strong><code>{esc(r["adapter"])}</code></strong> 白盒持久化文件：共 {len(stored_full)} 份（误写入 {len(leaked_ids)} 条 <code>no-rubrics/</code>，白盒噪音 <code>N1={wb.get("n_noise_write", 0.0)}</code>）</summary>'
+                f'<p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>{esc(wb.get("audit_summary", ""))}</p>'
+                f'<div class="wb-list">{"".join(cards)}</div></details>'
+            )
+        sched_rows = "".join(
+            f"<tr><td>{item['session_index']}</td><td><code>{esc(item['simulated_timestamp'])}</code></td>"
+            f"<td><code>{esc(item['topic'])}</code></td><td><code>{esc(item['bucket'])}</code></td>"
+            f"<td><code>{esc(item['node_id'])}</code></td><td>{'是' if item.get('is_target_memory') else '否'}</td></tr>"
+            for item in mix.get("schedule", [])
+        )
+        repro_cmd = f"python scripts/eval_storytalk.py --run-dir bench/generated/runs/{ver}_{board['topic']} --publish-dir {board['dir_rel']}"
+        wb_panels.append(
+            f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
+            f'<p class="context-note"><strong>复现命令：</strong><code>{esc(repro_cmd)}</code></p>'
+            f'{"".join(wb_blocks) if wb_blocks else "<p class=\"context-note\">当前榜单内暂无持久化白盒文件记录。</p>"}'
+            f'<details style="margin-top:12px;"><summary>展开公开 Mix 完整调度表（{len(mix.get("schedule", []))} 条时间线）</summary>'
+            f'<div class="table-wrap"><table><thead><tr><th>#</th><th>模拟时间戳</th><th>Topic</th><th>分池</th><th>Node ID</th><th>计入 P</th></tr></thead>'
+            f'<tbody>{sched_rows}</tbody></table></div></details>'
+            f'</div>'
+        )
+
+        # Cross-version summary row
+        def fmt_pn(aname: str) -> str:
+            sc = by_adapter.get(aname)
+            return f"<strong>{sc['P_story']}</strong> / {sc['N_composite']}" if sc else "-"
+
+        history_rows.append(
+            f'<tr>'
+            f'<th><button type="button" class="ver-tab" data-board-target="{esc(bid)}" aria-selected="{selected_attr}" style="padding:.2rem .75rem;font-size:.82rem;">{esc(board["label"])}</button></th>'
+            f'<td><code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code></td>'
+            f'<td><code>{esc(mix.get("strategy", "-"))}</code></td>'
+            f'<td>{fmt_pn("no-memory")}</td>'
+            f'<td>{fmt_pn("full-history")}</td>'
+            f'<td>{fmt_pn("oracle")}</td>'
+            f'<td>{fmt_pn("memu")}</td>'
+            f'<td><a href="{esc(qa_url)}" target="_blank" rel="noopener">问答档案 ↗</a></td>'
+            f'</tr>'
+        )
+
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · 多版本跑分榜与基线对照（Leaderboard）：统一 0 前置系统提示词，公开 Mix 调度、P/N 双轨成绩与逐题原始问答。">
+  <title>Companion Memory · 跑分榜 Leaderboard</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{chrome}
+<main id="main">
+
+<section class="page-hero" id="boards">
+  <p class="eyebrow">LEADERBOARD · 多版本跑分结果看板</p>
+  <h1>实测跑分榜：<span>正题记多牢 (P)</span> vs <span>干扰挡多干净 (N)</span></h1>
+  <p class="lead">本页由 <code>bench/results/&lt;version&gt;/</code> 自动扫描并渲染生成。随着 <code>v0.2</code>、<code>v0.3</code> 等后续版本与新框架接入归档，顶部版本标签页与底部跨版本演进表会自动收录全部榜单，方便横向对比与回归追踪。</p>
+
+  <div class="ver-tabs" role="tablist" aria-label="评测版本榜单切换">
+    {"".join(tabs_html)}
+  </div>
+  {"".join(score_panels)}
+</section>
+
+<section id="baselines">
+  <p class="eyebrow">01 / BASELINES &amp; SYSTEMS</p>
+  <h2>给外部读者的说明：每个 Baseline 具体是怎么测的？</h2>
+  <p>为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架的效果，所有方案在提问作答阶段均强制遵守<strong>零 Bench 前置系统提示词（Prompt Injection = None）</strong>：记忆模块吐出什么，就仅将「召回文本（无记忆时为空）+ 原始问题」交给同一底层回答模型。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>它在整套评测里回答什么问题</th></tr></thead>
+    <tbody>
+      <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
+      <tr><th><code>full-history</code></th><td>无筛选保存全部 33 条混合历史</td><td>每题把 33 条混杂原始对话全文（含编号与轮次）一字不漏塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞”为什么不可取——虽然原文都在，但 25 条干扰使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
+      <tr><th><code>oracle</code></th><td>仅索引 8 条目标 <code>rubrics/</code>，跳过 25 条干扰</td><td>按题作弊，仅喂当前探针对应那 1 条黄金 <code>rubrics/</code> 完整对话</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
+      <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite + Voyage 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="qa-compare">
+  <p class="eyebrow">02 / SIDE-BY-SIDE Q&amp;A</p>
+  <h2>同题四方原始问答对照</h2>
+  <p>点击任意探针即可展开同一题下各 Baseline 与被测框架的<strong>原始回答、召回来源、泄露干扰词与裁判打分依据</strong>（随上方版本切换联动）。</p>
+  {"".join(qa_panels)}
+</section>
+
+<section id="whitebox">
+  <p class="eyebrow">03 / WHITE-BOX &amp; REPRODUCIBILITY</p>
+  <h2>白盒写入审计、Mix 调度表与复现命令</h2>
+  <p>公开每版可验证的底层记忆文件、触发误写入的 <code>no-rubrics/</code> 名单与完整时间线调度（随上方版本切换联动）。</p>
+  {"".join(wb_panels)}
+</section>
+
+<section id="history">
+  <p class="eyebrow">04 / MULTI-VERSION ARCHIVE</p>
+  <h2>多版本演进总览（所有已归档 Board）</h2>
+  <p>格式为 <code><strong>P</strong> / N</code>（理想为 <code>100 / 0</code>）。随着后续版本与更多记忆框架合入，本表自动追加全部历史版本记录；点击左侧版本标签可立即切换上方详单。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>版本 / Topic</th><th>模型</th><th>Mix 策略</th><th><code>no-memory</code></th><th><code>full-history</code></th><th><code>oracle</code></th><th><code>memu</code></th><th>完整归档</th></tr></thead>
+    <tbody>{"".join(history_rows)}</tbody>
+  </table></div>
+</section>
+
+<div class="pager">
+  <a href="rubrics.html">← 回到评分标准与 Rubrics</a>
+  <a href="roadmap.html">查看路线图 Roadmap →</a>
+</div>
+
+<footer>Companion Memory · 多版本跑分榜（由 <code>scripts/check_bench.py --render</code> 自动生成） · <a href="#main">返回顶部</a></footer>
+</main></div>
+<script>
+(() => {{
+  const buttons = Array.from(document.querySelectorAll("[data-board-target]"));
+  const panels = Array.from(document.querySelectorAll(".board-panel[data-board]"));
+  if (!buttons.length || !panels.length) return;
+  function selectBoard(id, updateHash) {{
+    const exists = panels.some(p => p.dataset.board === id);
+    if (!exists) return;
+    buttons.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.boardTarget === id)));
+    panels.forEach(panel => {{ panel.hidden = panel.dataset.board !== id; }});
+    if (updateHash && history.replaceState) {{
+      history.replaceState(null, "", "#" + id);
+    }}
+  }}
+  buttons.forEach(btn => {{
+    btn.addEventListener("click", () => selectBoard(btn.dataset.boardTarget, true));
+  }});
+  const hashId = location.hash.replace(/^#/, "");
+  if (hashId && panels.some(p => p.dataset.board === hashId)) {{
+    selectBoard(hashId, false);
+  }}
+}})();
+</script>
+</body>
+</html>
+"""
+
+
 def _spread_minor_into_major(major: list, minor: list) -> list:
     """Evenly embed a smaller list into a larger list without splitting items."""
     if not minor:
@@ -829,9 +1210,11 @@ def main() -> None:
     tree, rubric_nodes, no_rubric_nodes = validate_tree()
 
     if args.render:
+        boards = discover_result_boards()
         targets = [
             (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
+            (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
         ]
         for out_path, rendered in targets:
             rel_out = out_path.relative_to(ROOT).as_posix()
