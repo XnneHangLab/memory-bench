@@ -106,6 +106,7 @@ StoryTalk 天然具备防作弊优势：它考的不是“三岛由纪夫是谁�
 - **设计思想与路线图**：
   - [序章：为什么重做长期记忆评测](https://xnnehanglab.github.io/memory-bench/index.html)
   - [评分标准与 Rubrics](https://xnnehanglab.github.io/memory-bench/rubrics.html)
+  - [Roadmap 路线图](https://xnnehanglab.github.io/memory-bench/roadmap.html)
   - [StoryTalk 题库页](https://xnnehanglab.github.io/memory-bench/storytalk.html)
   - [推进路线图（ROADMAP.md）](ROADMAP.md)
   - [作品讨论记忆评测草案](drafts/work-discussion-bench.md)

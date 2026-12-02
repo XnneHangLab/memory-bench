@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · 推进路线图（Roadmap）：从口径收紧与 Rubrics 定型，到 Simple Data、反向探针、Runner 盲测与实测榜单。">
+  <title>Companion Memory · Roadmap：推进路线图</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<!-- SITE_CHROME:START -->
+<header>
+  <a class="brand" href="index.html"><img class="brand-icon" src="assets/memu-icon.png" width="32" height="32" alt="">Companion Memory</a>
+  <div class="header-links">
+    <a href="index.html">序章</a>
+    <a href="background.html">项目背景</a>
+    <a href="storytalk.html">题库 · StoryTalk</a>
+    <a href="rubrics.html">评分与 Rubrics</a>
+    <a href="roadmap.html" aria-current="page">Roadmap</a>
+    <a href="references.html">Bench 参考</a>
+    <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
+    <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
+    <span class="badge">v0.2 · 路线图</span>
+  </div>
+</header>
+<div class="layout">
+<nav aria-label="文档目录">
+  <a class="nav-page" href="index.html">📖 序章：为什么重做</a>
+  <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
+  <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
+  <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
+  <a class="nav-page" href="roadmap.html" aria-current="page">🗺️ 路线图：Roadmap</a>
+  <div class="nav-sub"><a href="#overview">当前进度总览</a><a href="#phases">分阶段里程碑</a><a href="#next">第二次推进清单</a></div>
+  <a class="nav-page" href="references.html">📚 Bench 参考</a>
+</nav>
+<!-- SITE_CHROME:END -->
+<main id="main">
+
+<section class="page-hero" id="overview">
+  <p class="eyebrow">ROADMAP · 推进路线图</p>
+  <h1>怎么一步步落地：<span>从口径收紧到跑通 (P, N) 实测榜单</span></h1>
+  <p class="lead">我们把整个项目拆成两轮紧接着的推进和后续实测阶段：先完成口径收紧、数据二分法与 Rubrics 规范上线；下一步补全同域普通数据、黑盒反向探针与可运行的评测 Runner，跑出第一批真实 <code>(P, N)</code> 基线成绩。</p>
+
+  <div class="cards">
+    <article>
+      <p class="card-tag">已完成 · Phase 0 &amp; 1</p>
+      <h3>骨架、示范 Topic 与规范上线</h3>
+      <p>多线树骨架、<code>StoryTalk</code> 8 个 Node / 23 道显隐探针、5 条跨 Topic 干扰样本、“没有垃圾数据”数据观与 <code>rubrics.html</code> 已全部就绪。</p>
+    </article>
+    <article>
+      <p class="card-tag">下一步重点 · Phase 2</p>
+      <h3>补齐数据拼图与 Runner 校准</h3>
+      <p>补入同 Topic 浅层一问一答普通数据与干扰反向探针，写出自动计算 <code>(P, N)</code> 的评测 Runner 并完成四条基线盲测。</p>
+    </article>
+    <article>
+      <p class="card-tag">远期 · Phase 3 &amp; 4</p>
+      <h3>真框架实测、扩 Topic 与锐评视频</h3>
+      <p>接入真实 Memory 框架出带延迟和成本的实测榜，横向复制第二个领域 Topic，并输出 Bench 锐评系列视频。</p>
+    </article>
+  </div>
+</section>
+
+<section id="phases">
+  <p class="eyebrow">01 / MILESTONES</p>
+  <h2>分阶段里程碑</h2>
+  <p>每个阶段的交付与验收标准如下（同步维护在仓库根目录的 <code>ROADMAP.md</code>）：</p>
+
+  <ol class="timeline">
+    <li class="tl-check">
+      <p class="tl-day">Phase 0 · 已完成</p>
+      <h3>多线 Tree 骨架与第一个示范 Topic（StoryTalk）</h3>
+      <p>搭起 <code>Tree → Topic(Line) → Node</code> 分层与无剧透角色卡 <code>companion-card.json</code>，落地作品讨论分支 <code>StoryTalk</code>（8 个高质量 Node、23 道显隐探针），收入 5 条跨 Topic 干扰样本及校验脚本 <code>scripts/check_bench.py</code>。</p>
+      <p class="tags"><span>已完成</span><span>StoryTalk 8 Nodes</span><span>校验脚本</span></p>
+    </li>
+
+    <li class="tl-check">
+      <p class="tl-day">Phase 1 · 第一次推进 · 已完成</p>
+      <h3>收紧当前目标、立住数据观与 Rubrics 规范</h3>
+      <p>明确核心目标为验证特定 Topic 的嗅觉灵敏度（<code>P</code>）与抗干扰能力（<code>N</code>）；确立“只有高质量与普通数据，没有垃圾数据”的数据观；明确每个 Topic 最重要的是自己的 Rubrics，并上线 <a href="rubrics.html">评分标准与 Rubrics</a> 与本页。</p>
+      <p class="tags"><span>已完成</span><span>没有垃圾数据</span><span>Rubrics 页</span></p>
+    </li>
+
+    <li class="tl-check">
+      <p class="tl-day">Phase 2 · 第二次推进 · 下一步</p>
+      <h3>补全 Simple Data、反向探针与基线盲测 Runner</h3>
+      <p>在 <code>bench/</code> 中补入同 Topic 浅层一问一答普通数据（测试框架是否只会靠关键词判断深度），给非目标干扰数据配齐黑盒反向探针，落地可跑的 <code>(P, N)</code> 打分 Runner，并跑完 No-Memory / Oracle / Full-History / Simple RAG 四条基线校准。</p>
+      <p class="tags"><span>待启动</span><span>同域浅层噪音</span><span>反向探针</span><span>Runner</span></p>
+    </li>
+
+    <li class="tl-event">
+      <span class="tl-day">Phase 3 · 规划中</span>
+      <strong>接入真实 Memory 框架实测 &amp; 横向扩展第二个 Topic</strong>：接入至少 2 个真实记忆系统（如 <code>memU</code> 与开源方案），输出带 TTFT p50/p95 与后台构建成本的真实 <code>(P, N)</code> 成绩；按 <code>StoryTalk</code> 范式复制第 2 个非文学领域 Topic（如娱乐圈资讯捕获或技术选型追踪）。
+    </li>
+
+    <li class="tl-event">
+      <span class="tl-day">Phase 4 · 规划中</span>
+      <strong>锐评系列视频与 v1.0 冻结</strong>：结合真实跑分踩坑与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频（在拆解中吸收各家出题思路），并冻结 <code>v1.0</code> 数据集、评分器与公开 Leaderboard。
+    </li>
+  </ol>
+</section>
+
+<section id="next">
+  <p class="eyebrow">02 / NEXT ACTIONABLE CHECKLIST</p>
+  <h2>第二次推进（Phase 2）具体要做什么</h2>
+  <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么非做不可</th><th scope="col">验收标准</th></tr></thead><tbody>
+    <tr><td><strong>1. 补同 Topic 浅层普通数据</strong></td><td>仅靠跨领域技术对话只能测“话题路由”；只有混入“《挪威的森林》作者是谁？”这类一跳浅层问答，才能验证框架能不能辨别“持续深入”。</td><td>新增同域 <code>Simple Data</code> 样本并纳入混洗，作为 <code>N</code> 分数核查项。</td></tr>
+    <tr><td><strong>2. 配齐干扰数据的反向探针</strong></td><td>部分黑盒记忆框架不开放底层记忆库给白盒审计，必须靠直接追问干扰内容的黑盒反向探针才能测出 <code>N</code>。</td><td>每条跨 Topic 干扰与浅层普通数据都配上可自动判定的 Negative Probe。</td></tr>
+    <tr><td><strong>3. 写出 Runner 与 <code>(P, N)</code> 算分器</strong></td><td>把规则与 Rubric 变成一键可复现实验，算清每套系统的 <code>P</code>（0–100）、<code>N</code>（0–100）以及延迟成本。</td><td>固定底座回答模型，跑通四条 Baseline 并完成 23 道题的无记忆盲测校准。</td></tr>
+  </tbody></table></div>
+</section>
+
+<div class="pager">
+  <a href="rubrics.html">← 回到评分与 Rubrics</a>
+  <a href="references.html">继续看 Bench 参考 →</a>
+</div>
+
+<footer>Companion Memory · Roadmap v0.2 · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>

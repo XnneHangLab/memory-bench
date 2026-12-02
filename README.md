@@ -22,7 +22,8 @@ python -m http.server 8000 --directory docs
 - `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、评测树与双轨判分）。
 - `docs/background.html`：文档站版“项目背景：我们要做什么”。
 - `docs/storytalk.html`：由 `python scripts/check_bench.py --render` 生成的 StoryTalk 线题库展示页。
-- `docs/rubrics.html`：评分标准、Highlight 标注准则、`(P, N)` 双轨计分与 Roadmap 页面。
+- `docs/rubrics.html`：评分标准、Topic Rubrics 说明与 `(P, N)` 双轨计分页面。
+- `docs/roadmap.html`：独立推进路线图页面（与 [ROADMAP.md](ROADMAP.md) 同步）。
 - `docs/references.html`：现有 Bench 盘点、我们的定位与锐评系列视频预告。
 - `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与混合干扰配置。
 - `bench/storytalk/`：**StoryTalk 线**（负责作品讨论记忆质量验收，含 8 个话题 Node，每个 Node 挂显性一跳与隐性自由联想双轨探针）。

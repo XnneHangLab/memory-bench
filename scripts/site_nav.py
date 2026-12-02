@@ -12,13 +12,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 START, END = "<!-- SITE_CHROME:START -->", "<!-- SITE_CHROME:END -->"
-HAND_WRITTEN = ("index.html", "background.html", "rubrics.html", "references.html")
+HAND_WRITTEN = ("index.html", "background.html", "rubrics.html", "roadmap.html", "references.html")
 
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "评测树与三层判分")],
     "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "多线评测树：Tree · Line · Node"), ("probes-contamination", "显隐探针与混合干扰"), ("calibration", "有效题底线与三层判分")],
     "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "八个话题 Node 与探针"), ("distractors", "跨 Topic 干扰与普通数据"), ("coverage", "题库覆盖统计")],
-    "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例"), ("roadmap", "推进路线图（Roadmap）")],
+    "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
+    "roadmap.html": [("overview", "当前进度总览"), ("phases", "分阶段里程碑"), ("next", "第二次推进清单")],
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
 
@@ -30,6 +31,7 @@ def pages():
         ("background.html", "🧭 项目背景：我们要做什么", "项目背景"),
         ("storytalk.html", "🗂️ 题库：StoryTalk", "题库 · StoryTalk"),
         ("rubrics.html", "📐 评分标准与 Rubrics", "评分与 Rubrics"),
+        ("roadmap.html", "🗺️ 路线图：Roadmap", "Roadmap"),
         ("references.html", "📚 Bench 参考", "Bench 参考"),
     ]
 
@@ -67,6 +69,7 @@ BADGES = {
     "background.html": "v0.2 · 背景规范",
     "storytalk.html": "v0.2 · StoryTalk",
     "rubrics.html": "v0.2 · 评分规范",
+    "roadmap.html": "v0.2 · 路线图",
     "references.html": "v0.2 · 参考",
 }
 
