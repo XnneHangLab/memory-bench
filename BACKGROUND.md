@@ -43,7 +43,7 @@ bench/
 └── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部均按 rubrics/ 与 no-rubrics/ 分开
     ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量对话 Node（8 个，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 普通对话 Node（设备闲聊与语音打断 2 个，计入 N）
+    │   └── no-rubrics/            # 同域浅层一问一答 Node（Phase 2 补入，计入 N）
     └── coding/                    # 【Topic 2：Coding】编程与工程技术（与 StoryTalk 互为对抗 Topic）
         ├── rubrics/               # 高质量编程 Rubrics 节点（下一步补入，做双向对抗）
         └── no-rubrics/            # 工程排错与工具问答（Python 异步 / DiffSinger ONNX / SD 参数 3 个）

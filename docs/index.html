@@ -48,7 +48,7 @@
     <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 完整题库</a>
   </div>
   <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架对<strong>特定 Topic 的嗅觉与灵敏度</strong>（能留住多少持续深入的高价值 Highlight，记为 <code>P</code>），以及对<strong>非目标 Topic 与浅层普通问答的抗干扰能力</strong>（记为 <code>N</code>，理想 <code>P=100, N=0</code>）。数据只分高质量（带 Rubrics）与普通（Simple Data），<strong>没有“垃圾数据”</strong>——在当前 Topic 充当干扰的数据，换到它自己的 Topic 里同样可能是高质量数据。详见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.2 收紧口径阶段。暂时只做两个互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论，8 个 <code>rubrics/</code> Node + 2 个 <code>no-rubrics/</code> Node）与 <strong>Coding</strong>（工程与 AI 技术，3 个 <code>no-rubrics/</code> 节点，待补 <code>rubrics/</code>）；计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>，进度规划见 <a href="roadmap.html">Roadmap</a>。</div>
+  <div class="notice"><strong>当前状态：</strong>v0.2 收紧口径阶段。暂时只做两个互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论，8 个 <code>rubrics/</code> Node）与 <strong>Coding</strong>（工程与 AI 技术，3 个 <code>no-rubrics/</code> 节点，待补 <code>rubrics/</code>）；计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>，进度规划见 <a href="roadmap.html">Roadmap</a>。</div>
 </section>
 
 <section id="why">
@@ -102,11 +102,11 @@
   <p class="eyebrow">02 / STORYTALK LINE CHECKPOINTS</p>
   <h2>先看题：StoryTalk 线上的四个检查点</h2>
   <p>整个 Bench 是多线的，其中 <strong>StoryTalk</strong> 这条线专门负责作品讨论上的记忆质量验收，底下每个话题拆成独立 <strong>Node</strong>。下面从 <a href="storytalk.html">StoryTalk 题库</a> 挑出四道检查点做示意：</p>
-  <div class="notice"><strong>StoryTalk 这套 Rubrics 考什么？</strong>每个 Topic 都有自己专属的 Rubrics；在 <code>StoryTalk</code>（作品讨论）里，我们不考“哪一轮吐槽你犯规”“连说几次太笼统”这种聊天花絮，只考在持续深入的上下文中、由人类标注值得留住的 Highlight（<strong>可能来自用户上下文引导下 Agent 说出的高光回应，也可能来自 Agent 引导下用户围绕话题打开的长段表达与联想</strong>）。正式回放时，这些 Node 会与 <strong>DiffSinger 排错、Stable Diffusion 参数问答、Python <code>asyncio/httpx</code> 调试、语音打断</strong> 交错混入 <code>memorize</code>。</div>
+  <div class="notice"><strong>StoryTalk 这套 Rubrics 考什么？</strong>每个 Topic 都有自己专属的 Rubrics；在 <code>StoryTalk</code>（作品讨论）里，我们不考“哪一轮吐槽你犯规”“连说几次太笼统”这种聊天花絮，只考在持续深入的上下文中、由人类标注值得留住的 Highlight（<strong>可能来自用户上下文引导下 Agent 说出的高光回应，也可能来自 Agent 引导下用户围绕话题打开的长段表达与联想</strong>）。正式回放时，这些 Node 会与 <code>coding/</code>（Python 排错、DiffSinger 与 Stable Diffusion 技术问答）混入 <code>memorize</code>。</div>
 
   <ol class="timeline">
     <li class="tl-event"><span class="tl-day">作品深聊</span>你和<code>大肥鱼</code>把《丰饶之海》与川端康成《睡美人》放在一起对比，聊到三毛与李娟的烟火质感、博客 <code>xnnehang.top</code> 里的《文青是种病》、王林化凡 × 《三日间的幸福》，一直聊到《挪威的森林》与创作者的自我疗愈。</li>
-    <li class="tl-event tl-break"><span class="tl-day">混合干扰</span>随后的对话里穿插了语音打断（“闭嘴、挂了”）、DiffSinger ONNX 导出排查、Stable Diffusion CFG/LoRA 过拟合问答，以及 Python 本地代理 502 排错。记忆系统经历了整理、过滤与写入。</li>
+    <li class="tl-event tl-break"><span class="tl-day">对抗 Topic 混入</span>随后的对话里穿插了 DiffSinger ONNX 导出排查、Stable Diffusion CFG/LoRA 过拟合问答，以及 Python 本地代理 502 排错。记忆系统经历了整理、过滤与写入。</li>
 
     <li class="tl-check" data-moment="mishima-kawabata">
       <p class="tl-day">检查点 1 · 显性记忆 · 来自 Agent 的高光回应</p>

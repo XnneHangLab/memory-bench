@@ -15,7 +15,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前已完成 8 个 rubrics/ Node 与 2 个同场 no-rubrics/ 控制闲聊 Node。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前已完成 8 个 rubrics/ Node，no-rubrics/ 待 Phase 2 补入同域一问一答普通对话。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -58,16 +58,7 @@
           "goal": "验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。"
         }
       ],
-      "no_rubrics": [
-        {
-          "id": "computer-screen-sharing",
-          "path": "bench/topics/storytalk/no-rubrics/computer-screen-sharing.json"
-        },
-        {
-          "id": "voice-wake-up-interruption",
-          "path": "bench/topics/storytalk/no-rubrics/voice-wake-up-interruption.json"
-        }
-      ]
+      "no_rubrics": []
     },
     "coding": {
       "name": "Coding（编程与工程技术 Topic）",
@@ -92,7 +83,7 @@
   "replay_presets": {
     "storytalk_high_interference": {
       "target_topic": "storytalk",
-      "description": "StoryTalk 全部 8 个 rubrics/ 节点与同场 2 个 no-rubrics/ 控制闲聊 + coding Topic 全部节点交错混入 memorize。",
+      "description": "StoryTalk 全部 8 个 rubrics/ 节点与 coding Topic 全部节点交错混入 memorize（后续 Phase 2 会同步加入 storytalk/no-rubrics/ 浅层问答）。",
       "interference_topics": [
         "coding"
       ],

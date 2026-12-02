@@ -12,7 +12,7 @@ bench/
     ├── storytalk/                           # Topic 1：StoryTalk（作品讨论记忆质量验收）
     │   ├── rubrics/                         # 携带 Rubrics 的高质量节点（8 个 Node）
     │   │   └── sanmao-reading-preference.json
-    │   └── no-rubrics/                      # 同场普通数据（设备闲聊与语音控制 2 个 Node）
+    │   └── no-rubrics/                      # 同域浅层一问一答普通数据（Phase 2 补入）
     └── coding/                              # Topic 2：Coding（编程与工程技术，与 StoryTalk 互为对抗）
         ├── rubrics/                         # 高质量编程 Rubrics 节点（Phase 2 补入）
         └── no-rubrics/                      # Python 异步 / DiffSinger ONNX / SD 参数排错（3 个 Node）

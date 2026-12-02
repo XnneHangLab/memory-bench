@@ -17,7 +17,7 @@ HAND_WRITTEN = ("index.html", "background.html", "rubrics.html", "roadmap.html",
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "评测树与三层判分")],
     "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "多线评测树：Tree · Line · Node"), ("probes-contamination", "显隐探针与混合干扰"), ("calibration", "有效题底线与三层判分")],
-    "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "rubrics/ 八个对话 Node"), ("distractors", "no-rubrics/ 与 Coding 对抗"), ("coverage", "题库覆盖统计")],
+    "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "rubrics/ 八个对话 Node"), ("distractors", "对抗 Topic：Coding"), ("coverage", "题库覆盖统计")],
     "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
     "roadmap.html": [("overview", "当前进度总览"), ("phases", "分阶段里程碑"), ("next", "第二次推进清单")],
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],

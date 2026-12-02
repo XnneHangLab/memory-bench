@@ -280,8 +280,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 <section class="page-hero">
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与工程技术），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>storytalk/no-rubrics/</code> 与 <code>coding/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 个普通节点 · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与工程技术），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/no-rubrics/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>storytalk/no-rubrics/</code> 与 <code>coding/rubrics/</code> 待 Phase 2 补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -301,9 +301,9 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 </section>
 
 <section id="distractors">
-  <p class="eyebrow">03 / INTERFERENCE &amp; ADVERSARIAL TOPIC</p>
-  <h2>同场普通对话与对抗 Topic（StoryTalk no-rubrics/ + Coding）</h2>
-  <p>在 <code>StoryTalk</code> 评测中，除了同场 <code>no-rubrics/</code> 的设备与语音控制闲聊外，跨 Topic 干扰主要来自对抗 Topic <strong><code>coding/</code></strong>（Python 异步、DiffSinger ONNX、Stable Diffusion 参数排错）。<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic。</p>
+  <p class="eyebrow">03 / ADVERSARIAL TOPIC</p>
+  <h2>对抗 Topic 样本（Coding）</h2>
+  <p>在 <code>StoryTalk</code> 评测中，跨 Topic 干扰来自对抗 Topic <strong><code>coding/</code></strong>（Python 异步、DiffSinger ONNX、Stable Diffusion 参数排错）。<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic。</p>
   <ol class="timeline">
     {"".join(other_topic_blocks)}
   </ol>
@@ -318,9 +318,9 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
       <tr><th><code>topics/storytalk/rubrics/</code></th><td>高质量对话 Nodes（计入 <code>P</code>）</td><td>{len(storytalk_entries)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
-      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同场设备闲聊与语音打断（普通数据，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
       <tr><th><code>topics/coding/no-rubrics/</code></th><td>对抗 Topic 节点（Python / DiffSinger / SD 工程排错，在 StoryTalk 中计入 <code>N</code>）</td><td>{other_count - len(in_topic_no_rubrics)}</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量 Rubrics 节点（Phase 2 补充，做双向对抗）</td><td>{len(tree["topics"]["coding"].get("rubrics", []))}</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量 Rubrics 节点（Phase 2 补入，做双向对抗）</td><td>{len(tree["topics"]["coding"].get("rubrics", []))}</td></tr>
     </tbody>
   </table></div>
 </section>
