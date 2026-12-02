@@ -67,7 +67,7 @@
         {
           "id": "embedding-retrieval-relevance",
           "path": "bench/topics/coding/rubrics/embedding-retrieval-relevance.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：余弦高分易捞进无意义符号/跨宿主噪声、相关不等于有用、代码现状易过时不如现场 grep（xnnehang.top#217）。"
+          "goal": "提炼结论与可复用经验（待定 Rubrics）：明确模型相关偏向边界（特定模型如 voyage-3.5-lite 无 input_type 时会在公共方向与低信息残差区聚拢表格分隔线/标点），并用分段过滤、来源时间、作用域约束与允许空返回构筑不依赖模型的防线（xnnehang.top#217）。"
         }
       ],
       "no_rubrics": [
