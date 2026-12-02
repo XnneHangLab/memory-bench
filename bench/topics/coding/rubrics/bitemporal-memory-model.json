@@ -1,0 +1,187 @@
+{
+  "id": "bitemporal-memory-model",
+  "topic": "coding",
+  "rubrics_status": "pending",
+  "title": "单一修改时间倒挂与双时间模型调研",
+  "summary": "承接关于记忆过时问题的讨论，用户设想在记忆 segment 上用 modify time / create time 判断新旧，却意识到“局部改动旧记录会让旧事实时间戳反超新事实”，而全量注入修改链又会让上下文爆炸。助手随后核对 memU 本地代码时间戳实现并调研 Graphiti、Martin Fowler 与 XTDB 的双时间模型（bitemporal），最终在 MrXnneHang/xnnehang.top#225 建了公开调研 Issue。",
+  "tags": [
+    "Bitemporal",
+    "Memory Versioning",
+    "Graphiti",
+    "Data Modeling"
+  ],
+  "conclusions": [
+    "只用单一的 `updated_at` 或 `created_at` 无法代表记忆内容的新旧：只要局部修改了旧记录的措辞（memU 当前文本变更走删旧建新），旧事实的存储时间就会晚于后来发生的新事实。",
+    "把整串修改链全量塞进检索结果会让上下文急剧膨胀，不具备可用性。",
+    "成熟解法是双时间模型（bitemporal）：把“事实什么时候生效/失效”（如 Graphiti 的 `valid_at`、`invalid_at`）和“系统什么时候创建/标记失效”（`created_at`、`expired_at`）分开存储，检索时只按需选取对应版本。"
+  ],
+  "reusable_experience": [
+    "只要记忆系统支持对旧事实重新措辞、补充或局部修订，就不要把数据库的 `created_at`/`updated_at` 当成“事实发生先后”的依据，必须把事实生效时间与记录写入时间分开。"
+  ],
+  "history_links": [
+    "https://github.com/MrXnneHang/xnnehang.top/issues/225"
+  ],
+  "cleaning_notes": [
+    "拆自 pi 会话 2026-11-06 u#4..u#6，聚焦“时间戳倒挂与双时间模型调研及 #225 建单”；剔除未作用于对话的后台 memu-retrieval 注入与 WSL 找 gh 路径试错，完整保留 agentic.py/models.py grep、Graphiti 源码摘录与创建 Issue #225 工具轨迹。"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
+      "user_turn_range": [
+        4,
+        6
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "我用脑子模拟了一下但是感觉好像它就像一个漏水的袋子很难补全。\n\n就简单以刚刚提到的增加 segment 的 modify time 来防止 agent update 时漏掉 【首先现在已经有了 segment 的 modify time 了吧】\n\n但是这个 modify time 似乎会因为 segement 的局部 update 而更新，导致旧的记忆在 time 上面新于新记忆。\n\n同时如果比较 create time 的话，我们也不能确定记忆在 create 后不再更新，不能作为依据。\n\n如果把整个 modify 链条都记录下来，那会让 retrieve 的内容膨胀到一个非常恐怖的地步，但这个是唯一一个算得上 solution 的东西，但是这个 solution 非常地暴力。\n\n仅仅针对这个问题，那些工程和博客里有具体解法吗"
+        },
+        {
+          "role": "assistant",
+          "content": "我会先核实 segment 时间戳现在的更新语义，再查这类“记录更新时间不等于事实有效时间”的具体实现，重点看它们如何避免把完整修改历史塞进检索上下文。",
+          "tool_calls": [
+            {
+              "id": "call_6DUWuGyIjFi4vZGl4HI0d1Pz|fc_010cbb2dbffcedf9016aed8c39f12c87d188fa986cbc17d3ff",
+              "name": "bash",
+              "arguments": {
+                "command": "grep -nE 'new_texts|stored|stale_ids|additions|create_segment|updated_at|created_at' <lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py <lab>/memU-pi-retrieval-hook/src/memu/database/models.py <lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py; python3 - <<'PY'\nimport urllib.request,concurrent.futures,re,html\nurls=['https://help.getzep.com/graphiti/core-concepts/temporal-awareness','https://github.com/getzep/graphiti','https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/edges.py','https://martinfowler.com/articles/bitemporal-history.html','https://docs.temporal.io/','https://docs.xtdb.com/usage-guide/time-in-xtdb.html']\ndef get(u):\n try:\n  r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=20);s=r.read().decode();s=re.sub(r'<(script|style)\\b[^>]*>.*?</\\1>','',s,flags=re.S);s=html.unescape(re.sub('<[^>]+>',' ',s));s=re.sub(r'\\s+',' ',s);out=[]\n  for t in ['valid_at','invalid_at','expired_at','bitemporal','valid time','transaction time','2025','2021']:\n   for m in list(re.finditer(re.escape(t),s,re.I))[:2]:out.append(s[max(0,m.start()-140):m.start()+900])\n  return u+'\\n'+'\\n'.join(out)[:4800]\n except Exception as e:return u+' '+str(e)\nwith concurrent.futures.ThreadPoolExecutor(max_workers=6) as x:\n for a in x.map(get,urls):print(a+'\\n')\nPY",
+                "timeout": 35
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_6DUWuGyIjFi4vZGl4HI0d1Pz|fc_010cbb2dbffcedf9016aed8c39f12c87d188fa986cbc17d3ff",
+          "tool_name": "bash",
+          "is_error": false,
+          "content": "<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:111:    has to be fetched, so an unchanged caption keeps the one already stored.\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:112:    ``stale_ids`` are surplus rows for the same url, dropped after the survivor\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:120:    stale_ids: list[str]\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:127:    stale_ids: list[str]\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:128:    additions: list[tuple[str, int]]\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:442:                    stale_ids=[res.id for res in matches[1:]],\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:458:        ``created_at`` survive a recommit the way a recall file's do; only a genuinely\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:469:                # Caption unchanged, so no vector was fetched: carry the stored one over.\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:496:            for stale_id in plan.stale_ids:\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:594:        \"\"\"Diff a file's stored segments against the texts it will have after the write.\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:600:        new_texts = self._commit_segment_texts_for_file(\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:603:        # A file that does not exist yet cannot have stored segments, so it needs no read.\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:604:        stored = store.recall_file_segment_repo.list_segments_for_file(existing.id) if existing else []\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:605:        stored_texts = {seg.text for seg in stored}\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:606:        new_set = set(new_texts)\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:608:            stale_ids=[seg.id for seg in stored if seg.text not in new_set],\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:609:            additions=[(text, batch.request(text)) for text in new_texts if text not in stored_texts],\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:639:            for stale_id in plan.segments.stale_ids:\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:641:            for text, ticket in plan.segments.additions:\n<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:642:                store.recall_file_segment_repo.create_segment(\n<lab>/memU-pi-retrieval-hook/src/memu/database/models.py:15:    created_at: datetime = Field(default_factory=lambda: pendulum.now(\"UTC\"))\n<lab>/memU-pi-retrieval-hook/src/memu/database/models.py:16:    updated_at: datetime = Field(default_factory=lambda: pendulum.now(\"UTC\"))\n<lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py:51:            created_at=row.created_at,\n<lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py:52:            updated_at=row.updated_at,\n<lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py:80:    def create_segment(\n<lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py:96:                created_at=now,\n<lab>/memU-pi-retrieval-hook/src/memu/database/sqlite/repositories/recall_file_segment_repo.py:97:                updated_at=now,\nhttps://help.getzep.com/graphiti/core-concepts/temporal-awareness HTTP Error 404: Not Found\n... [truncated: 13,354 chars -> kept 3,470 chars]"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_DgkXtUgz3lZGh0mEl8hGBSRq|fc_010cbb2dbffcedf9016aed8c52138487d1afaaa467644c0862",
+              "name": "bash",
+              "arguments": {
+                "command": "python3 - <<'PY'\nimport urllib.request,re,html,concurrent.futures\nitems=[('readme','https://raw.githubusercontent.com/getzep/graphiti/main/README.md',['temporal','invalid','LLM']),('invalidate','https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/utils/maintenance/edge_operations.py',['invalid_at','expired_at','resolve_extracted_edge']),('filters','https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/search/search_filters.py',['DateFilter','valid_at','invalid_at','expired_at']),('prompt','https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/prompts/extract_edge_dates.py',['valid_at','invalid_at']),('xtdb','https://docs.xtdb.com/reference/main/xtql/queries.html',['valid-time','system-time']),('paper','https://arxiv.org/abs/2501.13956',['Submitted','Abstract:'])]\ndef get(item):\n n,u,terms=item\n try:\n  s=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=20).read().decode();s=re.sub(r'<(script|style)\\b[^>]*>.*?</\\1>','',s,flags=re.S);s=html.unescape(re.sub('<[^>]+>',' ',s));s=re.sub(r'\\s+',' ',s);out=[]\n  for t in terms:\n   for m in list(re.finditer(re.escape(t),s,re.I))[:2]:out.append(s[max(0,m.start()-180):m.start()+1200])\n  return n+' '+u+'\\n'+'\\n'.join(out)[:6500]\n except Exception as e:return n+' '+str(e)\nwith concurrent.futures.ThreadPoolExecutor(max_workers=6) as x:\n for a in x.map(get,items):print(a+'\\n')\nPY",
+                "timeout": 35
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_DgkXtUgz3lZGh0mEl8hGBSRq|fc_010cbb2dbffcedf9016aed8c52138487d1afaaa467644c0862",
+          "tool_name": "bash",
+          "is_error": false,
+          "content": "readme https://raw.githubusercontent.com/getzep/graphiti/main/README.md\n Graphiti A Framework for Building Temporal Knowledge Graphs [![Lint](https://github.com/getzep/Graphiti/actions/workflows/lint.yml/badge.svg?style=flat)](https://github.com/getzep/Graphiti/actions/workflows/lint.yml) [![Unit Tests](https://github.com/getzep/Graphiti/actions/workflows/unit_tests.yml/badge.svg)](https://github.com/getzep/Graphiti/actions/workflows/unit_tests.yml) [![MyPy Check](https://github.com/getzep/Graphiti/actions/workflows/typecheck.yml/badge.svg)](https://github.com/getzep/Graphiti/actions/workflows/typecheck.yml) [![GitHub Repo stars](https://img.shields.io/github/stars/getzep/graphiti)](https://github.com/getzep/graphiti/stargazers) [![arXiv](https://img.shields.io/badge/arXiv-2501.13956-b31b1b.svg?style=flat)](https://arxiv.org/abs/2501.13956) [![Release](https://img.shields.io/github/v/release/getzep/graphiti?style=flat&label=Release&color=limegreen)](https://github.com/getzep/graphiti/releases) > [!NOTE] > **We're Hiring!** Build context graphs that power reliable, personalized, fast production AI agents. > Come build with us — we're hiring Engineers and Developer Relations folks. [View open roles](https://www.getzep.com/careers/). ⭐ *Help us reach more developers and grow the Graphiti c\n open roles](https://www.getzep.com/careers/). ⭐ *Help us reach more developers and grow the Graphiti community. Star this repo!* Graphiti is a framework for building and querying temporal context graphs for AI agents. Unlike static knowledge graphs, Graphiti's context graphs track how facts change over time, maintain provenance to source data, and support both prescribed and learned ontology — making them purpose-built for agents operating on evolving, real-world data. Unlike traditional retrieval-augmented generation (RAG) methods, Graphiti continuously integrates user interactions, structured and unstructured enterprise data, and external information into a coherent, queryable graph. The framework supports incremental data updates, efficient retrieval, and precise historical queries without requiring complete graph recomputation, making it suitable for developing interactive, context-aware AI applications. Use Graphiti to: - Build temporal knowledge graphs that evolve with every interaction — tracking what's true now and what was true before. - Represent rich, structured context instead of flat document chunks or raw event streams. - Query across time, meaning, and relationships with hybrid retrieval (semantic + keyword + graph traversal). ## What is a Context Graph? A **context graph** is a temporal graph of entities, relationships, and facts — like *\"Ke\n... [truncated: 28,216 chars -> kept 2,688 chars]"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_j4OV2gnU467lIABGwQ5cXPmu|fc_010cbb2dbffcedf9016aed8c6044dc87d182e1c261a987686d",
+              "name": "bash",
+              "arguments": {
+                "command": "python3 - <<'PY'\nimport urllib.request\ns=urllib.request.urlopen('https://raw.githubusercontent.com/getzep/graphiti/main/graphiti_core/utils/maintenance/edge_operations.py',timeout=20).read().decode()\nfor name in ['async def resolve_extracted_edge(', 'def resolve_edge_contradictions(']:\n p=s.find(name);print(s[p:p+6500] if p>=0 else name+' not found')\nPY",
+                "timeout": 25
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_j4OV2gnU467lIABGwQ5cXPmu|fc_010cbb2dbffcedf9016aed8c6044dc87d182e1c261a987686d",
+          "tool_name": "bash",
+          "is_error": false,
+          "content": "async def resolve_extracted_edge(\n    llm_client: LLMClient,\n    extracted_edge: EntityEdge,\n    related_edges: list[EntityEdge],\n    existing_edges: list[EntityEdge],\n    episode: EpisodicNode,\n    edge_type_candidates: dict[str, type[BaseModel]] | None = None,\n    *,\n    clients: GraphitiClients | None = None,\n) -> tuple[EntityEdge, list[EntityEdge], list[EntityEdge]]:\n    \"\"\"Fully resolve one edge on its own: dedupe it, date it, then apply contradictions.\n\n    This wrapper resolves one edge and applies its temporal contradictions.\n    \"\"\"\n    resolver_kwargs = {'clients': clients} if clients is not None else {}\n    resolved_edge, duplicate_edges, candidates = await _dedupe_extracted_edge(\n        llm_client,\n        extracted_edge,\n        related_edges,\n        existing_edges,\n        episode,\n        edge_type_candidates,\n        **resolver_kwargs,\n    )\n    if candidates is None:\n        return resolved_edge, [], duplicate_edges\n    invalidated_edges = _apply_temporal_invalidation(resolved_edge, candidates)\n    return resolved_edge, invalidated_edges, duplicate_edges\n\n\nasync def _dedupe_extracted_edge(\n    llm_client: LLMClient,\n    extracted_edge: EntityEdge,\n    related_edges: list[EntityEdge],\n    existing_edges: list[EntityEdge],\n    episode: EpisodicNode,\n    edge_type_candidates: dict[str, type[BaseModel]] | None = None,\n    *,\n    clients: GraphitiClients | None = None,\n) -> tuple[EntityEdge, list[EntityEdge], list[EntityEdge] | None]:\n    \"\"\"Deduplicate an extracted edge and gather the edges it might contradict.\n\n    Stops before contradiction so the caller can apply temporal invalidation after\n    the edge is dated.\n    Returns (resolved_edge, duplicate_edges, invalidation_candidates). Candidates is\n    None when the edge took an early return and must skip contradiction entirely;\n    an empty list would instead mean \"no candidates, but still run the checks\".\n\n    Parameters\n    ----------\n    llm_client : LLMClient\n        Client used to invoke the LLM for deduplication and attribute extraction.\n    extracted_edge : EntityEdge\n        Newly extracted edge whose canonical representation is being resolved.\n    related_edges : list[EntityEdge]\n        Candidate edges with identical endpoints used for duplicate detection.\n    existing_edges : list[EntityEdge]\n        Broader set of edges evaluated for contradiction / invalidation.\n    episode : EpisodicNode\n        Episode providing content context when extracting edge attributes.\n    edge_type_candidates : dict[str, type[BaseModel]] | None\n        Custom edge types permitted for the current source/target signature.\n    clients: optional bundle that selects prompt overrides and model routes.\n\n    Returns\n    -------\n    tuple[EntityEdge, list[EntityEdge], list[EntityEdge]]\n        The resolved edge, any duplicates, and edges to invalidate.\n    \"\"\"\n    resolver_kwargs = {'clients': clients} if clients is not None else {}\n\n    def append_episode_provenance(resolved_edge: EntityEdge) -> None:\n        for episode_uuid in [*extracted_edge.episodes, episode.uuid]:\n            if episode_uuid not in resolved_edge.episodes:\n                resolved_edge.episodes.append(episode_uuid)\n\n    # Nothing to compare against, so there is no duplicate and nothing to contradict.\n    if len(related_edges) == 0 and len(existing_edges) == 0:\n        # Still extract custom attributes and timestamps even when no dedup needed\n... [truncated: 13,001 chars -> kept 3,424 chars]"
+        },
+        {
+          "role": "assistant",
+          "content": "**有具体解法。这个问题已有一个成熟名字：双时间模型（bitemporal）。核心是分别记录“事实何时成立”和“系统何时知道／修改了记录”，检索时按需选择事实版本，而不是把完整修改链交给 agent。**\n\n先回答你括号里的问题：**segment 已经有 `created_at`、`updated_at`，但当前实现不是原地更新 segment。**\n\n我刚核实的本地代码是：\n\n- 文本没变，保留原 segment。\n- 文本变化，删除旧 segment、创建新 segment，两个时间重新生成。\n- 你贴出的 host hit 中，时间戳来自**来源文件**，不是 segment。\n\n见 [segment 差异处理](<lab>/memU-pi-retrieval-hook/src/memu/app/agentic.py:594)、[时间字段](<lab>/memU-pi-retrieval-hook/src/memu/database/models.py:12)。Cloud 服务内部行为不能仅凭这份本地代码断定。\n\n所以你的担忧成立：**把旧事实重新措辞或重新写入，就可能获得更晚的存储时间；create time 和 modify time 都不能代表事实的新旧。**\n\n**最贴近这个问题的实际项目是 [Graphiti](https://github.com/getzep/graphiti)。**\n\n它给事实关系记录不同时间：\n\n| 字段 | 含义 |\n|---|---|\n| `created_at` | 系统创建记录的时间 |\n| `valid_at` | 事实开始成立的时间 |\n| `invalid_at` | 事实不再成立的时间 |\n| `expired_at` | 系统将这条记录标记失效的时间 |\n\n具体做法是：\n\n1. 写入时提取事实及其有效时间。\n2. 找已有的重复或冲突事实。\n3. 对被新事实替代的旧事实设置有效期终点，保留历史。\n4. 检索支持按时间过滤，取所需事实，不要求返回全部历史链。\n\n**它甚至专门处理“旧事实晚到”的情况**：如果已有冲突事实的 `valid_at` 更晚，就让晚到的旧事实在那个时间结束，而不是因为它最后入库便把它当成最新事实。\n\n这不是 README 中的口号，可以直接看代码：\n\n- [事实时间字段：`EntityEdge`](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py)\n- [冲突与时间处理：`_apply_temporal_invalidation`、`resolve_edge_contradictions`](https://github.com/getzep/graphiti/blob/main/graphiti_core/utils/maintenance/edge_operations.py)\n- [检索时间过滤](https://github.com/getzep/graphiti/blob/main/graphiti_core/search/search_filters.py)\n- [Zep／Graphiti 论文](https://arxiv.org/abs/2501.13956)，2025-01-20。\n\n用你的例子，结果可以是：\n\n```text\nA 住北京：有效时间 [2022-01, 2024-06)\nA 住上海：有效时间 [2024-06, 未知终点)\n```\n\n今天润色“住北京”的文字，不改变这个事实区间。查询“现在住哪里”只需取上海；查询迁居经历才取两条。**存储历史会增长，但每次投递的上下文不必随之增长。**\n\n这里还有两份值得直接读的资料：\n\n- **[Martin Fowler：Bitemporal History](https://martinfowler.com/articles/bitemporal-history.html)**，2021-04-07。专门解释“实际发生时间”与“系统记录时间”，包括后来才得知过去发生的变化、追溯纠错。比 reranker 文章更切中你现在的问题。\n- **[XTDB：Temporal filters](https://docs.xtdb.com/reference/main/xtql/queries.html#temporal-filters)**，动态官方文档。数据库直接支持分别查询 valid time 与 system time：可以问“现在认为某日是什么状态”，也可以问“当时我们认为是什么状态”。历史存在数据库里，查询只返回选中的切片。\n\n**但这些实现有一个明确边界：它们解决时间的表达、保存和查询，不能保证事实及替代关系一定被正确识别。**\n\nGraphiti 在抽取时间、去重和判断冲突时使用 LLM；漏识别冲突、日期不明，依然可能留下错误或重叠事实。对于代码架构，如果系统根本没有观察到代码已经变化，也无法凭时间字段知道旧描述失效。\n\n所以确实有比“把完整 modify 链塞进 retrieve”更具体的 solution：**事实有效期与记录时间分离，历史留在存储中，检索只取需要的版本。** 剩下最难的部分是可靠地识别“这个新事实替代了哪个旧事实”，Graphiti 把它做成了明确的写入步骤，但没有消除这个判断本身的不确定性。"
+        },
+        {
+          "role": "user",
+          "content": "了解，那么双时间模型的 solution 你加入到:https://github.com/MrXnneHang/xnnehang.top/issues/\n\n作为一个 todo issue。"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_ue76hoIQkPmdxdvnO4I0lnAJ|fc_010cbb2dbffcedf9016aed8f0e15e487d1a681723954b2115c",
+              "name": "bash",
+              "arguments": {
+                "command": "'/mnt/c/Program Files/GitHub CLI/gh.exe' api repos/MrXnneHang/xnnehang.top/contents/.github/ISSUE_TEMPLATE/todo.md --jq .content | python3 -c 'import sys,base64; print(base64.b64decode(sys.stdin.read()).decode())'",
+                "timeout": 20
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_ue76hoIQkPmdxdvnO4I0lnAJ|fc_010cbb2dbffcedf9016aed8f0e15e487d1a681723954b2115c",
+          "tool_name": "bash",
+          "is_error": false,
+          "content": "---\nname: Todo\nabout: Record public work for the Todo workspace\nlabels: ['workspace:todo']\n---\n\n<!-- This Issue will be published on xnnehang.top/todo/. Do not include private information. -->\n\n## What should happen?\n\n<!-- Describe the intended outcome and any useful context. -->\n\n## Acceptance checks\n\n- [ ]\n\n<!-- Add any useful labels. Labels become tags on the public Todo page. Comments are not published. -->"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_BxiqAhqFjEjOy07zi8jX2lWZ|fc_010cbb2dbffcedf9016aed8f1821b887d1a0e68cf597c1ebcd",
+              "name": "write",
+              "arguments": {
+                "content": "## What should happen?\n\n调研并验证 memU 的双时间模型：区分“事实何时成立／失效”（valid time）与“系统何时记录／修订”（record time），避免旧事实因润色、重新分段或补录而获得较新的存储时间，进而被当作最新事实。\n\n例如：用户先住北京、后住上海，两条历史都值得保留；今天修改北京记录的措辞，不应改变迁居顺序。代码架构的历史记录也应保留时间／版本边界，当前实现仍需读取源码核验。\n\n参考 Graphiti 的事实有效区间、冲突失效处理和时间过滤：写入时识别重复、替代与冲突，保留历史；检索时选择当前或指定时点的事实切片，完整修改历史按需读取，避免上下文随历史链膨胀。重点验证“旧事实晚到”以及日期未知时的处理。\n\n当前本地实现中，segment 已有 created_at/updated_at，但文本变化走删旧建新；host hit 暴露的是来源文件时间。这些存储时间不能直接作为事实有效时间。\n\n参考资料：\n\n- [Martin Fowler — Bitemporal History](https://martinfowler.com/articles/bitemporal-history.html)（2021-04-07）：实际时间与记录时间、迟到信息和追溯纠错。\n- [Graphiti](https://github.com/getzep/graphiti)／[Zep 论文](https://arxiv.org/abs/2501.13956)（2025-01-20）：时态记忆架构。\n- [Graphiti 时间字段](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py)、[冲突与失效处理](https://github.com/getzep/graphiti/blob/main/graphiti_core/utils/maintenance/edge_operations.py)、[检索过滤](https://github.com/getzep/graphiti/blob/main/graphiti_core/search/search_filters.py)：可核验的实现。\n- [XTDB 时间查询](https://docs.xtdb.com/reference/main/xtql/queries.html)：valid time 与 system time 的独立查询。\n\n关联：#220。\n\n## Acceptance checks\n\n- [ ] 明确事实有效时间、记录时间、来源／版本及未知日期的语义，比较最小字段方案与完整双时间历史的必要性。\n- [ ] 用隔离样例验证：措辞更新不改变事实时间；旧事实晚到不覆盖较新事实；迁居等历史变更可按时点查询；追溯纠错可区分“事实发生”与“何时得知”。\n- [ ] 明确替代、冲突和去重由哪个环节负责，评估时间抽取及冲突漏检的误差；记录 Graphiti 使用 LLM 的成本和边界，不将其视为确定性真值。\n- [ ] 验证当前查询、历史查询和按需溯源的返回内容，记录上下文大小，避免每次注入完整修改链。\n- [ ] 输出有证据支持的最小方案及未解决问题；若进入实现，明确 host evolve 与 embedding-only MemoryService 的职责，以及 Local 三后端和 Cloud 的契约影响。\n",
+                "path": "~/AppData/Local/Temp/memu-bitemporal-todo.md"
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_BxiqAhqFjEjOy07zi8jX2lWZ|fc_010cbb2dbffcedf9016aed8f1821b887d1a0e68cf597c1ebcd",
+          "tool_name": "write",
+          "is_error": false,
+          "content": "Successfully wrote to ~/AppData/Local/Temp/memu-bitemporal-todo.md"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "call_BfIaZhHU4baTFfsjoKaCJEPX|fc_010cbb2dbffcedf9016aed8f35abcc87d198d4abc8589976d1",
+              "name": "bash",
+              "arguments": {
+                "command": "'/mnt/c/Program Files/GitHub CLI/gh.exe' issue create -R MrXnneHang/xnnehang.top --title 'memU: 调研双时间模型，区分事实有效时间与记录修订时间' --body-file '~/AppData\\Local\\Temp\\memu-bitemporal-todo.md' --label workspace:todo --label memU --label research",
+                "timeout": 25
+              }
+            }
+          ]
+        },
+        {
+          "role": "toolResult",
+          "tool_call_id": "call_BfIaZhHU4baTFfsjoKaCJEPX|fc_010cbb2dbffcedf9016aed8f35abcc87d198d4abc8589976d1",
+          "tool_name": "bash",
+          "is_error": false,
+          "content": "https://github.com/MrXnneHang/xnnehang.top/issues/225"
+        },
+        {
+          "role": "user",
+          "content": "继续创建"
+        },
+        {
+          "role": "assistant",
+          "content": "已创建并核对：[TODO #225：memU 双时间模型调研](https://github.com/MrXnneHang/xnnehang.top/issues/225)。\n\n包含问题背景、Graphiti／Fowler／XTDB 来源，以及旧事实晚到、追溯纠错和按需检索历史的验收项。已添加 `workspace:todo`、`memU`、`research` 标签，并关联 #220。"
+        }
+      ],
+      "context": "前情（承接 u#1..u#3 对记忆过时的讨论）：双方刚确认历史演进与当前状态需要时间区分，用户随即开始推导单纯依赖 modify time/create time 是否可行的漏洞。"
+    }
+  ],
+  "probes": []
+}

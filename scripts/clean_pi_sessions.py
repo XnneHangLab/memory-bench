@@ -208,41 +208,70 @@ def extract_faithful_slice(
 
 SPECS = [
     {
-        "filename": "retrieval-relevance-and-bitemporal.json",
-        "id": "retrieval-relevance-and-bitemporal",
+        "filename": "embedding-retrieval-relevance.json",
+        "id": "embedding-retrieval-relevance",
         "topic": "coding",
         "rubrics_status": "pending",
-        "title": "检索过滤失灵与双时间模型",
-        "summary": "开发长期记忆插件 memU 时，仅靠 embedding 余弦相似度过滤检索结果，导致用户询问“当前 pi session 的 hook 是否工作”时，系统误将主题相似但无关的 Codex/Claude 旧安装记录甚至 Markdown 表格分隔线（0.647 分）注入上下文。这段对话承接首轮技术调研之后，用户因不满前期方案过于空泛而追问本质根因：双方先后排查并锁定了“语义相似不等于对当前任务有用”“代码现状类记忆极易过时、不应压过现场 grep 核验”“单一 updated_at 会被局部修订污染，应采用区分事实有效时间与记录修改时间的双时间模型（bitemporal）”三个核心结论，并在工作仓库落了公开调研 Issue（MrXnneHang/xnnehang.top#225）。",
-        "tags": ["Memory Architecture", "Embedding Trap", "Bitemporal", "Agentic Search"],
+        "title": "Embedding 相似度过滤失灵与代码记忆时效风险",
+        "summary": "开发长期记忆插件 memU 时，仅靠 embedding 余弦相似度做检索过滤，导致用户问“当前 pi session 的 hook 是否工作”时，系统误召回 Codex/Claude 旧安装记录，甚至把表格分隔线 `|---|---|---|---|` 当成 0.647 高分记忆注入上下文。用户在首轮泛泛文献调研后追问真正根因，双方共同定位到“无意义切片与跨对象混淆”“相似度不等于对当前任务有用”以及“代码场景下过时记忆不如让 Agent 现场 grep”的工程边界。",
+        "tags": ["Embedding Retrieval", "Relevance Filtering", "Stale Context", "Agentic Search"],
         "conclusions": [
-            "仅靠余弦相似度计算相关度，可能会把 embedding model 的一些奇异值捞进来——比如和什么 query 都距离过近的特殊符号（例如 Markdown 表格分隔符 `|---|---|---|---|` 能直接打出 0.647 高分）。",
-            "相关度高不等于对当前任务有用。在 coding 场景里，高度相关但已经过时的历史描述会误导修改，不如让 Agent 现场 grep 最新代码（这也是 Claude Code 放弃代码向量检索的原因）。",
-            "只用单一 `updated_at` 判定新旧很容易出错：只要顺手改了一点旧记录的措辞，它的更新时间就会反超后来才发生的新事实。",
-            "要解决时间倒挂，得用双时间模型（bitemporal）：把“事实什么时候生效”和“记录什么时候被修改”分开记，检索只拿需要的版本，不把整串修改历史塞进上下文。",
+            "仅靠余弦相似度过滤检索结果，容易把几乎不含有效语义的排版符号或断句捞进高分候选（例如 Markdown 表格分隔符 `|---|---|---|---|` 打出 0.647 高分，以及按行切分丢失上下文标题）。",
+            "相关度高不等于对当前任务有用：话题词汇重合但属于不同宿主/对象的内容（如问 pi 却命中 Codex 记录）依然拿高分，光靠切阈值解决不了，需要“对当前是否有帮助”的判断和允许空集。",
+            "在 coding 场景里，高度相关但已经过时的实现描述会误导修改，不如让 Agent 现场 grep 最新代码（这也是 Claude Code 放弃代码向量检索的原因）。",
         ],
         "reusable_experience": [
-            "检索老是召回莫名其妙的高分片段时，先检查切片里是不是混进了表格分隔线等无意义符号、或者按行切丢了标题，不要只靠死调相似度阈值。",
-            "做 coding agent 的记忆时，别把容易过时的代码细节硬塞进自动召回；重点记不变的偏好与定位线索，当前状态留给 Agent 现场读文件核对。",
-            "只要记忆支持后续修改，就别把数据库的更新时间当成事实发生时间。",
+            "发现向量检索老是召回莫名其妙的高分片段时，先查切片里是不是混进了表格分隔线等无效排版符号、或者按行切丢掉了标题作用域，不要只盯着调高余弦阈值。",
+            "做 coding agent 的记忆时，别把容易随代码改版过时的实现细节硬塞进自动召回；重点记不变的偏好与定位线索，当前状态留给 Agent 现场读文件核对。",
         ],
         "history_links": [
-            "https://github.com/MrXnneHang/xnnehang.top/issues/225",
             "https://github.com/MrXnneHang/xnnehang.top/issues/217",
         ],
         "cleaning_notes": [
-            "忠实切片提取自 pi 会话 u#1..u#6，完整保留核心对话、toolCall 与 toolResult；仅保留唯一直接驱动话题结论的 L55 memu-retrieval 注入（|---|---|---|---| 得 0.647 分现场命中），其余 5 条无条件后台 steer 注入（含 L68 及旁支回应 L69）、无关 SKILL 读取与 WSL 找 gh 试错均已剔除，超长网页抓取输出保留 3,500 字符上限截断。",
+            "拆自 pi 会话 2026-11-06 u#1..u#3，聚焦“余弦过滤失灵与代码过时记忆风险”；仅保留唯一直接引发讨论的 L55 memu-retrieval 注入（0.647 表格分隔线），剔除无关后台 hook 注入与内部 SKILL 读取，网页抓取输出保留 3,500 字符截断。",
         ],
         "slice": {
             "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
             "u_start": 1,
-            "u_end": 6,
+            "u_end": 3,
             "keep_custom_lines": {55},
-            "drop_raw_lines": {61, 62, 69, 80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
+            "drop_raw_lines": {61, 62, 69},
             "max_tool_result_chars": 3500,
-            "session_context": "前情（u#0，已略去长篇调研输出）：用户让助手调研 memU 为何仅靠余弦相似度会在查询“当前 pi hook 是否工作”时误召回 Codex/Claude 历史，助手输出了一轮较泛的 reranker/过滤文献调研。本切片从用户 u#1 打断并要求直击真问题开始。",
+            "session_context": "前情（u#0，已略去长篇文献综述）：用户让助手调研 memU 为何在查询“当前 pi hook 是否工作”时误召回 Codex/Claude 历史，本切片从用户 u#1 打断并追问真正根因开始。",
         },
-    }
+    },
+    {
+        "filename": "bitemporal-memory-model.json",
+        "id": "bitemporal-memory-model",
+        "topic": "coding",
+        "rubrics_status": "pending",
+        "title": "单一修改时间倒挂与双时间模型调研",
+        "summary": "承接关于记忆过时问题的讨论，用户设想在记忆 segment 上用 modify time / create time 判断新旧，却意识到“局部改动旧记录会让旧事实时间戳反超新事实”，而全量注入修改链又会让上下文爆炸。助手随后核对 memU 本地代码时间戳实现并调研 Graphiti、Martin Fowler 与 XTDB 的双时间模型（bitemporal），最终在 MrXnneHang/xnnehang.top#225 建了公开调研 Issue。",
+        "tags": ["Bitemporal", "Memory Versioning", "Graphiti", "Data Modeling"],
+        "conclusions": [
+            "只用单一的 `updated_at` 或 `created_at` 无法代表记忆内容的新旧：只要局部修改了旧记录的措辞（memU 当前文本变更走删旧建新），旧事实的存储时间就会晚于后来发生的新事实。",
+            "把整串修改链全量塞进检索结果会让上下文急剧膨胀，不具备可用性。",
+            "成熟解法是双时间模型（bitemporal）：把“事实什么时候生效/失效”（如 Graphiti 的 `valid_at`、`invalid_at`）和“系统什么时候创建/标记失效”（`created_at`、`expired_at`）分开存储，检索时只按需选取对应版本。",
+        ],
+        "reusable_experience": [
+            "只要记忆系统支持对旧事实重新措辞、补充或局部修订，就不要把数据库的 `created_at`/`updated_at` 当成“事实发生先后”的依据，必须把事实生效时间与记录写入时间分开。",
+        ],
+        "history_links": [
+            "https://github.com/MrXnneHang/xnnehang.top/issues/225",
+        ],
+        "cleaning_notes": [
+            "拆自 pi 会话 2026-11-06 u#4..u#6，聚焦“时间戳倒挂与双时间模型调研及 #225 建单”；剔除未作用于对话的后台 memu-retrieval 注入与 WSL 找 gh 路径试错，完整保留 agentic.py/models.py grep、Graphiti 源码摘录与创建 Issue #225 工具轨迹。",
+        ],
+        "slice": {
+            "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
+            "u_start": 4,
+            "u_end": 6,
+            "keep_custom_lines": set(),
+            "drop_raw_lines": {80, 81, 83, 84, 85, 86, 87, 88, 97, 98},
+            "max_tool_result_chars": 3500,
+            "session_context": "前情（承接 u#1..u#3 对记忆过时的讨论）：双方刚确认历史演进与当前状态需要时间区分，用户随即开始推导单纯依赖 modify time/create time 是否可行的漏洞。",
+        },
+    },
 ]
 
 
