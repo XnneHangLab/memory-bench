@@ -11,18 +11,21 @@ from .base import (
     RetrievedChunk,
     flatten_messages_for_text,
 )
-from .memu import MemUAdapter, session_to_memu_input
+from .memu import MemUAdapter, MemUConfig, PiExecutor, load_memu_embed_env, session_to_memu_input
 
 __all__ = [
     "FullHistoryAdapter",
     "MemUAdapter",
+    "MemUConfig",
     "MemorizeReport",
     "MemoryAdapter",
     "NoMemoryAdapter",
     "OracleAdapter",
+    "PiExecutor",
     "ProbePayload",
     "RetrieveResult",
     "RetrievedChunk",
     "flatten_messages_for_text",
+    "load_memu_embed_env",
     "session_to_memu_input",
 ]

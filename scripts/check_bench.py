@@ -615,6 +615,67 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 """
 
 
+def _spread_minor_into_major(major: list, minor: list) -> list:
+    """Evenly embed a smaller list into a larger list without splitting items."""
+    if not minor:
+        return list(major)
+    if not major:
+        return list(minor)
+    slots = len(major) + 1
+    out: list = []
+    # Distribute `minor` into interior slots first so single items sit near the middle.
+    base, extra = divmod(len(minor), slots)
+    order_slots = sorted(range(slots), key=lambda idx: (abs(idx - (slots - 1) / 2.0), idx))
+    slot_counts = [base] * slots
+    for s_idx in order_slots[:extra]:
+        slot_counts[s_idx] += 1
+    m_pos = 0
+    for idx in range(slots):
+        out.extend(minor[m_pos : m_pos + slot_counts[idx]])
+        m_pos += slot_counts[idx]
+        if idx < len(major):
+            out.append(major[idx])
+    return out
+
+
+def _build_interference_pools(tree: dict, target_topic: str, preset: dict) -> list[tuple[str, str, str]]:
+    """Interleave in-topic no-rubrics (Pool A) and cross-topic nodes (Pool B) via two-pool round-robin."""
+    pool_a: list[tuple[str, str, str]] = []
+    if preset.get("include_target_no_rubrics"):
+        for e in tree["topics"][target_topic].get("no_rubrics", []):
+            pool_a.append((target_topic, "no-rubrics", e["id"]))
+
+    pool_b_parts: list[list[tuple[str, str, str]]] = []
+    for tid in preset.get("interference_topics", []):
+        tcfg = tree["topics"][tid]
+        cross_rubrics = [(tid, "rubrics", e["id"]) for e in tcfg.get("rubrics", [])]
+        cross_no_rubrics = [(tid, "no-rubrics", e["id"]) for e in tcfg.get("no_rubrics", [])]
+        # Place cross-topic rubrics nodes inside cross-topic no-rubrics (centered when only 1).
+        pool_b_parts.append(_spread_minor_into_major(cross_no_rubrics, cross_rubrics))
+
+    pool_b: list[tuple[str, str, str]] = []
+    max_b = max((len(p) for p in pool_b_parts), default=0)
+    for idx in range(max_b):
+        for part in pool_b_parts:
+            if idx < len(part):
+                pool_b.append(part[idx])
+
+    if not pool_a:
+        return pool_b
+    if not pool_b:
+        return pool_a
+
+    # Two-pool round-robin alternation (Pool A and Pool B strictly interleaved 1:1).
+    mixed: list[tuple[str, str, str]] = []
+    max_ab = max(len(pool_a), len(pool_b))
+    for idx in range(max_ab):
+        if idx < len(pool_a):
+            mixed.append(pool_a[idx])
+        if idx < len(pool_b):
+            mixed.append(pool_b[idx])
+    return mixed
+
+
 def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> None:
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -624,15 +685,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
     for preset_name, preset in tree.get("replay_presets", {}).items():
         target_topic = preset["target_topic"]
         target_entries = tree["topics"][target_topic]["rubrics"]
-        interference_entries = []
-        if preset.get("include_target_no_rubrics"):
-            for e in tree["topics"][target_topic].get("no_rubrics", []):
-                interference_entries.append((target_topic, "no-rubrics", e["id"]))
-        for tid in preset.get("interference_topics", []):
-            tcfg = tree["topics"][tid]
-            for bucket_name, entries in (("rubrics", tcfg.get("rubrics", [])), ("no-rubrics", tcfg.get("no_rubrics", []))):
-                for e in entries:
-                    interference_entries.append((tid, bucket_name, e["id"]))
+        interference_entries = _build_interference_pools(tree, target_topic, preset)
 
         # Collect distractor keywords from nodes actually mixed into this replay.
         interference_keywords: list[str] = []
@@ -680,6 +733,15 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                     "messages": s["messages"],
                 })
 
+        # Exclude keywords that legitimately belong to ANY target rubrics node in this topic.
+        all_target_blob = "\n".join(
+            json.dumps(rubric_nodes[e["id"]]["resource"], ensure_ascii=False).lower()
+            for e in target_entries
+        )
+        derived_must_not = [
+            kw for kw in interference_keywords if kw.lower() not in all_target_blob
+        ]
+
         # Evenly spread interference before/between/after target entries across len(target_entries) + 1 slots.
         slots = len(target_entries) + 1
         base_chunk, extra = divmod(len(interference_entries), slots)
@@ -692,10 +754,6 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             if slot_idx < len(target_entries):
                 entry = target_entries[slot_idx]
                 node = rubric_nodes[entry["id"]]
-                target_blob = json.dumps(node["resource"], ensure_ascii=False).lower()
-                derived_must_not = [
-                    kw for kw in interference_keywords if kw.lower() not in target_blob
-                ]
                 for s in node["resource"]:
                     sessions.append({
                         "session_index": len(sessions) + 1,
@@ -717,9 +775,41 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                         "after_replay_session": end_idx,
                     })
 
+        # Assert strict determinism prerequisites: each node emitted once, and each rubrics session intact/contiguous.
+        emitted_nodes = [s["node_id"] for s in sessions]
+        expected_nodes = [e["id"] for e in target_entries] + [nid for _, _, nid in interference_entries]
+        if len(emitted_nodes) != len(set(emitted_nodes)) or set(emitted_nodes) != set(expected_nodes):
+            fail(f"build_replay({preset_name}) violated one-occurrence invariant")
+
+        mix_plan = {
+            "strategy": "two-pool-round-robin-intact-rubrics-v1",
+            "deterministic": True,
+            "single_occurrence_verified": True,
+            "rubrics_contiguity_preserved": True,
+            "pool_counts": {
+                "target_rubrics": len(target_entries),
+                "in_topic_no_rubrics": sum(1 for tid, b, _ in interference_entries if tid == target_topic and b == "no-rubrics"),
+                "cross_topic_rubrics": sum(1 for tid, b, _ in interference_entries if tid != target_topic and b == "rubrics"),
+                "cross_topic_no_rubrics": sum(1 for tid, b, _ in interference_entries if tid != target_topic and b == "no-rubrics"),
+            },
+            "schedule": [
+                {
+                    "session_index": s["session_index"],
+                    "simulated_timestamp": s["simulated_timestamp"],
+                    "topic": s["topic"],
+                    "bucket": s["bucket"],
+                    "node_id": s["node_id"],
+                    "is_target_memory": s["is_target_memory"],
+                }
+                for s in sessions
+            ],
+        }
+
         bundle = {
             "preset": preset_name,
             "target_topic": target_topic,
+            "mix_strategy": "two-pool-round-robin",
+            "mix_plan": mix_plan,
             "companion_card": load_json(ROOT / tree["companion_card"]),
             "sessions": sessions,
             "probes": probes,

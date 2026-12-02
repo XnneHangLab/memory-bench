@@ -17,6 +17,13 @@ from typing import Any
 from .base import MemorizeReport, MemoryAdapter, RetrieveResult, RetrievedChunk
 
 MAX_MEMORIZE_SESSIONS = 10  # mirrors memu.cli.MAX_MEMORIZE_SESSIONS
+_EMBED_ENV_KEYS = frozenset({
+    "MEMU_EMBED_PROVIDER",
+    "MEMU_EMBED_MODEL",
+    "MEMU_BASE_URL",
+    "MEMU_API_KEY",
+    "MEMU_EMBED_BATCH_SIZE",
+})
 
 
 def session_to_memu_input(session: dict[str, Any]) -> dict[str, Any]:
@@ -106,6 +113,120 @@ def resolve_memu_command(memu_repo: str | Path | None = None) -> list[str]:
     return [sys.executable, "-m", "memu.cli"]
 
 
+def load_memu_embed_env(env_file: Path) -> dict[str, str]:
+    """Read ONLY embedding settings from a dotenv file (never MEMU_DB or MEMU_MEMORY_MODE)."""
+    out: dict[str, str] = {}
+    env_file = Path(env_file).expanduser()
+    if not env_file.is_file():
+        return out
+    for raw in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        k = key.strip()
+        if k in _EMBED_ENV_KEYS:
+            out[k] = val.strip().strip("\"'")
+    return out
+
+
+def resolve_pi_cli() -> tuple[str, str]:
+    """Resolve `(node_exe, pi_cli_js)` so Windows avoids cmd-wrapper newline mangling."""
+    node_exe = os.environ.get("PI_NODE_EXE") or shutil.which("node")
+    if not node_exe:
+        raise FileNotFoundError("Could not find `node` on PATH (or PI_NODE_EXE)")
+
+    if explicit_js := os.environ.get("PI_CLI_JS"):
+        p = Path(explicit_js)
+        if p.is_file():
+            return node_exe, str(p)
+
+    candidates: list[Path] = []
+    candidates.append(Path(node_exe).resolve().parent / "node_modules" / "@earendil-works" / "pi-coding-agent" / "dist" / "bundle" / "cli.js")
+    if pi_bin := shutil.which("pi"):
+        candidates.append(Path(pi_bin).resolve().parent / "node_modules" / "@earendil-works" / "pi-coding-agent" / "dist" / "bundle" / "cli.js")
+    for cand in candidates:
+        if cand.is_file():
+            return node_exe, str(cand)
+    raise FileNotFoundError("Could not find @earendil-works/pi-coding-agent/dist/bundle/cli.js")
+
+
+@dataclass
+class PiExecutor:
+    """Sequential `pi` runner executing memU prepared self-evolve jobs cleanly on Windows."""
+
+    model: str = "xnne-new/deepseek-flash"
+    thinking: str = "off"
+    tools: str = "read,bash,edit,write"
+    timeout_seconds: int = 360
+    logs_dir: Path | None = None
+
+    def __call__(self, prepared: dict[str, Any], env: dict[str, str]) -> None:
+        node_exe, cli_js = resolve_pi_cli()
+        workspace = Path(prepared["workspace"])
+        # Ensure empty track directories exist on batch 1 so `ls` / `read` jobs do not fail.
+        for track_dir in ("memory", "skill"):
+            (workspace / track_dir).mkdir(parents=True, exist_ok=True)
+
+        exec_env = dict(env)
+        extra_path_dirs: list[str] = []
+        if memu_bin := shutil.which("memu"):
+            extra_path_dirs.append(str(Path(memu_bin).resolve().parent))
+        if git_bin := shutil.which("git"):
+            git_bash_bin = Path(git_bin).resolve().parent.parent / "bin"
+            if (git_bash_bin / "bash.exe").is_file():
+                extra_path_dirs.insert(0, str(git_bash_bin))
+                exec_env.setdefault("SHELL", str(git_bash_bin / "bash.exe"))
+        if extra_path_dirs:
+            exec_env["PATH"] = os.pathsep.join([*extra_path_dirs, exec_env.get("PATH", "")])
+
+        prompt = prepared["executor_prompt"]
+        # Use Python subprocess direct CreateProcess argv (no cmd.exe) so multiline prompts pass cleanly.
+        cmd = [
+            node_exe,
+            cli_js,
+            "--offline",
+            "-p",
+            "--no-session",
+            "--no-extensions",
+            "--no-skills",
+            "--no-prompt-templates",
+            "--no-context-files",
+            "--tools",
+            self.tools,
+            "--thinking",
+            self.thinking,
+            "--model",
+            self.model,
+            prompt,
+        ]
+        started = time.monotonic()
+        res = subprocess.run(
+            cmd,
+            cwd=str(workspace),
+            env=exec_env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=self.timeout_seconds,
+        )
+        elapsed_ms = (time.monotonic() - started) * 1000.0
+        if self.logs_dir is not None:
+            self.logs_dir.mkdir(parents=True, exist_ok=True)
+            log_file = self.logs_dir / f"{prepared['run_id']}.log"
+            log_file.write_text(
+                f"returncode={res.returncode} elapsed_ms={elapsed_ms:.0f} jobs={len(prepared.get('jobs', []))}\n"
+                f"--- STDOUT ---\n{res.stdout}\n--- STDERR ---\n{res.stderr}\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+        if res.returncode != 0:
+            detail = (res.stderr or res.stdout or "").strip()[-800:]
+            raise RuntimeError(f"PiExecutor failed for {prepared['run_id']} (exit={res.returncode}): {detail}")
+
+
 @dataclass
 class MemUConfig:
     """Isolated runtime configuration so benchmark runs never mutate user's ~/.memu store."""
@@ -118,12 +239,15 @@ class MemUConfig:
     base_url: str | None = None
     api_key: str | None = None
     batch_size: int = MAX_MEMORIZE_SESSIONS
+    max_batch_chars: int | None = None
     isolate_config: bool = True
     extra_env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not 1 <= self.batch_size <= MAX_MEMORIZE_SESSIONS:
             raise ValueError(f"memU batch_size must be in 1..{MAX_MEMORIZE_SESSIONS}, got {self.batch_size}")
+        if self.max_batch_chars is not None and self.max_batch_chars < 1:
+            raise ValueError(f"memU max_batch_chars must be positive, got {self.max_batch_chars}")
 
 
 class MemUAdapter(MemoryAdapter):
@@ -152,6 +276,7 @@ class MemUAdapter(MemoryAdapter):
         env["MEMU_MEMORY_MODE"] = self.config.memory_mode
         env["MEMU_DB"] = str(self.config.db_path)
         env["MEMU_EVENTS_BASE_URL"] = ""  # disable telemetry during benchmark runs
+        env["MEMU_TEMPLATE_BASE_URL"] = ""  # keep offline-safe & skip 24h remote template check
         if self.config.embed_provider:
             env["MEMU_EMBED_PROVIDER"] = self.config.embed_provider
         if self.config.embed_model:
@@ -195,23 +320,37 @@ class MemUAdapter(MemoryAdapter):
         return session_to_memu_input(session)
 
     def export_memorize_batches(self, sessions: list[dict[str, Any]], out_dir: Path) -> list[list[Path]]:
-        """Materialize strict MemorizeInput JSON files grouped in batches <= 10 sessions."""
+        """Materialize strict MemorizeInput JSON files grouped by batch_size and optional max_batch_chars."""
         out_dir.mkdir(parents=True, exist_ok=True)
-        payload_paths: list[Path] = []
+        payload_entries: list[tuple[Path, int]] = []
         for idx, session in enumerate(sessions, start=1):
             payload = self.prepare_memorize_payload(session)
+            serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
             fname = f"{idx:03d}_{session.get('topic', 'topic')}_{session.get('node_id', 'node')}.json"
             target = out_dir / fname
-            target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-            payload_paths.append(target)
+            target.write_text(serialized, encoding="utf-8", newline="\n")
+            payload_entries.append((target, len(serialized)))
 
-        batches = [
-            payload_paths[i : i + self.config.batch_size]
-            for i in range(0, len(payload_paths), self.config.batch_size)
-        ]
+        batches: list[list[Path]] = []
+        current: list[Path] = []
+        current_chars = 0
+        max_chars = self.config.max_batch_chars
+        for path, size in payload_entries:
+            exceeds_count = len(current) >= self.config.batch_size
+            exceeds_chars = max_chars is not None and current and (current_chars + size > max_chars)
+            if exceeds_count or exceeds_chars:
+                batches.append(current)
+                current = []
+                current_chars = 0
+            current.append(path)
+            current_chars += size
+        if current:
+            batches.append(current)
+
         manifest = {
             "total_sessions": len(sessions),
             "batch_size": self.config.batch_size,
+            "max_batch_chars": max_chars,
             "batches": [[str(p.name) for p in batch] for batch in batches],
         }
         (out_dir / "manifest.json").write_text(
@@ -237,13 +376,23 @@ class MemUAdapter(MemoryAdapter):
 
         with tempfile.TemporaryDirectory(prefix="memu-bench-inputs-") as tmp:
             batches = self.export_memorize_batches(sessions, Path(tmp))
-            for batch_files in batches:
+            for b_idx, batch_files in enumerate(batches, start=1):
+                b_started = time.monotonic()
                 prepared = self._run_cli(["memorize", "prepare", *[str(p) for p in batch_files], *flags], env=env)
                 run_id = prepared["run_id"]
+                print(
+                    f"[memu] batch {b_idx}/{len(batches)} ({len(batch_files)} sessions) -> {run_id}",
+                    flush=True,
+                )
                 try:
                     self.executor(prepared, env)
                     committed = self._run_cli(["memorize", "commit", run_id, *flags], env=env)
-                    artifacts.append({"run_id": run_id, "committed": committed})
+                    b_ms = (time.monotonic() - b_started) * 1000.0
+                    print(
+                        f"[memu] batch {b_idx}/{len(batches)} committed ({b_ms:.0f}ms, files={len(committed.get('recall_files', []))})",
+                        flush=True,
+                    )
+                    artifacts.append({"run_id": run_id, "sessions": [p.name for p in batch_files], "committed": committed})
                 except BaseException:
                     try:
                         self._run_cli(["memorize", "discard", run_id, "--json"], env=env)

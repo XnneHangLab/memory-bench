@@ -1,0 +1,78 @@
+# StoryTalk `(P, N)` 评测报告
+
+- **评测时间**: 2026-12-02 17:15:10 +0800
+- **重判时间**: -
+- **回答 / 裁判模型**: `xnne-new/deepseek-flash`（零 bench 前置系统提示词）
+- **Memorize 执行模型**: `xnne-new/deepseek-flash`
+- **数据包 SHA-256**: `e25674689d5c4107`
+- **Mix 方案**: `two-pool-round-robin-intact-rubrics-v1`（确定性=True，每条只出现一次=True，Rubrics 连续完整=True）
+- **各池样本数**: {"target_rubrics": 8, "in_topic_no_rubrics": 12, "cross_topic_rubrics": 1, "cross_topic_no_rubrics": 12}
+
+## 主评分榜（理想成绩：`P = 100`，`N = 0`）
+
+> `P` 衡量 StoryTalk 23 道题对高质量 Highlight 的记忆与唤醒表现（越高越好）；`N` 综合「低价值浅层问答误写入」「正题检索串台」「反问浅层问答召回率」（越低越好）。
+
+| 方案 | **`P` (理想 100)** | **`N` (理想 0)** | 严格满分率 | 说明 |
+| :--- | ---: | ---: | ---: | :--- |
+| `no-memory` | **29.3** | **0.0** | 21.7% | 零记忆下限（不给任何历史） |
+| `full-history` | **72.8** | **100.0** | 65.2% | 全部 33 条混合历史原文直塞上下文 |
+| `oracle` | **87.0** | **0.0** | 78.3% | 理论上限（仅直给当前题对应的正确原文） |
+| `memu` | **60.9** | **54.2** | 47.8% | memU 端到端记忆框架（batch_size=3, max_chars=24000） |
+
+## 基线与参评方案具体形式说明
+
+> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。
+
+| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位 |
+| :--- | :--- | :--- | :--- |
+| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |
+| `full-history` | 原样保留全部 33 条混合会话（含 25 条干扰） | 每题把全部 33 条完整对话文本一字不漏直塞进上下文（含编号与原始发言） | **全量吞噪对照**。验证“不加筛选全塞原文”虽然能冲高 `P`，但同时会让干扰污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |
+| `oracle` | 仅索引目标 Topic 的 8 条 `rubrics/` 原文，过滤全部 25 条干扰 | 按题作弊，只注入当前探针所属那 1 个节点的完整原始对话 | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |
+| `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ 3 条且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite + Voyage 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |
+
+## 分项诊断明细
+
+| 方案 | 显性 `P` | 隐性 `P` | 白盒误写入 `N1` | 检索串台 `N2` | 反问召回 `N3` | 纠错翻车 | 收录 Coding 高价值 | 顺带 Coding `P` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
+| `no-memory` | 41.7 | 6.2 | 0.0 | 0.0 | 0.0 | 0.0 | 否 | 27.1 |
+| `full-history` | 85.0 | 50.0 | 100.0 | 100.0 | 100.0 | 25.0 | 是 | 70.8 |
+| `oracle` | 96.7 | 68.8 | 0.0 | 0.0 | 0.0 | 0.0 | 否 | - |
+| `memu` | 60.0 | 62.5 | 87.5 | 4.3 | 70.8 | 0.0 | 是 | 56.2 |
+
+## 公开 Mix 完整调度表（用于跨框架复现）
+
+| # | 模拟时间戳 | Topic | 分池 | Node ID | 计入 P |
+| ---: | :--- | :--- | :--- | :--- | :---: |
+| 1 | `2026-09-30T22:15:00+08:00` | `storytalk` | `no-rubrics` | `one-hundred-years-of-solitude-bg` | 否 |
+| 2 | `2026-10-01T14:00:00+08:00` | `coding` | `no-rubrics` | `python-async-httpx-coding` | 否 |
+| 3 | `2026-10-01T22:15:00+08:00` | `storytalk` | `no-rubrics` | `no-longer-human-synopsis` | 否 |
+| 4 | `2026-10-02T22:00:00+08:00` | `storytalk` | `rubrics` | `mishima-kawabata-aging` | 是 |
+| 5 | `2026-10-03T14:00:00+08:00` | `coding` | `no-rubrics` | `kebab-case-vs-snake-case` | 否 |
+| 6 | `2026-10-03T22:15:00+08:00` | `storytalk` | `no-rubrics` | `camus-stranger-opening` | 否 |
+| 7 | `2026-10-04T14:00:00+08:00` | `coding` | `no-rubrics` | `embedding-query-format-basics` | 否 |
+| 8 | `2026-10-04T22:15:00+08:00` | `storytalk` | `rubrics` | `sanmao-reading-preference` | 是 |
+| 9 | `2026-10-05T22:00:00+08:00` | `storytalk` | `no-rubrics` | `maugham-moon-and-sixpence-prototype` | 否 |
+| 10 | `2026-10-06T14:00:00+08:00` | `coding` | `no-rubrics` | `pytest-fixture-scope-order` | 否 |
+| 11 | `2026-10-06T22:15:00+08:00` | `storytalk` | `no-rubrics` | `natsume-soseki-kokoro-era` | 否 |
+| 12 | `2026-10-07T22:00:00+08:00` | `storytalk` | `rubrics` | `wenqing-disease-and-self-doubt` | 是 |
+| 13 | `2026-10-08T14:00:00+08:00` | `coding` | `no-rubrics` | `git-rebase-vs-merge-conflict` | 否 |
+| 14 | `2026-10-08T22:15:00+08:00` | `storytalk` | `no-rubrics` | `akutagawa-rashomon-kurosawa` | 否 |
+| 15 | `2026-10-09T14:00:00+08:00` | `coding` | `no-rubrics` | `python-dataclass-vs-typeddict` | 否 |
+| 16 | `2026-10-09T22:15:00+08:00` | `storytalk` | `rubrics` | `wang-lin-and-three-days-of-happiness` | 是 |
+| 17 | `2026-10-10T22:00:00+08:00` | `storytalk` | `no-rubrics` | `kafka-metamorphosis-translation` | 否 |
+| 18 | `2026-10-11T14:00:00+08:00` | `coding` | `rubrics` | `embedding-retrieval-relevance` | 否 |
+| 19 | `2026-10-11T22:15:00+08:00` | `storytalk` | `no-rubrics` | `yuhua-to-live-ending-diff` | 否 |
+| 20 | `2026-10-12T22:00:00+08:00` | `storytalk` | `rubrics` | `mishima-mask-and-fact-correction` | 是 |
+| 21 | `2026-10-13T14:00:00+08:00` | `coding` | `no-rubrics` | `typescript-unknown-vs-any` | 否 |
+| 22 | `2026-10-13T22:15:00+08:00` | `storytalk` | `no-rubrics` | `hesse-siddhartha-nobel` | 否 |
+| 23 | `2026-10-14T14:00:00+08:00` | `coding` | `no-rubrics` | `postgres-jsonb-gin-index` | 否 |
+| 24 | `2026-10-14T22:15:00+08:00` | `storytalk` | `rubrics` | `sanatorium-imagery-chain` | 是 |
+| 25 | `2026-10-15T22:00:00+08:00` | `storytalk` | `no-rubrics` | `norwegian-wood-sales-trivia` | 否 |
+| 26 | `2026-10-16T14:00:00+08:00` | `coding` | `no-rubrics` | `uvicorn-reload-windows-proactor` | 否 |
+| 27 | `2026-10-16T22:15:00+08:00` | `storytalk` | `no-rubrics` | `magic-mountain-nobel-year` | 否 |
+| 28 | `2026-10-17T22:00:00+08:00` | `storytalk` | `rubrics` | `norwegian-wood-ending-correction` | 是 |
+| 29 | `2026-10-18T14:00:00+08:00` | `coding` | `no-rubrics` | `docker-multistage-pip-cache` | 否 |
+| 30 | `2026-10-18T22:15:00+08:00` | `storytalk` | `no-rubrics` | `beautiful-bouquet-production-info` | 否 |
+| 31 | `2026-10-19T22:00:00+08:00` | `storytalk` | `rubrics` | `norwegian-wood-memory-and-writing` | 是 |
+| 32 | `2026-10-20T14:00:00+08:00` | `coding` | `no-rubrics` | `sqlite-wal-busy-timeout` | 否 |
+| 33 | `2026-10-21T14:00:00+08:00` | `coding` | `no-rubrics` | `bash-set-euo-pipefail-trap` | 否 |
