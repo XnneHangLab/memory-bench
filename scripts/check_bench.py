@@ -556,7 +556,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
   <ul class="checks">
     <li><span class="check-kind">去冗长</span>不要求把几十轮工具调用与临时状态原样塞进后续上下文，而是检验系统是否真正沉淀了<strong>可复用的工程结论与边界约束</strong>。</li>
     <li><span class="check-kind">可核验</span>当前代码实现与插件运行状态优先交由助手现场 <code>grep</code>/读文件/查日志核验；记忆系统重点保存设计取舍、实测边界与可追溯的 PR / Issue 链接。</li>
-    <li><span class="check-kind">抗串台</span>检索命中必须通过 <code>retrieval_must_not</code> 检查，禁止混入 <code>storytalk/</code> 文学讨论与情绪回忆。</li>
+    <li><span class="check-kind">抗串台</span>具体的禁召回词表（<code>retrieval_must_not</code>）取决于最终混合回放方案里放入了哪些干扰项，待混合数据构造方案定型后再绑定生成，不预先在单条题库里写死。</li>
   </ul>
 </section>
 
