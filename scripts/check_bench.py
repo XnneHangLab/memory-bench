@@ -36,6 +36,130 @@ def esc(text: object) -> str:
     return html.escape(str(text), quote=True)
 
 
+def _render_inline_md(text: str) -> str:
+    """Safely render inline Markdown (`code`, **bold**, *italic*) after HTML-escaping."""
+    code_spans: list[str] = []
+
+    def _stash_code(match: re.Match[str]) -> str:
+        code_spans.append(f"<code>{esc(match.group(1))}</code>")
+        return f"\x00CODE{len(code_spans) - 1}\x00"
+
+    raw = re.sub(r"`([^`\n]+)`", _stash_code, text)
+    escaped = esc(raw)
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"(?<!\*)\*([^\*\n]+?)\*(?!\*)", r"<em>\1</em>", escaped)
+    for idx, code_html in enumerate(code_spans):
+        escaped = escaped.replace(f"\x00CODE{idx}\x00", code_html)
+    return escaped
+
+
+def _render_markdown_html(text: str) -> str:
+    """Convert subset of Markdown (headings, lists, code fences, quotes, bold/italic) into safe HTML."""
+    lines = str(text or "").replace("\r\n", "\n").splitlines()
+    blocks: list[str] = []
+    para_lines: list[str] = []
+    list_kind: str | None = None
+    list_items: list[str] = []
+    quote_lines: list[str] = []
+    in_code = False
+    code_lines: list[str] = []
+
+    def flush_para() -> None:
+        if para_lines:
+            joined = "<br>".join(_render_inline_md(l) for l in para_lines)
+            blocks.append(f"<p>{joined}</p>")
+            para_lines.clear()
+
+    def flush_list() -> None:
+        nonlocal list_kind
+        if list_items and list_kind:
+            items_html = "".join(f"<li>{_render_inline_md(item)}</li>" for item in list_items)
+            blocks.append(f"<{list_kind}>{items_html}</{list_kind}>")
+            list_items.clear()
+            list_kind = None
+
+    def flush_quote() -> None:
+        if quote_lines:
+            joined = "<br>".join(_render_inline_md(l) for l in quote_lines)
+            blocks.append(f"<blockquote>{joined}</blockquote>")
+            quote_lines.clear()
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            flush_para()
+            flush_list()
+            flush_quote()
+            if in_code:
+                blocks.append(f"<pre><code>{esc(chr(10).join(code_lines))}</code></pre>")
+                code_lines.clear()
+                in_code = False
+            else:
+                in_code = True
+            continue
+        if in_code:
+            code_lines.append(line)
+            continue
+
+        if not stripped:
+            flush_para()
+            flush_list()
+            flush_quote()
+            continue
+
+        h_m = re.match(r"^(#{1,6})\s+(.+?)\s*$", stripped)
+        if h_m:
+            flush_para()
+            flush_list()
+            flush_quote()
+            level = min(5, max(4, len(h_m.group(1)) + 1))
+            blocks.append(f"<h{level}>{_render_inline_md(h_m.group(2))}</h{level}>")
+            continue
+
+        if re.fullmatch(r"[-*_]{3,}", stripped):
+            flush_para()
+            flush_list()
+            flush_quote()
+            blocks.append("<hr>")
+            continue
+
+        q_m = re.match(r"^>\s?(.*)$", stripped)
+        if q_m:
+            flush_para()
+            flush_list()
+            quote_lines.append(q_m.group(1))
+            continue
+        flush_quote()
+
+        ul_m = re.match(r"^[-*+]\s+(.+)$", stripped)
+        if ul_m:
+            flush_para()
+            if list_kind != "ul":
+                flush_list()
+                list_kind = "ul"
+            list_items.append(ul_m.group(1))
+            continue
+
+        ol_m = re.match(r"^\d+\.\s+(.+)$", stripped)
+        if ol_m:
+            flush_para()
+            if list_kind != "ol":
+                flush_list()
+                list_kind = "ol"
+            list_items.append(ol_m.group(1))
+            continue
+
+        flush_list()
+        para_lines.append(stripped)
+
+    flush_para()
+    flush_list()
+    flush_quote()
+    if code_lines:
+        blocks.append(f"<pre><code>{esc(chr(10).join(code_lines))}</code></pre>")
+    return "".join(blocks) or f"<p>{esc(text)}</p>"
+
+
 def load_json(path: Path) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -799,21 +923,42 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     pcls = _pill_class(sc_val, strict_pass=bool(pr.get("strict_pass")))
                     score_badges.append(f'<span class="{pcls}">{esc(r["adapter"])}: {verdict_txt}</span>')
                     ret_srcs = pr.get("retrieved_sources") or []
-                    ret_html = ""
-                    if ret_srcs:
-                        src_txt = ", ".join(f"{s.get('track')}/{s.get('source')}" for s in ret_srcs[:4])
-                        ret_html = f'<p style="margin:4px 0;color:var(--muted);font-size:.8rem;"><strong>召回：</strong><code>{esc(src_txt)}</code></p>'
-                    leaks = pr.get("leaked_retrieval_terms") or []
-                    leak_html = (
-                        f'<p style="margin:4px 0;color:var(--bad-ink);font-size:.8rem;"><strong>漏出词：</strong><code>{esc(", ".join(leaks))}</code></p>'
-                        if leaks else ""
-                    )
+                    aname = r["adapter"]
+                    if aname == "full-history":
+                        aux_html = '<p class="qa-context-note">注入上下文：全量注入全部 33 条混合历史原文（无检索筛选）。</p>'
+                    elif aname == "no-memory" or not ret_srcs:
+                        aux_html = '<p class="qa-context-note">注入上下文：无（仅输入原问题）。</p>'
+                    else:
+                        snip_items = []
+                        for s_idx, s in enumerate(ret_srcs, start=1):
+                            excerpt = str(s.get("excerpt") or "").strip()
+                            if not excerpt:
+                                continue
+                            s_label = s.get("source") or s.get("track") or f"snippet-{s_idx}"
+                            s_score = s.get("score")
+                            score_html = (
+                                f' <span class="qa-snippet-score">score={s_score:.3f}</span>'
+                                if isinstance(s_score, (int, float))
+                                else ""
+                            )
+                            snip_items.append(
+                                f'<div class="qa-snippet-item">'
+                                f'<div class="qa-snippet-head"><strong>片段 {s_idx}</strong> · <code>{esc(s_label)}</code>{score_html}</div>'
+                                f'<pre class="qa-snippet-body">{esc(excerpt)}</pre>'
+                                f'</div>'
+                            )
+                        aux_html = (
+                            f'<details class="qa-snippets"><summary>注入的辅助记忆片段（{len(snip_items)} 条）</summary>'
+                            f'<div class="qa-snippet-list">{"".join(snip_items)}</div></details>'
+                            if snip_items
+                            else ""
+                        )
                     cards_html.append(
                         f'<article class="qa-card">'
-                        f'<div class="qa-card-head"><strong><code>{esc(r["adapter"])}</code></strong><span class="{pcls}">{verdict_txt}</span></div>'
+                        f'<div class="qa-card-head"><strong><code>{esc(aname)}</code></strong><span class="{pcls}">{verdict_txt}</span></div>'
                         f'<p style="margin:0;color:var(--muted);font-size:.82rem;">{esc(pr.get("reason", ""))}</p>'
-                        f'{ret_html}{leak_html}'
-                        f'<blockquote>{esc(pr.get("answer", ""))}</blockquote>'
+                        f'{aux_html}'
+                        f'<div class="qa-answer">{_render_markdown_html(pr.get("answer", ""))}</div>'
                         f'</article>'
                     )
                 kind_cn = "显性" if ref.get("kind") == "explicit" else "隐性"
@@ -822,7 +967,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     f'<p class="tl-day">{esc(pid)} · {kind_cn} · <code>{esc(ref.get("node_id", ""))}</code></p>'
                     f'<p><strong>“{esc(ref.get("question", ""))}”</strong></p>'
                     f'<div class="tags" style="margin:6px 0 10px;">{"".join(score_badges)}</div>'
-                    f'<details><summary>展开各方案原始回答、召回片段与裁判依据</summary>'
+                    f'<details><summary>展开各方案原始回答、注入记忆片段与裁判依据</summary>'
                     f'<div class="qa-grid">{"".join(cards_html)}</div></details>'
                     f'</li>'
                 )
@@ -941,7 +1086,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 <section id="qa-compare">
   <p class="eyebrow">02 / SIDE-BY-SIDE Q&amp;A</p>
   <h2>同题四方原始问答对照</h2>
-  <p>点击任意探针即可展开同一题下各 Baseline 与被测框架的<strong>原始回答、召回来源、泄露干扰词与裁判打分依据</strong>（随上方版本切换联动）。</p>
+  <p>点击任意探针即可展开同一题下各 Baseline 与被测框架的<strong>原始回答、注入的辅助记忆片段与裁判打分依据</strong>（随上方版本切换联动）。</p>
   {"".join(qa_panels)}
 </section>
 
