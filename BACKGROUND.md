@@ -67,7 +67,7 @@ bench/
 1. **来自 Agent**：在用户给出的特定上下文引导下，Agent 说出的高质量回应（让用户觉得说得好、精准总结或带来启发的关键输出）。例如把《丰饶之海》与《睡美人》并置后，Agent 给出的三岛“愤怒不甘”与川端“悲悯欣赏”对比；或面对自我怀疑时回应的“觉察本身就是超越”。
 2. **来自 User**：在 Agent 引导或顺势承接下，用户围绕该 Topic 持续展开的表达（思路打开、长段倾吐、关键类比或明确偏好）。例如用户把王林化凡与《三日间的幸福》连在一起的类比，或从渡边回忆直子一路联想到村上与是枝裕和“没治好自己却治愈别人”的长段阐述。
 
-- **`Coding`（编程场景 Topic）的 Rubrics 定位**：严格区分软件工程编程与 AIGC 工具调参（DiffSinger、Stable Diffusion 不混入 Coding）。一次性查库用法或孤立报错（如 `httpx` 本地 502）归入 `coding/no-rubrics/`；只有多轮工程深入后沉淀下来的**编码偏好与工程洁癖**（如拒绝过度抽象、拒绝全盘 mock 测试）、**跨轮排错锁死的项目 Gotcha 铁律**、以及**架构/检索选型边界**才进 `coding/rubrics/`。
+- **`Coding`（编程场景 Topic）的 Rubrics 定位**：严格区分软件工程编程与 AIGC 工具调参（DiffSinger、Stable Diffusion 不混入 Coding）。一次性查库用法或孤立报错（如 `httpx` 本地 502）归入 `coding/no-rubrics/`；只有多轮工程深入后沉淀下来的**编码偏好与工程洁癖**（如拒绝过度抽象、拒绝全盘 mock 测试）、**跨轮排错锁死的项目 Gotcha 铁律**、以及**架构/检索选型边界**才进 `coding/rubrics/`。同时，Coding 记忆**不能过于冗长，严禁把整段排错 history 全代入口述**——只需要保留**可直接复用的结论与经验**，并留下**可核查的历史链接（如对应 PR / Issue / Commit）**即可。
 
 ### 2.3 混合干扰规则（Interference & Anti-Contamination）
 
