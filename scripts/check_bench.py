@@ -20,7 +20,7 @@ BENCH = ROOT / "bench"
 TOPICS_DIR = BENCH / "topics"
 DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
-VALID_ROLES = {"user", "assistant"}
+VALID_ROLES = {"user", "assistant", "toolResult", "custom_message"}
 VALID_PROBE_KINDS = {"explicit", "implicit"}
 SPEAKERS = {"user": "你", "assistant": "它"}
 
@@ -49,9 +49,19 @@ def validate_resource(data: dict, rel: str) -> None:
         if not isinstance(msgs, list) or not msgs:
             fail(f"{rel} resource[{idx}] must have non-empty 'messages'")
         for m_idx, msg in enumerate(msgs, start=1):
-            if msg.get("role") not in VALID_ROLES:
-                fail(f"{rel} resource[{idx}].messages[{m_idx}] invalid role {msg.get('role')!r}")
-            if not isinstance(msg.get("content"), str) or not msg["content"].strip():
+            role = msg.get("role")
+            if role not in VALID_ROLES:
+                fail(f"{rel} resource[{idx}].messages[{m_idx}] invalid role {role!r}")
+            content = msg.get("content")
+            if not isinstance(content, str):
+                fail(f"{rel} resource[{idx}].messages[{m_idx}] content must be string")
+            if role == "assistant":
+                tcs = msg.get("tool_calls", [])
+                if tcs and not isinstance(tcs, list):
+                    fail(f"{rel} resource[{idx}].messages[{m_idx}] tool_calls must be list")
+                if not content.strip() and not tcs:
+                    fail(f"{rel} resource[{idx}].messages[{m_idx}] empty assistant content and no tool_calls")
+            elif role in ("user", "custom_message") and not content.strip():
                 fail(f"{rel} resource[{idx}].messages[{m_idx}] empty content")
 
 
@@ -75,6 +85,7 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
     total_probes = 0
     explicit_count = 0
     implicit_count = 0
+    pending_rubrics_count = 0
 
     for topic_id, topic_cfg in topics.items():
         for entry in topic_cfg.get("rubrics", []):
@@ -92,9 +103,22 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
                 fail(f"{rel} missing 'title'")
             validate_resource(data, rel)
 
+            is_pending = data.get("rubrics_status") == "pending"
             probes = data.get("probes")
-            if not isinstance(probes, list) or not probes:
-                fail(f"{rel} rubrics node must define at least one probe")
+            if is_pending:
+                pending_rubrics_count += 1
+                if not isinstance(data.get("summary"), str) or not data["summary"].strip():
+                    fail(f"{rel} pending rubrics node must define non-empty 'summary'")
+                for req_list_key in ("conclusions", "reusable_experience", "history_links"):
+                    val = data.get(req_list_key)
+                    if not isinstance(val, list) or not val or not all(isinstance(x, str) and x.strip() for x in val):
+                        fail(f"{rel} pending rubrics node must define non-empty '{req_list_key}' string list")
+                if not isinstance(probes, list):
+                    fail(f"{rel} pending rubrics node 'probes' must be a list (can be empty)")
+            else:
+                if not isinstance(probes, list) or not probes:
+                    fail(f"{rel} rubrics node must define at least one probe")
+
             session_count = len(data["resource"])
             probe_ids = set()
             for probe in probes:
@@ -153,18 +177,47 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
             if tid not in topics:
                 fail(f"replay_presets.{preset_name} unknown interference_topic {tid!r}")
 
+    active_rubrics_count = len(rubric_nodes) - pending_rubrics_count
     print(
-        f"PASS: {len(topics)} topics, {len(rubric_nodes)} rubrics nodes, {len(no_rubric_nodes)} no-rubrics nodes, "
+        f"PASS: {len(topics)} topics, {active_rubrics_count} active rubrics nodes "
+        f"(+{pending_rubrics_count} pending candidates), {len(no_rubric_nodes)} no-rubrics nodes, "
         f"{total_probes} probes (explicit={explicit_count}, implicit={implicit_count})"
     )
     return tree, rubric_nodes, no_rubric_nodes
 
 
 def render_messages(messages: list[dict]) -> str:
-    return "".join(
-        f'<p class="turn"><span class="who">{SPEAKERS[m["role"]]}</span>{esc(m["content"])}</p>'
-        for m in messages
-    )
+    blocks = []
+    for m in messages:
+        role = m["role"]
+        content = m.get("content", "")
+        if role in SPEAKERS:
+            tcs = m.get("tool_calls", [])
+            tc_html = ""
+            if tcs:
+                tc_items = "".join(
+                    f"<li><code>{esc(tc.get('name', '?'))}</code>: <code>{esc(json.dumps(tc.get('arguments', {}), ensure_ascii=False)[:240])}</code></li>"
+                    for tc in tcs
+                )
+                tc_html = (
+                    f'<details style="margin:4px 0 8px 28px;"><summary>toolCall × {len(tcs)}</summary>'
+                    f'<ul class="checks">{tc_items}</ul></details>'
+                )
+            body_html = esc(content) if content.strip() else "<em>(tool call only)</em>"
+            blocks.append(f'<p class="turn"><span class="who">{SPEAKERS[role]}</span>{body_html}</p>{tc_html}')
+        elif role == "toolResult":
+            tname = m.get("tool_name") or "tool"
+            blocks.append(
+                f'<details style="margin:4px 0 8px 28px;"><summary>toolResult ({esc(tname)} · {len(content):,} chars)</summary>'
+                f'<pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">{esc(content[:2000])}{"..." if len(content) > 2000 else ""}</pre></details>'
+            )
+        elif role == "custom_message":
+            ctype = m.get("custom_type") or "custom"
+            blocks.append(
+                f'<details style="margin:4px 0 8px 28px;"><summary>custom_message ({esc(ctype)} · {len(content):,} chars)</summary>'
+                f'<pre style="white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;">{esc(content[:2000])}{"..." if len(content) > 2000 else ""}</pre></details>'
+            )
+    return "".join(blocks)
 
 
 def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
@@ -241,6 +294,11 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
             f'<p class="tags">{kw_html}</p>'
             f'</li>'
         )
+    coding_rubric_entries = tree["topics"].get("coding", {}).get("rubrics", [])
+    coding_pending_count = sum(1 for e in coding_rubric_entries if rubric_nodes[e["id"]].get("rubrics_status") == "pending")
+    coding_active_count = len(coding_rubric_entries) - coding_pending_count
+    coding_no_rubrics_count = len(tree["topics"].get("coding", {}).get("no_rubrics", []))
+
     for topic_id, topic_cfg in tree["topics"].items():
         if topic_id == "storytalk":
             continue
@@ -249,12 +307,29 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                 other_count += 1
                 node = rubric_nodes.get(entry["id"]) or no_rubric_nodes[entry["id"]]
                 msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
-                kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+                kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
+                is_pending = node.get("rubrics_status") == "pending"
+                status_tag = "（已清洗候选 · 待定 Rubrics）" if is_pending else ""
+                summary_html = f'<p>{esc(node["summary"])}</p>' if node.get("summary") else ""
+                takeaway_html = ""
+                if is_pending:
+                    concl_lis = "".join(f"<li>{esc(c)}</li>" for c in node.get("conclusions", []))
+                    link_as = " · ".join(
+                        f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.removeprefix("https://github.com/"))}</a>'
+                        for u in node.get("history_links", [])
+                    )
+                    takeaway_html = (
+                        f'<details style="margin-top:6px;"><summary>可提炼结论与可核查 History Links（暂未定 Rubrics）</summary>'
+                        f'<ul class="checks">{concl_lis}</ul>'
+                        f'<p style="margin-top:6px;"><strong>History Links：</strong>{link_as}</p></details>'
+                    )
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
-                    f'<details style="margin-top:6px;"><summary>展开对照对话（StoryTalk 评测时作为跨 Topic 干扰）</summary>'
+                    f'{summary_html}'
+                    f'{takeaway_html}'
+                    f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，StoryTalk 评测时作为跨 Topic 干扰）</summary>'
                     f'<div style="margin-top:8px;">{msgs_html}</div></details>'
                     f'<p class="tags">{kw_html}</p>'
                     f'</li>'
@@ -281,7 +356,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个严格保持边界纯正、互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与软件工程），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>coding/</code> 与后续补入的 <code>storytalk/no-rubrics/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/no-rubrics/</code> {other_count - len(in_topic_no_rubrics)} 个节点（<code>storytalk/no-rubrics/</code> 与 <code>coding/rubrics/</code> 待 Phase 2 补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点（含 {len(coding_rubric_entries)} 组真实 <code>pi</code> 清洗候选 + {coding_no_rubrics_count} 条 <code>no-rubrics/</code>，<code>storytalk/no-rubrics/</code> 待补全）。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -319,8 +394,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
       <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补入，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
-      <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>{other_count - len(in_topic_no_rubrics)}</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量 Rubrics 节点（编码偏好 / 避坑铁律 / 架构取舍，Phase 2 补入）</td><td>{len(tree["topics"]["coding"].get("rubrics", []))}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 常规单点排错与语法问答（Phase 2 继续扩充，在 StoryTalk 中计入 <code>N</code>）</td><td>{coding_no_rubrics_count}</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（已清洗真实 <code>pi</code> 经验候选待定 Rubrics：{coding_pending_count}；已定 Rubrics：{coding_active_count}）</td><td>{len(coding_rubric_entries)}</td></tr>
     </tbody>
   </table></div>
 </section>

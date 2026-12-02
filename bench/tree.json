@@ -62,8 +62,14 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点待 Phase 2 补充。",
-      "rubrics": [],
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现先保留 1 条聚焦 Embedding 相关性过滤的单主题高质量校准样本（rubrics_status: pending）。",
+      "rubrics": [
+        {
+          "id": "embedding-retrieval-relevance",
+          "path": "bench/topics/coding/rubrics/embedding-retrieval-relevance.json",
+          "goal": "提炼结论与可复用经验（待定 Rubrics）：明确模型相关偏向边界（特定模型如 voyage-3.5-lite 无 input_type 时会在公共方向与低信息残差区聚拢表格分隔线/标点），并用分段过滤、来源时间、作用域约束与允许空返回构筑不依赖模型的防线（xnnehang.top#217）。"
+        }
+      ],
       "no_rubrics": [
         {
           "id": "python-async-httpx-coding",
