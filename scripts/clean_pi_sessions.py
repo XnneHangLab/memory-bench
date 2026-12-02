@@ -1,19 +1,28 @@
-"""Deterministically clean and extract curated coding sessions from local pi JSONL logs.
+"""Extract faithful, minimally-normalized session slices from local pi JSONL logs.
+
+Philosophy for Coding Benchmark data:
+  Real memory frameworks in production ingest authentic coding harness sessions
+  (user turns, assistant prose + toolCall inputs, and toolResult outputs —
+  including file reads, grep results, failing commands, and retries).
+  Over-bleaching dialogues into textbook Q&A destroys ecological validity and
+  severs the grounding ("无根之木") between discussion and repository actions.
+
+What this cleaner DOES:
+  1. Slices chronologically by [u_start, u_end] around the target topic.
+  2. Strips session file metadata headers (session/model_change/thinking_level_change/compaction)
+     and internal hidden `thinking` blocks.
+  3. Preserves authentic `user`, `assistant` (text + structured `tool_calls`), `toolResult`,
+     and in-session `custom_message` events untouched in wording/order.
+  4. Applies minimal portable path sanitization (`~`, `<lab>/`) and verifies zero secrets.
 
 Usage:
   python scripts/clean_pi_sessions.py --dry-run
   python scripts/clean_pi_sessions.py --write
-
-Reads from local archive under ~/.pi/agent/sessions/ and writes normalized
-pending-rubrics candidate nodes into bench/topics/coding/rubrics/.
-Offline benchmark validation (scripts/check_bench.py) does NOT depend on local
-~/.pi logs; this script is only needed when re-extracting from raw archives.
 """
 
 from __future__ import annotations
 
 import argparse
-import difflib
 import json
 import re
 from pathlib import Path
@@ -22,100 +31,41 @@ ROOT = Path(__file__).resolve().parents[1]
 SESSIONS_ROOT = Path.home() / ".pi" / "agent" / "sessions"
 OUT_DIR = ROOT / "bench" / "topics" / "coding" / "rubrics"
 
-# Pure harness/tool-progress preambles left behind once toolCall/toolResult blocks are stripped.
-HARNESS_PROGRESS_PREFIXES = (
-    "我先直接读取",
-    "我先读",
-    "我先查",
-    "我先核对",
-    "我先检查",
-    "我先确认",
-    "我先沿",
-    "我先看",
-    "我会先",
-    "我会按 ponytail",
-    "我按 ponytail",
-    "我会把这条账号限制",
-    "我会把全局规则改成",
-    "我会撤掉",
-    "我会删掉它",
-    "我会把当前提示词改动",
-    "仓库里没有 `rg`",
-    "我会检查这次查看 PR",
-    "我检查一下 PR 的最新 CI",
-    "安装指南已删掉",
-    "我理解你说的是去掉",
-    "明白，我撤掉",
-    "明白，是直接更新",
-    "可以，先改",
-    "好，这次明确把",
-    "当前工作区有大量未提交改动",
-    "当前没有未提交或未跟踪文件",
-    "复杂度的",
-    "复杂度没有增加：仍然是",
-    "CI 中 Ruff 已通过，失败的是验收测试的 mypy",
-    "CI 已跑完，失败的是一项文档测试",
-    "本地已复现并修复，相关的",
-    "全量测试已跑完：",
-    "两层转换已移除",
-    "验证完成：相关测试",
-    "真实 Claude session 已启动",
-    "这轮真实请求完成了",
-    "查到了，是在今天",
-    "确认了：",
-    "继续。",
-    "已创建成功",
-    "Issue 已创建成功",
-    "交换入口的前四次实验",
-    "正向组已看到",
-    "24 次补充实验全部完成",
-    "这批实验跑完了",
-    "前两轮完成",
-    "正在等待",
-    "接下来我会",
-    "接下来做全量检查",
-    "我会清理这次 PR",
-    "我先用 `uv tool`",
-    "覆盖安装已完成",
-    "我已经按",
-    "先直接回答",
-    "我在核对",
-    "我再核对一下",
-    "我再沿着",
-    "我先按",
-    "我会把 #797",
-    "我先看社区任务目录",
-    "我会按 no-negative-echo",
-    "我先只读检查目标",
-)
-
-# Short standalone noise sentences inside multi-paragraph assistant replies.
-HARNESS_INLINE_PATTERNS = [
-    re.compile(r"\s*这里按\s*ponytail\s*的最小修改原则处理[^。\n]*。"),
-    re.compile(r"\s*这里会按\s*ponytail\s*的最小改动原则处理[^。\n]*。"),
-    re.compile(r"\s*这次会按\s*ponytail\s*的最小[^。\n]*。"),
-    re.compile(r"\s*PR\s*描述也会按\s*no-negative-echo\s*技能整理[^。\n]*。"),
-    re.compile(r"\n*查看：`?read\s+[^\n`]+`?"),
-    re.compile(r"\s*当前工作区有大量未提交改动[^。\n]*。"),
-    re.compile(r"^我会基于最新 `main` 建独立分支[^。\n]*。\s*"),
+SECRET_PATTERNS = [
+    re.compile(r"(?:mu_|sk-|ghp_|gho_|github_pat_)[A-Za-z0-9_\-]{10,}"),
+    re.compile(r"Bearer\s+[A-Za-z0-9._\-]{12,}", re.IGNORECASE),
 ]
 
-# Local workstation path normalization to keep benchmark fixtures portable and clean.
 PATH_REWRITES = [
-    (re.compile(r"C:[\\/]Users[\\/]XnneHang[\\/]\.pi[\\/]agent[\\/]AGENTS\.md", re.IGNORECASE), "~/.pi/agent/AGENTS.md"),
-    (re.compile(r"C:[\\/]Users[\\/]XnneHang[\\/]\.pi[\\/]AGENTS\.md", re.IGNORECASE), "~/.pi/AGENTS.md"),
-    (re.compile(r"C:[\\/]Users[\\/]XnneHang[\\/]\.memu", re.IGNORECASE), "~/.memu"),
-    (re.compile(r"C:[\\/]Users[\\/]XnneHang[\\/]AppData[\\/]Local[\\/]Temp[\\/]", re.IGNORECASE), "<TEMP>/"),
+    (re.compile(r"/mnt/c/Users/XnneHang/", re.IGNORECASE), "~/"),
+    (re.compile(r"/mnt/c/Users/XnneHang", re.IGNORECASE), "~"),
+    (re.compile(r"C:[\\/]Users[\\/]XnneHang[\\/]", re.IGNORECASE), "~/"),
     (re.compile(r"C:[\\/]Users[\\/]XnneHang", re.IGNORECASE), "~"),
-    (re.compile(r"C:[\\/]lab[\\/]memU(?:-[A-Za-z0-9_.-]+)?[\\/]", re.IGNORECASE), "<memU>/"),
-    (re.compile(r"C:[\\/]lab[\\/]memU(?:-[A-Za-z0-9_.-]+)?", re.IGNORECASE), "<memU>"),
+    (re.compile(r"C:\\\\Users\\\\XnneHang\\\\", re.IGNORECASE), "~/"),
+    (re.compile(r"/mnt/c/lab/", re.IGNORECASE), "<lab>/"),
     (re.compile(r"C:[\\/]lab[\\/]", re.IGNORECASE), "<lab>/"),
 ]
 
 
-def extract_text(content: object) -> str:
+def sanitize_str(text: str) -> str:
+    for pat, repl in PATH_REWRITES:
+        text = pat.sub(repl, text)
+    return text
+
+
+def sanitize_obj(obj: object) -> object:
+    if isinstance(obj, str):
+        return sanitize_str(obj)
+    if isinstance(obj, list):
+        return [sanitize_obj(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: sanitize_obj(v) for k, v in obj.items()}
+    return obj
+
+
+def extract_text_blocks(content: object) -> str:
     if isinstance(content, str):
-        return content.strip()
+        return content
     if isinstance(content, list):
         parts = []
         for blk in content:
@@ -123,62 +73,23 @@ def extract_text(content: object) -> str:
                 t = blk.get("text", "")
                 if t:
                     parts.append(t)
-        return "\n".join(parts).strip()
-    return str(content).strip()
+        return "\n".join(parts)
+    return str(content)
 
 
-def normalize_text(text: str) -> str:
-    text = re.sub(r"<file name=\"[^\"]+\">\s*", "", text)
-    text = re.sub(r"\s*</file>", "", text)
-    for pat, repl in PATH_REWRITES:
-        text = pat.sub(repl, text)
-    for pat in HARNESS_INLINE_PATTERNS:
-        text = pat.sub("", text)
-    # Strip trailing whitespace introduced by Windows TUI box/scroll copies.
-    lines = [ln.rstrip() for ln in text.splitlines()]
-    text = "\n".join(lines)
-    # Collapse excess blank lines created by removals or TUI padding.
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip()
-
-
-def is_harness_narration(text: str, total_in_group: int, idx_in_group: int) -> bool:
-    """Return True for intermediate tool-narration bubbles when another reply follows."""
-    stripped = text.strip()
-    if not stripped:
-        return True
-    # Only drop intermediate progress updates when there is a subsequent assistant message for the same turn,
-    # OR if the entire bubble is purely a tool-planning sentence before finishing.
-    if idx_in_group < total_in_group - 1:
-        for pref in HARNESS_PROGRESS_PREFIXES:
-            if stripped.startswith(pref):
-                return True
-        if len(stripped) < 180 and any(
-            k in stripped
-            for k in ("正在核对", "我会先", "我先查", "我先读", "我先核对", "正在等待", "接下来会", "接下来做")
-        ):
-            return True
-    return False
-
-
-def load_slice(
+def extract_faithful_slice(
     rel_path: str,
     u_start: int,
     u_end: int,
-    drop_user_indices: set[int] | None = None,
     session_context: str = "",
-    typo_fixes: list[tuple[str, str]] | None = None,
 ) -> dict:
-    drop_user_indices = drop_user_indices or set()
     p = SESSIONS_ROOT / rel_path
     if not p.is_file():
         raise FileNotFoundError(f"Missing pi session log: {p}")
 
-    # Collect raw user turns paired with their assistant text bubbles.
-    grouped_turns: list[tuple[int, str, list[str]]] = []
+    events: list[dict] = []
     u_idx = -1
-    cur_user: str | None = None
-    cur_assts: list[str] = []
+    in_slice = False
 
     with p.open("r", encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -186,89 +97,96 @@ def load_slice(
             if not line:
                 continue
             obj = json.loads(line)
-            if obj.get("type") != "message":
+            ev_type = obj.get("type")
+
+            if ev_type == "custom_message":
+                if not in_slice:
+                    continue
+                content = sanitize_str(str(obj.get("content", "")).strip())
+                if content:
+                    events.append(
+                        {
+                            "role": "custom_message",
+                            "custom_type": obj.get("customType", "custom"),
+                            "content": content,
+                        }
+                    )
                 continue
+
+            if ev_type != "message":
+                continue
+
             msg = obj.get("message", {})
             role = msg.get("role")
-            if role not in ("user", "assistant"):
-                continue
-            txt = extract_text(msg.get("content", ""))
-            if not txt:
-                continue
+            raw_content = msg.get("content", "")
+
             if role == "user":
-                if cur_user is not None:
-                    grouped_turns.append((u_idx, cur_user, cur_assts))
-                u_idx += 1
-                cur_user = txt
-                cur_assts = []
-            else:
-                if cur_user is not None:
-                    cur_assts.append(txt)
-    if cur_user is not None:
-        grouped_turns.append((u_idx, cur_user, cur_assts))
-
-    typo_fixes = typo_fixes or []
-    messages: list[dict[str, str]] = []
-    last_user_norm: str | None = None
-
-    for idx, raw_u, raw_assts in grouped_turns:
-        if idx < u_start or idx > u_end:
-            continue
-        if idx in drop_user_indices:
-            continue
-        u_clean = normalize_text(raw_u)
-        for bad, good in typo_fixes:
-            u_clean = u_clean.replace(bad, good)
-        if not u_clean:
-            continue
-
-        cleaned_assts: list[str] = []
-        for i, raw_a in enumerate(raw_assts):
-            a_clean = normalize_text(raw_a)
-            if is_harness_narration(a_clean, len(raw_assts), i):
-                continue
-            if a_clean:
-                cleaned_assts.append(a_clean)
-
-        if not cleaned_assts and raw_assts:
-            # Fallback to final bubble if heuristic stripped everything.
-            fallback = normalize_text(raw_assts[-1])
-            if fallback:
-                cleaned_assts.append(fallback)
-
-        # Deduplicate exact or near-exact TUI double-paste user turns, preserving the assistant reply.
-        u_comp = re.sub(r"\s+", " ", u_clean)
-        if last_user_norm is not None:
-            is_dup = u_comp == last_user_norm or (
-                messages
-                and messages[-1]["role"] == "user"
-                and difflib.SequenceMatcher(None, last_user_norm, u_comp).ratio() >= 0.85
-            )
-            if is_dup:
-                if messages and messages[-1]["role"] == "user":
-                    messages[-1]["content"] = u_clean
-                    last_user_norm = u_comp
-                if cleaned_assts:
-                    messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
+                txt = sanitize_str(extract_text_blocks(raw_content)).strip()
+                if txt:
+                    u_idx += 1
+                    in_slice = u_start <= u_idx <= u_end
+                    if in_slice:
+                        events.append({"role": "user", "content": txt})
                 continue
 
-        # Fold standalone "继续" harness nudges when preceded by a short tool-planning narration bubble.
-        if u_clean in ("继续", "continue") and messages and messages[-1]["role"] == "assistant":
-            prev_a = messages[-1]["content"].strip()
-            if len(prev_a) < 160 and any(prev_a.startswith(p) for p in HARNESS_PROGRESS_PREFIXES):
-                messages.pop()
-                if cleaned_assts:
-                    messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
+            if not in_slice:
                 continue
 
-        messages.append({"role": "user", "content": u_clean})
-        last_user_norm = u_comp
-        if cleaned_assts:
-            messages.append({"role": "assistant", "content": "\n\n".join(cleaned_assts)})
+            if role == "assistant":
+                text_parts: list[str] = []
+                tool_calls: list[dict] = []
+                if isinstance(raw_content, list):
+                    for blk in raw_content:
+                        if not isinstance(blk, dict):
+                            continue
+                        btype = blk.get("type")
+                        if btype == "text":
+                            t = sanitize_str(blk.get("text", "")).strip()
+                            if t:
+                                text_parts.append(t)
+                        elif btype == "toolCall":
+                            tc = {
+                                "id": blk.get("id", ""),
+                                "name": blk.get("name", ""),
+                                "arguments": sanitize_obj(blk.get("arguments", {})),
+                            }
+                            tool_calls.append(tc)
+                elif isinstance(raw_content, str) and raw_content.strip():
+                    text_parts.append(sanitize_str(raw_content).strip())
 
-    out = {"source_session": rel_path, "user_turn_range": [u_start, u_end], "messages": messages}
+                text_joined = "\n\n".join(text_parts)
+                if text_joined or tool_calls:
+                    entry: dict = {"role": "assistant", "content": text_joined}
+                    if tool_calls:
+                        entry["tool_calls"] = tool_calls
+                    events.append(entry)
+
+            elif role == "toolResult":
+                txt = sanitize_str(extract_text_blocks(raw_content)).strip()
+                tr_entry = {
+                    "role": "toolResult",
+                    "tool_call_id": msg.get("toolCallId", ""),
+                    "tool_name": msg.get("toolName", ""),
+                    "is_error": bool(msg.get("isError", False)),
+                    "content": txt,
+                }
+                events.append(tr_entry)
+
+    # Secret safety check across serialized slice.
+    serialized = json.dumps(events, ensure_ascii=False)
+    for sp in SECRET_PATTERNS:
+        hits = sp.findall(serialized)
+        if hits:
+            raise ValueError(f"Potential secret detected in {rel_path}: {hits[:3]}")
+
+    out = {
+        "session_id": 1,
+        "source_session": rel_path,
+        "user_turn_range": [u_start, u_end],
+        "messages": events,
+    }
     if session_context:
-        out["session_context"] = session_context
+        out["context"] = session_context
     return out
 
 
@@ -294,191 +212,22 @@ SPECS = [
             "https://github.com/MrXnneHang/xnnehang.top/issues/217",
         ],
         "cleaning_notes": [
-            "已剥离 <file> 临时提示词壳与 11 次 memu-retrieval custom_message 自动注入，移除 compaction 摘要、thinking 与 toolCall/toolResult；跳过仅作指令拆解的 u#0 模板长提示，保留 u#1..u#6 核心技术推演。",
+            "忠实切片提取自 pi 会话 u#1..u#6（仅剔除文件头、compaction 与隐藏 thinking 块，并将本机路径脱敏为 ~ / <lab>/）：完整保留 user 原话、assistant 正文与 toolCall（bash/read/write）、对应 toolResult 原文输出，以及本场直接参与诊断的 memu-retrieval custom_message（如 |---|---|---|---| 得 0.647 分的现场命中）。",
         ],
-        "slices": [
-            {
-                "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
-                "u_start": 1,
-                "u_end": 6,
-                "session_context": "调研 memU 余弦阈值过滤误注入跨宿主历史的问题后，User 觉得第一轮方案太泛并追问真正根因与工程解法。",
-            }
-        ],
-    },
-    {
-        "filename": "testcase-necessity-and-overtesting.json",
-        "id": "testcase-necessity-and-overtesting",
-        "topic": "coding",
-        "rubrics_status": "pending",
-        "title": "Testcase 必要性边界：区分数据契约回归测试与过度测试",
-        "tags": ["Testing Philosophy", "Over-Testing", "CI Boundary", "Coding Preference"],
-        "conclusions": [
-            "只写“必要”的 testcase，警惕 AI agent 习惯性的 everything-needs-tests 仪式：能够低成本抓住真实发生过的静默 Bug、且验证外部输入/输出数据契约（如显式 `null` 读写保真）的回归测试值得保留。",
-            "用 `assert \"固定句子\" in markdown` 去校验 `INSTALL.md` / `UNINSTALL.md` / prompt 模板属于无效的过度测试（`test_task_naming.py`、`test_bridging_job_format.py`、`UNINSTALL.md` 脱敏文案断言均如此）——它们既不能验证 Agent 真实执行行为，还会把文档锁死在冗余套话上。",
-            "真实 Agent 行为验证应尽量下沉：把确定性逻辑（环境判断、配置读写、卸载清理、幂等检查）收进 CLI 代码并用常规 CI 测死，同时保持 Markdown 引导文档极简。",
-        ],
-        "reusable_experience": [
-            "审查 PR 测试代码时，若发现测试只断言提示词/文档里的静态文本，或为简单赋值与内部调用顺序堆砌大量 mock 断言，应果断删减。",
-            "当用户质疑“这个测试测啥 / 是否有必要 pin 到 testcase”时，从“是否捕捉了隐蔽的数据契约错误”与“脱离实现重构后是否仍成立”两个维度解释或瘦身。",
-        ],
-        "history_links": [
-            "https://github.com/NevaMind-AI/memU/pull/723",
-            "https://github.com/NevaMind-AI/memU/pull/748",
-            "https://github.com/NevaMind-AI/memU/pull/769",
-            "https://github.com/NevaMind-AI/memU/pull/796",
-        ],
-        "cleaning_notes": [
-            "从 4 段跨周真实开发会话抽取聚焦于测试边界的切片，剥离工具调用轨迹、AGENTS/ponytail 合规自白、冗余 CI 全量跑批中间汇报及本地绝对路径。",
-        ],
-        "slices": [
-            {
-                "rel_path": "--C--lab-memU--/2026-10-12T08-15-35-564Z_01a12f2e-728c-7205-a495-836a65d4ac6b.jsonl",
-                "u_start": 7,
-                "u_end": 10,
-                "session_context": "Review NevaMind-AI/memU#723（修复 ToolCall arguments 显式 null 被丢失成 {} 的边界）时讨论测试必要性。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-21T02-34-54-508Z_01a15c4f-c6ab-7489-83c5-ade0f6e47aaf.jsonl",
-                "u_start": 122,
-                "u_end": 124,
-                "session_context": "打磨 PR #748 安装指南时，User 直接指出 test_task_naming.py 里的文本 assert 没必要。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-29T01-19-58-929Z_01a1853e-0dd1-717a-909d-b539b21bb0b2.jsonl",
-                "u_start": 81,
-                "u_end": 85,
-                "session_context": "创建 PR #769 禁止记忆输出 Markdown 表格后，User 排查冗余测试文件与多余 README 修改。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-31T04-06-27-645Z_01a19023-303c-73c0-a8b1-fbe1305526d9.jsonl",
-                "u_start": 64,
-                "u_end": 66,
-                "session_context": "讨论如何给安装/卸载流程设计不依赖垃圾文本断言的可测试架构（PR #796 背景讨论）。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-31T04-06-27-645Z_01a19023-303c-73c0-a8b1-fbe1305526d9.jsonl",
-                "u_start": 340,
-                "u_end": 342,
-                "session_context": "PR #796 因 CI 的文档文案断言阻塞后，拍板让 CLI 接管 uninstall 并精简引导文档。",
-            },
-        ],
-    },
-    {
-        "filename": "pr-account-and-commit-style.json",
-        "id": "pr-account-and-commit-style",
-        "topic": "coding",
-        "rubrics_status": "pending",
-        "title": "Git / PR 账号边界、Commit 风格对齐与合入红线",
-        "tags": ["Git Workflow", "PR Etiquette", "Commit Style", "Account Boundary"],
-        "conclusions": [
-            "账号分工铁律：本地 `git commit` 作者始终使用 `MrXnneHang`；在**公开仓库**提交 PR/Issue/Comment 使用 `xnne-bot`，在**私有仓库**使用 `MrXnneHang`。",
-            "Agent 权限红线：严禁 Agent 使用 `MrXnneHang` 执行 PR approve 或 merge（即便 `xnne-bot` 缺乏写权限也不得擅自切号）；即使 User 询问“可以合入吗”，Agent 也只检查并汇报 CI/评审/冲突状态，最终 merge 动作由 User 本人执行。",
-            "Commit / PR 标题风格跟目标仓库既有惯例走，不能套用全局 `gitmoji` 规则（例如 `memU` 明确无 gitmoji，且 squash `--subject` 不得绕开风格校验）；在受合规监控（如 Vanta）的仓库中，不为了修正已合入主干的格式瑕疵而 force-push 改写历史。",
-            "PR 发现与已有提交来源重叠时，必须补回原作者测试、文档与 `Co-authored-by` 署名，并在对应 PR 坦诚说明来源。",
-        ],
-        "reusable_experience": [
-            "任何跨仓协作任务开始前，先确认仓库公开/私有属性并核对 `gh auth status` 与 git user；提 PR 与合并 squash 时先看最近 10 条 commit 风格（有无 gitmoji / scope 约定）。",
-            "准备合入 PR 时，汇报清晰状态即可收手，把点击 Merge 留给人类。",
-        ],
-        "history_links": [
-            "https://github.com/NevaMind-AI/memU/pull/727",
-            "https://github.com/NevaMind-AI/memU/pull/731",
-            "https://github.com/NevaMind-AI/memU/pull/756",
-        ],
-        "cleaning_notes": [
-            "合并 3 段确立 Git/PR/Commit 规范的真实会话切片；剔除无关的 #730 状态机前段、自动折叠纯“继续”催促与重复粘贴空轮次（完整保留对应回复），剥离 memu-retrieval 注入与过程播报。",
-        ],
-        "slices": [
-            {
-                "rel_path": "--C--lab-survey--/2026-10-15T08-15-26-518Z_01a13ea1-6336-77b0-ba67-592482ac1403.jsonl",
-                "u_start": 0,
-                "u_end": 1,
-                "typo_fixes": [
-                    ("commit 始终时 MrXnneHang 改", "commit 始终是 MrXnneHang 改"),
-                ],
-                "session_context": "统一 Windows 与 WSL 下 MrXnneHang（commit / 私有仓）和 xnne-bot（公开仓 PR）的账号切换标准。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-16T02-41-58-923Z_01a14296-748b-7780-8e5d-7bdd64587147.jsonl",
-                "u_start": 12,
-                "u_end": 22,
-                "typo_fixes": [
-                    ("价格 co-author", "加个 co-author"),
-                    ("mention resource 那个 PR 然后再帮对方 resolve conflicts 然后合入》", "mention 原来源 PR（#731），然后帮对方解决冲突并合入"),
-                    ("哟啊不要 nt_path", "要不要 ntpath"),
-                    ("reveiwer", "reviewer"),
-                    ("接下里", "接下来"),
-                    ("PR tite", "PR title"),
-                ],
-                "session_context": "补签 PR #727 原作者署名与合入后，接连确立“严禁 MrXnneHang 代签/合并 PR”与“Commit 风格跟项目走、memU 不用 gitmoji”两项铁律（查看 #708 中途叫停排查 #727 误加的 emoji）。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-10-23T08-39-24-237Z_01a167ea-334c-76fd-b5dc-9fe88298c5ca.jsonl",
-                "u_start": 31,
-                "u_end": 32,
-                "session_context": "PR #756 验收后 Agent 直接执行合并，User 明确立下“PR merge 由我手动执行”的边界。",
-            },
-        ],
-    },
-    {
-        "filename": "simplicity-over-maintenance-debt.json",
-        "id": "simplicity-over-maintenance-debt",
-        "topic": "coding",
-        "rubrics_status": "pending",
-        "title": "复杂度与边界取舍：拒绝维护债务与虚假的弱防御",
-        "tags": ["Simplicity", "Maintenance Debt", "Architecture Tradeoff", "Keep It Simple"],
-        "conclusions": [
-            "对极小且不值得引入多版本兼容的边界，宁可保持单一规范并允许静默覆盖，也不要为它层层堆叠 `%20` 编码、fallback 回退与迁移脚本——那些都是长期维护债务。",
-            "如果一组输入变体根本无法用机械规则穷举（如 `PersonalMemory`、`Personl_Memory`、近义不同名），只保留一层不完整的自动 formatting 反而会扭曲记录身份、制造“虚假且脆弱的防御”，不如干脆拿掉转换层，把语义归并权交给 Agent、服务端按精确身份忠实执行。",
-            "非高频边界优先保证主路径简单可用，不因把所有理论边角处理完而让项目停留在设计阶段。",
-        ],
-        "reusable_experience": [
-            "当遇到“加一层启发式正则/字符串规范化去兜底少量异常输入”的方案时，先反问一句：它能穷举所有变体吗？会不会反而掩盖或篡改真实身份？若不能且只会带来双套状态，优先简化或删掉那一层。",
-        ],
-        "history_links": [
-            "https://github.com/NevaMind-AI/memU/pull/718",
-            "https://github.com/NevaMind-AI/memU/pull/733",
-            "https://github.com/NevaMind-AI/memU/issues/776",
-            "https://github.com/NevaMind-AI/memU/pull/778",
-        ],
-        "cleaning_notes": [
-            "截取围绕 recall-file 命名边界从 #718 到 #778 两轮演进的真实决策片段，合并重复粘贴与工具过渡句，保留最核心的工程取舍推演。",
-        ],
-        "slices": [
-            {
-                "rel_path": "--C--lab-memU--/2026-10-13T03-20-57-372Z_01a13347-0f1b-724b-9910-6dc125649685.jsonl",
-                "u_start": 0,
-                "u_end": 3,
-                "session_context": "Review PR #718 时拒绝为兼容空格引入 %20 编码与重型回退逻辑。",
-            },
-            {
-                "rel_path": "--C--lab-memU--/2026-11-02T01-39-27-477Z_01a199e9-526b-764e-abaf-e8beeb8dc04f.jsonl",
-                "u_start": 16,
-                "u_end": 19,
-                "session_context": "复盘 #776 后决定撤掉两层半成品 formatting，让服务忠实执行 Agent 提交的精确名字（PR #778）。",
-            },
-        ],
-    },
+        "slice": {
+            "rel_path": "--C--lab-memU--/2026-11-06T-retrieval-survey_42f15810-5d0d-428a-b0a6-846d85a54fea.jsonl",
+            "u_start": 1,
+            "u_end": 6,
+            "session_context": "调研 memU 余弦阈值过滤误注入跨宿主历史的问题并完成首轮代码调查后，User 觉得第一轮方案目录太泛，追问真正根因与工程解法。",
+        },
+    }
 ]
 
 
-def build_nodes(write: bool) -> list[dict]:
+def build_nodes(write: bool) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    nodes = []
     for spec in SPECS:
-        resource = []
-        for idx, sl in enumerate(spec["slices"], start=1):
-            cleaned = load_slice(**sl)
-            session_obj = {
-                "session_id": idx,
-                "source_session": cleaned["source_session"],
-                "user_turn_range": cleaned["user_turn_range"],
-                "messages": cleaned["messages"],
-            }
-            if "session_context" in cleaned:
-                session_obj["context"] = cleaned["session_context"]
-            resource.append(session_obj)
-
+        sess = extract_faithful_slice(**spec["slice"])
         node = {
             "id": spec["id"],
             "topic": spec["topic"],
@@ -489,22 +238,20 @@ def build_nodes(write: bool) -> list[dict]:
             "reusable_experience": spec["reusable_experience"],
             "history_links": spec["history_links"],
             "cleaning_notes": spec["cleaning_notes"],
-            "resource": resource,
+            "resource": [sess],
             "probes": [],
         }
-        nodes.append((spec["filename"], node))
-        total_msgs = sum(len(s["messages"]) for s in resource)
-        print(f"{spec['filename']}: {len(resource)} sessions, {total_msgs} messages")
+        raw_bytes = len(json.dumps(node, ensure_ascii=False))
+        print(f"{spec['filename']}: {len(sess['messages'])} events, ~{raw_bytes // 1024} KB ({raw_bytes:,} chars)")
         if write:
             target = OUT_DIR / spec["filename"]
             target.write_text(json.dumps(node, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    return nodes
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dry-run", action="store_true", help="Inspect extraction counts without writing files")
-    parser.add_argument("--write", action="store_true", help="Write cleaned coding candidate JSONs into bench/topics/coding/rubrics/")
+    parser.add_argument("--dry-run", action="store_true", help="Inspect extraction stats without writing files")
+    parser.add_argument("--write", action="store_true", help="Write faithful coding candidate JSON(s) into bench/topics/coding/rubrics/")
     args = parser.parse_args()
     if not args.dry_run and not args.write:
         parser.error("Specify --dry-run or --write")

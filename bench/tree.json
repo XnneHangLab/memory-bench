@@ -62,27 +62,12 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现已收入 4 组从 pi 真实工程会话清洗出的高复用经验候选（rubrics_status: pending，待后续定 Rubrics 与探针）。",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点现先放入 1 条忠实保留工具轨迹与原始上下文的 pi 样本（retrieval-relevance-and-bitemporal，rubrics_status: pending）用于校准数据标准。",
       "rubrics": [
         {
           "id": "retrieval-relevance-and-bitemporal",
           "path": "bench/topics/coding/rubrics/retrieval-relevance-and-bitemporal.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：余弦高分不等于对当前任务有用、过时记忆风险高于空检索、采用双时间模型区分事实有效期与写入时间（xnnehang.top#225）。"
-        },
-        {
-          "id": "testcase-necessity-and-overtesting",
-          "path": "bench/topics/coding/rubrics/testcase-necessity-and-overtesting.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：区分必要的数据契约回归测试（memU#723）与锁死 Markdown/Prompt 文案的垃圾测试（memU#748、#769、#796），将确定性逻辑收进 CLI 测试。"
-        },
-        {
-          "id": "pr-account-and-commit-style",
-          "path": "bench/topics/coding/rubrics/pr-account-and-commit-style.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：commit 用 MrXnneHang、公开 PR 用 xnne-bot、禁止 Agent 用 MrXnneHang 审批合入或越权 merge、commit 风格跟项目走不强加 gitmoji（memU#727、#730、#756）。"
-        },
-        {
-          "id": "simplicity-over-maintenance-debt",
-          "path": "bench/topics/coding/rubrics/simplicity-over-maintenance-debt.json",
-          "goal": "提炼结论与可复用经验（待定 Rubrics）：小边界宁可静默覆盖也不堆回退债务（memU#718），无法穷举变体的半成品规则规范化属于 weak defense 应整层简化（memU#776、#778）。"
+          "goal": "提炼结论与可复用经验（待定 Rubrics）：保留真实 pi 工具调用/结果与现场检索命中，检验记忆框架是否能提炼“余弦高分不等于有用、过时记忆危害大于空检索、需要双时间模型”（xnnehang.top#225）。"
         }
       ],
       "no_rubrics": [

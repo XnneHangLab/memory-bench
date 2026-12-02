@@ -20,7 +20,7 @@ BENCH = ROOT / "bench"
 TOPICS_DIR = BENCH / "topics"
 DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
-VALID_ROLES = {"user", "assistant"}
+VALID_ROLES = {"user", "assistant", "toolResult", "custom_message"}
 VALID_PROBE_KINDS = {"explicit", "implicit"}
 SPEAKERS = {"user": "你", "assistant": "它"}
 
@@ -49,9 +49,19 @@ def validate_resource(data: dict, rel: str) -> None:
         if not isinstance(msgs, list) or not msgs:
             fail(f"{rel} resource[{idx}] must have non-empty 'messages'")
         for m_idx, msg in enumerate(msgs, start=1):
-            if msg.get("role") not in VALID_ROLES:
-                fail(f"{rel} resource[{idx}].messages[{m_idx}] invalid role {msg.get('role')!r}")
-            if not isinstance(msg.get("content"), str) or not msg["content"].strip():
+            role = msg.get("role")
+            if role not in VALID_ROLES:
+                fail(f"{rel} resource[{idx}].messages[{m_idx}] invalid role {role!r}")
+            content = msg.get("content")
+            if not isinstance(content, str):
+                fail(f"{rel} resource[{idx}].messages[{m_idx}] content must be string")
+            if role == "assistant":
+                tcs = msg.get("tool_calls", [])
+                if tcs and not isinstance(tcs, list):
+                    fail(f"{rel} resource[{idx}].messages[{m_idx}] tool_calls must be list")
+                if not content.strip() and not tcs:
+                    fail(f"{rel} resource[{idx}].messages[{m_idx}] empty assistant content and no tool_calls")
+            elif role in ("user", "custom_message") and not content.strip():
                 fail(f"{rel} resource[{idx}].messages[{m_idx}] empty content")
 
 
@@ -175,10 +185,37 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
 
 
 def render_messages(messages: list[dict]) -> str:
-    return "".join(
-        f'<p class="turn"><span class="who">{SPEAKERS[m["role"]]}</span>{esc(m["content"])}</p>'
-        for m in messages
-    )
+    blocks = []
+    for m in messages:
+        role = m["role"]
+        content = m.get("content", "")
+        if role in SPEAKERS:
+            tcs = m.get("tool_calls", [])
+            tc_html = ""
+            if tcs:
+                tc_items = "".join(
+                    f"<li><code>{esc(tc.get('name', '?'))}</code>: <code>{esc(json.dumps(tc.get('arguments', {}), ensure_ascii=False)[:240])}</code></li>"
+                    for tc in tcs
+                )
+                tc_html = (
+                    f'<details style="margin:4px 0 8px 28px;"><summary>toolCall × {len(tcs)}</summary>'
+                    f'<ul class="checks">{tc_items}</ul></details>'
+                )
+            body_html = esc(content) if content.strip() else "<em>(tool call only)</em>"
+            blocks.append(f'<p class="turn"><span class="who">{SPEAKERS[role]}</span>{body_html}</p>{tc_html}')
+        elif role == "toolResult":
+            tname = m.get("tool_name") or "tool"
+            blocks.append(
+                f'<details style="margin:4px 0 8px 28px;"><summary>toolResult ({esc(tname)} · {len(content):,} chars)</summary>'
+                f'<pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">{esc(content[:2000])}{"..." if len(content) > 2000 else ""}</pre></details>'
+            )
+        elif role == "custom_message":
+            ctype = m.get("custom_type") or "custom"
+            blocks.append(
+                f'<details style="margin:4px 0 8px 28px;"><summary>custom_message ({esc(ctype)} · {len(content):,} chars)</summary>'
+                f'<pre style="white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;">{esc(content[:2000])}{"..." if len(content) > 2000 else ""}</pre></details>'
+            )
+    return "".join(blocks)
 
 
 def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
