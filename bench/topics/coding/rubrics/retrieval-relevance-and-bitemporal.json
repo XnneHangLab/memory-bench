@@ -3,7 +3,7 @@
   "topic": "coding",
   "rubrics_status": "pending",
   "title": "检索过滤失灵与双时间模型",
-  "summary": "围绕 memU embedding 余弦过滤误召回无关历史的问题，结合 Claude Code 放弃代码向量检索的案例与 Graphiti/XTDB 双时间模型剖析根因并创建 TODO #225。",
+  "summary": "开发长期记忆插件 memU 时，仅靠 embedding 余弦相似度过滤检索结果，导致用户询问“当前 pi session 的 hook 是否工作”时，系统误将主题相似但无关的 Codex/Claude 旧安装记录甚至 Markdown 表格分隔线（0.647 分）注入上下文。这段对话承接首轮技术调研之后，用户因不满前期方案过于空泛而追问本质根因：双方先后排查并锁定了“语义相似不等于对当前任务有用”“代码现状类记忆极易过时、不应压过现场 grep 核验”“单一 updated_at 会被局部修订污染，应采用区分事实有效时间与记录修改时间的双时间模型（bitemporal）”三个核心结论，并在工作仓库落了公开调研 Issue（MrXnneHang/xnnehang.top#225）。",
   "tags": [
     "Memory Architecture",
     "Embedding Trap",
@@ -266,7 +266,7 @@
           "content": "已创建并核对：[TODO #225：memU 双时间模型调研](https://github.com/MrXnneHang/xnnehang.top/issues/225)。\n\n包含问题背景、Graphiti／Fowler／XTDB 来源，以及旧事实晚到、追溯纠错和按需检索历史的验收项。已添加 `workspace:todo`、`memU`、`research` 标签，并关联 #220。"
         }
       ],
-      "context": "调研 memU 余弦阈值过滤误注入跨宿主历史的问题并完成首轮代码调查后，User 觉得第一轮方案目录太泛，追问真正根因与工程解法。"
+      "context": "前情（u#0，已略去长篇调研输出）：用户让助手调研 memU 为何仅靠余弦相似度会在查询“当前 pi hook 是否工作”时误召回 Codex/Claude 历史，助手输出了一轮较泛的 reranker/过滤文献调研。本切片从用户 u#1 打断并要求直击真问题开始。"
     }
   ],
   "probes": []
