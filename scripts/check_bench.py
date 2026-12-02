@@ -226,6 +226,21 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 
     other_topic_blocks = []
     other_count = 0
+    in_topic_no_rubrics = tree["topics"]["storytalk"].get("no_rubrics", [])
+    for entry in in_topic_no_rubrics:
+        other_count += 1
+        node = no_rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        other_topic_blocks.append(
+            f'<li class="tl-event">'
+            f'<p class="tl-day">topics/storytalk/no-rubrics/ · 同场普通对话</p>'
+            f'<strong>{esc(node["title"])}</strong>'
+            f'<details style="margin-top:6px;"><summary>展开对照对话（无 Rubrics，StoryTalk 评测时计入 N）</summary>'
+            f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+            f'<p class="tags">{kw_html}</p>'
+            f'</li>'
+        )
     for topic_id, topic_cfg in tree["topics"].items():
         if topic_id == "storytalk":
             continue
@@ -237,7 +252,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                 kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · {esc(topic_cfg["name"])}</p>'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · 对抗 Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
                     f'<details style="margin-top:6px;"><summary>展开对照对话（StoryTalk 评测时作为跨 Topic 干扰）</summary>'
                     f'<div style="margin-top:8px;">{msgs_html}</div></details>'
@@ -265,8 +280,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 <section class="page-hero">
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论 v0.2</p>
   <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。每个 Topic 目录下按 <code>rubrics/</code> 与 <code>no-rubrics/</code> 分开存放；当被测目标为 <strong>StoryTalk</strong> 时，本 Topic 下 <code>rubrics/</code> 的 Node 计入 <code>P</code> 分数，而其他 Topic（<code>diffsinger</code>、<code>stable-diffusion</code>、<code>coding</code>、<code>casual-chat</code>）及普通数据混入 <code>memorize</code> 后计入抗干扰 <code>N</code> 分数。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node · {explicit_count} 道显性探针（一跳聚焦） · {implicit_count} 道隐性探针（开放联想） · 其他 Topic 混入样本 {other_count} 条（<code>storytalk/no-rubrics/</code> 待 Phase 2 补入同域浅层问答）。</div>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。我们当前聚焦做好两个互为对抗的 Topic：<strong>StoryTalk</strong>（作品讨论）与 <strong>Coding</strong>（编程与工程技术），每个目录下严格分为 <code>rubrics/</code> 与 <code>no-rubrics/</code>。当被测目标为 <strong>StoryTalk</strong> 时，<code>storytalk/rubrics/</code> 计入 <code>P</code>，而 <code>storytalk/no-rubrics/</code> 与 <code>coding/</code> 混入 <code>memorize</code> 后计入抗干扰 <code>N</code>。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个对话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 个普通节点 · 对抗 Topic <code>coding/</code> {other_count - len(in_topic_no_rubrics)} 个节点。本地可通过 <code>python scripts/check_bench.py --build-replay</code> 生成混合回放包。</div>
 </section>
 
 <section id="card">
@@ -286,9 +301,9 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 </section>
 
 <section id="distractors">
-  <p class="eyebrow">03 / CROSS-TOPIC INTERFERENCE</p>
-  <h2>混入的其他 Topic 与普通数据（按各自 Topic 归档）</h2>
-  <p>这些数据原本就各自归属于对应的 Topic 目录（如 <code>topics/diffsinger/no-rubrics/</code>、<code>topics/coding/no-rubrics/</code>）。<strong>没有“垃圾数据”</strong>——它们在各自的领域里都有价值，仅在评测 <code>storytalk</code> 时充当跨 Topic 干扰项（计入 <code>N</code> 分数）。</p>
+  <p class="eyebrow">03 / INTERFERENCE &amp; ADVERSARIAL TOPIC</p>
+  <h2>同场普通对话与对抗 Topic（StoryTalk no-rubrics/ + Coding）</h2>
+  <p>在 <code>StoryTalk</code> 评测中，除了同场 <code>no-rubrics/</code> 的设备与语音控制闲聊外，跨 Topic 干扰主要来自对抗 Topic <strong><code>coding/</code></strong>（Python 异步、DiffSinger ONNX、Stable Diffusion 参数排错）。<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic。</p>
   <ol class="timeline">
     {"".join(other_topic_blocks)}
   </ol>
@@ -303,8 +318,9 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
       <tr><th><code>topics/storytalk/rubrics/</code></th><td>高质量对话 Nodes（计入 <code>P</code>）</td><td>{len(storytalk_entries)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
-      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（Phase 2 补全，计入 <code>N</code>）</td><td>{len(tree["topics"]["storytalk"].get("no_rubrics", []))}</td></tr>
-      <tr><th>其他 Topic（<code>diffsinger</code> / <code>stable-diffusion</code> / <code>coding</code> / <code>casual-chat</code>）</th><td>跨 Topic 混合输入样本（在 StoryTalk 评测中计入 <code>N</code>）</td><td>{other_count}</td></tr>
+      <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同场设备闲聊与语音打断（普通数据，计入 <code>N</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/no-rubrics/</code></th><td>对抗 Topic 节点（Python / DiffSinger / SD 工程排错，在 StoryTalk 中计入 <code>N</code>）</td><td>{other_count - len(in_topic_no_rubrics)}</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量 Rubrics 节点（Phase 2 补充，做双向对抗）</td><td>{len(tree["topics"]["coding"].get("rubrics", []))}</td></tr>
     </tbody>
   </table></div>
 </section>

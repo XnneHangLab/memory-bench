@@ -40,18 +40,13 @@
 bench/
 ├── companion-card.json            # 统一角色卡（大肥鱼）：只写性格与文风，不含任何被测历史观点
 ├── tree.json                      # 整棵评测树的索引：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
-└── topics/                        # 所有 Topic 对等归档，内部一律按 rubrics/ 与 no-rubrics/ 分开
-    ├── storytalk/                 # 【Topic：StoryTalk（近期聚焦）】作品讨论记忆验收
+└── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部均按 rubrics/ 与 no-rubrics/ 分开
+    ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量对话 Node（8 个，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 普通一问一答 Node（不带 Rubrics，Phase 2 补入，计入 N）
-    ├── diffsinger/                # 【Topic：DiffSinger】声学/方差模型与 ONNX 排错
-    │   └── no-rubrics/
-    ├── stable-diffusion/          # 【Topic：Stable Diffusion】CFG/VAE/LoRA 技术问答
-    │   └── no-rubrics/
-    ├── coding/                    # 【Topic：Python 工程排错】asyncio/httpx 代理与并发调试
-    │   └── no-rubrics/
-    └── casual-chat/               # 【Topic：日常设备闲聊与语音控制】
-        └── no-rubrics/
+    │   └── no-rubrics/            # 普通对话 Node（设备闲聊与语音打断 2 个，计入 N）
+    └── coding/                    # 【Topic 2：Coding】编程与工程技术（与 StoryTalk 互为对抗 Topic）
+        ├── rubrics/               # 高质量编程 Rubrics 节点（下一步补入，做双向对抗）
+        └── no-rubrics/            # 工程排错与工具问答（Python 异步 / DiffSinger ONNX / SD 参数 3 个）
 ```
 
 ### 2.1 每个 `Node` 存什么
@@ -76,7 +71,7 @@ bench/
 
 这是本评测的核心规则：**目标 Topic 的高质量 Node 不会在真空里单独运行。**
 
-在正式评测回放（Replay）时，必须把 `topics/storytalk/rubrics/` 的 Node 与 `topics/storytalk/no-rubrics/` 以及其他 Topic（`diffsinger/`、`stable-diffusion/`、`coding/`、`casual-chat/`）的节点混合后一起送入待测框架的 `memorize` 流程：
+在正式评测回放（Replay）时，必须把 `topics/storytalk/rubrics/` 的 Node 与 `topics/storytalk/no-rubrics/` 以及对抗 Topic（`topics/coding/`）的节点混合后一起送入待测框架的 `memorize` 流程：
 
 - **Positive（`P`）检查**：目标 Topic 的核心洞察、自我剖析与共同结论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中？
 - **Negative（`N`）检查**：非目标 Topic 对话与浅层普通数据是否被误写入记忆库、或在 `retrieval_must_not` 召回阶段漏出？

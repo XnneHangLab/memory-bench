@@ -1,6 +1,6 @@
 {
   "id": "stable-diffusion-lora-cfg-qa",
-  "topic": "stable-diffusion",
+  "topic": "coding",
   "title": "Stable Diffusion CFG、采样器与 LoRA 过拟合问答",
   "keywords": ["Stable Diffusion", "CFG", "LoRA", "VAE", "DPM++ 2M Karras", "Euler a"],
   "resource": [

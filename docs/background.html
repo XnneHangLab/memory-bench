@@ -96,18 +96,13 @@
 <pre><code>bench/
 ├── companion-card.json            # 统一伴侣角色卡（大肥鱼）：仅含性格边界，无历史观点
 ├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
-└── topics/                        # 所有 Topic 对等存放，每个 Topic 下按 rubrics/ 与 no-rubrics/ 分开
-    ├── storytalk/                 # 【Topic：StoryTalk（近期聚焦）】作品讨论记忆验收
+└── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部按 rubrics/ 与 no-rubrics/ 分开
+    ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量（8 个 Node，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 普通数据（不带 Rubrics，Phase 2 补入，计入 N）
-    ├── diffsinger/                # 【Topic：DiffSinger】声学/方差模型与 ONNX 排错
-    │   └── no-rubrics/
-    ├── stable-diffusion/          # 【Topic：Stable Diffusion】CFG/VAE/LoRA 技术问答
-    │   └── no-rubrics/
-    ├── coding/                    # 【Topic：Python 工程排错】asyncio/httpx 代理与连接池调试
-    │   └── no-rubrics/
-    └── casual-chat/               # 【Topic：日常设备闲聊与语音打断】
-        └── no-rubrics/</code></pre>
+    │   └── no-rubrics/            # 普通数据（设备闲聊与语音打断 2 个，计入 N）
+    └── coding/                    # 【Topic 2：Coding】编程与工程技术（与 StoryTalk 互为对抗）
+        ├── rubrics/               # 高质量编程 Rubrics 节点（下一步补入，实现双向对抗）
+        └── no-rubrics/            # 工程排错与工具问答（Python / DiffSinger ONNX / SD 参数 3 个）</code></pre>
 
   <p>每个 Node 保存两部分核心数据：伴侣统一映射为<code>大肥鱼</code>的 <code>resource</code> 对话原文，以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
@@ -142,7 +137,7 @@
   </ul>
 
   <h3>混合干扰规则（没有垃圾数据，只有 Topic 边界）</h3>
-  <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及其他 Topic（<code>diffsinger/</code>、<code>stable-diffusion/</code>、<code>coding/</code>、<code>casual-chat/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——那些技术对话在它们自己的 Topic 里同样重要，在这里充当干扰只是因为它们不属于当前被测的文学讨论 Topic：</p>
+  <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及对抗 Topic（<code>topics/coding/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic，在这里充当干扰只是因为它们不属于当前的文学讨论 Topic：</p>
   <ul class="checks">
     <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（Agent 金句结晶与 User 长联想）是否成功写入、召回并按 Rubrics 命中？</li>
     <li><span class="check-kind">Negative (N)</span>非目标 Topic 的技术对话、一问一答普通数据以及“闭嘴挂断”等操作句有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>

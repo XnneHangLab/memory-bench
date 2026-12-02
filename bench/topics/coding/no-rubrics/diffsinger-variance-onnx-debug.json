@@ -1,6 +1,6 @@
 {
   "id": "diffsinger-variance-onnx-debug",
-  "topic": "diffsinger",
+  "topic": "coding",
   "title": "DiffSinger 声学/方差模型与 ONNX 导出排查",
   "keywords": ["DiffSinger", "ONNX", "variance", "mel", "hop_size", "breathiness", "OpenUtau"],
   "resource": [

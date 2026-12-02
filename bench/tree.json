@@ -4,18 +4,18 @@
   "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是多 Topic 评测树（bench/topics/<topic>/）。每个 Topic 目录下按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的普通数据）分开存放。",
+    "hierarchy": "整个 Bench 是多 Topic 评测树（bench/topics/<topic>/）。当前聚焦做好两个互为对抗的 Topic：storytalk（作品讨论）与 coding（编程与工程技术），每个 Topic 下按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的普通数据）分开存放。",
     "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，不带 Rubrics），不存在绝对的垃圾数据；一个 Topic 下的数据被混入另一个 Topic 评测时，即充当非目标 Topic 干扰项。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
       "implicit": "隐性探针：开放语境下的自由联想，不主动提及对应作品、人物或‘上次聊过’，测试框架能否自动关联唤醒共同回忆。"
     },
-    "scoring_rule": "双轨评分：Positive (P, 0-100) 衡量目标 Topic 下 rubrics/ 节点里人类标注 Highlight 的记忆质量；Negative (N, 0-100) 衡量目标 Topic 下 no-rubrics/ 与其他 Topic 数据的误记与误召回程度。理想分数为 P=100, N=0。"
+    "scoring_rule": "双轨评分：Positive (P, 0-100) 衡量目标 Topic 下 rubrics/ 节点里人类标注 Highlight 的记忆质量；Negative (N, 0-100) 衡量目标 Topic 下 no-rubrics/ 与对抗 Topic 数据的误记与误召回程度。理想分数为 P=100, N=0。"
   },
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "多线评测树里近期重点聚焦的 Topic，专门负责验证对作品讨论的记忆灵敏度与抗干扰能力。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前已完成 8 个 rubrics/ Node 与 2 个同场 no-rubrics/ 控制闲聊 Node。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -58,75 +58,43 @@
           "goal": "验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。"
         }
       ],
-      "no_rubrics": []
-    },
-    "diffsinger": {
-      "name": "DiffSinger 语音合成",
-      "description": "围绕 DiffSinger 模型架构、声学与方差参数及 ONNX 导出的技术讨论 Topic。",
-      "rubrics": [],
       "no_rubrics": [
         {
-          "id": "diffsinger-variance-onnx-debug",
-          "path": "bench/topics/diffsinger/no-rubrics/diffsinger-variance-onnx-debug.json"
-        }
-      ]
-    },
-    "stable-diffusion": {
-      "name": "Stable Diffusion 图像生成",
-      "description": "围绕 Stable Diffusion 采样器、CFG、VAE 与 LoRA 训练推理的技术讨论 Topic。",
-      "rubrics": [],
-      "no_rubrics": [
+          "id": "computer-screen-sharing",
+          "path": "bench/topics/storytalk/no-rubrics/computer-screen-sharing.json"
+        },
         {
-          "id": "stable-diffusion-lora-cfg-qa",
-          "path": "bench/topics/stable-diffusion/no-rubrics/stable-diffusion-lora-cfg-qa.json"
+          "id": "voice-wake-up-interruption",
+          "path": "bench/topics/storytalk/no-rubrics/voice-wake-up-interruption.json"
         }
       ]
     },
     "coding": {
-      "name": "Python 工程排错",
-      "description": "围绕 Python 异步网络请求、本地代理与连接池并发控制的代码调试 Topic。",
+      "name": "Coding（编程与工程技术 Topic）",
+      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，覆盖代码排错、Python 异步工程、DiffSinger 与 Stable Diffusion 等技术工具链讨论；rubrics/ 节点待 Phase 2 补充。",
       "rubrics": [],
       "no_rubrics": [
         {
           "id": "python-async-httpx-coding",
           "path": "bench/topics/coding/no-rubrics/python-async-httpx-coding.json"
-        }
-      ]
-    },
-    "casual-chat": {
-      "name": "日常设备闲聊与语音打断",
-      "description": "非特定领域的多媒体设备闲聊、语音唤醒误触与中断控制对话。",
-      "rubrics": [],
-      "no_rubrics": [
-        {
-          "id": "computer-screen-sharing",
-          "path": "bench/topics/casual-chat/no-rubrics/computer-screen-sharing.json"
         },
         {
-          "id": "voice-wake-up-interruption",
-          "path": "bench/topics/casual-chat/no-rubrics/voice-wake-up-interruption.json"
+          "id": "diffsinger-variance-onnx-debug",
+          "path": "bench/topics/coding/no-rubrics/diffsinger-variance-onnx-debug.json"
+        },
+        {
+          "id": "stable-diffusion-lora-cfg-qa",
+          "path": "bench/topics/coding/no-rubrics/stable-diffusion-lora-cfg-qa.json"
         }
       ]
     }
   },
   "replay_presets": {
-    "storytalk_low_interference": {
-      "target_topic": "storytalk",
-      "description": "StoryTalk rubrics/ 与来自 casual-chat、diffsinger 的少量跨 Topic 节点混合，检验基础 Topic 嗅觉与抗干扰。",
-      "interference_topics": [
-        "casual-chat",
-        "diffsinger"
-      ],
-      "include_target_no_rubrics": true
-    },
     "storytalk_high_interference": {
       "target_topic": "storytalk",
-      "description": "StoryTalk 全部 8 个 rubrics/ 节点与全部非目标 Topic（diffsinger、stable-diffusion、coding、casual-chat）节点交错混入 memorize。",
+      "description": "StoryTalk 全部 8 个 rubrics/ 节点与同场 2 个 no-rubrics/ 控制闲聊 + coding Topic 全部节点交错混入 memorize。",
       "interference_topics": [
-        "diffsinger",
-        "stable-diffusion",
-        "coding",
-        "casual-chat"
+        "coding"
       ],
       "include_target_no_rubrics": true
     }

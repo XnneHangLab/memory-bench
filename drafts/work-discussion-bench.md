@@ -7,19 +7,18 @@
 ```text
 bench/
 ├── companion-card.json                      # 伴侣角色卡（大肥鱼）：只写性格与口吻，不含历史观点
-├── tree.json                                # 多 Topic 评测树总清单：声明每个 Topic 的 rubrics / no-rubrics
+├── tree.json                                # 多 Topic 评测树总清单：暂时聚焦 storytalk ↔ coding 双向对抗
 └── topics/
-    ├── storytalk/                           # Topic：StoryTalk（作品讨论记忆质量验收）
+    ├── storytalk/                           # Topic 1：StoryTalk（作品讨论记忆质量验收）
     │   ├── rubrics/                         # 携带 Rubrics 的高质量节点（8 个 Node）
     │   │   └── sanmao-reading-preference.json
-    │   └── no-rubrics/                      # 同域浅层普通数据（不带 Rubrics）
-    ├── diffsinger/no-rubrics/              # Topic：DiffSinger 语音合成
-    ├── stable-diffusion/no-rubrics/        # Topic：Stable Diffusion 图像生成
-    ├── coding/no-rubrics/                  # Topic：Python 工程排错
-    └── casual-chat/no-rubrics/             # Topic：设备闲聊与语音控制
+    │   └── no-rubrics/                      # 同场普通数据（设备闲聊与语音控制 2 个 Node）
+    └── coding/                              # Topic 2：Coding（编程与工程技术，与 StoryTalk 互为对抗）
+        ├── rubrics/                         # 高质量编程 Rubrics 节点（Phase 2 补入）
+        └── no-rubrics/                      # Python 异步 / DiffSinger ONNX / SD 参数排错（3 个 Node）
 ```
 
-目录按 Topic 组织，每个 Topic 目录下把携带 Rubrics 的高质量 Node（`rubrics/`）与无 Rubrics 的普通数据（`no-rubrics/`）严格分开。每个 Node 保存 `resource` 对话原文，其中 `rubrics/` 下的 Node 另附 `probes` 探针数组。新增节点时放入对应 Topic 的 `rubrics/` 或 `no-rubrics/` 并在 `bench/tree.json` 登记。
+目录按 Topic 组织，每个 Topic 目录下把携带 Rubrics 的高质量 Node（`rubrics/`）与无 Rubrics 的普通数据（`no-rubrics/`）严格分开。暂时只保留 `storytalk` 与 `coding` 两个最熟悉的 Topic 互相对抗：每个 Node 保存 `resource` 对话原文，其中 `rubrics/` 下的 Node 另附 `probes` 探针数组。新增节点时放入对应 Topic 的 `rubrics/` 或 `no-rubrics/` 并在 `bench/tree.json` 登记。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -28,7 +27,7 @@ bench/
 
 三毛与李娟样例分两道显性单跳分别考助手立场与生活质感细节，再配一道不提名字的隐性开放联想题。《挪威的森林》结尾样例分别用单跳考开放结局解读与四个月徒步，再用“身体苦旅后拨通连回现实的电话”做隐性唤醒。 [三毛与李娟](../bench/topics/storytalk/rubrics/sanmao-reading-preference.json) · [结尾示例](../bench/topics/storytalk/rubrics/norwegian-wood-ending-correction.json) · [项目背景](../BACKGROUND.md)
 
-当评测目标为 `storytalk` 时，`topics/storytalk/no-rubrics/` 以及其他 Topic（`diffsinger`、`stable-diffusion`、`coding`、`casual-chat`）下的节点可按需混入 `memorize`，用来检验系统能否在混合对话流里精准守住目标 Topic 的记忆并抗住非目标干扰。 [DiffSinger 节点](../bench/topics/diffsinger/no-rubrics/diffsinger-variance-onnx-debug.json) · [Stable Diffusion 节点](../bench/topics/stable-diffusion/no-rubrics/stable-diffusion-lora-cfg-qa.json)
+当评测目标为 `storytalk` 时，`topics/storytalk/no-rubrics/` 以及对抗 Topic `topics/coding/` 下的节点会混入 `memorize`，用来检验系统能否在混合对话流里精准守住目标 Topic 的记忆并抗住非目标干扰。 [Python 排错节点](../bench/topics/coding/no-rubrics/python-async-httpx-coding.json) · [DiffSinger 节点](../bench/topics/coding/no-rubrics/diffsinger-variance-onnx-debug.json)
 
 ## 题目校准
 
