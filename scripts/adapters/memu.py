@@ -306,6 +306,7 @@ class MemUConfig:
     batch_size: int = MAX_MEMORIZE_SESSIONS
     max_batch_chars: int | None = None
     isolate_config: bool = True
+    fresh_db: bool = True
     extra_env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -452,6 +453,12 @@ class MemUAdapter(MemoryAdapter):
         )
         return batches
 
+    def reset_db(self) -> None:
+        """Delete the isolated SQLite store (plus WAL/SHM sidecars) so every rerun starts spotless."""
+        for p in (self.config.db_path, Path(f"{self.config.db_path}-wal"), Path(f"{self.config.db_path}-shm")):
+            if p.exists():
+                p.unlink()
+
     def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
@@ -463,6 +470,8 @@ class MemUAdapter(MemoryAdapter):
             )
 
         self.config.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if self.config.fresh_db:
+            self.reset_db()
         env = self._build_env()
         flags = self._common_cli_flags()
         started = time.monotonic()
