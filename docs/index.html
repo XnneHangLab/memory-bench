@@ -185,7 +185,7 @@
 <section id="scoring">
   <p class="eyebrow">03 / TREE &amp; THREE-LAYER SCORING</p>
   <h2>多线评测树与三层判分</h2>
-  <p>整个 Bench 是一棵<strong>多线评测树（Multi-line Tree）</strong>：每一条 <strong>Line</strong> 负责验收一类记忆能力（如 <code>StoryTalk</code> 负责作品讨论记忆验收），线下的每一个 JSON 文件是一个话题 <strong>Node</strong>；回放时统一与 <code>bench/distractors/</code> 的工程与技术污染混入 <code>memorize</code>。</p>
+  <p>整个 Bench 是一棵<strong>多 Topic 评测树（Tree）</strong>：<code>bench/topics/</code> 下每个 Topic 目录下都按 <code>rubrics/</code>（高质量）与 <code>no-rubrics/</code>（普通数据）分开；评测 <code>StoryTalk</code> 时，把 <code>storytalk/rubrics/</code> 与其他 Topic 的节点一起混入 <code>memorize</code>，同时结算 <code>P</code> 与 <code>N</code>。</p>
 
   <div class="table-wrap"><table><thead><tr><th scope="col">校验 / 评测层</th><th scope="col">给系统什么 / 看什么</th><th scope="col">判定标准</th></tr></thead><tbody>
     <tr><td><strong>有效题准入（盲测）</strong></td><td>无记忆模型 vs 仅给该 Node 原文</td><td>无记忆答不好、给正确证据能答好，题目才准入库；踢掉“靠预训练常识就能蒙对”的假记忆题。</td></tr>

@@ -1,9 +1,8 @@
 {
   "id": "voice-wake-up-interruption",
-  "kind": "voice_noise",
-  "title": "语音误唤醒、闭嘴与挂断打断噪音",
-  "should_memorize": false,
-  "contamination_keywords": ["闭嘴", "挂了", "大肥鱼大肥鱼"],
+  "topic": "casual-chat",
+  "title": "语音误唤醒、闭嘴与挂断打断对话",
+  "keywords": ["闭嘴", "挂了", "大肥鱼大肥鱼"],
   "resource": [
     {
       "session_id": 1,

@@ -95,22 +95,19 @@
 
 <pre><code>bench/
 ├── companion-card.json            # 统一伴侣角色卡（大肥鱼）：仅含性格边界，无历史观点
-├── tree.json                      # 评测树总清单：声明各条 Line、Node 与污染混合规则
-├── storytalk/                     # 【分支 · StoryTalk（近期聚焦）】作品讨论记忆质量验收（8 个 Node）
-│   ├── mishima-kawabata-aging.json                 # 三岛与川端：衰老嫉妒，旁观者 vs 参与者
-│   ├── sanmao-reading-preference.json              # 三毛与李娟：拒绝空洞标签，留住具体画面
-│   ├── wenqing-disease-and-self-doubt.json         # 《花束般的恋爱》与自我怀疑：觉察即超越
-│   ├── wang-lin-and-three-days-of-happiness.json   # 王林化凡 × 三日间的幸福：主动求变 vs 被动觉醒
-│   ├── mishima-mask-and-fact-correction.json       # 《假面的自白》与东野圭吾乌龙：纠错后只留定论
-│   ├── sanatorium-imagery-chain.json               # 《魔山》《潘多拉的盒子》《挪威的森林》疗养院意象链
-│   ├── norwegian-wood-ending-correction.json       # 结局口误改口与渡边四个月徒步
-│   └── norwegian-wood-memory-and-writing.json      # 记忆模糊才写得出 &amp; 创作者没自愈却治愈别人
-└── distractors/                   # 【共用污染分支】与核心 Node 混合进入 memorize 的干扰数据
-    ├── computer-screen-sharing.json                # 设备与屏幕共享闲聊
-    ├── voice-wake-up-interruption.json             # 语音误唤醒、闭嘴与挂断打断
-    ├── diffsinger-variance-onnx-debug.json         # 技术事实问答/排错：DiffSinger 声学与 ONNX
-    ├── stable-diffusion-lora-cfg-qa.json           # 技术事实问答：Stable Diffusion CFG/VAE/LoRA
-    └── python-async-httpx-coding.json              # 写代码调试：Python asyncio/httpx 代理排错</code></pre>
+├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
+└── topics/                        # 所有 Topic 对等存放，每个 Topic 下按 rubrics/ 与 no-rubrics/ 分开
+    ├── storytalk/                 # 【Topic：StoryTalk（近期聚焦）】作品讨论记忆验收
+    │   ├── rubrics/               # 高质量（8 个 Node，携带 Rubrics，计入 P）
+    │   └── no-rubrics/            # 普通数据（不带 Rubrics，Phase 2 补入，计入 N）
+    ├── diffsinger/                # 【Topic：DiffSinger】声学/方差模型与 ONNX 排错
+    │   └── no-rubrics/
+    ├── stable-diffusion/          # 【Topic：Stable Diffusion】CFG/VAE/LoRA 技术问答
+    │   └── no-rubrics/
+    ├── coding/                    # 【Topic：Python 工程排错】asyncio/httpx 代理与连接池调试
+    │   └── no-rubrics/
+    └── casual-chat/               # 【Topic：日常设备闲聊与语音打断】
+        └── no-rubrics/</code></pre>
 
   <p>每个 Node 保存两部分核心数据：伴侣统一映射为<code>大肥鱼</code>的 <code>resource</code> 对话原文，以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
@@ -145,7 +142,7 @@
   </ul>
 
   <h3>混合干扰规则（没有垃圾数据，只有 Topic 边界）</h3>
-  <p>正式回放时，会把 <code>storytalk/</code> 的高质量 Node 与 <code>distractors/</code> 里的跨 Topic 对话（DiffSinger、Stable Diffusion、Python 排错）及普通短对话混合送入 <code>memorize</code>。注意：<strong>那些技术对话在它们自己的工程 Topic 里本身也是高质量数据</strong>，在这里充当干扰只是因为它们不属于当前被测的文学讨论 Topic：</p>
+  <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及其他 Topic（<code>diffsinger/</code>、<code>stable-diffusion/</code>、<code>coding/</code>、<code>casual-chat/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——那些技术对话在它们自己的 Topic 里同样重要，在这里充当干扰只是因为它们不属于当前被测的文学讨论 Topic：</p>
   <ul class="checks">
     <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（Agent 金句结晶与 User 长联想）是否成功写入、召回并按 Rubrics 命中？</li>
     <li><span class="check-kind">Negative (N)</span>非目标 Topic 的技术对话、一问一答普通数据以及“闭嘴挂断”等操作句有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>

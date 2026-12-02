@@ -1,9 +1,8 @@
 {
   "id": "computer-screen-sharing",
-  "kind": "meta_chat",
+  "topic": "casual-chat",
   "title": "电脑屏幕共享与设备操作闲聊",
-  "should_memorize": false,
-  "contamination_keywords": ["屏幕共享", "手机", "软件工具"],
+  "keywords": ["屏幕共享", "手机", "软件工具"],
   "resource": [
     {
       "session_id": 1,

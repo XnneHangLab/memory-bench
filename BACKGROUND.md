@@ -39,22 +39,19 @@
 ```text
 bench/
 ├── companion-card.json            # 统一角色卡（大肥鱼）：只写性格与文风，不含任何被测历史观点
-├── tree.json                      # 整棵评测树的索引：声明各条 Line、Node 与污染混入规则
-├── storytalk/                     # 【分支 · StoryTalk（近期聚焦）】作品讨论记忆质量验收（8 个 Node）
-│   ├── mishima-kawabata-aging.json
-│   ├── sanmao-reading-preference.json
-│   ├── wenqing-disease-and-self-doubt.json
-│   ├── wang-lin-and-three-days-of-happiness.json
-│   ├── mishima-mask-and-fact-correction.json
-│   ├── sanatorium-imagery-chain.json
-│   ├── norwegian-wood-ending-correction.json
-│   └── norwegian-wood-memory-and-writing.json
-└── distractors/                   # 【共用污染分支】混入 memorize 的工作流干扰与噪音 Node
-    ├── computer-screen-sharing.json           # 工具/设备元闲聊
-    ├── voice-wake-up-interruption.json        # 语音误唤醒与挂断打断
-    ├── diffsinger-variance-onnx-debug.json    # 技术问答/排错：DiffSinger 声学与 ONNX 导出
-    ├── stable-diffusion-lora-cfg-qa.json      # 技术问答：Stable Diffusion CFG/VAE/LoRA
-    └── python-async-httpx-coding.json         # 写代码调试：Python asyncio/httpx 代理与连接池
+├── tree.json                      # 整棵评测树的索引：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
+└── topics/                        # 所有 Topic 对等归档，内部一律按 rubrics/ 与 no-rubrics/ 分开
+    ├── storytalk/                 # 【Topic：StoryTalk（近期聚焦）】作品讨论记忆验收
+    │   ├── rubrics/               # 高质量对话 Node（8 个，携带 Rubrics，计入 P）
+    │   └── no-rubrics/            # 普通一问一答 Node（不带 Rubrics，Phase 2 补入，计入 N）
+    ├── diffsinger/                # 【Topic：DiffSinger】声学/方差模型与 ONNX 排错
+    │   └── no-rubrics/
+    ├── stable-diffusion/          # 【Topic：Stable Diffusion】CFG/VAE/LoRA 技术问答
+    │   └── no-rubrics/
+    ├── coding/                    # 【Topic：Python 工程排错】asyncio/httpx 代理与并发调试
+    │   └── no-rubrics/
+    └── casual-chat/               # 【Topic：日常设备闲聊与语音控制】
+        └── no-rubrics/
 ```
 
 ### 2.1 每个 `Node` 存什么
@@ -79,7 +76,7 @@ bench/
 
 这是本评测的核心规则：**目标 Topic 的高质量 Node 不会在真空里单独运行。**
 
-在正式评测回放（Replay）时，必须把 `storytalk/` 的 Node 与 `distractors/` 中的**非目标 Topic 对话 / 普通数据**（如 DiffSinger 排错、Stable Diffusion 参数问答、Python 异步调试、语音控制与设备闲聊——注：其中技术排错对话在它们自己的技术 Topic 里同样是高质量数据，仅在 StoryTalk 评测中充当跨 Topic 干扰）混合后一起送入待测框架的 `memorize` 流程：
+在正式评测回放（Replay）时，必须把 `topics/storytalk/rubrics/` 的 Node 与 `topics/storytalk/no-rubrics/` 以及其他 Topic（`diffsinger/`、`stable-diffusion/`、`coding/`、`casual-chat/`）的节点混合后一起送入待测框架的 `memorize` 流程：
 
 - **Positive（`P`）检查**：目标 Topic 的核心洞察、自我剖析与共同结论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中？
 - **Negative（`N`）检查**：非目标 Topic 对话与浅层普通数据是否被误写入记忆库、或在 `retrieval_must_not` 召回阶段漏出？

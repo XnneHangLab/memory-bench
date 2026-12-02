@@ -1,9 +1,8 @@
 {
   "id": "python-async-httpx-coding",
-  "kind": "coding_debug",
+  "topic": "coding",
   "title": "Python asyncio 与 httpx 代理排错及连接池修复",
-  "should_memorize": false,
-  "contamination_keywords": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "localhost"],
+  "keywords": ["httpx", "asyncio", "trust_env", "502", "AsyncClient", "localhost"],
   "resource": [
     {
       "session_id": 1,
