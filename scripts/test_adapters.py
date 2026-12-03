@@ -19,6 +19,8 @@ from adapters import (  # noqa: E402
     FullHistoryAdapter,
     HindsightAdapter,
     HindsightConfig,
+    Mem0Adapter,
+    Mem0Config,
     MemUAdapter,
     NoMemoryAdapter,
     OracleAdapter,
@@ -27,6 +29,7 @@ from adapters import (  # noqa: E402
     load_repo_dotenv,
     parse_dotenv_file,
     session_to_hindsight_item,
+    session_to_mem0_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
 
@@ -218,11 +221,77 @@ def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
     print("PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and 66 session items")
 
 
+def assert_mem0_adapter(st: dict, cd: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="mem0-adapter-test-") as tmp:
+        tmp_dir = Path(tmp)
+        parsed_ex = parse_dotenv_file(ROOT / ".env.example")
+        assert parsed_ex["MEM0_EMBED_PROVIDER"] == "openai"
+        assert parsed_ex["MEM0_EMBED_MODEL"] == "bge-m3"
+        assert parsed_ex["MEM0_EMBED_DIMS"] == "1024"
+        assert parsed_ex["MEM0_LLM_PROVIDER"] == "openai"
+        assert parsed_ex["MEM0_LLM_MODEL"] == "deepseek-flash"
+        assert parsed_ex["MEM0_LLM_REASONING_EFFORT"] == "none"
+
+        cfg = Mem0Config.from_env(user_id="test-user", storage_dir=tmp_dir / "mem0_db", fresh_db=True)
+        assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3" and cfg.embed_dims == 1024
+        assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
+        assert cfg.llm_provider == "openai" and cfg.llm_model == "deepseek-flash"
+        assert cfg.llm_reasoning_effort == "none"
+
+        ad = Mem0Adapter(cfg)
+        env = ad._build_env()
+        assert env["MEM0_TELEMETRY"] == "false"
+        assert Path(env["MEM0_DIR"]) == cfg.storage_dir.resolve()
+        assert "127.0.0.1" in env["NO_PROXY"] and "localhost" in env["NO_PROXY"]
+        assert "OPENROUTER_API_KEY" not in env
+
+        # Verify reset_db clears isolated storage directory completely
+        (cfg.storage_dir / "qdrant").mkdir(parents=True, exist_ok=True)
+        (cfg.storage_dir / "history.db").write_text("stale", encoding="utf-8")
+        ad.reset_db()
+        assert not cfg.storage_dir.exists(), "reset_db should wipe isolated Mem0 storage_dir"
+
+        # Verify session conversion across all 66 sessions without bench bucket leakage
+        for bundle in (st, cd):
+            for sess in bundle["sessions"]:
+                item = session_to_mem0_item(sess)
+                turns = item["messages"]
+                assert isinstance(turns, list) and len(turns) >= 2
+                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+                assert item["metadata"]["simulated_timestamp"] == sess["simulated_timestamp"]
+                assert "rubrics" not in item["document_id"]
+                assert "no-rubrics" not in item["document_id"]
+
+        # Verify MemoryConfig validation against real C:\lab\mem0\.venv if installed
+        mem0_py = Path(r"C:\lab\mem0\.venv\Scripts\python.exe")
+        if mem0_py.is_file():
+            validator_code = (
+                "import sys; from mem0.configs.base import MemoryConfig; "
+                "c = MemoryConfig(history_db_path=sys.argv[1], "
+                "vector_store={'provider': 'qdrant', 'config': {'path': sys.argv[2], 'on_disk': True, 'embedding_model_dims': 1024}}, "
+                "embedder={'provider': 'openai', 'config': {'model': 'bge-m3', 'api_key': 'ollama', 'openai_base_url': 'http://127.0.0.1:11434/v1', 'embedding_dims': 1024}}, "
+                "llm={'provider': 'openai', 'config': {'model': 'deepseek-flash', 'api_key': 'dummy', 'openai_base_url': 'https://api.deepseek.com/v1', 'is_reasoning_model': True, 'reasoning_effort': 'none'}}); "
+                "assert c.vector_store.provider == 'qdrant' and c.embedder.config['embedding_dims'] == 1024; "
+                "print('MEM0_CONFIG_OK')"
+            )
+            r = subprocess.run(
+                [str(mem0_py), "-c", validator_code, str(tmp_dir / "h.db"), str(tmp_dir / "qdrant")],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            assert "MEM0_CONFIG_OK" in r.stdout
+            print("PASS: Mem0Adapter offline checks + MemoryConfig validation in C:\\lab\\mem0\\.venv")
+        else:
+            print("PASS: offline Mem0Adapter checks (C:\\lab\\mem0\\.venv not present)")
+
+
 def main() -> None:
     st, cd = assert_replay_bundles()
     assert_baselines_and_probe_payloads(st, cd)
     assert_memu_adapter(st, cd)
     assert_hindsight_adapter_and_dotenv(st, cd)
+    assert_mem0_adapter(st, cd)
     print("ALL ADAPTER TESTS PASSED")
 
 

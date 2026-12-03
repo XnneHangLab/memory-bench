@@ -18,6 +18,12 @@ from .hindsight import (
     resolve_hindsight_command,
     session_to_hindsight_item,
 )
+from .mem0 import (
+    Mem0Adapter,
+    Mem0Config,
+    resolve_mem0_python,
+    session_to_mem0_item,
+)
 from .memu import (
     MemUAdapter,
     MemUConfig,
@@ -31,6 +37,8 @@ __all__ = [
     "FullHistoryAdapter",
     "HindsightAdapter",
     "HindsightConfig",
+    "Mem0Adapter",
+    "Mem0Config",
     "MemUAdapter",
     "MemUConfig",
     "MemorizeReport",
@@ -48,6 +56,8 @@ __all__ = [
     "parse_dotenv_file",
     "resolve_deepseek_api_key",
     "resolve_hindsight_command",
+    "resolve_mem0_python",
     "session_to_hindsight_item",
+    "session_to_mem0_item",
     "session_to_memu_input",
 ]

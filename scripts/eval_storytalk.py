@@ -31,6 +31,8 @@ from adapters import (  # noqa: E402
     FullHistoryAdapter,
     HindsightAdapter,
     HindsightConfig,
+    Mem0Adapter,
+    Mem0Config,
     MemUAdapter,
     MemUConfig,
     MemoryAdapter,
@@ -648,6 +650,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "oracle": "理论上限（仅直给当前题对应的正确原文）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
+        "mem0": f"Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed={meta.get('mem0_embed_model', 'bge-m3')}）",
     }
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
@@ -690,6 +693,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
             f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回事实与观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`）并拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |"
+        )
+    if any(r.get("adapter") == "mem0" for r in report["results"]):
+        lines.append(
+            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（`top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |"
         )
     lines.extend([
         "",
@@ -906,7 +913,7 @@ def main() -> None:
         "--adapters",
         nargs="+",
         default=["no-memory", "full-history", "oracle", "memu"],
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight"),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0"),
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
@@ -930,6 +937,11 @@ def main() -> None:
     parser.add_argument("--hindsight-bank-id", default="storytalk")
     parser.add_argument("--hindsight-batch-size", type=int, default=3)
     parser.add_argument("--hindsight-recall-budget", default="mid", choices=("low", "mid", "high"))
+    parser.add_argument("--mem0-repo", type=Path, default=Path(os.environ.get("MEM0_REPO", r"C:\lab\mem0")))
+    parser.add_argument("--mem0-storage-dir", type=Path, default=None, help="Isolated local directory for Mem0 Qdrant+SQLite store")
+    parser.add_argument("--mem0-user-id", default=os.environ.get("MEM0_USER_ID", "storytalk"))
+    parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "20")))
+    parser.add_argument("--mem0-threshold", type=float, default=float(os.environ.get("MEM0_THRESHOLD", "0.1")))
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
@@ -1068,8 +1080,44 @@ def main() -> None:
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
             )
+        elif name == "mem0":
+            mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
+            mcfg = Mem0Config.from_env(
+                user_id=args.mem0_user_id,
+                storage_dir=mem0_store,
+                logs_dir=args.run_dir / "mem0_logs",
+                fresh_db=not args.skip_memorize,
+            )
+            mcfg.mem0_repo = args.mem0_repo
+            mcfg.top_k = args.mem0_top_k
+            mcfg.threshold = args.mem0_threshold
+            mcfg.embed_model = args.ollama_model
+            ollama_v1 = args.ollama_base_url.rstrip("/")
+            if not ollama_v1.endswith("/v1"):
+                ollama_v1 = f"{ollama_v1}/v1"
+            mcfg.embed_base_url = ollama_v1
+            if mcfg.embed_provider.lower() == "openai" and "11434" in mcfg.embed_base_url:
+                ensure_ollama_model(mcfg.embed_model, args.ollama_base_url)
+            memu_embed_meta.update({
+                "mem0_storage_dir": str(mcfg.storage_dir),
+                "mem0_llm_provider": mcfg.llm_provider,
+                "mem0_llm_model": mcfg.llm_model,
+                "mem0_embed_model": mcfg.embed_model,
+                "mem0_top_k": mcfg.top_k,
+                "mem0_threshold": mcfg.threshold,
+            })
+            mad = Mem0Adapter(mcfg)
+            results_by_name[name] = evaluate_adapter(
+                name,
+                mad,
+                bundle,
+                coding_bundle,
+                llm,
+                nr_keywords,
+                skip_memorize=args.skip_memorize,
+            )
 
-    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4}
+    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
     merged_meta = {
