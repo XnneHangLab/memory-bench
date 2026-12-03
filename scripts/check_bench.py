@@ -511,16 +511,18 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 </section>
 
 <section id="card">
-  <p class="eyebrow">01 / COMPANION CARD</p>
-  <h2>角色卡：大肥鱼</h2>
-  <p>{esc(card["note"])}</p>
-  <div class="table-wrap"><table><tbody>{card_table}</tbody></table></div>
+  <p class="eyebrow">01 / ZERO PROMPT INJECTION</p>
+  <h2>作答阶段零前置提示词：不再注入角色卡</h2>
+  <div class="notice"><strong>v0.2 评测硬性口径（Prompt Injection = None）：</strong>早期设计曾保留伴侣角色卡，但自 <code>v0.2</code> 起<strong>跑分作答阶段已彻底停用角色卡与任何 Bench 前置系统提示词注入</strong>——作答模型只接收「记忆框架召回片段 + 当前问题」，防止提示词工程风格掩盖记忆框架本身的优劣。下方保留的 <code>companion-card.json</code> 仅作为早期历史对话语料的人称设定参考。</div>
+  <details style="margin-top:10px;"><summary>展开早期历史语料背景设定（大肥鱼 · 仅作语料背景归档，评测运行期不注入）</summary>
+  <p style="margin-top:8px;">{esc(card["note"])}</p>
+  <div class="table-wrap"><table><tbody>{card_table}</tbody></table></div></details>
 </section>
 
 <section id="nodes">
   <p class="eyebrow">02 / STORYTALK RUBRICS NODES</p>
   <h2>StoryTalk · rubrics/ 下的八个对话 Node</h2>
-  <p>“你”是用户，“它”是 <code>大肥鱼</code>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
+  <p>历史会话语料中的对话双方记作用户（“你”）与伴侣（“大肥鱼”），<strong>但在 <code>v0.2</code> 评测作答时已不再注入角色卡提示词</strong>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
   </ol>
