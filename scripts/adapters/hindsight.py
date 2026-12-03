@@ -116,8 +116,8 @@ class HindsightConfig:
     def __post_init__(self) -> None:
         if self.batch_size < 1:
             raise ValueError(f"Hindsight batch_size must be positive, got {self.batch_size}")
-        if self.recall_top_k < 1:
-            raise ValueError(f"Hindsight recall_top_k must be >= 1, got {self.recall_top_k}")
+        if self.recall_top_k < 0:
+            raise ValueError(f"Hindsight recall_top_k must be >= 0, got {self.recall_top_k}")
 
     @classmethod
     def from_env(
@@ -477,7 +477,9 @@ class HindsightAdapter(MemoryAdapter):
         latency_ms = (time.monotonic() - started) * 1000.0
 
         chunks: list[RetrievedChunk] = []
-        for res in (raw.get("results") or [])[: self.config.recall_top_k]:
+        raw_results = raw.get("results") or []
+        limited_results = raw_results[: self.config.recall_top_k] if self.config.recall_top_k > 0 else raw_results
+        for res in limited_results:
             text = str(res.get("text") or "").strip()
             if not text:
                 continue
