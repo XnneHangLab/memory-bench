@@ -649,7 +649,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     adapter_notes = {
         "no-memory": "零记忆下限（不给任何历史）",
         "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
-        "oracle": "理论上限（仅直给当前题对应的正确原文）",
+        "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
         "mem0": f"Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed={meta.get('mem0_embed_model', 'bge-m3')}）",
@@ -682,6 +682,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
     lines.extend([
         "",
+        '<a id="baselines"></a>',
+        "",
         "## 基线与参评方案具体形式说明",
         "",
         "> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。",
@@ -690,7 +692,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
-        "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 `rubrics/` 原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
+        "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
         f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):

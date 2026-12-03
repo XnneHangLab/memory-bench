@@ -803,7 +803,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
         "full-history": "全量混排会话原样直塞上下文",
-        "oracle": "理论上限（按题精准直给对应原文）",
+        "oracle": "零干扰原文参考上限（按题直给单场正题按轮原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
         "mem0": "Mem0 本地 Qdrant + bge-m3 事实抽取检索",
@@ -878,11 +878,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             elif aname == "lcm-x" and meta.get("lcmx_embed_model"):
                 note = f"LCM-X 无损记忆（SQLite DAG + {meta.get('lcmx_embed_model')} + lcm_recall/{meta.get('lcmx_recall_detail', 'answer_ready')}）"
 
-            note_html = (
-                '全量混排会话原样直塞上下文（详见 <a href="#session-mix">Session 构造与混排</a>）'
-                if aname == "full-history"
-                else esc(note)
-            )
+            if aname == "full-history":
+                note_html = '全量混排会话原样直塞上下文（详见 <a href="#session-mix">Session 构造与混排</a>）'
+            elif aname == "oracle":
+                note_html = '零干扰原文参考上限（按题按轮直给对应单场正题，详见 <a href="#baselines">Baseline 说明</a>）'
+            else:
+                note_html = esc(note)
 
             main_rows.append(
                 f'<tr><th><a href="{esc(qa_url)}#adapter-{esc(aname)}" target="_blank" rel="noopener"><code>{esc(adapter_labels.get(aname, aname))}</code></a></th>'
@@ -1103,7 +1104,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
       <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 构造方案</a> 原样保留全部独立会话</td><td>不做检索，每题把全部独立会话按时序带 <code>[session #N | topic/node_id]</code> 标题全文直塞上下文</td><td><strong>全量吞噪对照</strong>：检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错表现。</td></tr>
-      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有干扰会话</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
+      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有干扰会话</td><td>按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 <code>用户：/助手：</code> 轮次原文注入上下文（隐藏 <code>node_id</code> 标签暗示）</td><td><strong>零干扰原文参考上限</strong>：测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。</td></tr>
       <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
       <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
       <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
