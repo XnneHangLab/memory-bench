@@ -18,6 +18,11 @@ from .hindsight import (
     resolve_hindsight_command,
     session_to_hindsight_item,
 )
+from .lcmx import (
+    LcmXAdapter,
+    LcmXConfig,
+    session_to_lcmx_item,
+)
 from .mem0 import (
     Mem0Adapter,
     Mem0Config,
@@ -37,6 +42,8 @@ __all__ = [
     "FullHistoryAdapter",
     "HindsightAdapter",
     "HindsightConfig",
+    "LcmXAdapter",
+    "LcmXConfig",
     "Mem0Adapter",
     "Mem0Config",
     "MemUAdapter",
@@ -58,6 +65,7 @@ __all__ = [
     "resolve_hindsight_command",
     "resolve_mem0_python",
     "session_to_hindsight_item",
+    "session_to_lcmx_item",
     "session_to_mem0_item",
     "session_to_memu_input",
 ]

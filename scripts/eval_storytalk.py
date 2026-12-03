@@ -31,6 +31,8 @@ from adapters import (  # noqa: E402
     FullHistoryAdapter,
     HindsightAdapter,
     HindsightConfig,
+    LcmXAdapter,
+    LcmXConfig,
     Mem0Adapter,
     Mem0Config,
     MemUAdapter,
@@ -651,6 +653,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
         "mem0": f"Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed={meta.get('mem0_embed_model', 'bge-m3')}）",
+        "lcm-x": f"LCM-X 无损上下文引擎（本地 SQLite + 三路 RRF 召回，零 Docker，embed={meta.get('lcmx_embed_model', 'bge-m3')}）",
     }
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
@@ -697,6 +700,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     if any(r.get("adapter") == "mem0" for r in report["results"]):
         lines.append(
             f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（`top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |"
+        )
+    if any(r.get("adapter") == "lcm-x" for r in report["results"]):
+        lines.append(
+            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 20)}`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |"
         )
     lines.extend([
         "",
@@ -913,7 +920,7 @@ def main() -> None:
         "--adapters",
         nargs="+",
         default=["no-memory", "full-history", "oracle", "memu"],
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0"),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"),
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
@@ -942,6 +949,14 @@ def main() -> None:
     parser.add_argument("--mem0-user-id", default=os.environ.get("MEM0_USER_ID", "storytalk"))
     parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "20")))
     parser.add_argument("--mem0-threshold", type=float, default=float(os.environ.get("MEM0_THRESHOLD", "0.1")))
+    parser.add_argument("--lcmx-repo", type=Path, default=Path(os.environ.get("LCMX_REPO", r"C:\lab\lcm-x")))
+    parser.add_argument("--lcmx-storage-dir", type=Path, default=None, help="Isolated local directory for LCM-X SQLite DB")
+    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "20")))
+    parser.add_argument(
+        "--lcmx-recall-detail",
+        default=os.environ.get("LCMX_RECALL_DETAIL", "answer_ready"),
+        choices=("answer_ready", "snippets"),
+    )
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
@@ -1116,8 +1131,41 @@ def main() -> None:
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
             )
+        elif name == "lcm-x":
+            lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
+            lcfg = LcmXConfig.from_env(
+                storage_dir=lcmx_store,
+                fresh_db=not args.skip_memorize,
+            )
+            lcfg.lcmx_repo = args.lcmx_repo
+            lcfg.recall_limit = args.lcmx_recall_limit
+            lcfg.recall_detail = args.lcmx_recall_detail
+            lcfg.embedding_model = args.ollama_model
+            ollama_root = args.ollama_base_url.rstrip("/")
+            if ollama_root.endswith("/v1"):
+                ollama_root = ollama_root[:-3]
+            lcfg.ollama_base_url = ollama_root
+            if lcfg.embedding_provider.lower() == "ollama" and "11434" in lcfg.ollama_base_url:
+                ensure_ollama_model(lcfg.embedding_model, args.ollama_base_url)
+            memu_embed_meta.update({
+                "lcmx_storage_dir": str(lcfg.storage_dir),
+                "lcmx_embed_provider": lcfg.embedding_provider,
+                "lcmx_embed_model": lcfg.embedding_model,
+                "lcmx_recall_limit": lcfg.recall_limit,
+                "lcmx_recall_detail": lcfg.recall_detail,
+            })
+            lad = LcmXAdapter(lcfg)
+            results_by_name[name] = evaluate_adapter(
+                name,
+                lad,
+                bundle,
+                coding_bundle,
+                llm,
+                nr_keywords,
+                skip_memorize=args.skip_memorize,
+            )
 
-    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5}
+    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
     merged_meta = {
