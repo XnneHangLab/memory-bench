@@ -960,7 +960,7 @@ def _render_dual_overview(boards: list[dict]) -> str:
 
     # Chart 2 (SVG grouped horizontal bars for avg billed context tokens)
     w2, h2 = 440, 225
-    pad2_l, pad2_r, pad2_t, pad2_b = 74, 58, 16, 26
+    pad2_l, pad2_r, pad2_t, pad2_b = 70, 96, 16, 26
     plot2_w, plot2_h = w2 - pad2_l - pad2_r, h2 - pad2_t - pad2_b
     max_tok_axis = max([1200.0] + [max(it["t1"], it["t2"]) for it in items]) * 1.08
 
@@ -989,22 +989,25 @@ def _render_dual_overview(boards: list[dict]) -> str:
         w_t2 = max(3.0, x_t(it["t2"]) - pad2_l)
         svg_t.append(f'<text x="{pad2_l - 8}" y="{cy + 4:.1f}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
         svg_t.append(f'<rect x="{pad2_l}" y="{y_top:.1f}" width="{w_t1:.1f}" height="{bh}" rx="3" fill="#5672cd"/>')
-        svg_t.append(f'<text x="{pad2_l + w_t1 + 5:.1f}" y="{y_top + 10:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["t1"]:.0f} tok</text>')
+        svg_t.append(f'<text x="{pad2_l + w_t1 + 5:.1f}" y="{y_top + 10:.1f}" font-size="9" font-weight="600" fill="currentColor">{it["t1"]:.0f} tok · N={it["n1"]:.1f}</text>')
         svg_t.append(f'<rect x="{pad2_l}" y="{y_bot:.1f}" width="{w_t2:.1f}" height="{bh}" rx="3" fill="#1f9d78"/>')
-        svg_t.append(f'<text x="{pad2_l + w_t2 + 5:.1f}" y="{y_bot + 10:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["t2"]:.0f} tok</text>')
+        svg_t.append(f'<text x="{pad2_l + w_t2 + 5:.1f}" y="{y_bot + 10:.1f}" font-size="9" font-weight="600" fill="currentColor">{it["t2"]:.0f} tok · N={it["n2"]:.1f}</text>')
     svg_t.append("</svg>")
 
     return (
         '<section id="overview">'
         '<p class="eyebrow">00 / TWO-TRACK VISUAL SNAPSHOT</p>'
         '<h2>双赛道一览：统一 1k 预算主榜 vs 开箱默认对照</h2>'
+        '<p class="context-note">指标遵循 <a href="rubrics.html#pn-scoring"><code>(P, N)</code> 双轨计分标准</a>：'
+        '<strong><code>P</code> (Positive)</strong> 衡量高价值 Highlight 记忆的保留与显隐唤醒得分（理想 <code>100</code>）；'
+        '<strong><code>N</code> (Negative)</strong> 衡量「浅聊误写入 <code>N1</code> + 正题检索串台 <code>N2</code> + 反问误召回 <code>N3</code>」的综合污染惩罚（理想 <code>0</code>）。</p>'
         '<div class="chart-legend">'
         '<span><i class="chart-dot" style="background:#5672cd"></i>统一 1,000 tok 预算（主榜）</span>'
         '<span><i class="chart-dot" style="background:#1f9d78"></i>各框架源码开箱默认（无截断）</span>'
         '</div>'
         '<div class="chart-grid">'
-        f'<div class="chart-box"><h3>召回作答得分 <code>P</code>（越高越好 · 满分 100）</h3>{"".join(svg_p)}</div>'
-        f'<div class="chart-box"><h3>每题平均实测召回 Token 开销（越少越省）</h3>{"".join(svg_t)}</div>'
+        f'<div class="chart-box"><h3>Positive · 正题记忆唤醒率 <code>P</code>（<a href="rubrics.html#pn-scoring">计分口径 ↗</a>）</h3>{"".join(svg_p)}</div>'
+        f'<div class="chart-box"><h3>平均实测召回 Token 与 Negative 污染惩罚 <code>N</code></h3>{"".join(svg_t)}</div>'
         '</div>'
         '</section>'
     )
@@ -1146,7 +1149,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'<a href="{esc(summary_url)}" target="_blank" rel="noopener">MD ↗</a> · '
             f'<a href="{esc(report_url)}" target="_blank" rel="noopener">JSON ↗</a></div>'
             f'<div class="table-wrap"><table><thead><tr>'
-            f'<th>方案</th><th><code>P</code>（越高越好）</th><th><code>N</code>（越低越好）</th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
+            f'<th>方案</th><th><a href="rubrics.html#pn-scoring" title="Positive：高价值 Highlight 记忆保留与显隐唤醒得分（理想 100）"><code>P</code> · Positive（正题唤醒 · 理想 100）</a></th><th><a href="rubrics.html#pn-scoring" title="Negative：N1 浅聊误写入 + N2 正题串台 + N3 反问误召回综合污染率（理想 0）"><code>N</code> · Negative（污染惩罚 · 理想 0）</a></th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
             f'</tr></thead><tbody>{"".join(main_rows)}</tbody></table></div>'
             f'<div class="table-wrap"><table><thead><tr>'
             f'<th>方案</th><th>写入耗时 (<code>memorize</code>)</th><th>检索 p50 / p95</th><th>作答 p50 / p95</th><th>平均条数（前 → 后）</th><th>平均实测召回 Token</th>'
@@ -1193,7 +1196,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 
 <section class="page-hero" style="padding-bottom:18px;">
   <p class="eyebrow">LEADERBOARD · 跑分总榜</p>
-  <h1>实测跑分榜：<span>正题记多牢 (P)</span> vs <span>干扰挡多干净 (N)</span></h1>
+  <h1>双轨跑分榜：<span>Positive 正题唤醒 (P)</span> vs <span>Negative 污染惩罚 (N)</span></h1>
   <p class="lead">本页只保留高信号核心分数、延迟与 Token 账单；详细接入规则、逐题原始回答对照与白盒持久文件已按链接拆分到专门页面，方便聚焦查阅。</p>
 </section>
 
