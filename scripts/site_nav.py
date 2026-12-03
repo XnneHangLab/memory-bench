@@ -20,7 +20,7 @@ SECTIONS = {
     "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "rubrics/ 八个对话 Node"), ("distractors", "对抗 Topic：Coding"), ("coverage", "题库覆盖统计")],
     "coding.html": [("rubric-scope", "Coding Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "对抗 Topic：StoryTalk"), ("coverage", "题库覆盖统计")],
     "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
-    "leaderboard.html": [("boards", "各版本评分榜"), ("baselines", "Baseline 具体形式"), ("qa-compare", "同题四方对比"), ("whitebox", "白盒记忆与 Mix"), ("history", "跨版本对比趋势")],
+    "leaderboard.html": [("boards", "各版本评分榜"), ("baselines", "Baseline 具体形式"), ("session-mix", "Session 构造与混排"), ("qa-compare", "同题四方对比"), ("whitebox", "白盒记忆与 Mix"), ("history", "跨版本对比趋势")],
     "roadmap.html": [("overview", "当前进度总览"), ("phases", "分阶段里程碑"), ("next", "第二次推进清单")],
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
