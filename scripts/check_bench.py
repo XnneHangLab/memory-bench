@@ -1347,6 +1347,36 @@ def render_protocol_html() -> str:
 """
 
 
+_QA_DISPLAY_ORDER = (
+    # Approachable, relatable everyday feelings & widely-known works with clear contrast first
+    "WQ-I1",
+    "WQ-E2",
+    "WL-E1",
+    "SL-I1",
+    "NWM-I1",
+    "NWE-E1",
+    "SL-E2",
+    "WL-I1",
+    "NWE-I1",
+    "NWE-E2",
+    "NWM-E1",
+    "NWM-E2",
+    "MM-E2",
+    "WQ-E1",
+    "SL-E1",
+    "WL-E2",
+    # Deeper literary / classical Japanese critique placed later
+    "SI-I1",
+    "SI-E1",
+    "MM-I1",
+    "MM-E1",
+    "MK-I1",
+    "MK-E1",
+    "MK-E2",
+)
+_QA_DISPLAY_RANK = {pid: idx for idx, pid in enumerate(_QA_DISPLAY_ORDER)}
+
+
 def render_qa_compare_html(boards: list[dict]) -> str:
     chrome = site_nav.chrome("qa-compare.html", site_nav.BADGES["qa-compare.html"])
     gh_blob = "https://github.com/XnneHangLab/memory-bench/blob/main"
@@ -1357,7 +1387,14 @@ def render_qa_compare_html(boards: list[dict]) -> str:
         hidden_attr = "" if b_idx == 0 else " hidden"
         qa_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_qa_records.md"
         if b_idx < 4 and results:
-            probe_order = [p["probe_id"] for p in results[0].get("probes", [])]
+            raw_probe_order = [p["probe_id"] for p in results[0].get("probes", [])]
+            probe_order = [
+                pid
+                for _, pid in sorted(
+                    enumerate(raw_probe_order),
+                    key=lambda item: (_QA_DISPLAY_RANK.get(item[1], len(_QA_DISPLAY_RANK)), item[0]),
+                )
+            ]
             probe_maps = [{p["probe_id"]: p for p in r.get("probes", [])} for r in results]
             probe_blocks = []
             for pid in probe_order:
@@ -1518,7 +1555,7 @@ def render_qa_compare_html(boards: list[dict]) -> str:
 <section class="page-hero" id="qa-compare">
   <p class="eyebrow">SIDE-BY-SIDE Q&amp;A · 原始问答对照</p>
   <h1>同题多方案原始问答与注入片段对照</h1>
-  <p class="lead">顶部可直接在 <strong>统一 1k 预算主榜</strong> 与 <strong>开箱默认对照榜</strong> 之间切换；默认只展开题头徽章，按需过滤显隐性或记忆框架拉开分歧的题目即可。</p>
+  <p class="lead">顶部可直接在 <strong>统一 1k 预算主榜</strong> 与 <strong>开箱默认对照榜</strong> 之间切换；已把日常共鸣、熟知作品与强对照题排在前面，深奥文学鉴赏题靠后展示，也可按显隐性或记忆框架分歧自由筛选。</p>
   {_render_board_tabs(boards)}
   <div class="filter-bar">
     <div class="filter-group">
