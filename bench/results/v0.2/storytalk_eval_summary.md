@@ -4,7 +4,7 @@
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash`（零 bench 前置系统提示词）
 - **Memorize 执行模型**: `xnne-new/deepseek-flash`
-- **统一召回预算**: `1000` tokens（Bench 侧统一截断，与各框架默认出厂上限略不同，详见 [Baseline 说明](#baselines)）
+- **统一召回预算**: `1000` tokens（Bench 侧统一截断，与各框架出厂默认略不同，详见 [Baseline 说明](#baselines)）
 - **数据包 SHA-256**: `e25674689d5c4107`
 - **Mix 方案**: `two-pool-round-robin-intact-rubrics-v1`（确定性=True，每条只出现一次=True，Rubrics 连续完整=True）
 - **各池样本数**: {"target_rubrics": 8, "in_topic_no_rubrics": 12, "cross_topic_rubrics": 1, "cross_topic_no_rubrics": 12}
@@ -27,17 +27,17 @@
 
 ## 基线与参评方案具体形式说明
 
-> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。同时，所有参评记忆框架在送入模型前统一受 **`1000` tokens 召回上下文上限**约束（按各自原生排序得分逐条累加，与部分框架默认出厂上限不同——已主动放宽 `memU` 默认 `top_k=5` 候选限制、收紧 `Hindsight` 默认 `max_tokens=4096`）。
+> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。本报告为 **受控预算主榜轨道**：所有记忆框架统一受 `1000` tokens 召回上限约束（按各自原生排序得分逐条累加；已主动放宽 `memU` 原生 `top_k=5` 限制，收紧 `Hindsight` 原生 `max_tokens=4096`）。
 
 | 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位与默认配置差异说明 |
 | :--- | :--- | :--- | :--- |
 | `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |
 | `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |
 | `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |
-| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤与单位 Token 信息密度（默认配置差异：主动放宽内部 `top_k=5` 上限使其能用满 `1000` tokens 预算）。 |
-| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall` 多路融合召回候选事实与观察（reranker=`rrf`，候选上限 `50`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **图谱+向量记忆框架对比**。默认配置差异：原生出厂默认 `max_tokens=4096`（约 70～86 条 / ~5.6k 实际输入 tokens）与 `cross_encoder` 重排；本榜统一收紧至 `1000` tokens 并采用零 PyTorch 依赖的 `rrf`。 |
-| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（候选 `top_k=20`, `threshold=0.1`）语义检索，再经 Bench 统一按 `1000` tokens 截断拼接作答 | **事实抽取向量记忆框架对比**。默认配置差异：Mem0 SDK 默认 `limit=100`，本榜取 Top 20 候选并统一按 `1000` tokens 截断。 |
-| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, 候选 `limit=20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **无损 DAG 上下文引擎对比**。默认配置差异：`lcm_recall` 工具默认 `limit=8`、其 bench 默认 `20`，本榜按 20 候选接入并统一受 `1000` tokens 预算限制。 |
+| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **真实记忆框架基线**。主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `1000` tokens；开箱默认即 CLI 默认 `top_k=5`。 |
+| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall`（reranker=`rrf`，候选上限 `50`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **图谱+向量记忆框架对比**。原生出厂 `RecallRequest` 默认 `max_tokens=4096` 与 `local` CrossEncoder；免 PyTorch 本地轻量化环境采用 `rrf`。 |
+| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（原生默认 `top_k=20`, `threshold=0.1`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **事实抽取向量记忆框架对比**。本地开源版 `Memory.search()` 源码默认即 `top_k=20, threshold=0.1`。 |
+| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **无损 DAG 上下文引擎对比**。`lcm_recall` 工具源码默认 `_LCM_RECALL_DEFAULT_LIMIT=8`（其仓库 `RERANK_CANDIDATE_WINDOW=20`）。 |
 
 <a id="session-构造与混排"></a>
 

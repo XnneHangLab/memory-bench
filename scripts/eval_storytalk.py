@@ -736,16 +736,28 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     meta = report["meta"]
     mix = report["mix_plan"]
     max_tok = int(meta.get("max_recall_tokens") or 0)
-    tok_tag = f"≤{max_tok} tok" if max_tok > 0 else "unbounded"
-    adapter_notes = {
-        "no-memory": "零记忆下限（不给任何历史）",
-        "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
-        "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-        "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
-        "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
-        "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
-        "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
-    }
+    if max_tok > 0:
+        adapter_notes = {
+            "no-memory": "零记忆下限（不给任何历史）",
+            "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
+            "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
+            "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+        }
+        budget_desc = f"`{max_tok}` tokens（Bench 侧统一截断，与各框架出厂默认略不同，详见 [Baseline 说明](#baselines)）"
+    else:
+        adapter_notes = {
+            "no-memory": "零记忆下限（不给任何历史）",
+            "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
+            "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
+            "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}）",
+            "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
+            "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
+            "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
+        }
+        budget_desc = "无统一 Token 截断（**开箱默认对照轨道**：各框架按各自原生召回默认输出，请结合下方「平均实测召回 Token」对照阅读）"
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
         "",
@@ -753,7 +765,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         f"- **重判时间**: {meta.get('rejudged_at', '-')}",
         f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零 bench 前置系统提示词）",
         f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
-        f"- **统一召回预算**: {f'`{max_tok}` tokens（Bench 侧统一截断，与各框架默认出厂上限略不同，详见 [Baseline 说明](#baselines)）' if max_tok > 0 else '无统一 Token 截断'}",
+        f"- **统一召回预算**: {budget_desc}",
         f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
         f"- **Mix 方案**: `{mix['strategy']}`（确定性={mix['deterministic']}，每条只出现一次={mix['single_occurrence_verified']}，Rubrics 连续完整={mix['rubrics_contiguity_preserved']}）",
         f"- **各池样本数**: {json.dumps(mix['pool_counts'], ensure_ascii=False)}",
@@ -780,9 +792,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。"
         + (
-            f"同时，所有参评记忆框架在送入模型前统一受 **`{max_tok}` tokens 召回上下文上限**约束（按各自原生排序得分逐条累加，与部分框架默认出厂上限不同——已主动放宽 `memU` 默认 `top_k=5` 候选限制、收紧 `Hindsight` 默认 `max_tokens=4096`）。"
+            f"本报告为 **受控预算主榜轨道**：所有记忆框架统一受 `{max_tok}` tokens 召回上限约束（按各自原生排序得分逐条累加；已主动放宽 `memU` 原生 `top_k=5` 限制，收紧 `Hindsight` 原生 `max_tokens=4096`）。"
             if max_tok > 0
-            else ""
+            else "本报告为 **开箱默认对照轨道**：不加 Bench 侧统一 Token 截断，各记忆框架均按源码出厂默认召回上限执行（`memU top_k=5`、`LCM-X limit=8`、`Mem0 top_k=20`、`Hindsight max_tokens=4096`）。"
         ),
         "",
         "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位与默认配置差异说明 |",
@@ -790,19 +802,21 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `{meta.get('memu_retrieve_top_k', 20)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤与单位 Token 信息密度（默认配置差异：主动放宽内部 `top_k=5` 上限使其能用满 `{max_tok}` tokens 预算）。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | {'通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `' + str(meta.get('memu_retrieve_top_k', 20)) + '`），再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '通过常驻 `MemoryService` worker 使用出厂默认 `file.top_k=' + str(meta.get('memu_retrieve_top_k', 5)) + '`（不经过 Bench 截断）'} | **真实记忆框架基线**。{'主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `' + str(max_tok) + '` tokens；开箱默认即 CLI 默认 `top_k=5`。' if max_tok > 0 else '严格按 `RetrieveFileConfig.top_k=5` 出厂默认执行。'} |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
+        htop = meta.get("hindsight_recall_top_k", 50)
+        htok = meta.get("hindsight_recall_max_tokens", 4096)
         lines.append(
-            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回候选事实与观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`，候选上限 `{meta.get('hindsight_recall_top_k', 50)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **图谱+向量记忆框架对比**。默认配置差异：原生出厂默认 `max_tokens=4096`（约 70～86 条 / ~5.6k 实际输入 tokens）与 `cross_encoder` 重排；本榜统一收紧至 `{max_tok}` tokens 并采用零 PyTorch 依赖的 `rrf`。 |"
+            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | {'调用原生 `POST /memories/recall`（reranker=`' + str(meta.get('hindsight_reranker', 'rrf')) + '`，候选上限 `' + str(htop) + '`），再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '调用原生 `POST /memories/recall` 默认 `budget=mid, max_tokens=' + str(htok) + '`（不设额外条数/Token 截断；轻量化本地环境采用 `rrf`）'} | **图谱+向量记忆框架对比**。原生出厂 `RecallRequest` 默认 `max_tokens=4096` 与 `local` CrossEncoder；免 PyTorch 本地轻量化环境采用 `rrf`。 |"
         )
     if any(r.get("adapter") == "mem0" for r in report["results"]):
         lines.append(
-            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（候选 `top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索，再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **事实抽取向量记忆框架对比**。默认配置差异：Mem0 SDK 默认 `limit=100`，本榜取 Top {meta.get('mem0_top_k', 20)} 候选并统一按 `{max_tok}` tokens 截断。 |"
+            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（原生默认 `top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，全量保留检索结果不做二次截断'} | **事实抽取向量记忆框架对比**。本地开源版 `Memory.search()` 源码默认即 `top_k=20, threshold=0.1`。 |"
         )
     if any(r.get("adapter") == "lcm-x" for r in report["results"]):
         lines.append(
-            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, 候选 `limit={meta.get('lcmx_recall_limit', 20)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **无损 DAG 上下文引擎对比**。默认配置差异：`lcm_recall` 工具默认 `limit=8`、其 bench 默认 `20`，本榜按 20 候选接入并统一受 `{max_tok}` tokens 预算限制。 |"
+            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 20)}`）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，按工具默认不经 Bench 二次截断'} | **无损 DAG 上下文引擎对比**。`lcm_recall` 工具源码默认 `_LCM_RECALL_DEFAULT_LIMIT=8`（其仓库 `RERANK_CANDIDATE_WINDOW=20`）。 |"
         )
     lines.extend([
         "",
@@ -1252,6 +1266,7 @@ def main() -> None:
                 "hindsight_embed_model": hcfg.embed_model,
                 "hindsight_reranker": hcfg.reranker_provider,
                 "hindsight_recall_top_k": hcfg.recall_top_k,
+                "hindsight_recall_max_tokens": hcfg.recall_max_tokens,
             })
             had = HindsightAdapter(hcfg)
             results_by_name[name] = evaluate_adapter(

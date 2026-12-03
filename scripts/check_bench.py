@@ -741,9 +741,11 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 """
 
 
-def _version_sort_key(version_name: str) -> tuple[tuple[int, ...], str]:
+def _version_sort_key(version_name: str) -> tuple[tuple[int, ...], int, str]:
     nums = tuple(int(n) for n in re.findall(r"\d+", version_name))
-    return (nums, version_name)
+    # Put primary controlled track (e.g. "v0.2") ahead of variant suffixes (e.g. "v0.2-default") under reverse=True
+    is_primary = 1 if "-" not in version_name else 0
+    return (nums, is_primary, version_name)
 
 
 def discover_result_boards() -> list[dict]:
@@ -767,12 +769,19 @@ def discover_result_boards() -> list[dict]:
             topic = rfile.name.split("_", 1)[0]
             topic_title = {"storytalk": "StoryTalk", "coding": "Coding"}.get(topic, topic.title())
             board_id = f"{vdir.name}-{topic}"
+            max_tok = int((data.get("meta") or {}).get("max_recall_tokens") or 0)
+            if vdir.name.endswith("-default") or max_tok <= 0:
+                track_tag = "开箱默认对照"
+                base_ver = vdir.name.removesuffix("-default")
+            else:
+                track_tag = f"主榜 · {max_tok} tok 预算"
+                base_ver = vdir.name
             boards.append({
                 "board_id": board_id,
                 "version": vdir.name,
                 "topic": topic,
                 "topic_title": topic_title,
-                "label": f"{vdir.name} · {topic_title}",
+                "label": f"{base_ver} · {topic_title}（{track_tag}）",
                 "report": data,
                 "dir_rel": f"bench/results/{vdir.name}",
                 "report_name": rfile.name,
@@ -884,14 +893,24 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
-            if aname == "memu":
-                note = f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
-            elif aname == "hindsight":
-                note = f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
-            elif aname == "mem0":
-                note = f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
-            elif aname == "lcm-x":
-                note = f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+            if max_tok > 0:
+                if aname == "memu":
+                    note = f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                elif aname == "hindsight":
+                    note = f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                elif aname == "mem0":
+                    note = f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                elif aname == "lcm-x":
+                    note = f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+            else:
+                if aname == "memu":
+                    note = f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}）"
+                elif aname == "hindsight":
+                    note = f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）"
+                elif aname == "mem0":
+                    note = f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）"
+                elif aname == "lcm-x":
+                    note = f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）"
 
             if aname == "full-history":
                 note_html = '全量混排会话原样直塞上下文（详见 <a href="#session-mix">Session 构造与混排</a>）'
@@ -964,7 +983,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f"跨题高价值 {pool_counts.get('cross_topic_rubrics', '-')} · "
             f"跨题干扰 {pool_counts.get('cross_topic_no_rubrics', '-')}"
         )
-        budget_notice = f' · 召回预算 <code>{max_tok} tokens</code>' if max_tok > 0 else ""
+        budget_notice = f' · 召回预算 <code>{max_tok} tokens</code>' if max_tok > 0 else ' · 赛道 <code>开箱默认（无统一 Token 截断）</code>'
 
         score_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
@@ -1149,9 +1168,9 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 <main id="main">
 
 <section class="page-hero" id="boards">
-  <p class="eyebrow">LEADERBOARD · 多版本跑分结果看板</p>
+  <p class="eyebrow">LEADERBOARD · 双赛道跑分看板</p>
   <h1>实测跑分榜：<span>正题记多牢 (P)</span> vs <span>干扰挡多干净 (N)</span></h1>
-  <p class="lead">本页由 <code>bench/results/&lt;version&gt;/</code> 自动扫描并渲染生成。随着 <code>v0.2</code>、<code>v0.3</code> 等后续版本与新框架接入归档，顶部版本标签页与底部跨版本演进表会自动收录全部榜单，方便横向对比与回归追踪。</p>
+  <p class="lead">本页由 <code>bench/results/&lt;version&gt;/</code> 自动扫描渲染。支持<strong>双赛道切换</strong>：<strong>主榜（统一 <code>1,000 tokens</code> 预算）</strong>剥离各框架默认配额差异，检验同等上下文预算下的单位信息密度与抗噪能力；<strong>开箱默认对照榜</strong>还原各框架源码原生默认召回（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code>），并附带实际 Token 账单与耗时。</p>
 
   <div class="ver-tabs" role="tablist" aria-label="评测版本榜单切换">
     {"".join(tabs_html)}
@@ -1162,17 +1181,17 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 <section id="baselines">
   <p class="eyebrow">01 / BASELINES &amp; SYSTEMS</p>
   <h2>给外部读者的说明：每个 Baseline 具体是怎么测的？</h2>
-  <p>为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架的效果，所有方案在提问作答阶段均强制遵守<strong>零 Bench 前置系统提示词（Prompt Injection = None）</strong>：记忆模块吐出什么，就仅将「召回文本（无记忆时为空）+ 原始问题」交给同一底层回答模型。同时，为了消除“1 条长摘要 vs 1 条半句话事实”造成的粒度不公与“默认放行海量上下文”的刷分漏洞，所有参评记忆框架均受统一 <strong><code>1,000 tokens</code> 召回预算</strong>约束（下文已逐一标明与各自出厂默认配置的差异）。</p>
+  <p>为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架的效果，所有方案在提问作答阶段均强制遵守<strong>零 Bench 前置系统提示词（Prompt Injection = None）</strong>：记忆模块吐出什么，就仅将「召回文本（无记忆时为空）+ 原始问题」交给同一底层回答模型。主榜轨道额外施加统一 <strong><code>1,000 tokens</code> 召回预算</strong>以消除粒度不公与“塞爆长窗”红利；切换到「开箱默认对照」标签页则不设统一截断，直接反映各工具源码出厂默认配置（均共用同一套 <code>bge-m3</code> 写入库，无需重复 <code>memorize</code>）。</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>评测定位与默认配置差异</th></tr></thead>
+    <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>评测定位与默认配置说明</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
       <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 构造方案</a> 原样保留全部独立会话</td><td>不做检索，每题把全部独立会话按时序带 <code>[session #N | topic/node_id]</code> 标题全文直塞上下文</td><td><strong>全量吞噪对照</strong>：检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错表现。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有干扰会话</td><td>按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 <code>用户：/助手：</code> 轮次原文注入上下文（隐藏 <code>node_id</code> 标签暗示）</td><td><strong>零干扰原文参考上限</strong>：测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。</td></tr>
-      <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>通过常驻 <code>MemoryService</code> worker 主动放宽内部默认限制（<code>file.top_k</code> 从原生 <code>5</code> 放宽至 <code>20</code> 候选），再由 Bench 统一按 <code>1,000 tokens</code> 截断拼接作答</td><td><strong>端到端框架实测</strong>：验证长期沉淀提炼与单位 Token 信息密度。<small>（默认配置差异：主动放宽内部 <code>top_k=5</code> 上限以用满 1k tokens 预算，并消除了 CLI 冷启动耗时）</small></td></tr>
-      <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间 + <code>rrf</code>）融合召回候选（最多 50 条），再由 Bench 统一按 <code>1,000 tokens</code> 截断作答</td><td><strong>端到端图谱+向量记忆框架对比</strong>。<small>（默认配置差异：出厂默认 <code>max_tokens=4096</code> ≈ 70～86 条 / ~5.6k 实测 tokens 且默认带 <code>cross_encoder</code>；本榜统一收紧至 <code>1,000 tokens</code> 并用零 PyTorch 依赖的 <code>rrf</code>）</small></td></tr>
-      <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code>（候选 <code>top_k=20, threshold=0.1</code>）语义检索，再由 Bench 统一按 <code>1,000 tokens</code> 截断拼接作答</td><td><strong>事实抽取向量记忆框架对比</strong>。<small>（默认配置差异：SDK 默认 <code>limit=100</code>，本榜取 Top 20 候选并受 <code>1,000 tokens</code> 预算限制）</small></td></tr>
-      <tr><th><code>lcm-x</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF + 引用校验回水，候选 <code>limit=20</code>），再由 Bench 统一按 <code>1,000 tokens</code> 截断作答</td><td><strong>无损 DAG 上下文引擎对比</strong>。<small>（默认配置差异：工具默认 <code>limit=8</code>、其 bench 默认 <code>20</code>，本榜取 20 候选并受 <code>1,000 tokens</code> 预算限制）</small></td></tr>
+      <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>通过常驻 <code>MemoryService</code> worker 检索，主榜将 <code>file.top_k</code> 放宽至 <code>20</code> 后按 <code>1,000 tokens</code> 截断；开箱默认即 CLI 默认 <code>file.top_k=5</code></td><td><strong>端到端框架实测</strong>：验证长期沉淀提炼与抗噪能力。<small>（源码默认：<code>RetrieveFileConfig.top_k=5</code>，开箱约 ~500 tokens；主榜主动放宽以用满 1k 预算并消除冷启动）</small></td></tr>
+      <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路融合召回（<code>budget=mid</code>）；主榜取候选按 <code>1,000 tokens</code> 截断，开箱默认按原生 <code>max_tokens=4096</code> 不截条数放行</td><td><strong>端到端图谱+向量记忆框架对比</strong>。<small>（源码默认：<code>RecallRequest</code> 无 <code>top_k</code>、默认 <code>max_tokens=4096</code> ≈ 64～86 条 / ~5.6k tokens；免 PyTorch 本地轻量化环境重排采用 <code>rrf</code> 而非 <code>local</code> CrossEncoder）</small></td></tr>
+      <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code>（原生默认 <code>top_k=20, threshold=0.1</code>）；主榜按 <code>1,000 tokens</code> 截断，开箱默认保留全部 Top 20 事实</td><td><strong>事实抽取向量记忆框架对比</strong>。<small>（源码默认：本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>）</small></td></tr>
+      <tr><th><code>lcm-x</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF + 引用校验回水）；主榜候选 <code>20</code> 再按 <code>1,000 tokens</code> 截断，开箱默认采用工具默认 <code>limit=8</code></td><td><strong>无损 DAG 上下文引擎对比</strong>。<small>（源码默认：<code>_LCM_RECALL_DEFAULT_LIMIT=8</code>，其仓库自带评测脚本常用 <code>20</code>）</small></td></tr>
     </tbody>
   </table></div>
 </section>

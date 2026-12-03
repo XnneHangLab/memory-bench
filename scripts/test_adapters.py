@@ -212,6 +212,8 @@ def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
         cfg = HindsightConfig.from_env(bank_id="test-bank", fresh_db=True)
         assert cfg.database_url.startswith("pg0://")
         assert cfg.recall_top_k == 50
+        cfg_unbounded = HindsightConfig(bank_id="test-bank", recall_top_k=0)
+        assert cfg_unbounded.recall_top_k == 0
         assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3"
         assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
         assert cfg.llm_model == "deepseek-flash" and cfg.llm_reasoning_effort == "none"
