@@ -191,10 +191,12 @@ def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
         assert parsed_ex["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
         assert parsed_ex["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
         assert parsed_ex["HINDSIGHT_API_DATABASE_URL"].startswith("pg0://")
+        assert parsed_ex["HINDSIGHT_RECALL_TOP_K"] == "5"
         assert "docker" not in parsed_ex["HINDSIGHT_API_DATABASE_URL"].lower()
 
         cfg = HindsightConfig.from_env(bank_id="test-bank", fresh_db=True)
         assert cfg.database_url.startswith("pg0://")
+        assert cfg.recall_top_k == 5
         assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3"
         assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
         assert cfg.llm_model == "deepseek-flash" and cfg.llm_reasoning_effort == "none"
@@ -236,8 +238,10 @@ def assert_mem0_adapter(st: dict, cd: dict) -> None:
         assert parsed_ex["MEM0_LLM_PROVIDER"] == "openai"
         assert parsed_ex["MEM0_LLM_MODEL"] == "deepseek-flash"
         assert parsed_ex["MEM0_LLM_REASONING_EFFORT"] == "none"
+        assert parsed_ex["MEM0_TOP_K"] == "5"
 
         cfg = Mem0Config.from_env(user_id="test-user", storage_dir=tmp_dir / "mem0_db", fresh_db=True)
+        assert cfg.top_k == 5
         assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3" and cfg.embed_dims == 1024
         assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
         assert cfg.llm_provider == "openai" and cfg.llm_model == "deepseek-flash"
@@ -299,8 +303,10 @@ def assert_lcmx_adapter(st: dict, cd: dict) -> None:
         assert parsed_ex["LCMX_EMBED_MODEL"] == "bge-m3"
         assert parsed_ex["LCMX_OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
         assert parsed_ex["LCMX_RECALL_DETAIL"] == "answer_ready"
+        assert parsed_ex["LCMX_RECALL_LIMIT"] == "5"
 
         cfg = LcmXConfig.from_env(storage_dir=tmp_dir / "lcmx_db", fresh_db=True)
+        assert cfg.recall_limit == 5
         assert cfg.embedding_provider == "ollama" and cfg.embedding_model == "bge-m3"
         assert cfg.ollama_base_url == "http://127.0.0.1:11434"
         assert cfg.recall_detail == "answer_ready"

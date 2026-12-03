@@ -104,6 +104,7 @@ class HindsightConfig:
     batch_size: int = 3
     recall_budget: str = "mid"
     recall_max_tokens: int = 4096
+    recall_top_k: int = 5
     recall_types: list[str] | None = None
     recall_include_chunks: bool = False
     fresh_db: bool = True
@@ -115,6 +116,8 @@ class HindsightConfig:
     def __post_init__(self) -> None:
         if self.batch_size < 1:
             raise ValueError(f"Hindsight batch_size must be positive, got {self.batch_size}")
+        if self.recall_top_k < 1:
+            raise ValueError(f"Hindsight recall_top_k must be >= 1, got {self.recall_top_k}")
 
     @classmethod
     def from_env(
@@ -169,6 +172,7 @@ class HindsightConfig:
             embed_model=embed_model,
             embed_api_key=(os.environ.get("HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY") or "ollama").strip(),
             reranker_provider=(os.environ.get("HINDSIGHT_API_RERANKER_PROVIDER") or "rrf").strip(),
+            recall_top_k=int((os.environ.get("HINDSIGHT_RECALL_TOP_K") or "5").strip()),
             enable_auto_consolidation=auto_cons_raw in ("1", "true", "yes"),
             fresh_db=fresh_db,
             logs_dir=logs_dir,
@@ -473,7 +477,7 @@ class HindsightAdapter(MemoryAdapter):
         latency_ms = (time.monotonic() - started) * 1000.0
 
         chunks: list[RetrievedChunk] = []
-        for res in raw.get("results") or []:
+        for res in (raw.get("results") or [])[: self.config.recall_top_k]:
             text = str(res.get("text") or "").strip()
             if not text:
                 continue

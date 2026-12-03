@@ -1,6 +1,6 @@
 # StoryTalk `(P, N)` 评测报告
 
-- **评测时间**: 2026-12-03 11:16:58 +0800
+- **评测时间**: 2026-12-03 11:57:48 +0800
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash`（零 bench 前置系统提示词）
 - **Memorize 执行模型**: `xnne-new/deepseek-flash`
@@ -17,10 +17,10 @@
 | `no-memory` | **29.3** | **0.0** | 21.7% | 零记忆下限（不给任何历史） |
 | `full-history` | **72.8** | **100.0** | 65.2% | 全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)） |
 | `oracle` | **89.1** | **0.0** | 82.6% | 零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)） |
-| `memu` | **60.9** | **54.2** | 47.8% | memU 端到端记忆框架（batch_size=3, max_chars=24000） |
-| `hindsight` | **82.6** | **100.0** | 69.6% | Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed=bge-m3） |
-| `mem0` | **81.5** | **91.4** | 78.3% | Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed=bge-m3） |
-| `lcm-x` | **88.0** | **88.4** | 73.9% | LCM-X 无损上下文引擎（本地 SQLite + 三路 RRF 召回，零 Docker，embed=bge-m3） |
+| `memu` | **60.9** | **54.2** | 47.8% | memU 文件摘要记忆（单跳向量召回 · bge-m3 · top_k=5） |
+| `hindsight` | **39.1** | **81.4** | 26.1% | Hindsight 图谱+观察记忆（多路 rrf 召回 · bge-m3 · top_k=5） |
+| `mem0` | **71.7** | **69.6** | 56.5% | Mem0 原子事实记忆（Qdrant 语义检索 · bge-m3 · top_k=5） |
+| `lcm-x` | **79.3** | **73.9** | 65.2% | LCM-X 无损上下文 DAG（三路 RRF 召回 · bge-m3 · top_k=5） |
 
 <a id="baselines"></a>
 
@@ -33,10 +33,10 @@
 | `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |
 | `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |
 | `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |
-| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |
-| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall` 多路融合召回事实与观察（reranker=`rrf`）并拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |
-| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（`top_k=20`, `threshold=0.1`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |
-| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=20`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |
+| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索（`top_k=5`），仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |
+| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall` 多路融合召回并取 Top 5 条事实/观察（reranker=`rrf`）拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |
+| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（`top_k=5`, `threshold=0.1`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |
+| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=5`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |
 
 <a id="session-构造与混排"></a>
 
@@ -57,9 +57,9 @@
 | `full-history` | 85.0 | 50.0 | 100.0 | 100.0 | 100.0 | 25.0 | 是 | 70.8 |
 | `oracle` | 91.7 | 84.4 | 0.0 | 0.0 | 0.0 | 25.0 | 否 | - |
 | `memu` | 60.0 | 62.5 | 87.5 | 4.3 | 70.8 | 0.0 | 是 | 56.2 |
-| `hindsight` | 83.3 | 81.2 | 100.0 | 100.0 | 100.0 | 25.0 | 是 | 70.8 |
-| `mem0` | 85.0 | 75.0 | 100.0 | 78.3 | 95.8 | 25.0 | 是 | 70.8 |
-| `lcm-x` | 90.0 | 84.4 | 100.0 | 65.2 | 100.0 | 0.0 | 是 | 91.7 |
+| `hindsight` | 46.7 | 25.0 | 100.0 | 60.9 | 83.3 | 25.0 | 是 | 50.0 |
+| `mem0` | 80.0 | 56.2 | 100.0 | 13.0 | 95.8 | 25.0 | 是 | 64.6 |
+| `lcm-x` | 86.7 | 65.6 | 100.0 | 21.7 | 100.0 | 25.0 | 是 | 85.4 |
 
 ## 公开 Mix 完整调度表（用于跨框架复现）
 

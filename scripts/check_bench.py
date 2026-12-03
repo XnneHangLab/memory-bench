@@ -869,14 +869,14 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
-            if aname == "memu" and meta.get("memu_batch_size"):
-                note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
-            elif aname == "hindsight" and meta.get("hindsight_embed_model"):
-                note = f"Hindsight 端到端记忆（pg0 + {meta.get('hindsight_embed_model')} + {meta.get('hindsight_reranker', 'rrf')}）"
-            elif aname == "mem0" and meta.get("mem0_embed_model"):
-                note = f"Mem0 端到端记忆（Qdrant 本地磁盘 + {meta.get('mem0_embed_model')} + top_k={meta.get('mem0_top_k', 20)}）"
-            elif aname == "lcm-x" and meta.get("lcmx_embed_model"):
-                note = f"LCM-X 无损记忆（SQLite DAG + {meta.get('lcmx_embed_model')} + lcm_recall/{meta.get('lcmx_recall_detail', 'answer_ready')}）"
+            if aname == "memu":
+                note = f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · top_k=5）"
+            elif aname == "hindsight":
+                note = f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · top_k={meta.get('hindsight_recall_top_k', 5)}）"
+            elif aname == "mem0":
+                note = f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · top_k={meta.get('mem0_top_k', 5)}）"
+            elif aname == "lcm-x":
+                note = f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · top_k={meta.get('lcmx_recall_limit', 5)}）"
 
             if aname == "full-history":
                 note_html = '全量混排会话原样直塞上下文（详见 <a href="#session-mix">Session 构造与混排</a>）'
@@ -974,8 +974,14 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                                 f'<pre class="qa-snippet-body">{esc(excerpt)}</pre>'
                                 f'</div>'
                             )
+                        total_chunks = int(pr.get("retrieved_chunks_count") or len(snip_items))
+                        snip_title = (
+                            f"注入的辅助记忆片段（共 {total_chunks} 条，展示前 {len(snip_items)} 条）"
+                            if total_chunks > len(snip_items)
+                            else f"注入的辅助记忆片段（{len(snip_items)} 条）"
+                        )
                         aux_html = (
-                            f'<details class="qa-snippets"><summary>注入的辅助记忆片段（{len(snip_items)} 条）</summary>'
+                            f'<details class="qa-snippets"><summary>{snip_title}</summary>'
                             f'<div class="qa-snippet-list">{"".join(snip_items)}</div></details>'
                             if snip_items
                             else ""
@@ -1105,10 +1111,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
       <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 构造方案</a> 原样保留全部独立会话</td><td>不做检索，每题把全部独立会话按时序带 <code>[session #N | topic/node_id]</code> 标题全文直塞上下文</td><td><strong>全量吞噪对照</strong>：检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错表现。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有干扰会话</td><td>按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 <code>用户：/助手：</code> 轮次原文注入上下文（隐藏 <code>node_id</code> 标签暗示）</td><td><strong>零干扰原文参考上限</strong>：测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。</td></tr>
-      <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
-      <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
-      <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
-      <tr><th><code>lcm-x</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF 融合 + 引用校验回水）拼接问题作答</td><td><strong>无损 DAG 上下文引擎对比</strong>：同在零提示词规则下检验“全量保留 + 混合三路精确回捞”的记忆表现。</td></tr>
+      <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳向量检索（<code>top_k=5</code>），将 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
+      <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间 + <code>rrf</code>）融合召回并截取 Top <code>5</code> 拼接作答</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词与 <code>top_k=5</code> 下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
+      <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code>（<code>top_k=5, threshold=0.1</code>）语义检索原子事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词与 <code>top_k=5</code> 下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
+      <tr><th><code>lcm-x</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF + 引用校验回水，<code>limit=5</code>）拼接问题作答</td><td><strong>无损 DAG 上下文引擎对比</strong>：同在零提示词与 <code>top_k=5</code> 下检验“全量保留 + 混合三路精确回捞”的记忆表现。</td></tr>
     </tbody>
   </table></div>
 </section>

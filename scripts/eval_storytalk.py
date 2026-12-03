@@ -650,10 +650,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "no-memory": "零记忆下限（不给任何历史）",
         "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
         "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-        "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
-        "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
-        "mem0": f"Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed={meta.get('mem0_embed_model', 'bge-m3')}）",
-        "lcm-x": f"LCM-X 无损上下文引擎（本地 SQLite + 三路 RRF 召回，零 Docker，embed={meta.get('lcmx_embed_model', 'bge-m3')}）",
+        "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · top_k=5）",
+        "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · top_k={meta.get('hindsight_recall_top_k', 5)}）",
+        "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · top_k={meta.get('mem0_top_k', 5)}）",
+        "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · top_k={meta.get('lcmx_recall_limit', 5)}）",
     }
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
@@ -693,19 +693,19 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索（`top_k=5`），仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
-            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回事实与观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`）并拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |"
+            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回并取 Top {meta.get('hindsight_recall_top_k', 5)} 条事实/观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`）拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |"
         )
     if any(r.get("adapter") == "mem0" for r in report["results"]):
         lines.append(
-            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（`top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |"
+            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（`top_k={meta.get('mem0_top_k', 5)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |"
         )
     if any(r.get("adapter") == "lcm-x" for r in report["results"]):
         lines.append(
-            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 20)}`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |"
+            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 5)}`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |"
         )
     lines.extend([
         "",
@@ -870,9 +870,15 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
             elif aname == "no-memory" or not ret_srcs:
                 lines.append("- **注入上下文**: 无（仅输入当前问题）。")
             else:
+                total_chunks = int(p.get("retrieved_chunks_count") or len(ret_srcs))
+                sum_label = (
+                    f"注入的辅助记忆片段（共 {total_chunks} 条，展示前 {len(ret_srcs)} 条）"
+                    if total_chunks > len(ret_srcs)
+                    else f"注入的辅助记忆片段（{len(ret_srcs)} 条）"
+                )
                 lines.append("")
                 lines.append("<details>")
-                lines.append(f"<summary>注入的辅助记忆片段（{len(ret_srcs)} 条）</summary>")
+                lines.append(f"<summary>{sum_label}</summary>")
                 lines.append("")
                 for idx, src in enumerate(ret_srcs, start=1):
                     label = src.get("source") or src.get("track") or f"snippet-{idx}"
@@ -957,14 +963,15 @@ def main() -> None:
     parser.add_argument("--hindsight-bank-id", default="storytalk")
     parser.add_argument("--hindsight-batch-size", type=int, default=3)
     parser.add_argument("--hindsight-recall-budget", default="mid", choices=("low", "mid", "high"))
+    parser.add_argument("--hindsight-top-k", type=int, default=int(os.environ.get("HINDSIGHT_RECALL_TOP_K", "5")))
     parser.add_argument("--mem0-repo", type=Path, default=Path(os.environ.get("MEM0_REPO", r"C:\lab\mem0")))
     parser.add_argument("--mem0-storage-dir", type=Path, default=None, help="Isolated local directory for Mem0 Qdrant+SQLite store")
     parser.add_argument("--mem0-user-id", default=os.environ.get("MEM0_USER_ID", "storytalk"))
-    parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "20")))
+    parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "5")))
     parser.add_argument("--mem0-threshold", type=float, default=float(os.environ.get("MEM0_THRESHOLD", "0.1")))
     parser.add_argument("--lcmx-repo", type=Path, default=Path(os.environ.get("LCMX_REPO", r"C:\lab\lcm-x")))
     parser.add_argument("--lcmx-storage-dir", type=Path, default=None, help="Isolated local directory for LCM-X SQLite DB")
-    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "20")))
+    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "5")))
     parser.add_argument(
         "--lcmx-recall-detail",
         default=os.environ.get("LCMX_RECALL_DETAIL", "answer_ready"),
@@ -1084,6 +1091,7 @@ def main() -> None:
             hcfg.hindsight_repo = args.hindsight_repo
             hcfg.batch_size = args.hindsight_batch_size
             hcfg.recall_budget = args.hindsight_recall_budget
+            hcfg.recall_top_k = args.hindsight_top_k
             hcfg.embed_model = args.ollama_model
             ollama_v1 = args.ollama_base_url.rstrip("/")
             if not ollama_v1.endswith("/v1"):
@@ -1097,6 +1105,7 @@ def main() -> None:
                 "hindsight_llm_model": hcfg.llm_model,
                 "hindsight_embed_model": hcfg.embed_model,
                 "hindsight_reranker": hcfg.reranker_provider,
+                "hindsight_recall_top_k": hcfg.recall_top_k,
             })
             had = HindsightAdapter(hcfg)
             results_by_name[name] = evaluate_adapter(
