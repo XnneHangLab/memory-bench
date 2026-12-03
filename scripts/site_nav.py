@@ -20,10 +20,21 @@ SECTIONS = {
     "storytalk.html": [("card", "角色卡：大肥鱼"), ("nodes", "rubrics/ 八个对话 Node"), ("distractors", "对抗 Topic：Coding"), ("coverage", "题库覆盖统计")],
     "coding.html": [("rubric-scope", "Coding Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "对抗 Topic：StoryTalk"), ("coverage", "题库覆盖统计")],
     "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
-    "leaderboard.html": [("boards", "各版本评分榜"), ("baselines", "Baseline 具体形式"), ("session-mix", "Session 构造与混排"), ("qa-compare", "同题四方对比"), ("whitebox", "白盒记忆与 Mix"), ("history", "跨版本对比趋势")],
+    "leaderboard.html": [("overview", "双赛道对比图"), ("boards", "各赛道详细跑分"), ("explore-bench", "延伸专页入口"), ("history", "跨赛道演进总表")],
+    "protocol.html": [("tracks", "双赛道设计原则"), ("baselines", "七方案接入与默认差异"), ("session-mix", "Session 构造与混排")],
+    "qa-compare.html": [("qa-compare", "同题多方案原始问答")],
+    "whitebox.html": [("whitebox", "白盒记忆与 Mix 调度")],
     "roadmap.html": [("overview", "当前进度总览"), ("phases", "分阶段里程碑"), ("next", "第二次推进清单")],
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
+
+LEADERBOARD_SUITE = ("leaderboard.html", "protocol.html", "qa-compare.html", "whitebox.html")
+LEADERBOARD_LINKS = [
+    ("leaderboard.html", "总榜视图"),
+    ("qa-compare.html", "同题问答对照"),
+    ("whitebox.html", "白盒记忆审计"),
+    ("protocol.html", "Baseline 与混排规则"),
+]
 
 
 def pages():
@@ -42,11 +53,23 @@ def pages():
 
 def chrome(current, badge):
     header_links, nav = [], []
+    lb_active = current in LEADERBOARD_SUITE
     for file, nav_label, header_label in pages():
-        here = ' aria-current="page"' if file == current else ""
-        header_links.append(f'    <a href="{file}"{here}>{escape(header_label)}</a>')
+        is_here = (file == current) or (file == "leaderboard.html" and lb_active)
+        here = ' aria-current="page"' if (file == current) else ""
+        header_here = ' aria-current="page"' if is_here else ""
+        header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
         nav.append(f'  <a class="nav-page" href="{file}"{here}>{escape(nav_label)}</a>')
-        if file == current:
+        if file == "leaderboard.html" and lb_active:
+            sub_items = [
+                f'<a href="{sub_f}"{(" aria-current=\"page\"" if sub_f == current else "")}>{escape(sub_t)}</a>'
+                for sub_f, sub_t in LEADERBOARD_LINKS
+            ]
+            for sec_id, sec_title in SECTIONS.get(current, []):
+                if sec_id not in ("qa-compare", "whitebox"):
+                    sub_items.append(f'<a href="#{sec_id}">· {escape(sec_title)}</a>')
+            nav.append('  <div class="nav-sub">' + "".join(sub_items) + "</div>")
+        elif file == current:
             sections = SECTIONS[file]
             nav.append('  <div class="nav-sub">' + "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in sections) + "</div>")
     return "\n".join([
@@ -75,6 +98,9 @@ BADGES = {
     "coding.html": "v0.2 · Coding",
     "rubrics.html": "v0.2 · 评分规范",
     "leaderboard.html": "v0.2 · 跑分榜",
+    "protocol.html": "v0.2 · 评测口径",
+    "qa-compare.html": "v0.2 · 问答对照",
+    "whitebox.html": "v0.2 · 白盒审计",
     "roadmap.html": "v0.2 · 路线图",
     "references.html": "v0.2 · 参考",
 }
