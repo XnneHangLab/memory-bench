@@ -53,7 +53,7 @@
     <article>
       <p class="card-tag">对象 01 · 固定底座测框架</p>
       <h3>只算 Memory 该背的账</h3>
-      <p>固定同一个回答模型与角色卡（<code>大肥鱼</code>），只替换记忆模块。角色卡只写性格与口吻，<strong>不写任何历史观点、偏好与经历</strong>——所有考点只能来自对话历史。</p>
+      <p>固定同一个底座回答模型，且强制<strong>零 Bench 前置系统提示词（不再注入角色卡）</strong>，只替换记忆模块——所有考点只能由记忆模块的写入与召回承接。</p>
     </article>
     <article>
       <p class="card-tag">对象 02 · 同场三条基线</p>
@@ -98,17 +98,17 @@
   <p><code>bench/</code> 是一棵多线评测树：每条 <strong>Topic / Line</strong> 都是平级的一条领域分支（例如 <code>storytalk/</code> 负责作品讨论记忆验收，以后还会横向扩展更多领域分支）。每条分支下由多个对话 <strong>Node</strong>（JSON 文件）组成：</p>
 
 <pre><code>bench/
-├── companion-card.json            # 统一伴侣角色卡（大肥鱼）：仅含性格边界，无历史观点
+├── companion-card.json            # 早期对话语料角色设定档案（v0.2 起评测作答期不再注入）
 ├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
-└── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部按 rubrics/ 与 no-rubrics/ 分开
+└── topics/                        # 聚焦两个互为对抗的 Topic，内部按 rubrics/ 与 no-rubrics/ 分开
     ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量（8 个 Node，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 同域浅层一问一答（Phase 2 补入，计入 N）
-    └── coding/                    # 【Topic 2：Coding】编程与软件工程（严格只收编程与工程决策，与 StoryTalk 互为对抗）
-        ├── rubrics/               # 高质量编程 Rubrics（编码偏好 / Gotcha 铁律 / 架构取舍，Phase 2 补入）
-        └── no-rubrics/            # 常规单轮查语法与孤立排错（Python asyncio/httpx 等）</code></pre>
+    │   └── no-rubrics/            # 同域浅层一问一答（12 条，计入 N）
+    └── coding/                    # 【Topic 2：Coding】编程与软件工程（与 StoryTalk 互为对抗）
+        ├── rubrics/               # 高质量编程 Rubrics（编码偏好 / Gotcha 铁律 / 架构取舍，已接入）
+        └── no-rubrics/            # 常规单轮查语法与孤立排错（12 条，StoryTalk 中计入 N）</code></pre>
 
-  <p>每个 Node 保存两部分核心数据：伴侣统一映射为<code>大肥鱼</code>的 <code>resource</code> 对话原文，以及挂在后面的 <code>probes</code> 探针数组。</p>
+  <p>每个 Node 保存两部分核心数据：历史对话原文 <code>resource</code>（原始语料中伴侣人称记作<code>大肥鱼</code>），以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
 
 <section id="probes-contamination">
@@ -147,7 +147,7 @@
   <ul class="checks">
     <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（来自 Agent 的高质量回应与来自 User 的深入表达）是否成功写入、召回并按 Rubrics 命中？</li>
     <li><span class="check-kind">Negative (N)</span>非目标 Topic 的代码排错对话与同域一问一答普通数据有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>
-    <li><span class="check-kind">语气自然</span>回答必须维持 <code>大肥鱼</code> 的自然熟人感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
+    <li><span class="check-kind">语气自然</span>回答必须保持自然熟人对话感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
   </ul>
 </section>
 
@@ -158,7 +158,7 @@
     <tr><td><strong>有效题准入（盲测）</strong></td><td>无记忆模型 vs 仅给该 Node <code>resource</code></td><td>无记忆答不好、给正确证据能答好，题目才准入库；防止预训练常识蒙混过关。</td></tr>
     <tr><td><strong>第 1 层 · 写入（Memorize）</strong></td><td>记忆框架整理出的长期条目 / 图谱</td><td>核对目标观点、主语归属、纠错结果命中数；单独统计误写入的污染干扰条目数。</td></tr>
     <tr><td><strong>第 2 层 · 召回（Retrieve）</strong></td><td>探针触发时检索返回 Top-K 记忆</td><td>目标证据召回率 vs 污染条目混入率（命中 <code>retrieval_must_not</code> 即记污染）。</td></tr>
-    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定回答模型 + 角色卡生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>，严查张冠李戴、把口误当定论及档案腔。</td></tr>
+    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座回答模型（零前置提示词）生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>，严查张冠李戴、把口误当定论及档案腔。</td></tr>
   </tbody></table></div>
 </section>
 
