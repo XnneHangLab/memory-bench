@@ -496,7 +496,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -662,7 +662,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
   <title>Companion Memory · 题库 Coding</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -889,58 +889,123 @@ def _render_dual_overview(boards: list[dict]) -> str:
     mq = _board_q_toks(main_b["report"].get("results", []))
     dq = _board_q_toks(dflt_b["report"].get("results", []))
 
-    cards = []
+    items: list[dict] = []
     default_cfg_labels = {
-        "mem0": "默认 top_k=20",
-        "memu": "默认 top_k=5",
-        "lcm-x": "工具 limit=8",
-        "hindsight": "默认 4096 tok",
+        "mem0": "top_k=20",
+        "memu": "top_k=5",
+        "lcm-x": "limit=8",
+        "hindsight": "4096 tok",
     }
     for aname in ("mem0", "memu", "lcm-x", "hindsight"):
         rm = m_res.get(aname)
         rd = d_res.get(aname)
         if not rm or not rd:
             continue
-        sm, sd = rm["scores"], rd["scores"]
         pm = _board_perf(rm, mq)
         pd = _board_perf(rd, dq)
-        tm = f"{pm['avg_billed_context_tokens']:.0f} tok" if pm.get("avg_billed_context_tokens") is not None else "-"
-        td = f"{pd['avg_billed_context_tokens']:.0f} tok" if pd.get("avg_billed_context_tokens") is not None else "-"
-        dp = float(sd["P_story"]) - float(sm["P_story"])
-        dp_txt = f"{dp:+.1f} P"
-        cards.append(
-            f'<article class="dual-card">'
-            f'<div class="dual-card-head"><strong><code>{esc(aname)}</code></strong>'
-            f'<span class="dual-delta">放开默认：{esc(default_cfg_labels.get(aname, "默认"))}（{esc(dp_txt)}）</span></div>'
-            f'<div class="dual-row"><span class="dual-track-label">主榜 1k</span>'
-            f'<div class="dual-bars"><div class="dual-bar-line"><div class="dual-bar-p" style="width:{min(100.0, float(sm["P_story"])):.1f}%"></div></div>'
-            f'<div class="dual-bar-line"><div class="dual-bar-n" style="width:{min(100.0, float(sm["N_composite"])):.1f}%"></div></div></div>'
-            f'<span class="dual-stat"><strong>{sm["P_story"]}</strong> / {sm["N_composite"]} · {esc(tm)}</span></div>'
-            f'<div class="dual-row"><span class="dual-track-label">开箱默认</span>'
-            f'<div class="dual-bars"><div class="dual-bar-line"><div class="dual-bar-p" style="width:{min(100.0, float(sd["P_story"])):.1f}%"></div></div>'
-            f'<div class="dual-bar-line"><div class="dual-bar-n" style="width:{min(100.0, float(sd["N_composite"])):.1f}%"></div></div></div>'
-            f'<span class="dual-stat"><strong>{sd["P_story"]}</strong> / {sd["N_composite"]} · {esc(td)}</span></div>'
-            f'</article>'
-        )
-    if not cards:
+        items.append({
+            "name": aname,
+            "cfg": default_cfg_labels.get(aname, "default"),
+            "p1": float(rm["scores"]["P_story"]),
+            "n1": float(rm["scores"]["N_composite"]),
+            "t1": float(pm.get("avg_billed_context_tokens") or 0.0),
+            "p2": float(rd["scores"]["P_story"]),
+            "n2": float(rd["scores"]["N_composite"]),
+            "t2": float(pd.get("avg_billed_context_tokens") or 0.0),
+        })
+    if not items:
         return ""
-    baselines = []
-    for base_id, label in (("no-memory", "下限"), ("full-history", "全塞混排"), ("oracle", "零干扰上限")):
-        rb = m_res.get(base_id)
-        if rb:
-            pb = _board_perf(rb, mq)
-            tb = f"{pb['avg_billed_context_tokens']:.0f} tok" if pb.get("avg_billed_context_tokens") is not None else "-"
-            baselines.append(f"<code>{base_id}</code>({label})={rb['scores']['P_story']}/{rb['scores']['N_composite']}·{tb}")
+
+    # Chart 1 (SVG grouped vertical bars for P score)
+    w1, h1 = 440, 225
+    pad_l, pad_r, pad_t, pad_b = 34, 16, 18, 34
+    plot_w, plot_h = w1 - pad_l - pad_r, h1 - pad_t - pad_b
+
+    def y_p(val: float) -> float:
+        return pad_t + plot_h * (1.0 - max(0.0, min(100.0, val)) / 100.0)
+
+    svg_p: list[str] = [
+        f'<svg viewBox="0 0 {w1} {h1}" role="img" aria-label="双赛道 P 分数柱状对比">',
+    ]
+    for tick in (0, 25, 50, 75, 100):
+        yt = y_p(tick)
+        svg_p.append(f'<line x1="{pad_l}" y1="{yt:.1f}" x2="{w1 - pad_r}" y2="{yt:.1f}" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>')
+        svg_p.append(f'<text x="{pad_l - 6}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.65">{tick}</text>')
+
+    oracle_p = float((m_res.get("oracle") or {}).get("scores", {}).get("P_story", 89.1))
+    full_p = float((m_res.get("full-history") or {}).get("scores", {}).get("P_story", 72.8))
+    yo = y_p(oracle_p)
+    yf = y_p(full_p)
+    svg_p.append(f'<line x1="{pad_l}" y1="{yo:.1f}" x2="{w1 - pad_r}" y2="{yo:.1f}" stroke="#1e9e68" stroke-dasharray="4 3" stroke-width="1.3"/>')
+    svg_p.append(f'<text x="{w1 - pad_r}" y="{yo - 4:.1f}" text-anchor="end" font-size="9.5" font-weight="600" fill="#1e9e68">oracle {oracle_p:.1f}</text>')
+    svg_p.append(f'<line x1="{pad_l}" y1="{yf:.1f}" x2="{w1 - pad_r}" y2="{yf:.1f}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.2"/>')
+    svg_p.append(f'<text x="{pad_l + plot_w * 0.52:.1f}" y="{yf - 5:.1f}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#d97706">full-history {full_p:.1f}</text>')
+
+    group_w = plot_w / len(items)
+    bar_w = 24
+    gap = 6
+    base_y = y_p(0)
+    for idx, it in enumerate(items):
+        cx = pad_l + group_w * (idx + 0.5)
+        x1 = cx - bar_w - gap / 2
+        x2 = cx + gap / 2
+        y1, y2 = y_p(it["p1"]), y_p(it["p2"])
+        svg_p.append(f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bar_w}" height="{max(2.0, base_y - y1):.1f}" rx="4" fill="#5672cd"/>')
+        svg_p.append(f'<text x="{x1 + bar_w / 2:.1f}" y="{y1 - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p1"]:.1f}</text>')
+        svg_p.append(f'<rect x="{x2:.1f}" y="{y2:.1f}" width="{bar_w}" height="{max(2.0, base_y - y2):.1f}" rx="4" fill="#1f9d78"/>')
+        svg_p.append(f'<text x="{x2 + bar_w / 2:.1f}" y="{y2 - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p2"]:.1f}</text>')
+        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
+        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 3}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">({esc(it["cfg"])})</text>')
+    svg_p.append("</svg>")
+
+    # Chart 2 (SVG grouped horizontal bars for avg billed context tokens)
+    w2, h2 = 440, 225
+    pad2_l, pad2_r, pad2_t, pad2_b = 74, 58, 16, 26
+    plot2_w, plot2_h = w2 - pad2_l - pad2_r, h2 - pad2_t - pad2_b
+    max_tok_axis = max([1200.0] + [max(it["t1"], it["t2"]) for it in items]) * 1.08
+
+    def x_t(val: float) -> float:
+        return pad2_l + plot2_w * (max(0.0, val) / max_tok_axis)
+
+    svg_t: list[str] = [
+        f'<svg viewBox="0 0 {w2} {h2}" role="img" aria-label="双赛道平均实测召回 Token 对比">',
+    ]
+    for tick in (0, 1000, 2000, 4000, 5500):
+        if tick > max_tok_axis:
+            continue
+        xt = x_t(tick)
+        dash = ' stroke-dasharray="4 3" stroke-opacity="0.35"' if tick == 1000 else ' stroke-opacity="0.12"'
+        svg_t.append(f'<line x1="{xt:.1f}" y1="{pad2_t}" x2="{xt:.1f}" y2="{h2 - pad2_b}" stroke="currentColor"{dash} stroke-width="1"/>')
+        lbl = f"{tick / 1000:.0f}k" if tick >= 1000 and tick % 1000 == 0 else (f"{tick / 1000:.1f}k" if tick >= 1000 else "0")
+        svg_t.append(f'<text x="{xt:.1f}" y="{h2 - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">{lbl}</text>')
+
+    row_h = plot2_h / len(items)
+    bh = 13
+    for idx, it in enumerate(items):
+        cy = pad2_t + row_h * (idx + 0.5)
+        y_top = cy - bh - 1.5
+        y_bot = cy + 1.5
+        w_t1 = max(3.0, x_t(it["t1"]) - pad2_l)
+        w_t2 = max(3.0, x_t(it["t2"]) - pad2_l)
+        svg_t.append(f'<text x="{pad2_l - 8}" y="{cy + 4:.1f}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
+        svg_t.append(f'<rect x="{pad2_l}" y="{y_top:.1f}" width="{w_t1:.1f}" height="{bh}" rx="3" fill="#5672cd"/>')
+        svg_t.append(f'<text x="{pad2_l + w_t1 + 5:.1f}" y="{y_top + 10:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["t1"]:.0f} tok</text>')
+        svg_t.append(f'<rect x="{pad2_l}" y="{y_bot:.1f}" width="{w_t2:.1f}" height="{bh}" rx="3" fill="#1f9d78"/>')
+        svg_t.append(f'<text x="{pad2_l + w_t2 + 5:.1f}" y="{y_bot + 10:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["t2"]:.0f} tok</text>')
+    svg_t.append("</svg>")
+
     return (
         '<section id="overview">'
         '<p class="eyebrow">00 / TWO-TRACK VISUAL SNAPSHOT</p>'
-        '<h2>一眼看懂双赛道：统一 1k 预算 vs 开箱默认对照</h2>'
-        '<div class="dual-legend">'
-        '<span><i class="dual-dot" style="background:var(--brand)"></i>蓝条：<code>P</code> 越高越好（满分 100）</span>'
-        '<span><i class="dual-dot" style="background:var(--bad-ink)"></i>红条：<code>N</code> 越低越好（理想 0）</span>'
-        f'<span>参考基线：{" · ".join(baselines)}</span>'
+        '<h2>双赛道一览：统一 1k 预算主榜 vs 开箱默认对照</h2>'
+        '<div class="chart-legend">'
+        '<span><i class="chart-dot" style="background:#5672cd"></i>统一 1,000 tok 预算（主榜）</span>'
+        '<span><i class="chart-dot" style="background:#1f9d78"></i>各框架源码开箱默认（无截断）</span>'
         '</div>'
-        f'<div class="dual-grid">{"".join(cards)}</div>'
+        '<div class="chart-grid">'
+        f'<div class="chart-box"><h3>召回作答得分 <code>P</code>（越高越好 · 满分 100）</h3>{"".join(svg_p)}</div>'
+        f'<div class="chart-box"><h3>每题平均实测召回 Token 开销（越少越省）</h3>{"".join(svg_t)}</div>'
+        '</div>'
         '</section>'
     )
 
@@ -973,7 +1038,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         )
         return (
             f'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>Companion Memory · 跑分榜</title>'
-            f'<link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png"><script src="theme.js?v=2"></script><link rel="stylesheet" href="style.css"></head>'
+            f'<link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png"><script src="theme.js?v=2"></script><link rel="stylesheet" href="style.css?v=3"></head>'
             f'<body><a class="skip" href="#main">跳到正文</a>{chrome}<main id="main">{empty_body}</main></div></body></html>\n'
         )
 
@@ -1119,7 +1184,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
   <title>Companion Memory · 跑分榜 Leaderboard</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -1193,7 +1258,7 @@ def render_protocol_html() -> str:
   <title>Companion Memory · 评测口径与混排规则</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -1438,7 +1503,7 @@ def render_qa_compare_html(boards: list[dict]) -> str:
   <title>Companion Memory · 同题原始问答对照</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -1539,7 +1604,7 @@ def render_whitebox_html(boards: list[dict]) -> str:
   <title>Companion Memory · 白盒记忆与 Mix 调度</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
