@@ -11,6 +11,13 @@ from .base import (
     RetrievedChunk,
     flatten_messages_for_text,
 )
+from .env import load_repo_dotenv, parse_dotenv_file, resolve_deepseek_api_key
+from .hindsight import (
+    HindsightAdapter,
+    HindsightConfig,
+    resolve_hindsight_command,
+    session_to_hindsight_item,
+)
 from .memu import (
     MemUAdapter,
     MemUConfig,
@@ -22,6 +29,8 @@ from .memu import (
 
 __all__ = [
     "FullHistoryAdapter",
+    "HindsightAdapter",
+    "HindsightConfig",
     "MemUAdapter",
     "MemUConfig",
     "MemorizeReport",
@@ -35,5 +44,10 @@ __all__ = [
     "ensure_ollama_model",
     "flatten_messages_for_text",
     "load_memu_embed_env",
+    "load_repo_dotenv",
+    "parse_dotenv_file",
+    "resolve_deepseek_api_key",
+    "resolve_hindsight_command",
+    "session_to_hindsight_item",
     "session_to_memu_input",
 ]
