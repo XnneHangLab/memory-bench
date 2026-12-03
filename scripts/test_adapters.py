@@ -19,6 +19,8 @@ from adapters import (  # noqa: E402
     FullHistoryAdapter,
     HindsightAdapter,
     HindsightConfig,
+    LcmXAdapter,
+    LcmXConfig,
     Mem0Adapter,
     Mem0Config,
     MemUAdapter,
@@ -29,6 +31,7 @@ from adapters import (  # noqa: E402
     load_repo_dotenv,
     parse_dotenv_file,
     session_to_hindsight_item,
+    session_to_lcmx_item,
     session_to_mem0_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
@@ -286,12 +289,62 @@ def assert_mem0_adapter(st: dict, cd: dict) -> None:
             print("PASS: offline Mem0Adapter checks (C:\\lab\\mem0\\.venv not present)")
 
 
+def assert_lcmx_adapter(st: dict, cd: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="lcmx-adapter-test-") as tmp:
+        tmp_dir = Path(tmp)
+        parsed_ex = parse_dotenv_file(ROOT / ".env.example")
+        assert parsed_ex["LCMX_EMBED_PROVIDER"] == "ollama"
+        assert parsed_ex["LCMX_EMBED_MODEL"] == "bge-m3"
+        assert parsed_ex["LCMX_OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
+        assert parsed_ex["LCMX_RECALL_DETAIL"] == "answer_ready"
+
+        cfg = LcmXConfig.from_env(storage_dir=tmp_dir / "lcmx_db", fresh_db=True)
+        assert cfg.embedding_provider == "ollama" and cfg.embedding_model == "bge-m3"
+        assert cfg.ollama_base_url == "http://127.0.0.1:11434"
+        assert cfg.recall_detail == "answer_ready"
+
+        ad = LcmXAdapter(cfg)
+        env = ad._build_env()
+        assert env["LCM_EMBEDDING_PROVIDER"] == "ollama"
+        assert env["LCM_EMBEDDING_MODEL"] == "bge-m3"
+        assert "127.0.0.1" in env["NO_PROXY"] and "localhost" in env["NO_PROXY"]
+
+        # Verify reset_db clears isolated SQLite artifacts completely
+        cfg.storage_dir.mkdir(parents=True, exist_ok=True)
+        ad.db_path.write_text("stale", encoding="utf-8")
+        ad.dates_path.write_text("{}", encoding="utf-8")
+        ad.reset_db()
+        assert not cfg.storage_dir.exists(), "reset_db should wipe isolated LCM-X storage_dir"
+
+        # Verify session conversion across all 66 sessions without bench bucket leakage
+        for bundle in (st, cd):
+            for sess in bundle["sessions"]:
+                item = session_to_lcmx_item(sess)
+                turns = item["messages"]
+                assert isinstance(turns, list) and len(turns) >= 2
+                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+                assert item["simulated_timestamp"] == sess["simulated_timestamp"]
+                assert "rubrics" not in item["session_id"]
+                assert "no-rubrics" not in item["session_id"]
+
+        if cfg.lcmx_repo.is_dir():
+            from adapters.lcmx import _load_lcmx_modules
+
+            mods = _load_lcmx_modules(cfg.lcmx_repo)
+            lcm_cfg = ad._make_lcm_config(mods)
+            assert lcm_cfg.embedding_provider == "ollama" and lcm_cfg.embedding_model == "bge-m3"
+            print("PASS: LcmXAdapter offline checks + native hermes_lcm import & LCMConfig check")
+        else:
+            print("PASS: offline LcmXAdapter checks (C:\\lab\\lcm-x repo not present)")
+
+
 def main() -> None:
     st, cd = assert_replay_bundles()
     assert_baselines_and_probe_payloads(st, cd)
     assert_memu_adapter(st, cd)
     assert_hindsight_adapter_and_dotenv(st, cd)
     assert_mem0_adapter(st, cd)
+    assert_lcmx_adapter(st, cd)
     print("ALL ADAPTER TESTS PASSED")
 
 
