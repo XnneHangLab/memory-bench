@@ -162,6 +162,34 @@ class NoMemoryAdapter(MemoryAdapter):
         return RetrieveResult(chunks=[], latency_ms=0.0)
 
 
+def _session_to_oracle_chunks(session: dict[str, Any]) -> list[RetrievedChunk]:
+    """Split one target session into chronological dialogue-exchange chunks without node_id label hints."""
+    turns = flatten_messages_for_text(session["messages"])
+    chunks: list[RetrievedChunk] = []
+    idx = 0
+    ex_idx = 0
+    while idx < len(turns):
+        ex_idx += 1
+        cur = turns[idx]
+        if cur["role"] == "user" and idx + 1 < len(turns) and turns[idx + 1]["role"] == "assistant":
+            txt = f"用户：{cur['content']}\n助手：{turns[idx + 1]['content']}"
+            idx += 2
+        else:
+            speaker = "用户" if cur["role"] == "user" else "助手"
+            txt = f"{speaker}：{cur['content']}"
+            idx += 1
+        chunks.append(
+            RetrievedChunk(
+                text=txt,
+                source=f"过往对话第{ex_idx}轮",
+                score=1.0,
+                track="memory",
+                metadata={"node_id": session.get("node_id"), "exchange": ex_idx},
+            )
+        )
+    return chunks
+
+
 class OracleAdapter(MemoryAdapter):
     name = "oracle"
 
@@ -181,10 +209,9 @@ class OracleAdapter(MemoryAdapter):
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
         nid = (probe or {}).get("node_id", "")
         matched = self._by_node.get(nid, [])
-        chunks = [
-            RetrievedChunk(text=_format_session_transcript(s), source=s["node_id"], score=1.0, track="oracle")
-            for s in matched
-        ]
+        chunks: list[RetrievedChunk] = []
+        for s in matched:
+            chunks.extend(_session_to_oracle_chunks(s))
         return RetrieveResult(chunks=chunks, latency_ms=0.0)
 
 

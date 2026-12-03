@@ -69,7 +69,9 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
         if adapter_cls is NoMemoryAdapter:
             assert rep.sessions_ingested == 0 and len(res.chunks) == 0
         elif adapter_cls is OracleAdapter:
-            assert len(res.chunks) == 1 and res.chunks[0].source == probe["node_id"]
+            assert len(res.chunks) >= 1
+            assert all(ch.metadata.get("node_id") == probe["node_id"] for ch in res.chunks)
+            assert "ending-correction" not in res.render_context_block()
         elif adapter_cls is FullHistoryAdapter:
             assert len(res.chunks) == 33
 
@@ -79,7 +81,7 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
     cres = ad.retrieve(cprobe["question"], topic="coding", probe=cprobe)
     cpayload = ad.prepare_probe_payload(cprobe, cd, cres)
     assert cpayload.question == cprobe["question"]
-    assert len(cres.chunks) == 1 and "0.820" in cres.chunks[0].text
+    assert len(cres.chunks) >= 1 and any("0.820" in ch.text for ch in cres.chunks)
     print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload")
 
 

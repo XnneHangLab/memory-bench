@@ -690,7 +690,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 原样保留全部 33 条混合会话（含 25 条干扰） | 每题把全部 33 条完整对话文本一字不漏直塞进上下文（含编号与原始发言） | **全量吞噪对照**。验证“不加筛选全塞原文”虽然能冲高 `P`，但同时会让干扰污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
-        "| `oracle` | 仅索引目标 Topic 的 8 条 `rubrics/` 原文，过滤全部 25 条干扰 | 按题作弊，只注入当前探针所属那 1 个节点的完整原始对话 | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
+        "| `oracle` | 仅索引目标 Topic 的 8 条 `rubrics/` 原文，过滤全部 25 条干扰 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 个节点的原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
         f"| `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ {meta.get('memu_batch_size')} 条且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
