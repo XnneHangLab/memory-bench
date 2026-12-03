@@ -1,6 +1,6 @@
 # StoryTalk `(P, N)` 评测报告
 
-- **评测时间**: 2026-12-03 10:35:05 +0800
+- **评测时间**: 2026-12-03 10:51:31 +0800
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash`（零 bench 前置系统提示词）
 - **Memorize 执行模型**: `xnne-new/deepseek-flash`
@@ -20,6 +20,7 @@
 | `memu` | **60.9** | **54.2** | 47.8% | memU 端到端记忆框架（batch_size=3, max_chars=24000） |
 | `hindsight` | **82.6** | **100.0** | 69.6% | Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed=bge-m3） |
 | `mem0` | **81.5** | **91.4** | 78.3% | Mem0 端到端记忆框架（Qdrant 本地磁盘库 + SQLite，零 Docker，embed=bge-m3） |
+| `lcm-x` | **88.0** | **88.4** | 73.9% | LCM-X 无损上下文引擎（本地 SQLite + 三路 RRF 召回，零 Docker，embed=bge-m3） |
 
 ## 基线与参评方案具体形式说明
 
@@ -33,6 +34,7 @@
 | `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ 3 条且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |
 | `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall` 多路融合召回事实与观察（reranker=`rrf`）并拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |
 | `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（`top_k=20`, `threshold=0.1`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |
+| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=20`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |
 
 ## 分项诊断明细
 
@@ -44,6 +46,7 @@
 | `memu` | 60.0 | 62.5 | 87.5 | 4.3 | 70.8 | 0.0 | 是 | 56.2 |
 | `hindsight` | 83.3 | 81.2 | 100.0 | 100.0 | 100.0 | 25.0 | 是 | 70.8 |
 | `mem0` | 85.0 | 75.0 | 100.0 | 78.3 | 95.8 | 25.0 | 是 | 70.8 |
+| `lcm-x` | 90.0 | 84.4 | 100.0 | 65.2 | 100.0 | 0.0 | 是 | 91.7 |
 
 ## 公开 Mix 完整调度表（用于跨框架复现）
 
