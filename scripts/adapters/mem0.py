@@ -76,7 +76,7 @@ class Mem0Config:
     embed_model: str = DEFAULT_OLLAMA_EMBED_MODEL
     embed_api_key: str = "ollama"
     embed_dims: int = 1024
-    top_k: int = 5
+    top_k: int = 20
     threshold: float = 0.1
     rerank: bool = False
     infer: bool = True
@@ -153,7 +153,7 @@ class Mem0Config:
             embed_model=embed_model,
             embed_api_key=(os.environ.get("MEM0_EMBED_API_KEY") or "ollama").strip(),
             embed_dims=embed_dims,
-            top_k=int((os.environ.get("MEM0_TOP_K") or "5").strip()),
+            top_k=int((os.environ.get("MEM0_TOP_K") or "20").strip()),
             threshold=float((os.environ.get("MEM0_THRESHOLD") or "0.1").strip()),
             fresh_db=fresh_db,
             logs_dir=logs_dir,

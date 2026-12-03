@@ -28,6 +28,8 @@ from adapters import (  # noqa: E402
     OracleAdapter,
     RetrieveResult,
     RetrievedChunk,
+    apply_token_budget,
+    estimate_tokens,
     load_repo_dotenv,
     parse_dotenv_file,
     session_to_hindsight_item,
@@ -82,15 +84,28 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
     cpayload = ad.prepare_probe_payload(cprobe, cd, cres)
     assert cpayload.question == cprobe["question"]
     assert len(cres.chunks) >= 1 and any("0.820" in ch.text for ch in cres.chunks)
-    print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload")
+
+    # Verify bilingual token budget trimmer keeps ranked prefix within limit
+    big_res = RetrieveResult(
+        chunks=[RetrievedChunk(text="测试内容 " * 120, source=f"s{i}", score=1.0 - i * 0.1) for i in range(6)],
+        latency_ms=12.0,
+    )
+    trimmed, bmeta = apply_token_budget(big_res, 300)
+    assert 1 <= len(trimmed.chunks) < len(big_res.chunks)
+    assert bmeta["estimated_tokens"] <= 300 or len(trimmed.chunks) == 1
+    assert estimate_tokens("你好世界 hello world") >= 3
+    print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload + token budget")
 
 
 def assert_memu_adapter(st: dict, cd: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="memu-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
+        parsed_ex = parse_dotenv_file(ROOT / ".env.example")
         ollama_cfg = MemUConfig.for_ollama_bge_m3(db_path=tmp_dir / "ollama.sqlite3", batch_size=3, max_batch_chars=24000)
         assert ollama_cfg.memory_mode == "local" and ollama_cfg.isolate_config is True and ollama_cfg.fresh_db is True
-        assert ollama_cfg.embed_provider == "openai" and ollama_cfg.embed_model == "bge-m3"
+        assert parsed_ex["BENCH_MAX_RECALL_TOKENS"] == "1000"
+        assert parsed_ex["MEMU_RETRIEVE_TOP_K"] == "20"
+        assert ollama_cfg.retrieve_top_k == 20
         assert ollama_cfg.base_url == "http://127.0.0.1:11434/v1"
         ollama_adapter = MemUAdapter(ollama_cfg)
         ollama_env = ollama_adapter._build_env()
@@ -191,12 +206,12 @@ def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
         assert parsed_ex["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
         assert parsed_ex["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
         assert parsed_ex["HINDSIGHT_API_DATABASE_URL"].startswith("pg0://")
-        assert parsed_ex["HINDSIGHT_RECALL_TOP_K"] == "5"
+        assert parsed_ex["HINDSIGHT_RECALL_TOP_K"] == "50"
         assert "docker" not in parsed_ex["HINDSIGHT_API_DATABASE_URL"].lower()
 
         cfg = HindsightConfig.from_env(bank_id="test-bank", fresh_db=True)
         assert cfg.database_url.startswith("pg0://")
-        assert cfg.recall_top_k == 5
+        assert cfg.recall_top_k == 50
         assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3"
         assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
         assert cfg.llm_model == "deepseek-flash" and cfg.llm_reasoning_effort == "none"
@@ -238,10 +253,10 @@ def assert_mem0_adapter(st: dict, cd: dict) -> None:
         assert parsed_ex["MEM0_LLM_PROVIDER"] == "openai"
         assert parsed_ex["MEM0_LLM_MODEL"] == "deepseek-flash"
         assert parsed_ex["MEM0_LLM_REASONING_EFFORT"] == "none"
-        assert parsed_ex["MEM0_TOP_K"] == "5"
+        assert parsed_ex["MEM0_TOP_K"] == "20"
 
         cfg = Mem0Config.from_env(user_id="test-user", storage_dir=tmp_dir / "mem0_db", fresh_db=True)
-        assert cfg.top_k == 5
+        assert cfg.top_k == 20
         assert cfg.embed_provider == "openai" and cfg.embed_model == "bge-m3" and cfg.embed_dims == 1024
         assert cfg.embed_base_url == "http://127.0.0.1:11434/v1"
         assert cfg.llm_provider == "openai" and cfg.llm_model == "deepseek-flash"
@@ -303,10 +318,10 @@ def assert_lcmx_adapter(st: dict, cd: dict) -> None:
         assert parsed_ex["LCMX_EMBED_MODEL"] == "bge-m3"
         assert parsed_ex["LCMX_OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
         assert parsed_ex["LCMX_RECALL_DETAIL"] == "answer_ready"
-        assert parsed_ex["LCMX_RECALL_LIMIT"] == "5"
+        assert parsed_ex["LCMX_RECALL_LIMIT"] == "20"
 
         cfg = LcmXConfig.from_env(storage_dir=tmp_dir / "lcmx_db", fresh_db=True)
-        assert cfg.recall_limit == 5
+        assert cfg.recall_limit == 20
         assert cfg.embedding_provider == "ollama" and cfg.embedding_model == "bge-m3"
         assert cfg.ollama_base_url == "http://127.0.0.1:11434"
         assert cfg.recall_detail == "answer_ready"

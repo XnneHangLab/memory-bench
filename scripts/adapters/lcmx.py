@@ -90,7 +90,7 @@ class LcmXConfig:
     embedding_model: str = DEFAULT_OLLAMA_EMBED_MODEL
     ollama_base_url: str = DEFAULT_OLLAMA_BASE_URL
     chunk_policy: str = "conversational"
-    recall_limit: int = 5
+    recall_limit: int = 20
     recall_detail: str = "answer_ready"
     recall_include: str = "all"
     fresh_db: bool = True
@@ -140,7 +140,7 @@ class LcmXConfig:
             embedding_model=embed_model,
             ollama_base_url=ollama_base,
             chunk_policy=(os.environ.get("LCMX_CHUNK_POLICY") or "conversational").strip(),
-            recall_limit=int((os.environ.get("LCMX_RECALL_LIMIT") or "5").strip()),
+            recall_limit=int((os.environ.get("LCMX_RECALL_LIMIT") or "20").strip()),
             recall_detail=(os.environ.get("LCMX_RECALL_DETAIL") or "answer_ready").strip(),
             recall_include=(os.environ.get("LCMX_RECALL_INCLUDE") or "all").strip(),
             fresh_db=fresh_db,

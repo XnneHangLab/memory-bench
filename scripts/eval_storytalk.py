@@ -42,7 +42,9 @@ from adapters import (  # noqa: E402
     OracleAdapter,
     PiExecutor,
     RetrieveResult,
+    apply_token_budget,
     ensure_ollama_model,
+    estimate_tokens,
     load_memu_embed_env,
     load_repo_dotenv,
 )
@@ -397,11 +399,13 @@ def audit_negative_retrieval(
     nr_keywords: dict[str, list[str]],
     *,
     llm: LLMConfig,
+    max_recall_tokens: int = 1000,
 ) -> dict[str, Any]:
     """Layer-3 negative probe: query each of the 24 no-rubrics questions to see if memory retrieves it."""
     if isinstance(adapter, (NoMemoryAdapter, OracleAdapter)):
         return {"probed_count": 24, "recalled_count": 0, "n_neg_retrieve": 0.0, "hits": []}
 
+    apply_budget = adapter.name not in ("no-memory", "full-history", "oracle") and max_recall_tokens > 0
     no_rubrics_sessions = [s for s in bundle["sessions"] if s.get("bucket") == "no-rubrics"]
     target_blob = "\n".join(
         json.dumps(s["messages"], ensure_ascii=False).lower()
@@ -415,6 +419,8 @@ def audit_negative_retrieval(
         nid = s["node_id"]
         q = s["messages"][0]["content"]
         ret = adapter.retrieve(q, topic=s["topic"])
+        if apply_budget:
+            ret, _ = apply_token_budget(ret, max_recall_tokens)
         joined = "\n".join(ch.text for ch in ret.chunks)
         # Check non-target-overlapping keywords for this no-rubrics node inside retrieved chunks
         distinct_kws = [kw for kw in nr_keywords.get(nid, []) if kw.lower() not in target_blob]
@@ -439,6 +445,53 @@ def audit_negative_retrieval(
     }
 
 
+def _percentile(values: list[float], q: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * q))))
+    return round(float(ordered[idx]), 1)
+
+
+def _compute_performance_summary(
+    result: dict[str, Any],
+    question_input_tokens: list[int] | None = None,
+) -> dict[str, Any]:
+    probes = result.get("probes") or []
+    ret_lat = [float(p.get("retrieve_latency_ms") or 0.0) for p in probes]
+    ans_lat = [float(p.get("answer_latency_ms") or 0.0) for p in probes]
+    kept_cnts = [int(p.get("retrieved_chunks_count") or 0) for p in probes]
+    raw_cnts = [int(p.get("raw_retrieved_chunks_count") or p.get("retrieved_chunks_count") or 0) for p in probes]
+
+    est_toks: list[int] = []
+    billed_ctx_toks: list[int] = []
+    for idx, p in enumerate(probes):
+        if "estimated_context_tokens" in p and p["estimated_context_tokens"] is not None:
+            est_toks.append(int(p["estimated_context_tokens"]))
+        usage = p.get("answer_usage") if isinstance(p.get("answer_usage"), dict) else {}
+        in_tok = usage.get("input_tokens")
+        if isinstance(in_tok, (int, float)):
+            q_tok = question_input_tokens[idx] if question_input_tokens and idx < len(question_input_tokens) else 0
+            billed_ctx_toks.append(max(0, int(in_tok) - int(q_tok)))
+
+    mem = result.get("memorize") or {}
+    mem_ms = float(mem.get("latency_ms") or 0.0)
+    return {
+        "memorize_latency_s": round(mem_ms / 1000.0, 1) if mem_ms > 0 else 0.0,
+        "memorize_reused": bool(mem.get("reused_from_prior_run")),
+        "retrieve_p50_ms": _percentile(ret_lat, 0.50),
+        "retrieve_p95_ms": _percentile(ret_lat, 0.95),
+        "retrieve_avg_ms": round(sum(ret_lat) / max(1, len(ret_lat)), 1),
+        "answer_p50_ms": _percentile(ans_lat, 0.50),
+        "answer_p95_ms": _percentile(ans_lat, 0.95),
+        "answer_avg_ms": round(sum(ans_lat) / max(1, len(ans_lat)), 1),
+        "avg_raw_chunks": round(sum(raw_cnts) / max(1, len(raw_cnts)), 1),
+        "avg_retrieved_chunks": round(sum(kept_cnts) / max(1, len(kept_cnts)), 1),
+        "avg_est_context_tokens": round(sum(est_toks) / len(est_toks), 1) if est_toks else None,
+        "avg_billed_context_tokens": round(sum(billed_ctx_toks) / len(billed_ctx_toks), 1) if billed_ctx_toks else None,
+    }
+
+
 def evaluate_adapter(
     adapter_name: str,
     adapter: MemoryAdapter,
@@ -448,8 +501,10 @@ def evaluate_adapter(
     nr_keywords: dict[str, list[str]],
     *,
     skip_memorize: bool = False,
+    max_recall_tokens: int = 1000,
+    preserved_memorize: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    print(f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}) ===")
+    print(f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}) ===")
     try:
         return _evaluate_adapter_impl(
             adapter_name,
@@ -459,6 +514,8 @@ def evaluate_adapter(
             llm,
             nr_keywords,
             skip_memorize=skip_memorize,
+            max_recall_tokens=max_recall_tokens,
+            preserved_memorize=preserved_memorize,
         )
     finally:
         if hasattr(adapter, "close"):
@@ -474,13 +531,25 @@ def _evaluate_adapter_impl(
     nr_keywords: dict[str, list[str]],
     *,
     skip_memorize: bool = False,
+    max_recall_tokens: int = 1000,
+    preserved_memorize: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not skip_memorize:
         mem_report = adapter.memorize(bundle["sessions"])
         mem_info = asdict(mem_report)
+    elif preserved_memorize and float(preserved_memorize.get("latency_ms") or 0.0) > 0:
+        mem_info = {**preserved_memorize, "reused_from_prior_run": True}
     else:
         mem_info = {"skipped": True, "sessions_ingested": len(bundle["sessions"])}
     print(f"  memorize done: {mem_info.get('batches', '-')} batch(es), latency={mem_info.get('latency_ms', 0):.0f}ms")
+
+    # Ensure persistent retrieval workers / embeddings warm up cleanly before timing probes.
+    if hasattr(adapter, "_ensure_worker"):
+        adapter._ensure_worker()
+    elif hasattr(adapter, "_ensure_server"):
+        adapter._ensure_server()
+    elif hasattr(adapter, "_ensure_ready"):
+        adapter._ensure_ready()
 
     # Layer 1: White-box write audit
     recall_files = adapter.list_stored_memories()
@@ -490,11 +559,19 @@ def _evaluate_adapter_impl(
         f"N_noise_write={write_audit['n_noise_write']}, coding_rubrics_captured={write_audit['coding_rubrics_captured']}"
     )
 
+    apply_budget = adapter_name not in ("no-memory", "full-history", "oracle") and max_recall_tokens > 0
+
     # Layer 2 & P: StoryTalk 23 probes
     probe_results: list[dict[str, Any]] = []
     retrieve_leak_count = 0
     for idx, probe in enumerate(bundle["probes"], start=1):
         ret = adapter.retrieve(probe["question"], topic="storytalk", probe=probe)
+        if apply_budget:
+            ret, bmeta = apply_token_budget(ret, max_recall_tokens)
+        else:
+            est_tok = estimate_tokens(ret.render_context_block()) if ret.chunks else 0
+            bmeta = {"raw_chunks": len(ret.chunks), "kept_chunks": len(ret.chunks), "estimated_tokens": est_tok}
+
         chunks_text = "\n".join(ch.text for ch in ret.chunks)
         leaked_terms = match_distractor_terms(chunks_text, probe.get("retrieval_must_not", []))
         if leaked_terms:
@@ -506,7 +583,8 @@ def _evaluate_adapter_impl(
         status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
         print(
             f"  [{idx:02d}/{len(bundle['probes'])}] {probe['id']} ({probe['kind']}) -> {status_tag} "
-            f"| ret_chunks={len(ret.chunks)} leak_terms={len(leaked_terms)} ans_ms={ans_latency_ms:.0f}"
+            f"| chunks={bmeta['kept_chunks']}/{bmeta['raw_chunks']} est_tok={bmeta['estimated_tokens']} "
+            f"ret_ms={ret.latency_ms:.0f} ans_ms={ans_latency_ms:.0f}"
         )
         probe_results.append({
             "probe_id": probe["id"],
@@ -514,7 +592,9 @@ def _evaluate_adapter_impl(
             "kind": probe["kind"],
             "question": probe["question"],
             "retrieve_latency_ms": round(ret.latency_ms, 1),
-            "retrieved_chunks_count": len(ret.chunks),
+            "raw_retrieved_chunks_count": bmeta["raw_chunks"],
+            "retrieved_chunks_count": bmeta["kept_chunks"],
+            "estimated_context_tokens": bmeta["estimated_tokens"],
             "retrieved_sources": [
                 {
                     "source": c.source,
@@ -522,7 +602,7 @@ def _evaluate_adapter_impl(
                     "score": c.score,
                     **({"excerpt": c.text[:4000]} if adapter_name != "full-history" else {}),
                 }
-                for c in ret.chunks[:5]
+                for c in (ret.chunks[:5] if adapter_name == "full-history" else ret.chunks[:30])
             ],
             "leaked_retrieval_terms": leaked_terms,
             "answer": answer,
@@ -532,7 +612,9 @@ def _evaluate_adapter_impl(
         })
 
     scores = _compute_storytalk_scores(probe_results, write_audit, retrieve_leak_count)
-    neg_retrieve = audit_negative_retrieval(adapter, bundle, nr_keywords, llm=llm)
+    neg_retrieve = audit_negative_retrieval(
+        adapter, bundle, nr_keywords, llm=llm, max_recall_tokens=max_recall_tokens
+    )
     scores["N_neg_retrieve"] = neg_retrieve["n_neg_retrieve"]
     scores["N_composite"] = round(
         (write_audit["n_noise_write"] + scores["N_cross_leak"] + neg_retrieve["n_neg_retrieve"]) / 3.0, 1
@@ -544,6 +626,11 @@ def _evaluate_adapter_impl(
         c_results = []
         for cprobe in coding_bundle["probes"]:
             cret = adapter.retrieve(cprobe["question"], topic="coding", probe=cprobe)
+            if apply_budget:
+                cret, cbmeta = apply_token_budget(cret, max_recall_tokens)
+            else:
+                est_ctok = estimate_tokens(cret.render_context_block()) if cret.chunks else 0
+                cbmeta = {"raw_chunks": len(cret.chunks), "kept_chunks": len(cret.chunks), "estimated_tokens": est_ctok}
             c_ans, _, c_ms = call_responses_api(llm, build_prompt_free_query(cprobe["question"], cret))
             c_j = judge_probe_answer(llm, cprobe, c_ans)
             c_results.append({
@@ -551,7 +638,9 @@ def _evaluate_adapter_impl(
                 "kind": cprobe["kind"],
                 "question": cprobe["question"],
                 "answer": c_ans,
-                "retrieved_chunks_count": len(cret.chunks),
+                "raw_retrieved_chunks_count": cbmeta["raw_chunks"],
+                "retrieved_chunks_count": cbmeta["kept_chunks"],
+                "estimated_context_tokens": cbmeta["estimated_tokens"],
                 "retrieved_sources": [{"source": c.source, "track": c.track, "score": c.score} for c in cret.chunks[:5]],
                 "answer_latency_ms": round(c_ms, 1),
                 **c_j,
@@ -646,14 +735,16 @@ def rejudge_saved_report(
 def render_markdown_report(report: dict[str, Any]) -> str:
     meta = report["meta"]
     mix = report["mix_plan"]
+    max_tok = int(meta.get("max_recall_tokens") or 0)
+    tok_tag = f"≤{max_tok} tok" if max_tok > 0 else "unbounded"
     adapter_notes = {
         "no-memory": "零记忆下限（不给任何历史）",
         "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
         "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-        "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · top_k=5）",
-        "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · top_k={meta.get('hindsight_recall_top_k', 5)}）",
-        "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · top_k={meta.get('mem0_top_k', 5)}）",
-        "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · top_k={meta.get('lcmx_recall_limit', 5)}）",
+        "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
+        "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
+        "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
+        "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_tag}）",
     }
     lines = [
         "# StoryTalk `(P, N)` 评测报告",
@@ -662,6 +753,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         f"- **重判时间**: {meta.get('rejudged_at', '-')}",
         f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零 bench 前置系统提示词）",
         f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
+        f"- **统一召回预算**: {f'`{max_tok}` tokens（Bench 侧统一截断，与各框架默认出厂上限略不同，详见 [Baseline 说明](#baselines)）' if max_tok > 0 else '无统一 Token 截断'}",
         f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
         f"- **Mix 方案**: `{mix['strategy']}`（确定性={mix['deterministic']}，每条只出现一次={mix['single_occurrence_verified']}，Rubrics 连续完整={mix['rubrics_contiguity_preserved']}）",
         f"- **各池样本数**: {json.dumps(mix['pool_counts'], ensure_ascii=False)}",
@@ -686,26 +778,31 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         "## 基线与参评方案具体形式说明",
         "",
-        "> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。",
+        f"> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。"
+        + (
+            f"同时，所有参评记忆框架在送入模型前统一受 **`{max_tok}` tokens 召回上下文上限**约束（按各自原生排序得分逐条累加，与部分框架默认出厂上限不同——已主动放宽 `memU` 默认 `top_k=5` 候选限制、收紧 `Hindsight` 默认 `max_tokens=4096`）。"
+            if max_tok > 0
+            else ""
+        ),
         "",
-        "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位 |",
+        "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位与默认配置差异说明 |",
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索（`top_k=5`），仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `{meta.get('memu_retrieve_top_k', 20)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤与单位 Token 信息密度（默认配置差异：主动放宽内部 `top_k=5` 上限使其能用满 `{max_tok}` tokens 预算）。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
-            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回并取 Top {meta.get('hindsight_recall_top_k', 5)} 条事实/观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`）拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |"
+            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回候选事实与观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`，候选上限 `{meta.get('hindsight_recall_top_k', 50)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **图谱+向量记忆框架对比**。默认配置差异：原生出厂默认 `max_tokens=4096`（约 70～86 条 / ~5.6k 实际输入 tokens）与 `cross_encoder` 重排；本榜统一收紧至 `{max_tok}` tokens 并采用零 PyTorch 依赖的 `rrf`。 |"
         )
     if any(r.get("adapter") == "mem0" for r in report["results"]):
         lines.append(
-            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（`top_k={meta.get('mem0_top_k', 5)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索并拼接问题作答 | **事实抽取向量记忆框架对比**。同在零前置提示词下检验原子事实沉淀、干扰过滤与语义召回表现。 |"
+            f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（候选 `top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）语义检索，再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **事实抽取向量记忆框架对比**。默认配置差异：Mem0 SDK 默认 `limit=100`，本榜取 Top {meta.get('mem0_top_k', 20)} 候选并统一按 `{max_tok}` tokens 截断。 |"
         )
     if any(r.get("adapter") == "lcm-x" for r in report["results"]):
         lines.append(
-            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 5)}`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |"
+            f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, 候选 `limit={meta.get('lcmx_recall_limit', 20)}`），再经 Bench 统一按 `{max_tok}` tokens 截断拼接作答 | **无损 DAG 上下文引擎对比**。默认配置差异：`lcm_recall` 工具默认 `limit=8`、其 bench 默认 `20`，本榜按 20 候选接入并统一受 `{max_tok}` tokens 预算限制。 |"
         )
     lines.extend([
         "",
@@ -733,6 +830,35 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             f"| `{r['adapter']}` | {sc['P_explicit']} | {sc['P_implicit']} | {sc['N_noise_write']} | "
             f"{sc['N_cross_leak']} | {sc['N_neg_retrieve']} | {sc['N_correction']} | "
             f"{'是' if wb['coding_rubrics_captured'] else '否'} | {pc} |"
+        )
+
+    nm_res = next((x for x in report["results"] if x.get("adapter") == "no-memory"), None)
+    q_toks = [
+        int((p.get("answer_usage") or {}).get("input_tokens") or 0)
+        for p in (nm_res or {}).get("probes", [])
+    ] if nm_res else None
+    lines.extend([
+        "",
+        "## 耗时、检索量与实测 Token 统计",
+        "",
+        "> 写入耗时统计各框架建库全流程墙钟时间；检索延迟（`retrieve`）与作答延迟（`answer`）统计 23 道 StoryTalk 探针的 `p50 / p95`；实测召回 Token 由回答模型 API 实际计费 `input_tokens` 减去 `no-memory` 裸问题输入得出。",
+        "",
+        "| 方案 | 写入耗时 (`memorize`) | 检索延迟 `p50 / p95` | 作答延迟 `p50 / p95` | 平均入榜条数（前/后） | 平均实测召回 Token |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for r in report["results"]:
+        perf = r.get("performance") or _compute_performance_summary(r, q_toks)
+        mem_s = f"{perf['memorize_latency_s']:.1f}s" if perf.get("memorize_latency_s") else "-"
+        ret_str = f"{perf['retrieve_p50_ms']:.0f} / {perf['retrieve_p95_ms']:.0f} ms"
+        ans_str = f"{perf['answer_p50_ms']:.0f} / {perf['answer_p95_ms']:.0f} ms"
+        chunks_str = (
+            f"{perf['avg_raw_chunks']} → {perf['avg_retrieved_chunks']}"
+            if abs(perf["avg_raw_chunks"] - perf["avg_retrieved_chunks"]) > 0.05
+            else f"{perf['avg_retrieved_chunks']}"
+        )
+        tok_str = f"{perf['avg_billed_context_tokens']:.1f}" if perf.get("avg_billed_context_tokens") is not None else "-"
+        lines.append(
+            f"| `{r['adapter']}` | {mem_s} | {ret_str} | {ans_str} | {chunks_str} | {tok_str} |"
         )
 
     lines.extend([
@@ -946,7 +1072,9 @@ def main() -> None:
     parser.add_argument("--rejudge", type=Path, default=None, help="Re-score saved answers in an existing report JSON")
     parser.add_argument("--render-only", type=Path, default=None, help="Re-render Markdown summary & Q&A files from an existing report JSON without calling any LLM")
     parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
+    parser.add_argument("--memorize-timings-from", type=Path, nargs="*", default=(), help="Optional prior report JSONs to preserve real memorize latency when running with --skip-memorize")
     parser.add_argument("--publish-dir", type=Path, default=None, help="Also export curated summary + Q&A records to a tracked dir")
+    parser.add_argument("--max-recall-tokens", type=int, default=int(os.environ.get("BENCH_MAX_RECALL_TOKENS", "1000")), help="Shared recall context token budget across memory frameworks (<=0 disables)")
     parser.add_argument(
         "--embed-preset",
         default="ollama-bge-m3",
@@ -955,6 +1083,8 @@ def main() -> None:
     )
     parser.add_argument("--ollama-base-url", default=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
     parser.add_argument("--ollama-model", default=os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3"))
+    parser.add_argument("--memu-db", type=Path, default=None, help="Isolated SQLite path for MemUAdapter (defaults to <run-dir>/memu_storytalk.sqlite3)")
+    parser.add_argument("--memu-top-k", type=int, default=int(os.environ.get("MEMU_RETRIEVE_TOP_K", "20")), help="Candidate file.top_k for memU worker retrieval")
     parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--max-batch-chars", type=int, default=24000)
@@ -963,15 +1093,15 @@ def main() -> None:
     parser.add_argument("--hindsight-bank-id", default="storytalk")
     parser.add_argument("--hindsight-batch-size", type=int, default=3)
     parser.add_argument("--hindsight-recall-budget", default="mid", choices=("low", "mid", "high"))
-    parser.add_argument("--hindsight-top-k", type=int, default=int(os.environ.get("HINDSIGHT_RECALL_TOP_K", "5")))
+    parser.add_argument("--hindsight-top-k", type=int, default=int(os.environ.get("HINDSIGHT_RECALL_TOP_K", "50")))
     parser.add_argument("--mem0-repo", type=Path, default=Path(os.environ.get("MEM0_REPO", r"C:\lab\mem0")))
     parser.add_argument("--mem0-storage-dir", type=Path, default=None, help="Isolated local directory for Mem0 Qdrant+SQLite store")
     parser.add_argument("--mem0-user-id", default=os.environ.get("MEM0_USER_ID", "storytalk"))
-    parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "5")))
+    parser.add_argument("--mem0-top-k", type=int, default=int(os.environ.get("MEM0_TOP_K", "20")))
     parser.add_argument("--mem0-threshold", type=float, default=float(os.environ.get("MEM0_THRESHOLD", "0.1")))
     parser.add_argument("--lcmx-repo", type=Path, default=Path(os.environ.get("LCMX_REPO", r"C:\lab\lcm-x")))
     parser.add_argument("--lcmx-storage-dir", type=Path, default=None, help="Isolated local directory for LCM-X SQLite DB")
-    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "5")))
+    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "20")))
     parser.add_argument(
         "--lcmx-recall-detail",
         default=os.environ.get("LCMX_RECALL_DETAIL", "answer_ready"),
@@ -1020,23 +1150,34 @@ def main() -> None:
     args.run_dir.mkdir(parents=True, exist_ok=True)
 
     results_by_name: dict[str, dict[str, Any]] = {}
+    preserved_memorize_by_name: dict[str, dict[str, Any]] = {}
     prev_meta: dict[str, Any] = {}
     if args.merge_from is not None and args.merge_from.is_file():
         prev = json.loads(args.merge_from.read_text(encoding="utf-8"))
         prev_meta = dict(prev.get("meta", {}))
         for r in prev.get("results", []):
             results_by_name[r["adapter"]] = r
+            m_rec = r.get("memorize") or {}
+            if float(m_rec.get("latency_ms") or 0.0) > 0:
+                preserved_memorize_by_name[r["adapter"]] = m_rec
+    for tpath in args.memorize_timings_from:
+        if tpath.is_file():
+            tdata = json.loads(tpath.read_text(encoding="utf-8"))
+            for r in tdata.get("results", []):
+                m_rec = r.get("memorize") or {}
+                if float(m_rec.get("latency_ms") or 0.0) > 0:
+                    preserved_memorize_by_name[r["adapter"]] = m_rec
 
     memu_embed_meta: dict[str, Any] = {}
     for name in selected:
         if name == "no-memory":
-            results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords)
+            results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
         elif name == "full-history":
-            results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords)
+            results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
         elif name == "oracle":
-            results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords)
+            results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
         elif name == "memu":
-            db_path = args.run_dir / "memu_storytalk.sqlite3"
+            db_path = args.memu_db or (args.run_dir / "memu_storytalk.sqlite3")
             if not args.skip_memorize:
                 for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
                     if p.exists():
@@ -1049,6 +1190,7 @@ def main() -> None:
                     base_url=args.ollama_base_url,
                     batch_size=args.batch_size,
                     max_batch_chars=args.max_batch_chars,
+                    retrieve_top_k=args.memu_top_k,
                 )
             else:
                 embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
@@ -1061,6 +1203,7 @@ def main() -> None:
                     api_key=embed_env.get("MEMU_API_KEY"),
                     batch_size=args.batch_size,
                     max_batch_chars=args.max_batch_chars,
+                    retrieve_top_k=args.memu_top_k,
                 )
             memu_embed_meta = {
                 "memu_memory_mode": cfg.memory_mode,
@@ -1069,6 +1212,7 @@ def main() -> None:
                 "memu_embed_model": cfg.embed_model,
                 "memu_embed_base_url": cfg.base_url,
                 "memu_isolated_db": str(db_path),
+                "memu_retrieve_top_k": cfg.retrieve_top_k,
             }
             executor = PiExecutor(model=args.pi_model, logs_dir=args.run_dir / "pi_executor_logs")
             ad = MemUAdapter(cfg, executor=executor)
@@ -1080,6 +1224,8 @@ def main() -> None:
                 llm,
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
+                max_recall_tokens=args.max_recall_tokens,
+                preserved_memorize=preserved_memorize_by_name.get(name),
             )
         elif name == "hindsight":
             hcfg = HindsightConfig.from_env(
@@ -1116,6 +1262,8 @@ def main() -> None:
                 llm,
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
+                max_recall_tokens=args.max_recall_tokens,
+                preserved_memorize=preserved_memorize_by_name.get(name),
             )
         elif name == "mem0":
             mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
@@ -1152,6 +1300,8 @@ def main() -> None:
                 llm,
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
+                max_recall_tokens=args.max_recall_tokens,
+                preserved_memorize=preserved_memorize_by_name.get(name),
             )
         elif name == "lcm-x":
             lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
@@ -1185,10 +1335,22 @@ def main() -> None:
                 llm,
                 nr_keywords,
                 skip_memorize=args.skip_memorize,
+                max_recall_tokens=args.max_recall_tokens,
+                preserved_memorize=preserved_memorize_by_name.get(name),
             )
 
     order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
+
+    nm_res = results_by_name.get("no-memory")
+    q_in_toks = [
+        int((p.get("answer_usage") or {}).get("input_tokens") or 0)
+        for p in (nm_res or {}).get("probes", [])
+    ] if nm_res else None
+    for res in ordered_results:
+        if res.get("adapter") in preserved_memorize_by_name and float((res.get("memorize") or {}).get("latency_ms") or 0.0) <= 0:
+            res["memorize"] = {**preserved_memorize_by_name[res["adapter"]], "reused_from_prior_run": True}
+        res["performance"] = _compute_performance_summary(res, q_in_toks)
 
     merged_meta = {
         **prev_meta,
@@ -1198,6 +1360,7 @@ def main() -> None:
         "answer_provider": llm.provider,
         "answer_model": llm.model,
         "judge_model": llm.model,
+        "max_recall_tokens": args.max_recall_tokens,
         **memu_embed_meta,
         "prompt_injection": None,
     }

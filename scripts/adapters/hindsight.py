@@ -104,7 +104,7 @@ class HindsightConfig:
     batch_size: int = 3
     recall_budget: str = "mid"
     recall_max_tokens: int = 4096
-    recall_top_k: int = 5
+    recall_top_k: int = 50
     recall_types: list[str] | None = None
     recall_include_chunks: bool = False
     fresh_db: bool = True
@@ -172,7 +172,7 @@ class HindsightConfig:
             embed_model=embed_model,
             embed_api_key=(os.environ.get("HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY") or "ollama").strip(),
             reranker_provider=(os.environ.get("HINDSIGHT_API_RERANKER_PROVIDER") or "rrf").strip(),
-            recall_top_k=int((os.environ.get("HINDSIGHT_RECALL_TOP_K") or "5").strip()),
+            recall_top_k=int((os.environ.get("HINDSIGHT_RECALL_TOP_K") or "50").strip()),
             enable_auto_consolidation=auto_cons_raw in ("1", "true", "yes"),
             fresh_db=fresh_db,
             logs_dir=logs_dir,
