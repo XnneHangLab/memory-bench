@@ -802,7 +802,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
-        "full-history": "全量多场独立会话按时序直塞（同域浅聊与跨题按双池 1:1 轮转并均匀穿插进正题，各自完整成场）",
+        "full-history": "全量混排会话原样直塞上下文",
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
@@ -821,7 +821,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         empty_body = (
             '<section class="page-hero" id="boards"><p class="eyebrow">LEADERBOARD · 跑分榜</p>'
             '<h1>暂无已归档跑分数据</h1><p class="lead">运行 <code>python scripts/eval_storytalk.py --publish-dir bench/results/v0.2</code> 后重新渲染即可显示。</p></section>'
-            '<section id="baselines"></section><section id="qa-compare"></section><section id="whitebox"></section><section id="history"></section>'
+            '<section id="baselines"></section><section id="session-mix"></section><section id="qa-compare"></section><section id="whitebox"></section><section id="history"></section>'
         )
         return (
             f'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><title>Companion Memory · 跑分榜</title>'
@@ -878,6 +878,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             elif aname == "lcm-x" and meta.get("lcmx_embed_model"):
                 note = f"LCM-X 无损记忆（SQLite DAG + {meta.get('lcmx_embed_model')} + lcm_recall/{meta.get('lcmx_recall_detail', 'answer_ready')}）"
 
+            note_html = (
+                '全量混排会话原样直塞上下文（详见 <a href="#session-mix">Session 构造与混排</a>）'
+                if aname == "full-history"
+                else esc(note)
+            )
+
             main_rows.append(
                 f'<tr><th><a href="{esc(qa_url)}#adapter-{esc(aname)}" target="_blank" rel="noopener"><code>{esc(adapter_labels.get(aname, aname))}</code></a></th>'
                 f'<td class="metric-cell"><span class="metric-val">{p_val:.1f}</span>'
@@ -885,7 +891,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f'<td class="metric-cell"><span class="metric-val">{n_val:.1f}</span>'
                 f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-n" style="width:{min(100.0, max(0.0, n_val)):.1f}%"></div></div></td>'
                 f"<td>{strict_rate:.1f}%</td>"
-                f"<td>{esc(note)}</td></tr>"
+                f"<td>{note_html}</td></tr>"
             )
             cb = r.get("coding_balance_check")
             pc = f"{cb['p_coding']}" if cb else "-"
@@ -945,10 +951,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     ret_srcs = pr.get("retrieved_sources") or []
                     aname = r["adapter"]
                     if aname == "full-history":
-                        aux_html = (
-                            '<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入全部独立会话原文'
-                            '（同域浅聊与跨题会话按双池 1:1 轮转后均匀穿插进正题会话之间，各保留独立 session 边界与时间线）。</p>'
-                        )
+                        aux_html = '<p class="qa-context-note">注入上下文：不做筛选，按时序全量注入所有独立会话原文（构造方式见 <a href="#session-mix">Session 构造与混排</a>）。</p>'
                     elif aname == "no-memory" or not ret_srcs:
                         aux_html = '<p class="qa-context-note">注入上下文：无（仅输入原问题）。</p>'
                     else:
@@ -1099,32 +1102,56 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>它在整套评测里回答什么问题</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
-      <tr><th><code>full-history</code></th><td>保留全部独立会话：先将同域普通会话（Pool A）与跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进各正题 <code>rubrics/</code> 会话的前/中/后空档，各自保持完整场次与独立时间戳</td><td>每题不做筛选，按时序把全部独立会话带 <code>[session #N | topic/node_id]</code> 标识与完整对话原文直塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞多场混排会话”为何不可取——虽然原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
-      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有同域与跨题干扰会话</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
-      <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
-      <tr><th><code>hindsight</code></th><td>无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
-      <tr><th><code>mem0</code></th><td>无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
-      <tr><th><code>lcm-x</code></th><td>无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF 融合 + 引用校验回水）拼接问题作答</td><td><strong>无损 DAG 上下文引擎对比</strong>：同在零提示词规则下检验“全量保留 + 混合三路精确回捞”的记忆表现。</td></tr>
+      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 构造方案</a> 原样保留全部独立会话</td><td>不做检索，每题把全部独立会话按时序带 <code>[session #N | topic/node_id]</code> 标题全文直塞上下文</td><td><strong>全量吞噪对照</strong>：检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错表现。</td></tr>
+      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有干扰会话</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
+      <tr><th><code>memu</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
+      <tr><th><code>hindsight</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
+      <tr><th><code>mem0</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
+      <tr><th><code>lcm-x</code></th><td>按 <a href="#session-mix">Session 构造方案</a> 无 Docker 本地 SQLite，完整保留原文并构建 <code>SummaryDAG</code> 摘要与 <code>bge-m3</code> 句块/摘要向量（不经有损抽取）</td><td>调用原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 句块 KNN 三路 RRF 融合 + 引用校验回水）拼接问题作答</td><td><strong>无损 DAG 上下文引擎对比</strong>：同在零提示词规则下检验“全量保留 + 混合三路精确回捞”的记忆表现。</td></tr>
     </tbody>
   </table></div>
 </section>
 
+<section id="session-mix">
+  <p class="eyebrow">02 / SESSION MIX &amp; CONSTRUCTION</p>
+  <h2>Session 是怎么构造和混排的？</h2>
+  <p>这里的历史记录<strong>并不是把全部对话揉成同一场聊天</strong>，而是模拟真实个人 Agent 跨多天、多场景的连续使用轨迹——由确定性生成器（<code>scripts/check_bench.py --build-replay</code>）按固定规则组装成多场各自独立的会话序列，再统一喂给所有被测框架与 <code>full-history</code>：</p>
+  <div class="principles">
+    <article>
+      <h4>1. 每个 Node 独立成场，不拆散原对话</h4>
+      <p>每个题库 Node 对应独立的一场或几场连续多轮会话，自带按天单调递增的模拟时间戳（目标文学讨论模拟晚间时段，跨界编程模拟白天时段）。目标正题内部的连贯探讨保持完整连续，不强行切断或混写进其他会话。</p>
+    </article>
+    <article>
+      <h4>2. 两类干扰池 1:1 交替生成干扰流</h4>
+      <p><strong>Pool A（同域浅聊）</strong>收集目标 Topic 下的 <code>no-rubrics/</code> 一问一答对话；<strong>Pool B（跨题对话）</strong>收集对抗 Topic 的日常工程对话（少量跨题高价值 <code>rubrics/</code> 节点按规则居中嵌在跨题普通对话之间）。生成时将 Pool A 与 Pool B 严格按 <code>1:1</code> 交替轮转排成干扰流。</p>
+    </article>
+    <article>
+      <h4>3. 干扰流均匀穿插进正题前、中、后</h4>
+      <p>把交替排好的干扰流均匀切分并穿插到每场目标正题 <code>rubrics/</code> 会话的前、中、后空档之间，确保每个 Node 在整条时间线上严格只出现一次、顺序完全确定。</p>
+    </article>
+    <article>
+      <h4>4. 统一输入，各自应对</h4>
+      <p>真实记忆框架与 <code>full-history</code> 都会按同一条混排序列依次写入历史；区别只在于记忆框架需要自行过滤、沉淀并精确召回，而 <code>full-history</code> 不作任何筛选，把整条混排序列按场次时间顺序全量塞进大模型上下文。各版本具体的每场调度明细见下方 <a href="#whitebox">白盒审计与 Mix 调度表</a>。</p>
+    </article>
+  </div>
+</section>
+
 <section id="qa-compare">
-  <p class="eyebrow">02 / SIDE-BY-SIDE Q&amp;A</p>
+  <p class="eyebrow">03 / SIDE-BY-SIDE Q&amp;A</p>
   <h2>同题多方案原始问答对照</h2>
   <p>点击任意探针即可展开同一题下各 Baseline 与被测框架的<strong>原始回答、注入的辅助记忆片段与裁判打分依据</strong>（随上方版本切换联动）。</p>
   {"".join(qa_panels)}
 </section>
 
 <section id="whitebox">
-  <p class="eyebrow">03 / WHITE-BOX &amp; REPRODUCIBILITY</p>
+  <p class="eyebrow">04 / WHITE-BOX &amp; REPRODUCIBILITY</p>
   <h2>白盒写入审计、Mix 调度表与复现命令</h2>
   <p>公开每版可验证的底层记忆文件、触发误写入的 <code>no-rubrics/</code> 名单与完整时间线调度（随上方版本切换联动）。</p>
   {"".join(wb_panels)}
 </section>
 
 <section id="history">
-  <p class="eyebrow">04 / MULTI-VERSION ARCHIVE</p>
+  <p class="eyebrow">05 / MULTI-VERSION ARCHIVE</p>
   <h2>多版本演进总览（所有已归档 Board）</h2>
   <p>格式为 <code><strong>P</strong> / N</code>（理想为 <code>100 / 0</code>）。随着后续版本与更多记忆框架合入，本表自动追加全部历史版本记录；点击左侧版本标签可立即切换上方详单。</p>
   <div class="table-wrap"><table>

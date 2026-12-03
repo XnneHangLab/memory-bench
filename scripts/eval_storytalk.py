@@ -648,7 +648,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     mix = report["mix_plan"]
     adapter_notes = {
         "no-memory": "零记忆下限（不给任何历史）",
-        "full-history": "全量多场独立会话按时序直塞（同域浅聊与跨题按双池 1:1 轮转并均匀穿插进正题，各自完整成场）",
+        "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
         "oracle": "理论上限（仅直给当前题对应的正确原文）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
@@ -689,9 +689,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位 |",
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
-        "| `full-history` | 原样保留全部独立会话：先将同域普通会话（Pool A）与跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进目标正题 `rubrics/` 会话的前/中/后空档，各场保持完整边界与独立模拟时间戳 | 每题不做筛选，把全部独立会话按时序带 `[session #N | topic/node_id]` 标识与完整对话原文一字不漏直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插其中的同域浅聊与跨题干扰会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
-        "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有同域与跨题干扰会话 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 `rubrics/` 原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按上述双池轮转穿插时序分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
+        "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 `rubrics/` 原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
@@ -706,6 +706,17 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 20)}`）并拼接问题作答 | **无损 DAG 上下文引擎对比**。检验“零信息丢弃 + 摘要/分块/全文三路融合召回”在正题唤起与抗混杂干扰上的表现。 |"
         )
     lines.extend([
+        "",
+        '<a id="session-构造与混排"></a>',
+        "",
+        "## Session 构造与混排",
+        "",
+        "回放历史**不是把全部对话揉成同一场聊天**，而是模拟真实个人 Agent 跨多天、多场景的连续使用轨迹：",
+        "",
+        "1. **每个 Node 独立成场**：每个题库 Node 对应独立的一场或几场连续多轮会话，自带单调递增模拟时间戳（目标文学讨论模拟晚间时段，跨界编程模拟白天时段），正题内部的连续探讨保持完整、不被拆散。",
+        "2. **两类干扰池 1:1 交替生成干扰流**：Pool A 收集同域 `no-rubrics/` 浅聊，Pool B 收集对抗 Topic 日常对话（其中少量跨题高质量 `rubrics/` 节点居中嵌入跨题普通对话序列），两者严格按 `1:1` 交替轮转排成干扰流。",
+        "3. **均匀穿插进正题前、中、后**：将干扰流均匀切分并穿插到每场目标 `rubrics/` 会话的前、中、后空档，每个 Node 在整条时间线上严格只出现一次、顺序完全确定。",
+        "4. **统一输入，各自应对**：记忆框架与 `full-history` 接收完全相同的多场混排序列；区别在于 `full-history` 不做任何筛选，把整条混排序列按时序全量塞进上下文。",
         "",
         "## 分项诊断明细",
         "",
@@ -853,10 +864,7 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
             lines.append(f"- **裁判判定**: `must={p.get('must_scores', p.get('must_hits'))}`, `must_not={p.get('must_not_violations')}` — {p.get('reason', '')}")
             ret_srcs = p.get("retrieved_sources") or []
             if aname == "full-history":
-                lines.append(
-                    "- **注入上下文**: 未做筛选，按时序全量注入全部独立会话原文"
-                    "（同域浅聊与跨题会话按双池 1:1 轮转后均匀穿插进正题会话之间，各保留独立 session 边界与时间线）。"
-                )
+                lines.append("- **注入上下文**: 不做筛选，按时序全量注入所有混排独立会话原文（构造规则见 [storytalk_eval_summary.md · Session 构造与混排](./storytalk_eval_summary.md#session-构造与混排)）。")
             elif aname == "no-memory" or not ret_srcs:
                 lines.append("- **注入上下文**: 无（仅输入当前问题）。")
             else:
