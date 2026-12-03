@@ -796,13 +796,22 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         "full-history": "full-history",
         "oracle": "oracle",
         "memu": "memu",
+        "hindsight": "hindsight",
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
         "full-history": "全部 33 条混杂历史直塞上下文",
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
+        "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
     }
+    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight"]
+    seen_adapters = [a for a in canonical_order if any(r.get("adapter") == a for b in boards for r in b["report"].get("results", []))]
+    for b in boards:
+        for r in b["report"].get("results", []):
+            aname = r.get("adapter")
+            if aname and aname not in seen_adapters:
+                seen_adapters.append(aname)
 
     if not boards:
         empty_body = (
@@ -856,6 +865,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             note = adapter_descs.get(aname, aname)
             if aname == "memu" and meta.get("memu_batch_size"):
                 note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
+            elif aname == "hindsight" and meta.get("hindsight_embed_model"):
+                note = f"Hindsight 端到端记忆（pg0 + {meta.get('hindsight_embed_model')} + {meta.get('hindsight_reranker', 'rrf')}）"
 
             main_rows.append(
                 f'<tr><th><a href="{esc(qa_url)}#adapter-{esc(aname)}" target="_blank" rel="noopener"><code>{esc(adapter_labels.get(aname, aname))}</code></a></th>'
@@ -1028,18 +1039,18 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             sc = by_adapter.get(aname)
             return f"<strong>{sc['P_story']}</strong> / {sc['N_composite']}" if sc else "-"
 
+        adapter_cells = "".join(f"<td>{fmt_pn(an)}</td>" for an in seen_adapters)
         history_rows.append(
             f'<tr>'
             f'<th><button type="button" class="ver-tab" data-board-target="{esc(bid)}" aria-selected="{selected_attr}" style="padding:.2rem .75rem;font-size:.82rem;">{esc(board["label"])}</button></th>'
             f'<td><code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code></td>'
             f'<td><code>{esc(mix.get("strategy", "-"))}</code></td>'
-            f'<td>{fmt_pn("no-memory")}</td>'
-            f'<td>{fmt_pn("full-history")}</td>'
-            f'<td>{fmt_pn("oracle")}</td>'
-            f'<td>{fmt_pn("memu")}</td>'
+            f'{adapter_cells}'
             f'<td><a href="{esc(qa_url)}" target="_blank" rel="noopener">问答档案 ↗</a></td>'
             f'</tr>'
         )
+
+    history_headers = "".join(f"<th><code>{esc(adapter_labels.get(an, an))}</code></th>" for an in seen_adapters)
 
     return f"""<!doctype html>
 <html lang="zh-CN">
@@ -1078,14 +1089,15 @@ def render_leaderboard_html(boards: list[dict]) -> str:
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
       <tr><th><code>full-history</code></th><td>无筛选保存全部 33 条混合历史</td><td>每题把 33 条混杂原始对话全文（含编号与轮次）一字不漏塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞”为什么不可取——虽然原文都在，但 25 条干扰使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引 8 条目标 <code>rubrics/</code>，跳过 25 条干扰</td><td>按题作弊，仅喂当前探针对应那 1 条黄金 <code>rubrics/</code> 完整对话</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
-      <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite + Voyage 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
+      <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
+      <tr><th><code>hindsight</code></th><td>无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
     </tbody>
   </table></div>
 </section>
 
 <section id="qa-compare">
   <p class="eyebrow">02 / SIDE-BY-SIDE Q&amp;A</p>
-  <h2>同题四方原始问答对照</h2>
+  <h2>同题多方案原始问答对照</h2>
   <p>点击任意探针即可展开同一题下各 Baseline 与被测框架的<strong>原始回答、注入的辅助记忆片段与裁判打分依据</strong>（随上方版本切换联动）。</p>
   {"".join(qa_panels)}
 </section>
@@ -1102,7 +1114,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
   <h2>多版本演进总览（所有已归档 Board）</h2>
   <p>格式为 <code><strong>P</strong> / N</code>（理想为 <code>100 / 0</code>）。随着后续版本与更多记忆框架合入，本表自动追加全部历史版本记录；点击左侧版本标签可立即切换上方详单。</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>版本 / Topic</th><th>模型</th><th>Mix 策略</th><th><code>no-memory</code></th><th><code>full-history</code></th><th><code>oracle</code></th><th><code>memu</code></th><th>完整归档</th></tr></thead>
+    <thead><tr><th>版本 / Topic</th><th>模型</th><th>Mix 策略</th>{history_headers}<th>完整归档</th></tr></thead>
     <tbody>{"".join(history_rows)}</tbody>
   </table></div>
 </section>

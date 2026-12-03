@@ -685,7 +685,13 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 原样保留全部 33 条混合会话（含 25 条干扰） | 每题把全部 33 条完整对话文本一字不漏直塞进上下文（含编号与原始发言） | **全量吞噪对照**。验证“不加筛选全塞原文”虽然能冲高 `P`，但同时会让干扰污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 8 条 `rubrics/` 原文，过滤全部 25 条干扰 | 按题作弊，只注入当前探针所属那 1 个节点的完整原始对话 | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ {meta.get('memu_batch_size')} 条且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite + Voyage 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ {meta.get('memu_batch_size')} 条且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+    ])
+    if any(r.get("adapter") == "hindsight" for r in report["results"]):
+        lines.append(
+            f"| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`{meta.get('hindsight_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `{meta.get('hindsight_embed_model', 'bge-m3')}`） | 调用原生 `POST /memories/recall` 多路融合召回事实与观察（reranker=`{meta.get('hindsight_reranker', 'rrf')}`）并拼接问题作答 | **图谱+向量记忆框架对比**。同在零前置提示词下检验事实筛选、跨题防串台与联想唤醒表现。 |"
+        )
+    lines.extend([
         "",
         "## 分项诊断明细",
         "",
@@ -967,8 +973,10 @@ def main() -> None:
     args.run_dir.mkdir(parents=True, exist_ok=True)
 
     results_by_name: dict[str, dict[str, Any]] = {}
+    prev_meta: dict[str, Any] = {}
     if args.merge_from is not None and args.merge_from.is_file():
         prev = json.loads(args.merge_from.read_text(encoding="utf-8"))
+        prev_meta = dict(prev.get("meta", {}))
         for r in prev.get("results", []):
             results_by_name[r["adapter"]] = r
 
@@ -1064,20 +1072,24 @@ def main() -> None:
     order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
+    merged_meta = {
+        **prev_meta,
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
+        "bundle_path": str(args.bundle.relative_to(ROOT)) if args.bundle.is_relative_to(ROOT) else str(args.bundle),
+        "bundle_sha256": bundle_sha,
+        "answer_provider": llm.provider,
+        "answer_model": llm.model,
+        "judge_model": llm.model,
+        **memu_embed_meta,
+        "prompt_injection": None,
+    }
+    if "memu" in selected or not prev_meta:
+        merged_meta["pi_executor_model"] = args.pi_model
+        merged_meta["memu_batch_size"] = args.batch_size
+        merged_meta["memu_max_batch_chars"] = args.max_batch_chars
+
     full_report = {
-        "meta": {
-            "generated_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
-            "bundle_path": str(args.bundle.relative_to(ROOT)) if args.bundle.is_relative_to(ROOT) else str(args.bundle),
-            "bundle_sha256": bundle_sha,
-            "answer_provider": llm.provider,
-            "answer_model": llm.model,
-            "judge_model": llm.model,
-            "pi_executor_model": args.pi_model,
-            "memu_batch_size": args.batch_size,
-            "memu_max_batch_chars": args.max_batch_chars,
-            **memu_embed_meta,
-            "prompt_injection": None,
-        },
+        "meta": merged_meta,
         "mix_plan": bundle.get("mix_plan", {}),
         "results": ordered_results,
     }

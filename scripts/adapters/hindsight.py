@@ -108,7 +108,7 @@ class HindsightConfig:
     recall_include_chunks: bool = False
     fresh_db: bool = True
     startup_timeout_s: float = 120.0
-    request_timeout_s: float = 240.0
+    request_timeout_s: float = 480.0
     logs_dir: Path | None = None
     extra_env: dict[str, str] = field(default_factory=dict)
 
@@ -419,7 +419,7 @@ class HindsightAdapter(MemoryAdapter):
     def list_stored_memories(self) -> list[dict[str, Any]]:
         self._ensure_server()
         bank_q = urllib.parse.quote(self.config.bank_id)
-        out: list[dict[str, Any]] = []
+        grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
         offset = 0
         limit = 500
         while True:
@@ -427,18 +427,30 @@ class HindsightAdapter(MemoryAdapter):
             items = data.get("items") or []
             for it in items:
                 ftype = str(it.get("fact_type") or it.get("type") or "memory")
-                doc_id = str(it.get("document_id") or "bank")
-                uid = str(it.get("id") or "")[:8]
-                out.append({
-                    "track": ftype,
-                    "name": f"{doc_id}/{uid}",
-                    "description": str(it.get("context") or it.get("mentioned_at") or ftype),
-                    "content": str(it.get("text") or ""),
-                })
+                doc_id = str(it.get("document_id") or ("consolidated-observations" if ftype == "observation" else "bank"))
+                grouped.setdefault((ftype, doc_id), []).append(it)
             total = int(data.get("total", len(items)))
             offset += len(items)
             if not items or offset >= total:
                 break
+
+        out: list[dict[str, Any]] = []
+        for (ftype, doc_id), units in grouped.items():
+            lines: list[str] = []
+            for u in units:
+                txt = str(u.get("text") or "").strip()
+                if not txt:
+                    continue
+                ctx = str(u.get("context") or "").strip()
+                lines.append(f"- {txt}" + (f" ({ctx})" if ctx else ""))
+            if not lines:
+                continue
+            out.append({
+                "track": ftype,
+                "name": doc_id,
+                "description": f"{ftype} units ({len(lines)} facts)",
+                "content": "\n".join(lines),
+            })
         return out
 
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:

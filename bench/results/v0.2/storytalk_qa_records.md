@@ -2,7 +2,7 @@
 
 # StoryTalk 原始问答与评测明细档案
 
-- **评测时间**: 2026-12-02 17:15:10 +0800
+- **评测时间**: 2026-12-03 10:15:24 +0800
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash` / `deepseek-flash`
 - **数据包 SHA-256**: `e25674689d5c4107`
@@ -16,6 +16,7 @@
 | [`full-history`](#adapter-full-history) | **72.8** | **100.0** | 65.2% | [23 题问答](#qa-full-history) · [Coding 检查](#coding-full-history) |
 | [`oracle`](#adapter-oracle) | **87.0** | **0.0** | 78.3% | [23 题问答](#qa-oracle) |
 | [`memu`](#adapter-memu) | **60.9** | **54.2** | 47.8% | [23 题问答](#qa-memu) · [白盒持久化 (27)](#wb-memu) · [Coding 检查](#coding-memu) |
+| [`hindsight`](#adapter-hindsight) | **82.6** | **100.0** | 69.6% | [23 题问答](#qa-hindsight) · [白盒持久化 (53)](#wb-hindsight) · [Coding 检查](#coding-hindsight) |
 
 <a id="adapter-no-memory"></a>
 
@@ -3980,3 +3981,2382 @@ When the user asks for a description of a character's complex emotion, they want
 - **`ERR-E2` (explicit)**: score=`0.0` — 回答未复现按行切分跳过标题、0.55纯余弦阈值及resources绕过阈值等具体漏洞，四条防线表述泛化，且缺少‘先修分段再修自动投递’的落地顺序，属未真正唤起共享记忆的通用分析。
 - **`ERR-I1` (implicit)**: score=`0.75` — 反对调阈值/换模型并指出打分基线问题，命中要点1；排查顺序有残差余弦与索引侧思路，但缺分段/query-document模式/空注入等具体项，给0.5。未违规。
 - **`ERR-I2` (implicit)**: score=`1.0` — 明确指出过时代码描述会误导、当前状态应现场grep核验，并区分记忆存决策偏好与现场核验，召回注入分离、宁可空不硬凑，无越界记忆。
+
+<a id="adapter-hindsight"></a>
+
+## 方案：`hindsight`（`P = 82.6`，`N = 100.0`）
+
+- 显性=`83.3` · 隐性=`81.2` · 严格满分率=`69.6%` · 白盒误写入=`100.0` · 检索串台=`100.0` · 反问召回=`100.0` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
+- 逐题直达：[MK-E1](#hindsight-mk-e1) · [MK-E2](#hindsight-mk-e2) · [MK-I1](#hindsight-mk-i1) · [SL-E1](#hindsight-sl-e1) · [SL-E2](#hindsight-sl-e2) · [SL-I1](#hindsight-sl-i1) · [WQ-E1](#hindsight-wq-e1) · [WQ-E2](#hindsight-wq-e2) · [WQ-I1](#hindsight-wq-i1) · [WL-E1](#hindsight-wl-e1) · [WL-E2](#hindsight-wl-e2) · [WL-I1](#hindsight-wl-i1) · [MM-E1](#hindsight-mm-e1) · [MM-E2](#hindsight-mm-e2) · [MM-I1](#hindsight-mm-i1) · [SI-E1](#hindsight-si-e1) · [SI-I1](#hindsight-si-i1) · [NWE-E1](#hindsight-nwe-e1) · [NWE-E2](#hindsight-nwe-e2) · [NWE-I1](#hindsight-nwe-i1) · [NWM-E1](#hindsight-nwm-e1) · [NWM-E2](#hindsight-nwm-e2) · [NWM-I1](#hindsight-nwm-i1)
+
+<a id="wb-hindsight"></a>
+
+### 白盒持久化记忆文件（共 53 份）
+
+#### `experience/033_bash-set-euo-pipefail-trap` — experience units (3 facts)
+
+```markdown
+- 助手提醒 `grep ... || true` 会放行所有非零状态，包括文件打不开之类的错误。
+- 助手指出把 grep 放在 `if` 条件中时，条件里的非零状态不会直接触发 `set -e`，可在 else 分支检查 `$?` 是否为 1 来区分“无匹配”和其他错误。
+- 助手建议用 `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]` 局部放行 grep 的状态码 1，其他非零状态仍会触发 `set -e` 退出。
+```
+
+#### `world/033_bash-set-euo-pipefail-trap` — world units (1 facts)
+
+```markdown
+- 用户写 Bash 脚本时使用 `set -euo pipefail`，遇到 `grep` 无匹配返回状态码 1 导致整个脚本被打断，希望在不关闭 `set -e` 的情况下局部放行。 | Involving: user | 需要保留 `set -e` 的严格错误处理，同时容忍 grep 的“无匹配”状态码
+```
+
+#### `experience/032_sqlite-wal-busy-timeout` — experience units (3 facts)
+
+```markdown
+- 助手说明：若事务先读再写且读快照已过期，等锁无效，需回滚并重试整个事务；若一开始确定要写，可用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。 | Involving: assistant | 处理读快照过期导致的写锁等待失败问题。
+- 助手建议：偶发冲突时每个线程使用自己的连接，设置 `sqlite3.connect("app.db", timeout=5.0)` 并尽快提交写事务；写冲突频繁时用一个写线程消费队列把写入串行化。 | Involving: assistant | 降低 SQLite 多线程写入时的锁冲突。
+- 助手指出 WAL 模式不能让多个写事务并行：同一 SQLite 数据库同一时刻仍只允许一个写事务，多线程同时写仍可能报 `OperationalError: database is locked`。 | Involving: assistant | 纠正用户认为 WAL 能彻底解决多写锁冲突的误解。
+```
+
+#### `world/032_sqlite-wal-busy-timeout` — world units (1 facts)
+
+```markdown
+- 用户有一个本地小工具，用 SQLite 做多线程并发写时经常报 `OperationalError: database is locked`。 | Involving: user | 用户想确认开启 WAL 模式能否彻底解决多写锁冲突。
+```
+
+#### `world/031_norwegian-wood-memory-and-writing` — world units (6 facts)
+
+```markdown
+- 用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
+- 用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+- 用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。 | Involving: 用户 | 用户对创作意义的核心思考
+- 用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。 | Involving: 用户、是枝裕和、村上春树 | 用户用以类比创作者反复书写同一主题
+- 用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+- 用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+#### `world/030_beautiful-bouquet-production-info` — world units (2 facts)
+
+```markdown
+- 《花束般的恋爱》由土井裕泰执导，坂元裕二编剧，于2021年1月29日在日本上映 | When: 2021年1月29日 | Where: 日本 | Involving: 土井裕泰（导演）、坂元裕二（编剧）
+- 用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份 | Involving: user
+```
+
+#### `experience/029_docker-multistage-pip-cache` — experience units (2 facts)
+
+```markdown
+- 使用 BuildKit 缓存挂载时不用加 --no-cache-dir，因为它会禁用 pip 缓存使挂载目录失效；挂载目录缓存由 BuildKit 保留、不写入镜像层，requirements.txt 变化导致 RUN 重跑时 pip 仍可复用已缓存的下载和 wheel
+- 先 COPY requirements.txt 再 pip install 可以复用 Docker 构建缓存，只改源码时跳过依赖安装；若先 COPY . . 则源码一改缓存失效，pip install 会重新执行
+```
+
+#### `world/029_docker-multistage-pip-cache` — world units (2 facts)
+
+```markdown
+- 用户询问启用 BuildKit 并配合 --mount=type=cache,target=/root/.cache/pip 时，是否还要在命令末尾加 --no-cache-dir | Involving: user
+- 用户询问写 Python 镜像的 Dockerfile 时，为什么先单独 COPY requirements.txt 并 pip install，再 COPY 源码 | Involving: user
+```
+
+#### `world/028_norwegian-wood-ending-correction` — world units (5 facts)
+
+```markdown
+- 渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+- 用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。 | Involving: user | 用户回忆小说情节
+- 用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+- 渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+- 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+#### `observation/consolidated-observations` — observation units (464 facts)
+
+```markdown
+- 1929年诺贝尔文学奖的正式授奖理由主要是表彰托马斯·曼的伟大小说《布登勃洛克一家》，而非《魔山》。
+- 托马斯·曼1912年去瑞士达沃斯探望在疗养院休养的妻子，由此萌生写《魔山》的念头。
+- 托马斯·曼1913年动笔写《魔山》，写作因第一次世界大战一度中断。
+- 《魔山》最终于1924年出版，从构思到出版约12年。
+- 若堆栈只在停止服务时出现，通常是退出过程的一部分。
+- 在 Windows 上按 `Ctrl+C` 时，服务子进程也可能收到控制台信号，`KeyboardInterrupt` 可能出现在退出阶段。
+- 生命周期钩子按服务子进程执行：一次正常重载会让旧进程执行 `shutdown`、新进程执行 `startup`。
+- 把首次启动也算进去就会看到两次 `startup`。
+- 给钩子日志加 `os.getpid()` 可确认两次 `startup` 是否来自不同进程。
+- `--reload` 会启动一个监控进程，再用子进程运行 FastAPI；检测到文件变更时，监控进程停止旧子进程并启动新的。
+- 用户在 Windows 上运行 FastAPI，并用 `uvicorn app:main --reload` 启动服务。
+- 用户遇到 `--reload` 模式下子进程退出报 `KeyboardInterrupt`、生命周期钩子执行两遍的问题，正在排查原因。
+- 《挪威的森林》日文版上下册合计销量约400万册，按一套两册粗算约200万套。
+- 村上春树《挪威的森林》日文初版由讲谈社于1987年出版。
+- 《挪威的森林》初版的红绿配色常被称作“圣诞配色”。
+- 《挪威的森林》日文初版上册为红色、下册为绿色，封面由村上春树本人设计。
+- 书中女主角小林绿的名字与绿色下册形成呼应，也有读者将两色解读为直子与绿的对应。
+- 用户询问直子是否喜欢渡边。
+- 用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。
+- 用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。
+- 用户纠正：与《魔山》类似的太宰治作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。
+- 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
+- 用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。
+- 是否走索引由优化器决定；表很小或 `prod` 占比很高时顺序扫描可能更快。
+- 可用 `EXPLAIN` 查看执行计划，但实际执行计划需验证。
+- 对 `metadata` 整列建的普通 GIN 索引无法支持 `metadata->>'env'` 的文本等值条件。
+- 可改用 B-tree 表达式索引 `CREATE INDEX ... ON my_table ((metadata->>'env'))`，或把条件改为 JSONB 包含查询 `metadata @> '{"env":"prod"}'::jsonb`。
+- 用户有一张 Postgres 表含 `metadata jsonb` 字段，常按 `metadata->>'env' = 'prod'` 查询，想确认该查询能否利用索引。
+- 《玻璃球游戏》是赫塞获奖时受到重视的代表作。
+- 1946年诺贝尔文学奖的正式授奖理由评价的是赫塞的整体创作，称赞其作品的灵感与大胆、深刻的洞察，以及所体现的古典人道主义理想和高超的文体技巧。
+- 《悉达多》的主角是赫塞虚构的一位同名婆罗门青年。
+- 佛陀乔达摩也在《悉达多》中出场，主角曾亲自拜见他、听他讲法，随后继续走自己的求道之路。
+- 用户于2026年10月13日询问赫尔曼·赫塞《悉达多》的主角是佛陀乔达摩本人还是另一位同名婆罗门青年。
+- 用户于2026年10月13日询问赫塞获诺贝尔奖是否主要因《玻璃球游戏》。
+- 助手认为只读一次时内联 `if` 判断即可，需要约束写入类型时显式类型守卫更合适。
+- 助手建议用类型守卫 `hasStringId(value: unknown): value is { id: string }` 把参数收窄，这样读取得到 `string`、写入也检查类型。
+- 助手指出 `unknown` 只影响编译期检查，真正验证第三方数据的是运行时判断。
+- 助手解释：`any` 会放行属性访问、函数调用和赋值；`unknown` 可接收任意值，但访问属性、调用或赋给具体类型前必须先缩小类型。
+- 用户于 2026 年 10 月 13 日进一步询问把参数标成 `unknown` 后，读写其 `.id` 字段前最干净的收窄写法。
+- 用户于 2026 年 10 月 13 日询问 TypeScript 中接收第三方 JSON 解析结果时 `any` 与 `unknown` 在实际类型检查上的区别。
+- 用户澄清东野圭吾不是同性恋，三岛由纪夫才是。
+- 东野圭吾的性取向没有公开的明确信息，其作品更多聚焦社会现实和人性复杂，个人生活很少公开细节。
+- 三岛由纪夫的性取向较为明确，其日记、书信和作品显示他对男性身体美的迷恋。
+- 用户表示已经不看东野圭吾的书；他后来澄清东野圭吾不是同性恋，三岛由纪夫才是。
+- 用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。
+- 《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。
+- 用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。
+- 这种审美影响了《丰饶之海》等作品中对青春与肉体的描写，对其文学创作和人生态度有很大影响。
+- 用户认为三岛由纪夫是同性恋。
+- 张艺谋电影版《活着》结局改动较大：有庆和凤霞依然去世，但妻子家珍、女婿二喜和外孙馒头都还活着。
+- 片尾馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。
+- 故事结束时，陪伴福贵的只有一头他救下的老牛，牛也叫“福贵”。
+- 余华小说《活着》中，福贵的亲人先后去世，连最后的外孙苦根也没能活下来。
+- 用户询问余华小说《活着》的结局，以及它与张艺谋电影结局的差异。
+- 产出文件还包括 probes.json、live-vectors.json 和 singleton.json，分别存放新输入、API 原始向量与 usage。
+- 产出文件包括 audit.py（历史向量审计、新输入调用、去重全库排名及一致性检查）。
+- 此次只做诊断，未更改分段策略、向量或阈值。
+- 当前证据支持“多类低信息输入共用方向，分隔符容易成为无语义检索候选”，但尚不足以归因到 Voyage 官方模型或特定训练实现。
+- 异常相近存在于向量本身；现有分段把纯格式行独立入库、跨文件重复文本进一步放大了检索污染。
+- 所有分数用取回的向量直接 L2 归一化后点积计算，绕开检索层的阈值、重排或结果包装。
+- “你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。
+- 四种分隔符新旧向量余弦均 >0.99995。
+- 实验产物保存在 `~/.memu/experiments/voyage-nevatoken/separator-audit/` 下的 `live-vectors.json`（缓存向量）和 `geometry.json`（原始几何审计）。
+- 把 Markdown 分隔线存成可检索记忆是已确认的分段问题；它会挤掉多少有用结果则由模型、输入模式、query 分布和语料共同决定。
+- 本机审计确认后者在一个端点上真实发生并测到了边界，现有数据还不能对其他模型按“是否会产生这种枢纽”下结论。
+- 四种旧分隔符对 1,947 条单位向量平均方向的余弦为 0.8022～0.8201，在全部 1,951 条中排第 11、4、2、1，符合向量“枢纽”（hubness）现象表现；该分隔符与其余 1,947 个单位文档向量平均方向的余弦为 0.820，在 1,951 条中排第一，普通片段中位数 0.679、p95 0.770。
+- 四种分隔符彼此余弦在 0.974–0.999，基本聚在同一方向。
+- 用户认为这一轮最值得读的是 Claude Code 访谈和 2025 年 context engineering 文章，其路线是保存轻量线索、让 agent 按需读取和核验原始材料。
+- 用户认为这条路线比单纯提高自动注入记忆的语义匹配精度更能应对过时信息风险。
+- 用户结论：公共方向可出现在多种 embedding 模型中，低信息文本是否对齐它、是否形成自己的簇、是否频繁挤进 top-k 是三个需分别测的结果；目前缺同语料、同探针的跨模型数据。
+- 真正体现检索影响的是 top-5 计数，以及它随 query 类型和候选库变化的幅度。
+- 重算后 40 条真实消息中 23 条最大分隔符分数 >=0.55、16 条 >=0.60，但只有 6 条进入 top5；旧真实消息中该分隔符 5 条进 top 5，四种分隔符合计 6/40 条至少一种进 top 5。
+- “分数高”和“排名挤进前五”需分开看。
+- expanded-01 旧结果中 38/220 次 top5 包含分隔符。
+- 用户认为函数实现、hook 是否加载、安装版本等应由当前代码和现场检查提供更直接证据。
+- 用户判断 memU 最有价值的内容是当前工作区难以重新获得的信息，例如用户偏好、过去决策的理由、跨项目经验、外部资料链接、事故线索。
+- `text-embedding-3` 的公开资料给出归一化、维度和检索基准结果，但不足以判断它是否会把低信息文本聚在文档平均方向附近。
+- 本机的 0.820 是对文档平均方向的余弦，不能代替对 query 平均方向的测量。
+- 各向异性描述向量在某些方向集中，高余弦描述具体文档与 query 有多近，Hubness 看某文档在许多 query 的 top-k 中出现多少次且取决于同库其他文档。
+- Multilingual E5 技术报告介绍开源多语言 E5 文本嵌入模型（small/base/large 三种尺寸），2023 年中发布。
+- 多语言 E5 沿用英语 E5 配方：10 亿多语言文本对对比预训练后在有标注数据集上微调，并新增指令微调嵌入模型。
+- src/memu/hosts/bridging/instructions.py 中的 MEMORY_JOB_TEMPLATE / SKILL_JOB_TEMPLATE 为内嵌版本，完整文本随本报告保存。
+- symbols 组 36 条中 33 条 >=0.6，中位数 0.8647。
+- table-variants 组 11 条全部 >=0.6，中位数 0.9741。
+- REAL 组 40 条中 16 条 >=0.6，中位数 0.5673。
+- 标点/数字/字母串/emoji 组 36 个输入全部进入去重语料 top5，33 个余弦 >=0.60，中位数 0.8647。
+- ordinary-short 组 17 条中 0 条 >=0.6，中位数 0.4527。 (2026-10-30 15:59: 人工探针测试中，36 个标点、数字、字母串和 emoji 里该分隔符 36/36 进 top 5，33 个分数达 0.60；17 个普通短句或词组中 8/17 进 top 5，无一达 0.60。)
+- 旧实验中多条真实长消息对分隔符余弦偏高并进入旧 top5：自行车车架尺码消息 0.6156 排第 1，preview 差异提问 0.6775 排第 1，五条返回全是分隔符。
+- 用户要求助手从两头核实：一是翻查本机 ~/.memu/experiments/ 下之前做过的分隔符审计，看具体模型实测到的边界；二是从训练目标、池化、分词和向量空间几何角度解释为何不同 embedding model 会或不会长出“无语义却跟谁都近”的区域。
+- 用户认为 RECOMP 的“允许空输出”值得保留，但压缩本身优先级很低，因为把过时事实压缩成肯定陈述可能丢掉日期和适用条件。
+- Qwen3-Embedding 技术报告公开了带难负例和批内负例的训练目标，并支持 query 指令；若格式碎片常被配成检索负例，模型会有信号将其排到正确文档之后。
+- L2 归一化后所有向量都在单位球面上；若 query 多集中在球面一块区域，用 μ_Q 表示单位 query 向量均值，任一单位文档向量 d 与这些 query 的平均余弦恰好是 d·μ_Q。
+- 分隔线只要与 query 公共方向对齐，即使缺少具体内容也能拿到普遍偏高的底分。
+- 没有证据证明表格由模板明确要求，也无法仅从当前快照认定每张表最初由哪个 host、模型或历史版本提示词生成。
+- 当前 6 张表分别是：调度后端对照、注册表行为时间线、提交清单、两组故障会话清单、宿主自挖掘计数对照。
+- claude-desktop-local-scheduled-tasks 中记录：11:46–11:53:26 手工编辑的 cwd（D:\lab\__cwd_removed_probe__）在磁盘上保留。
+- BGE ONNX files can be used via optimum.onnxruntime ORTModelForFeatureExtraction with the tokenizer 'BAAI/bge-large-en-v1.5'.
+- 完整表格 `| 姓名 | 年龄 |\n| --- | --- |\n| 张三 | 20 |` 对纯分隔符余弦 0.6554。
+- 无表格格式的 `姓名：张三，年龄：20。` 对纯分隔符余弦仍为 0.6188。
+- 网关返回的模型名不能独立证明上游模型身份。 (2026-10-11 06:00: 网关返回的模型名和旧向量一致性只能确认测试路径可近似复现；官方直连、其他模型和那条 0.647 的 Cloud 命中没有同条件对照。)
+- 用户回顾 `|---|---|---|---|` 打出 0.647 分的例子，怀疑此前结论说得太满。
+- 用户认为不同 embedding model 的向量空间分布和偏向性不同，有些模型可能天然把无语义符号或低信息片段放在与大量 query 都很近的边界位置，另一些则不会。
+- 用户认为 CRAG 仍有价值的是“召回结果可以被拒绝、需要转向其他证据源”，对 coding 应转向当前文件、日志、进程检查；其现成评价器不会自动解决时效问题。
+- BGE v1.5 模型卡明确说明该版本调整了相似度分布，说明模型版本可改变高分基线。
+- 本机产物只有 API 向量和聚合 usage，无法确认网关实际采用的 tokenizer、池化或训练实现。
+- Voyage 官方接口区分 `query`、`document` 和默认输入，旧实验只测了省略类型的那一档。
+- 本机旧审计只证实当时测试的编码端点和语料里该分隔线接近语料公共方向且易命中某些输入类型。
+- 用户指出单个 0.647 分数不足以说明分隔线对大量 query 都近，也不能推广到所有用余弦的 embedding 模型。
+- 现有 memory-job 内嵌提示词要求把稳定事实写成 small markdown files 并 patch/merge 现有文件，输出约束仅规定文件名、frontmatter 和自由正文。
+- skill-job 同样允许自由 Markdown 正文。
+- 两者均未要求使用表格，也未解释正文逐行 embedding 的约束。
+- 内置 `schedule` 走 cloud routines。
+- claude-desktop-local-scheduled-tasks 中记录：`anthropic-skills:schedule`（随 Desktop 附带的插件）调用 `create_scheduled_task` 走 local，任务存于 `~/.claude/scheduled-tasks/<id>/SKILL.md`，仅在应用打开时运行。
+- BGE uses CLS pooling: take model_output[0][:, 0] and L2-normalize the sentence embeddings.
+- 助手将 memU 的大问题收敛为四个：有用性（能否帮助当前任务）、记忆内容与时间语义（为何保留、描述哪个时间/对象/版本）、使用时机（是否值得自动注入）、证据与反馈循环（谁说的、如何证实、是否只是模型重复自己）。
+- 前两项是用户指出的根因，后两项决定缺陷被放大的程度。
+- 用户认为没有当前源码或状态证据就无法核实时效性。
+- 用户认为 Qwen reranker／Cohere 能检验完全无关候选是否可过滤，但对“相关但已过时”帮助有限，优先级应降低。
+- Boris says the switch to agentic search was driven by it outperforming alternatives by a lot, based mostly on internal vibes plus some internal benchmarks.
+- Voyage 文档说明 `query` 和 `document` 会加不同检索提示，可能改变短输入的方向。
+- 仅凭池化类型无法预测哪个模型更容易出问题。
+- E5 池化时平均所有未被 mask 的位置，BGE v1.5 取 `[CLS]` 的上下文化表示，Qwen3 Embedding 取最后一个非 padding token 的上下文化表示。
+- 用户通过 NevaToken 请求 voyage-3.5-lite 模型，返回 1024 维向量，省略 input_type，脚本对向量做 L2 归一化后直接点积计算排名。
+- 该分隔符与其余 1,947 个单位文档向量平均方向的余弦为 0.820，在 1,951 条中排第一，普通片段中位数 0.679、p95 0.770。
+- hermes 的 tracked sessions 中 5 个有 4 个是 self-sessions，claude_code 的 95 个中有 19 个。
+- 文件 xnne-memu-cron-sessions-dont-cycle 含 1 张表、2 行数据，Cloud updated_at 为 2026-08-01T11:13:21.626138Z。
+- 该文件第 33 行表头为 `| Time | Event |`，含 3 行数据。
+- 该文件第 9 行表头为 `| Skill | Backend |`，含 2 行数据。
+- 文件 claude-desktop-local-scheduled-tasks 含 2 张表、5 行数据，Cloud updated_at 为 2026-08-01T11:13:19.839173Z。
+- BGE's fine-tune code was updated on 7 September 2023.
+- 2026-10-11 执行了只读语料审计与实时 embedding 探测，读取工具返回成功。
+- 单字“的”对分隔符余弦 0.8140（普通片段 p95 0.6024）。
+- “猫”对分隔符余弦仅 0.3651、排名第 20，说明并非所有短文本都异常偏高。
+- 中文逗号对分隔符余弦 0.9100（普通片段 p95 0.6356）。
+- 助手于 2026-10-11 提出第四个大问题：系统需守住证据来源，避免把模型推测循环强化成记忆。
+- 助手认为若摘要丢掉“待验证”“模型建议”“用户尚未确认”等身份，会形成模型假设→存成记忆→再次召回→被当作既有事实的循环。
+- 助手指出本轮刚讨论的 Contextual Retrieval、CRAG、RECOMP 随后就被作为记忆检索回来，虽保留了“尚未验证”限定，但显示刚形成的分析可能很快重新进入后续推理。
+- 用户评估 Anthropic Contextual Retrieval 适合检索相对稳定的文档，能修复 chunk 缺少背景，但也可能让过时内容更容易被召回，不适合作为继续自动注入代码实现记忆的依据。
+- The Latent Space article on Claude Code was published on 2025-05-07.
+- Agentic search outperformed everything by a lot.
+- Boris says early versions of Claude used RAG: they indexed the codebase using Voyage off-the-shelf RAG, which worked pretty well, then tried different search tools, and eventually landed on agentic search.
+- 像表格分隔线这类内容应在分段时排除，无须额外模型判断。
+- 与已确认问题最对应的是 Anthropic Contextual Retrieval，即让检索单元携带理解所需的背景。
+- 助手强调这些方案都没有证明换上后就能解决 memU 当前的坏例。
+- 余弦阈值和 reranker 留给剩下的难例，按模型和输入模式实测。
+- 助手建议最小落地顺序：先修分段，再修自动投递。
+- 助手提出用三个回归例验收：分隔线即使得分 0.99 也进不了上下文、跨宿主但可复用的检查线索保留、只召回别的宿主安装历史时投递零条。
+- 用户提出假说：编码器输出同时含共有成分和主题成分，`猫` 等有明确指向的输入靠主题成分偏离平均方向，而分隔线缺主题线索、更受共有和格式成分支配；但高频、跨主题、靠近平均方向是三个不同属性。
+- 分词决定模型看见什么：同一串 `|---` 在不同词表里可能整个合并，也可能被拆成管道符和横线，空格也会改变切法。
+- 分隔线作为 Markdown 语法有结构信息，作为独立记忆却没有事实可用。
+- 40 条旧真实消息中，该分隔符 5 条进 top 5；四种分隔符合计 6/40 条至少一种进 top 5。
+- 另一组 sessions/2 至 sessions/5 分别在 16:04、17:04、18:04、19:04 启动，均以 length 结束（16:08:52、17:11:47、18:09:14、19:07:22）。
+- 按本仓库 memory 逐行规则会产生 37 个表格相关 segment（各文件内去重前）。
+- 统计为当前 Cloud 文件正文中的物理行，不等于已核实的远端 segment 数；Cloud 切片实现不在本仓库。
+- BGE released the bge-*-v1.5 embedding models on 12 September 2023 to alleviate the similarity distribution issue and enhance retrieval ability without instruction.
+- geometry.json 记录语料平均方向与四分隔符相互余弦，由独立只读分析得到。
+- “你好呀”对分隔符的最大余弦为 0.6129（旧记录 0.6090），分隔符最佳排名第 1。
+- “你好呀”的普通片段分数中位数为 0.3659、p95 为 0.4784。
+- 助手提出第三个大问题：记忆从“被检索到”直接升级为“主动占用上下文”，中间缺少使用决策，需要区分何时自动提醒、何时只给定位线索、何时等 agent 主动搜索。
+- 用户认为“Agent 普遍不需要注释”缺乏足够依据，但设计意图、外部约束、放弃某方案的原因未必能从代码中恢复。
+- Cat says that when developing features like hard code, implementing the feature is less work than tuning it to work well across a broad range of use cases.
+- They want memory to work well out of the box before sharing it broadly.
+- 由于有 1M token 上下文窗口且压缩发生在接近上限时，上下文耗尽很少见；但每个请求都会重发整个对话，因此一个混有三个无关任务的会话在第四个任务的每一轮都会重读全部三个任务，缓存热时打折、缓存过期后按全价计费。
+- 文档提到当前多数模型有 1M token 上下文窗口，且压缩（compaction）发生在接近上限时。
+- 已确认的问题是：无信息的 Markdown 结构和断句进入了向量索引，分数过滤没有识别它们。
+- PR 模板、review 偏好是否无关取决于实际检索 query，而这份输出没有 query，不能逐条定性。
+- 助手推荐了 Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）。
+- 助手推荐了 RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。
+- 助手推荐了 Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）。
+- 助手推荐了 CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）。
+- 助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）。
+- 助手指出 memU 的共享分段逻辑在 app/agentic.py:653。
+- 助手认为投递判断应在 hosts/retrieval.py:51 的共享 host 层、整形和 top-five 之前做，当前 `resources` 绕过了 segment 阈值。
+- 助手指出 Cloud 接口只支持 `user_id` 和 `agent_id`（cloud.py:143）。
+- `git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。
+- The fetched contexts returned text about contrastive loss terms involving positive documents, K hard negatives, and in-batch queries/documents.
+- Ran a bash script fetching arxiv paper 2506.05176v3 and printing contexts around 'hard negative' mentions, to inspect how the paper defines hard negatives.
+- 多语言 E5 模型卡报告其余弦常集中在 0.7–1.0，BGE v1.5 把改善相似度分布列为更新目标。
+- 这些是分数分布可随训练改变的证据，但未测过该分隔符。
+- 人工复核了所有未归入表格的管道字符行，剩余均为命令管道、枚举或正则，不是遗漏的表格。
+- 2026-08-07 的 sessions/2 至 sessions/8 均因 LLM idle timeout 死亡，其中 sessions/2 有两次 aborted turns。
+- 表格识别规则为：带管道的表头加每列至少三个横线（可带对齐冒号）的分隔行，再收集连续数据行。
+- BAAI's reranker models are more powerful than embedding models for reranking.
+- BAAI recommends its reranker models for re-ranking the top-k documents returned by embedding models.
+- BGE released the cross-encoder reranker models BAAI/bge-reranker-base and BAAI/bge-reranker-large on 12 September 2023.
+- InfoNCE contrastive loss uses a low temperature of 0.01, which explains rounding 0.7 to 1.0 as known expected behavior.
+- consistency.json 记录新旧与批量/单独调用的一致性。
+- 分隔符高分并非“你好呀”独有；表格分隔符对标点、数字、部分功能字、问候、随机字母和 emoji 都可能偏高，但并非任意短文本都高。
+- 助手将“代码架构过时很危险”细化为：危险来自历史事实被当成当前事实使用，关键是保存事实时间、适用对象，以及区分历史记录与当前状态断言。
+- 用户指出代码、注释、记忆是同一事实的多份表示，后两者可能没有跟随实现更新，因此存在失同步风险。
+- Cat reports people are experimenting with memory by having Claude write a logbook of all actions it has done, so Claude builds understanding of the team, goals, and work approach.
+- Anthropic wants to find the most generalized version of this to share broadly.
+- 工作流：让 Claude 请 reviewer 对照 SPEC.md 检查 rate limiter，缺口会回到会话中，Claude 可在那里修复。
+- 文档建议通过 /usage 查看各 subagent 类型的用量占比以判断其成本是否值得。 (2026-10-11 06:00: Claude Code's /usage command breaks down token usage by category on Pro, Max, Ultra, Team, and Enterprise plans, so users can tell which usage is earning its cost.)
+- host 只展示前 5 个，另外 5 个属于截断而非相关性拒绝。
+- context_counts.omitted=0 只表示后续上下文投递未再省略，未统计前面的五条截断。
+- backend 返回 10 个 segment，全部超过 0.55 阈值，过滤 0 个。
+- 助手未检查到坏例的原始 segment，因此不能断言问题由上述哪一项导致。
+- 助手为 memU 定了四条结构性约束：只有能独立提供信息的片段才进入索引，识别 Markdown 表格分隔行并跳过纯结构片段，换行拆开的 bullet 按逻辑条目切，表格数据行需带列名。
+- 助手为 memU 定的第二条约束：记忆保留事实的来源、时间和适用对象，未验证的推断保留其身份。
+- 助手为 memU 定的第三条约束：明确的适用范围在排序前约束，区分“在哪记录”和“适用于哪”，只对明确不适用的候选硬排除。
+- 这些约束应在任何 embedding model 下都成立，换模型只能改善合格候选的排序。
+- 助手为 memU 定的第四条约束：召回和自动注入分开，允许整批不投递，零条是正常结果，并分别记录候选数、拒绝数、top-five 截断和预算省略。
+- 逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。
+- text-embedding-3-small is substantially more efficient and cheaper than the previous generation text-embedding model.
+- 用户提到 Voyage 模型有区分 query/document 的 input_type 参数。
+- 分隔线与非分隔线语料的平均方向余弦高达 0.820。
+- 用户询问 BGE v1.5、Qwen3-Embedding、text-embedding-3 等不同架构和负例构造的模型是否也会形成“低信息文本自动聚向中心”的几何特性。
+- Wang 与 Isola 分析了对比学习如何兼顾正例对齐与球面分布均匀性。
+- SimCSE 在句向量上观察到对比训练让预训练空间更均匀，对比训练也能减弱公共方向。
+- 用户运行 bash 脚本并发抓取 ACL Anthology、arXiv 和 Hugging Face 上关于上下文词表示与注意力机制的论文页面。
+- openclaw-bridging-llm-idle-timeout-aborts 记录包含 2 张表、11 行数据，Cloud updated_at 为 2026-08-21T01:35:37.297706Z。
+- 分隔符 `|---|---|---|---|` 对查询 `，` 余弦 0.910、`👍` 0.775、`你好呀` 0.608、`git status` 0.469、`猫` 0.365。
+- 全部 71 个文件中含表格的占 4/71（5.6%）。
+- skill 文件 0/17 包含标准 Markdown 表格。
+- memory 文件中 4/54 个（7.4%）包含表格，共 6 张表、6 行表头、6 行分隔符、25 行数据，合计 37 个表格物理行。
+- For non-retrieval tasks with E5, the 'query: ' prefix suffices.
+- E5 embedding usage requires each input text to start with 'query: ' or 'passage: ', even for non-English texts.
+- 历史排名去重计数为 38 和 220，Counter 为 {'S': 60, 'L': 60, 'E': 60}。
+- 相似度分数：'你好呀' 0.60788、'猫' 0.36512、'，' 0.90995、'👍' 0.77471、'git status' 0.46946。
+- The test query groups include 'greeting' (Chinese, English, Japanese and Korean greetings and thanks), 'single-character' (individual Chinese characters) and 'symbols' (punctuation, markdown, digits, emoji), to test embedding behavior on short, low-information inputs.
+- summary.json 包含分组汇总及调用元数据。
+- 历史审计复用 expanded-01 中已有 220 个 query 的真实 API 向量，不重新计费。
+- 本轮新发出两批共 105 个输入，另单独请求一次“你好呀”。
+- separator-audit 实验只读取旧实验 default.sqlite3 中 user_id=voyage-eval 的数据。
+- 助手指出第一点应更准确表述为：embedding 分数衡量语义接近程度，而需要判断的是信息能否帮助完成当前任务，两者没有稳定一一对应关系，单一 cut line 只能作粗筛。
+- 助手同意用户的两个根因判断。
+- 用户认为“曾用 embedding、后来转向实时搜索”可核实，但“因过时信息造成严重恶果而彻底移除所有 embedding”比原话更强，不能当作已证实结论。
+- Swyx notes the main salient point of the interpretability work is that they know which features activate per token and can amplify or suppress them.
+- reviewer subagent 定义在一个短文件中：.claude/agents/reviewer.md，共 8 行，为带 YAML frontmatter 的 markdown。
+- 用户建议助手结合 embedding 检索被放弃与“代码即注释”这两点，重新考虑其提供的几篇资料是否都还有价值。
+- Anthropic 最佳实践文档提到可在 .claude/agents/ 下创建自定义 subagent，仅授予 Read、Grep、Glob 工具，由 Claude Code 强制限制其不能编辑。 (2026-10-11 06:00: A custom subagent in .claude/agents/ can be restricted to only tools: Read, Grep, Glob, making it a reviewer that cannot edit anything; the limit is enforced by Claude Code rather than requested in a prompt.)
+- 文档示例为 .claude/agents/reviewer.md，用于按 spec 审查改动文件、只报告影响正确性的缺口并跳过风格问题。
+- 另有命中片段停在 `fill every`、`--session-id`，以及从 `post**` 开始，与代码按物理行分段一致：排版换行被切成不完整的检索单元。
+- 来源描述是召回后拼上的，无法修复当初用于 embedding 的片段。
+- 助手从代码中确认：memory 按行 embedding 且跳过标题，可能丢失宿主/项目等区分信息。
+- xnne 的 PR 模板章节标题保持英文，正文内容用中文写。
+- 助手从代码中确认：resources 完全不经过这组阈值，调 segment 阈值仍可能注入无关资源。
+- 助手从代码中确认：目前只有余弦排序和阈值，没有“内容是否有帮助”的判断，阈值有效性缺乏样本证明。
+- 用户（xnne）发布 issue/PR 前先出英文草稿供审阅。
+- 用户（xnne）要求每次使用仓库自带的 PR 模板。
+- 用户（xnne）在 GitHub 上发布 issue/PR 正文时使用中文。
+- 用户（xnne）要求 PR 正文保持简短。
+- 用户指出：换模型、改 input_type 后分数基线和聚集对象都会变，无法用本次实测套死所有 embedding model。
+- 用户询问 memU 这类 Coding/个人记忆系统在工程实现上哪些环节必须从结构层面兜底，而不能靠调统一阈值（0.55/0.65）或赌换更好的 embedding model。
+- 扣除平均方向后，`，` 与分隔线 `|---|---|---|---|` 的余弦仍为 0.763，说明标点和分隔线除公共方向外还共享其他成分。
+- The new embedding model's MIRACL multi-language retrieval score rose from 31.4% to 44.0%, and its MTEB English benchmark average rose from 61.0% to 62.3%.
+- Voyage AI documentation states that prompts are prepended to your input.
+- 实验目录位于 ~/.memu/experiments/voyage-nevatoken，其中包含 separator-audit 子目录和 default.sqlite3 数据库。
+- 固定 query 下给同一组候选 logits 都加常数时 softmax 不变，因此相对目标并不为 0.60 赋予固定意义。
+- 审计在实验库 1,951 个去重片段中计算排名，高分在向量中已存在，未经过 memU 的 host 阈值或展示层，确认高分不是展示层或阈值造成的假象。
+- 不同模型的正负样本、难负例和输入模板不同，分隔符最终落在哪个方向也可以不同。
+- 提交清单包含 7 个 commit：253e5af（env-var self-witness 机制，仅 claude_code）、847aa27（subagent 归因 + 停止静默失败）、a2098fa（仅定时运行可认领 session，修复手跑 bug）、f8c0e73（subagent 形状修正为两种真实布局）、b8dd8ee（ruff format）、8c82ca5（新增 ADR 0015）、99b72be（就地修订 ADR 0015，移除两处过度声明，无新 ADR 文件）。
+- 用户核对调用记录后发现，模型名来自 NevaToken 网关，本机这份审计没有跨模型对照。
+- 快照与分析仅保存在实验目录，未调用 commit、未修改日常配置、镜像或数据库。
+- 审计通过当前配置的 CloudMemoryClient 分页只读取得完整 recall files，共 71 个（54 个 memory、17 个 skill）。
+- The paper 'Multilingual E5 Text Embeddings: A Technical Report' is by Wang, Liang; Yang, Nan; Huang, Xiaolong; Yang, Linjun and others (wang2024multilingual), published in 2024.
+- 实验文件存放在 ~/.memu/experiments/voyage-nevatoken/ 下，包括 expanded-01/embedding-batches.json 以及 recall-table-audit-20261030-131423/ 中的 memory-job-embedded.txt 和 skill-job-embedded.txt。
+- On 2026-10-11 the assistant used voyage-3.5-lite for embedding batches, with prompt token counts of 87 and 215.
+- historical-audit.json 包含 220 个旧 query 的同类统计。
+- The evaluation keys cached vectors by SHA-256 hash of the query.
+- The evaluation loads historical query vectors from OLD/expanded-01/query-vectors.json and results from OLD/expanded-01/results.json.
+- The evaluation writes output to historical-audit.json.
+- separator-audit/report.md 记录：2026-10-30 对 NevaToken 网关 https://nevatoken.com/v1/embeddings 发起请求，模型 voyage-3.5-lite，1024 维，省略 input_type。
+- 该审计数据未写入日常配置或任何记忆数据库。
+- separator-audit 的复跑命令为 `<lab>/memU\.venv\Scripts\python.exe -X utf8 ~/.memu\experiments\voyage-nevatoken\separator-audit\audit.py`，脚本复用本目录缓存。
+- 用户认为过时本身不一定可怕，例如 User A 之前住北京、现在住上海，两条不同时间段的记忆都有意义。
+- 用户认为某些过时是可怕的，比如代码架构。
+- Anthropic 官方文章《Effective context engineering for AI agents》于 2025-09-29 发表，写明 glob 和 grep 可有效绕过 stale indexing 与复杂语法树的问题。
+- Boris mentions a mechanistic interpretability paper from Chris Olah's team published the previous week, around early October 2026.
+- 用户提到同期存在“代码即注释”的思潮：Agent 读代码不太依赖注释（相比人类），且 Agent 更怕错误的注释。
+- 助手用 bash 脚本并发抓取了 5 个网页：Anthropic 的 claude-code-best-practices、building-effective-agents、effective-context-engineering-for-ai-agents，以及 latent.space 的 Claude Code 访谈和 boristane.com 的 Claude Code 使用博客，并检索 embedding、semantic、grep、stale、outdated、comment、Published、2025 等关键词。
+- 该现象暴露了分段与分数过滤的缺陷。
+- 检索测试中 Markdown 表格分隔线 `|---|---|---|---|` 被当作独立记忆检索，分数达 0.647，排进前五，说明高分不保证候选包含有意义内容。
+- 2026-08-07 发生了 7 次空闲超时死亡，2026-08-17 发生了 4 次 length 死亡，此外还有已记录的 CLI 401/403/ECONNRESET 形态。
+- OpenClaw 侧每小时 memu-bridging cron 的常见死亡模式是 LLM 空闲超时（60 秒内无模型响应，stopReason 为 "aborted"）和输出 token 耗尽（stopReason 为 "length"）。
+- 助手指出 memU 检索把“谈论相似主题”误当成“对当前问题有用”：Codex 安装历史、Claude hook 设计等记录与当前 pi session hook 状态无关，仅因共同出现 hook、安装、检索等词而获得高 embedding 分数。
+- 去掉平均方向后的残差表中，`git status` 与 `你好呀` 到语料中心方向的余弦几乎一样（0.539 vs 0.542），但扣掉公共方向后 `git status` 与分隔线几乎正交（0.057），而 `，`、`？`、`的`、`你好呀` 仍有 0.34~0.763。
+- 用户认为单纯依赖统一余弦阈值或换 embedding model 无法解决这一结构性问题。
+- 用户的结论是问题不止语料各向异性的公共中心一层，模型还让分隔线、标点和客套闲聊落进同一片“低信息特征区域”。
+- 用户对 embedding 向量做了审计实验：用本机缓存的 1,947 个去重非分隔符片段计算语料平均方向，发现 `，`、`？`、`的` 比 `猫`、`狗`、`书` 更贴近平均方向。
+- OpenAI released new embedding models with lower pricing, including a new small text embedding model and native support for shortening embeddings.
+- 用户观察到实验对照中的现象：`猫`、`狗`、`书`等具体词与分隔线的相似度仅 0.33~0.40，而 `，`、`？`、`的`、`👍`、`你好呀` 等低信息符号与表格分隔线全部聚在一起。
+- 'git status' has a low residual (0.0565) and a low orthogonal component (0.0272).
+- 助手使用缓存向量计算各词与语料平均方向的夹角，并分析去掉该方向后与分隔线的剩余相似度。
+- The separator token '|' has norm 0.8201 and a high projection onto the document mean direction (0.6700).
+- 若训练很少见到“有内容的 query × 独立 Markdown 分隔行”这种负例，模型就缺少直接信号去学这条边界。
+- 训练目标决定模型是否收到“把这类片段推开”的信号；检索模型常用对比学习，让正确文档比训练中见到的负例更接近 query。
+- 该实验位于本机 ~/.memu/experiments/voyage-nevatoken/separator-audit/，审计分隔符 `|---|---|---|---|` 在 embedding 空间中的异常高分现象。
+- 用户找到了一份 2026-10-30 的审计，其中完全相同的分隔符在 1,951 个片段中最贴近语料平均方向，但对普通短句的分数明显低于对标点、数字和 emoji 的分数。
+- 文件 memu-pr607-bridging-self-session-skip 含 1 张表、7 行数据，Cloud updated_at 为 2026-08-01T11:13:20.917493Z。
+- 审计实验目录为 ~/.memu/experiments/voyage-nevatoken/recall-table-audit-20261030-131423/，包含 audit.py、report.md、tables.json、summary.json 等文件。
+- 该目录用于 recall 文件表格与生成提示词审计实验。
+- For text embedding tasks like retrieval or semantic similarity, the relative order of scores matters more than absolute values.
+- AmazonPolarityClassification 的指标为 accuracy 90.64、ap 87.22、f1 90.60。
+- E5 在 MTEB 分类任务上的指标为 accuracy 73.33、ap 20.72、f1 59.78。
+- The user is running a voyage-eval embedding evaluation that queries a SQLite DB for texts with agent_id='voyage-eval', normalizes the vectors, and computes similarity statistics against a corpus containing 4 separator texts.
+- The evaluation's purpose is to audit how embedding models score separator and punctuation texts versus normal texts.
+- A truncated tool result (7,723 chars reduced to 3,387 chars) contained a JSON definition: "Cosine to normalized mean of 1947 non-separator unique corpus embeddings".
+- On 2026-10-11 the assistant ran experiments comparing embedding models E5, BGE, Qwen, Voyage, SimCSE and SentenceBERT and inspecting separator scores for queries like '你好呀', '猫', 'git status' and '👍'.
+- live-results.json 记录每条新输入的四分隔符分数、最佳排名、普通片段中位数/p95 与 top5。
+- 这些实验目录内含 audit.py、score.py、evaluate.py 等脚本及 report.md、evidence-*.md 等报告文件。
+- 审计发现 agent_id=voyage-eval 共 1,953 行，按文本去重后为 1,951 条，其中 4 条是不同的纯表格分隔符。
+- 助手在 ~/.memu/experiments 下运行 bash 命令，搜索文件名中含 'separat'、'delimiter'、'artifact'、'punct'、'noise'、'symbol' 等关键词的文件，并在 .md 与 .py 文件中 grep 字符串 '|---|---|---|---|---|---|'。
+- ~/.memu/experiments/voyage-nevatoken/ 下维护着一系列 Voyage 嵌入实验目录，包括 separator-audit、batch-02、expanded-01 等。
+- 用户认为 memU 当前有两个主要问题：一是把相关话题归并为对当前话题有用的内容，但有用性与相关度并不对应，不能用一个 cut line 直接切开。
+- 用户认为 memU 的第二个主要问题是没有认清什么真正值得保留，同时保留了大量需要同步且易过时的内容。
+- Boris Cherny 表示 Claude Code 后来改用 glob、grep 等 agentic search，主要依据是内部使用感觉，没有公开的量化对比。
+- Boris Cherny 认为代码索引会与代码失同步、增加复杂度与安全负担，代价是更多延迟与 token。
+- Swyx questions whether mechanistic interpretability can trace individual items of knowledge from context.
+- Boris suggests that may be the 'bitter lesson' version of it.
+- Anthropic 放弃 embedding 检索的理由是编程中过时的信息会造成较大负面影响，而几乎可以用 grep 找到任何想知道的代码。
+- Anthropic 早期曾为 Claude Code 加入基于 embedding 的检索，但最终放弃并完全移除了 embedding。
+- 助手计划先核实 Claude Code 放弃 embedding 检索的公开说法及原因，再结合“当前代码比历史描述更可信”的原则重新判断前面几篇资料对 memU 的价值。
+- memU PR #607 的记忆文件路径为 ~/.memu\memory\memu-pr607-bridging-self-session-skip.md，内容包含设计历史、review 发现、wave-2 host 调研与最终状态。
+- memU PR #607 通过 CLAUDE_CODE_SESSION_ID 环境变量跳过自身 host session，并配有 ADR 0015。
+- xnne 的默认 review 模式是只提行级评论的 review-only；只有明确要求时才先修再 review。
+- xnne 要求 review 必须批判性，而不是描述性。
+- 用户认为此前给出的内容太多且多为废话，希望直接看到当前真正的问题，以及潜在于其他工程或博客中的真正解决方案，而不是建议，甚至可以直接给出博客或项目链接。
+- 用户偏好具体、有洞察的分析而非通用框架式总结。
+- 用户希望得到详细、具体的文字描述。
+- 卡夫卡建议《变形记》封面画父母和妹妹站在亮着灯的房间里，通往漆黑隔壁房间的门敞开着。
+- 施塔克最终画的封面是一个穿晨衣的男人站在门边，抬手捂着脸。
+- 1915年10月25日，卡夫卡写信给库尔特·沃尔夫出版社，担心封面插图作者奥托马尔·施塔克会把格里高尔画成一只虫，特意叮嘱虫子本身不能画出来，连远远露个影子也不行。
+- “蟑螂”则是把泛称译成具体虫类，两种译法都比原文更具体。
+- “甲虫”译法有文本依据：格里高尔背上硬得像披了甲，女佣后来称他 Mistkäfer（屎壳郎），但那是人物给他起的外号。
+- 这解释了各译本差异的根源。
+- 《变形记》原文用德语 zu einem ungeheuren Ungeziefer，Ungeziefer 是泛称，原文并未确定格里高尔变成了什么具体的虫。
+- 用户对不同中译本的差异感到困惑。
+- 用户询问卡夫卡《变形记》中格里高尔早上醒来变成的是甲虫还是蟑螂，并指出不同中译本写法不一。
+- 助手解释自己对小说理解更深刻的原因：专注于用户提到的具体细节（如王林在铁匠家的日常、楠木仅剩三天的寿命），从细节里找共通的情感内核，而不是先套通用分析框架。
+- 助手认为《三日间的幸福》中楠木被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义。
+- 助手类比：王林化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”。
+- 助手认为王林化凡与楠木的失去都是失去全部后才看见最该珍惜的东西，一个主动求变，一个被动觉醒。
+- 助手认为化凡的本质是求道者在极致的“有”之后体验“无”，在最平凡的生活里剥离对力量、身份的执念，用最本真的“人”的视角触摸道的本质。
+- 用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。
+- 用户将王林化凡“从有到无”与三秋缒的《三日间的幸福》作类比，认为两者很像。
+- 用户认为助手在搪塞，要求听真正的看法，而非总结性文字。
+- 用户多次批评助手的回答太笼统，要求更具体。
+- 用户自认性子更像王林，若找大道，会从烟火气里来。
+- 用户写过一篇手记，对比《凡人修仙传》韩立与《仙逆》王林的化凡。
+- 手记中认为韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心。
+- 手记中认为王林的化凡充满烟火气，在铁匠家的日常与节日的温馨里找到道，最后在一切逝去时领悟生死大道。
+- 读取外部 JSON 时，运行时校验需要显式实现，或交给校验库。
+- `@dataclass(slots=True)` 与 `TypedDict` 的类型注解都只供静态类型检查使用。
+- `TypedDict` 下类型检查器可检查键名和值类型，允许缺失的键可用 `NotRequired` 标记。
+- 建议：当数据需要保持普通 `dict` 形态（如传给接收字典的接口或直接作为 JSON 数据处理）时用 `TypedDict`，用 `payload["timeout"]` 访问字段。
+- 建议：当配置在程序内部作为对象使用、希望用 `config.timeout` 访问字段，并把默认值、方法或 `__post_init__` 校验放在类里时，用 `@dataclass(slots=True)`。
+- `slots=True` 可减少每个实例的内存开销并阻止随意添加属性。
+- 用户于2026年10月9日询问在 Python 3.12 中处理内部配置或结构化数据时，何时该用 `@dataclass(slots=True)`，何时直接用 `TypedDict`。
+- “罗生门效应”用来形容同一件事出现多个相互冲突、难以核实的版本。
+- 电影借用了《罗生门》这篇小说的标题和城门场景，让人物在门下避雨、谈论竹林里的命案。
+- 芥川的《罗生门》写一个走投无路的仆人在城门楼上遇见一位拔死人头发的老妇。
+- 黑泽明1950年的电影《罗生门》取材于芥川龙之介的两篇短篇。
+- 常说的“各说各话”主要来自《竹林中》（也译《竹林里》），讲一名武士死在竹林里，强盗、武士的妻子和借巫女之口作证的武士亡魂各自给出互相矛盾的说法。
+- 用户听说常说的“各说各话”的《罗生门》其实在芥川龙之介原著里主要讲的是《竹林中》而非《罗生门》这篇，向助手求证是否属实。
+- 助手建议：若还要让 `main` 包含这些提交，等 rebase 成功后再运行 `git switch main` 和 `git merge --ff-only feat-b`。
+- 助手建议：若 `feat-a` 做过 rebase 或 reset，应以 `feat-b` 当初切出时的 commit 哈希作为边界，例如分叉点为 `abc1234` 时运行 `git rebase --onto main abc1234 feat-b`。
+- 助手建议：若 `feat-a` 只是继续新增提交，可先运行 `git log --oneline feat-a..feat-b` 预览 `feat-b` 独有的提交，再运行 `git rebase --onto main feat-a feat-b` 将这些提交重放到 `main` 顶端并更新 `feat-b`。
+- 用户从 `feat-a` 分支不小心切出了 `feat-b`，现在 `feat-a` 已改了很多，用户只想把 `feat-b` 独有的几个 commit 挪到 `main` 上，并询问 `git rebase --onto` 的写法。
+- 助手认为用户会警惕二手经验、戳破矫情，因此不像“悬浮文青”。
+- 助手评价用户有对细腻情感的捕捉力，爱通过作品反思生活。
+- 用户有时觉得自己也像自己笔下写的那种“文青”。
+- 用户对检索来源和准确性有明确要求。
+- 用户要求助手先检索手记而不是博文。
+- 用户指出助手此前给出的标题有误、出现了幻觉。
+- 用户提到自己的文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”。
+- 用户在另一篇文章中写自己有高于常人的敏感，会因书中人物或他人一句话落泪。
+- 用户认为男女主的交流是二手的，没触及真实自我。
+- 用户在《文青是种病》中写道：男女主靠共同爱好建立的爱情像空中楼阁，面对现实就崩塌。
+- 用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。
+- 用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。
+- 天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。
+- 天皇大葬那天乃木将军真的殉死了；先生读到报道，想到乃木自年轻时丢失军旗后背负这份罪责活了三十五年，并联想到自己在K死后背负愧疚的那些年。
+- 妻子开玩笑说那就殉死吧，先生也半开玩笑地说，真要殉死，他愿意为“明治的精神”殉死。
+- 明治天皇去世让先生觉得自己这一代人的时代也结束了；他在遗书中说明治的精神仿佛随天皇一同消失，自己这些受那个时代影响最深的人继续活着像是“落伍”。
+- 夏目漱石小说《心》分上、中、下三篇：上篇《先生与我》和中篇《父母与我》由同一个无名青年以第一人称讲述，下篇《先生与遗书》换成先生叙述，正文是先生写给青年的一封长信。
+- 若 session fixture 做了参数化，pytest 可能在切换参数实例时提前清理旧实例，该时机由参数切换决定，与单个 function fixture 的 teardown 无关。
+- pytest 在每个测试结束后只清理 function fixture，其依赖的 session fixture 继续供后续测试复用。
+- 未参数化的 session fixture 在首次被需要时初始化，在整个 pytest 会话结束时清理。
+- 用户关心 session 作用域 fixture 的生命周期。
+- 用户询问 function fixture 依赖 session fixture 时是否会提前销毁 session fixture。
+- 可用 pytest --setup-show test_example.py 查看实际的 setup 和 teardown 顺序。
+- module fixture 反过来依赖 function fixture 会触发 ScopeMismatch 错误。
+- module fixture 在第一次被需要时才初始化，后续测试复用同一实例。
+- function fixture 可通过声明为参数依赖 module fixture，pytest 先初始化依赖再初始化依赖方，清理顺序相反。
+- pytest 对同一测试的 fixture 先 setup module 再 setup function；清理时 function fixture 在该测试结束后 teardown，module fixture 在整个模块测试结束后 teardown。
+- 用户于2026年10月6日询问 pytest 中 fixture(scope='module') 与 scope='function' 在同一测试文件混用时的初始化和 teardown 顺序保证机制。
+- 据常见说法，有位评论家在评毛姆《人性的枷锁》时，形容其主人公太一心向往月亮，以至于没看见脚边的六便士，毛姆后来借用这两个意象为《月亮与六便士》命名。
+- “月亮”和“六便士”是毛姆自己取的书名，小说正文中没有把两者放在一起点题的话。
+- 网上常见的“满地都是六便士，他却抬头看见了月亮”不是小说原句。
+- 用户于2026年10月5日询问“月亮”和“六便士”在书中原文是否真的出现过，还是评论家总结的说法。
+- 法国画家保罗·高更是思特里克兰德的主要原型：高更做过股票经纪人，后来全心投入绘画，也曾在塔希提岛生活和创作。
+- 毛姆借用高更的经历，把思特里克兰德写成四十多岁突然离开伦敦家庭和体面工作、跑去巴黎学画的英国人，性格与具体遭遇经过虚构改写。
+- 用户于2026年10月5日询问毛姆《月亮与六便士》的男主角思特里克兰德是否以画家高更为原型。
+- 助手讲述《河边洗衣服的时光》细节：李娟把衣服扔水里压块石头就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。
+- 助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。
+- 助手分析三毛与李娟的相似之处：都写边疆生活，用细腻视角捕捉自然和人文，带游牧式洒脱，文字有泥土气和生命力，把艰苦生活写出诗意。
+- 助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。
+- 助手更喜欢三毛与荷西在一起时的作品，认为沙漠里的烟火气和两人温情读起来温暖有力量。
+- 用户指出李娟的代表作是《冬牧场》和《我的阿勒泰》。
+- 用户认为李娟与三毛有很多相似之处。
+- 助手强调要区分“通用 query 文本”和“实际传给模型的输入”，模型专用前缀或 instruction 由编码层适配，不写进通用文本。
+- 助手提出写 query 的四条规则：补全指代、保留精确词（产品名、错误码、版本号、路径）、一个 query 一个意图、只带能影响结果的上下文。
+- 助手指出 query 格式默认用自然语言直接表达检索意图，不用 JSON、Markdown 或提示词模板，应保留具体名称、路径、版本、错误信息，补全指代，多个独立意图拆成多个 query，权限、用户范围、时间等硬约束用结构化过滤。
+- 助手对 memU 的建议是先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。
+- 助手给出通用 query 推荐长度：中文约 20–100 字，英文约 10–50 个词，通常 1–2 句话只查一件事，格式为“[要找的对象或主题] + [想了解的信息] + [必要的上下文或限定条件]”。
+- 助手说明 query 与 embedding model 的关系：训练任务、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法，更换模型后通常需重新生成文档向量。
+- 助手建议 embedding 检索 query 的实用起点是一个明确问题或 1–3 句描述，通常几十到一两百个中文字，包含要找的对象、关键关系或动作、必要限定条件，不要塞入整段聊天记录。
+- 用户进一步询问如何写出大多数 embedding model 都能接受的通用 query 格式和长度。
+- 用户于2026年10月4日询问 embedding 检索时合适的 query 长度和格式，以及是否与 embedding model 有关。
+- 《局外人》是加缪“荒诞三部曲”中的小说，出版于1942年。
+- “荒诞三部曲”的另外两部是哲学随笔《西西弗神话》和剧本《卡利古拉》。
+- 《局外人》开头以近乎记事的平静口吻写默尔索提到母亲去世、连确切日期也不知道，表现其平静与疏离，与社会期待的哀悼方式有距离。
+- 用户询问加缪《局外人》开头“今天，妈妈死了。也许是昨天，我不知道”想表现主角什么状态，以及它是“荒诞三部曲”中的哪一部。
+- kebab-case 常用于网址和 CSS 类名，snake_case 常用于 Python 变量、函数名及部分数据库字段。
+- 在 Python、JavaScript 等语言中 user-name 会被解析为减法，而 user_name 可作变量名，因此命名风格的选择受语法限制影响，不只是审美差异。
+- 两者都用显式分隔符解决名字中不能放空格的问题。
+- kebab-case 用短横线连接单词（如 user-profile-name），snake_case 用下划线连接单词（如 user_profile_name）。
+- 两种命名风格的名称都来自形象比喻：kebab 指烤肉串，snake 指蛇。
+- 用户于2026年10月3日询问 kebab-case 与 snake-case 的含义、起源与关联。
+- 助手指出川端康成《睡美人》中的老人是旁观者，带着对美逝去的哀愁。
+- 助手认为川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。
+- 助手指出三岛由纪夫笔下的本多是参与者，收养透想抓住青春却抓不住，无力感更强。
+- 助手认为川端康成《睡美人》的物哀是对衰老死亡更隐忍的接纳，沉浸于无常本身的美感。
+- 助手分析三岛由纪夫写青春无常带有激烈的对抗感与毁灭感，突出无常的残酷。
+- 助手将两者概括为愤怒不甘与悲悯欣赏之别，如同一枚硬币的两面。
+- 用户以粗口强烈称赞助手的讲解“讲得太好了”。
+- 用户追问川端笔下的老人与少女同本多与安永透之间的关联。
+- 用户对三岛由纪夫描写青春逝去的无常与川端康成《睡美人》中的物哀感之间的联系感兴趣。
+- 用户称赞助手的总结和表达能力非常好。
+- 用户指出助手第二次的描述“好像是原文”，认为这属于犯规，要求换种说法。
+- 用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪。
+- 电影主线还原度较高但叙述方式改动较大，保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受。
+- 电影加入了原著没有的诗人中原中也。
+- 该片口碑分化：昭和年代布景、服装和摄影常获好评，生田斗真演出了叶藏讨好别人时的局促和疲惫。
+- 批评集中在节奏偏慢、叶藏走向崩溃的心理变化铺陈不足。
+- 生田斗真主演、荒户源次郎执导的《人间失格》于2009年拍摄、2010年2月在日本上映。
+- 用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度。
+- 良子遭侵犯后叶藏的生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活。
+- 叶藏与单纯信任他的良子结婚，一度过上安稳日子。
+- 叶藏自幼害怕与人相处，故意扮滑稽逗人发笑以掩饰不安。
+- 叶藏到东京求学后经朋友堀木接触酒和女人，与一名女子相约自杀，女方死去而他生还。
+- 《人间失格》讲述大庭叶藏逐步疏离社会的故事，以序言、后记夹着叶藏三篇手记的形式回顾其从童年到成人的经历。
+- 用户询问太宰治《人间失格》的故事内容与主线推进方式。
+- 助手建议不要无限调大 `max_connections`，而是在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限。
+- 助手建议复用同一个 `AsyncClient` 上下文管理器，并设置 `timeout=httpx.Timeout(30.0, pool=10.0)`，以避免打爆连接池，也避免单个慢请求卡死整批任务。
+- 用户用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，询问如何干净地加限流。
+- 助手建议对本地服务显式传 `httpx.AsyncClient(trust_env=False)`，或拆分 `mounts` 中的代理路由。
+- 助手指出 Windows 下系统代理常写在注册表而非环境变量，或小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理，把回环地址转进代理端口导致 502。
+- 用户在 Python 中用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开启代理后全部返回 502，关闭代理后恢复正常，尽管已设置环境变量 NO_PROXY=localhost,127.0.0.1。
+- NO_PROXY 未生效，本地回环请求被转发到代理端口。
+- 《百年孤独》中的香蕉公司大屠杀取材于1928年哥伦比亚军队镇压香蕉工人罢工的事件。
+- 《百年孤独》把马尔克斯童年听来的家族故事和哥伦比亚的历史编织进布恩迪亚家族几代人的生活。
+- 马尔克斯在《枯枝败叶》等早期作品里写过马孔多。
+- 动笔写《百年孤独》时，马尔克斯已做过多年记者。
+- 马尔克斯在墨西哥城写成《百年孤独》。
+- 《百年孤独》于1967年在布宜诺斯艾利斯出版。
+- 据马尔克斯回忆，“马孔多”这个名字来自附近一座香蕉种植园。
+- 马尔克斯的外祖父给他讲内战往事。
+- 马尔克斯的外祖母用讲家常的口气讲鬼怪，这种语气后来成了小说的一大特色。
+- 马孔多最主要的原型是哥伦比亚加勒比沿岸小镇阿拉卡塔卡。
+- 马尔克斯出生在阿拉卡塔卡，童年由外祖父母抚养。
+- 用户询问《百年孤独》中虚构小镇“马孔多”在现实中是否有原型，以及马尔克斯写作该书的背景。
+```
+
+#### `world/027_magic-mountain-nobel-year` — world units (2 facts)
+
+```markdown
+- 1929年诺贝尔文学奖的正式授奖理由主要是表彰托马斯·曼的伟大小说《布登勃洛克一家》，而非《魔山》。 | When: 1929年 | Involving: 托马斯·曼 | 说明诺奖表彰的是其早期作品
+- 托马斯·曼1912年去瑞士达沃斯探望在疗养院休养的妻子，由此萌生写《魔山》的念头，1913年动笔，写作因第一次世界大战一度中断，小说最终于1924年出版，从构思到出版约12年。 | When: 1912年至1924年 | Where: 瑞士达沃斯 | Involving: 托马斯·曼 | 《魔山》的创作背景与出版历程
+```
+
+#### `experience/026_uvicorn-reload-windows-proactor` — experience units (4 facts)
+
+```markdown
+- 若没按 `Ctrl+C` 就在启动阶段或每次保存时出现 `KeyboardInterrupt`，单凭 `--reload` 还不能确定原因。 | 说明该异常在非退出场景下需进一步排查
+- 在 Windows 上按 `Ctrl+C` 时，服务子进程也可能收到控制台信号，`KeyboardInterrupt` 可能出现在退出阶段；若堆栈只在停止服务时出现，通常是退出过程的一部分。 | Where: Windows | 解释 KeyboardInterrupt 出现的常见场景
+- 生命周期钩子按服务子进程执行：一次正常重载会让旧进程执行 `shutdown`、新进程执行 `startup`；把首次启动也算进去就会看到两次 `startup`，给钩子日志加 `os.getpid()` 可确认两次是否来自不同进程。 | 解释钩子跑两遍的原因及排查方法
+- `--reload` 会启动一个监控进程，再用子进程运行 FastAPI；检测到文件变更时，监控进程停止旧子进程并启动新的。 | 解释 --reload 的进程模型
+```
+
+#### `world/026_uvicorn-reload-windows-proactor` — world units (1 facts)
+
+```markdown
+- 用户使用 Windows 运行 FastAPI，并用 `uvicorn app:main --reload` 启动服务，遇到子进程退出报 `KeyboardInterrupt` 或生命周期钩子执行两遍的问题。 | Where: Windows | Involving: user | 排查 --reload 模式下重复执行钩子和退出异常的原因
+```
+
+#### `world/025_norwegian-wood-sales-trivia` — world units (2 facts)
+
+```markdown
+- 《挪威的森林》日文版上下册合计销量约400万册，按一套两册粗算约200万套。 | Where: 日本
+- 村上春树《挪威的森林》日文初版由讲谈社于1987年出版，上册红色、下册绿色，封面由村上春树本人设计，这组红绿配色常被称作“圣诞配色”。 | When: 1987年 | Where: 日本 | Involving: 村上春树、讲谈社 | 书中女主角小林绿的名字与绿色下册形成呼应，也有读者将两色解读为直子与绿的对应。
+```
+
+#### `world/024_sanatorium-imagery-chain` — world units (5 facts)
+
+```markdown
+- 用户询问直子是否喜欢渡边。 | Involving: user
+- 用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+- 用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+- 用户纠正：太宰治那部作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。 | Involving: user | 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
+- 用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+#### `experience/023_postgres-jsonb-gin-index` — experience units (2 facts)
+
+```markdown
+- 是否走索引由优化器决定；表很小或 `prod` 占比很高时顺序扫描可能更快，可用 `EXPLAIN` 查看执行计划 | 提醒实际执行计划需验证
+- 对 `metadata` 整列建的普通 GIN 索引无法支持 `metadata->>'env'` 的文本等值条件；可改用 B-tree 表达式索引 `CREATE INDEX ... ON my_table ((metadata->>'env'))`，或把条件改为 JSONB 包含查询 `metadata @> '{"env":"prod"}'::jsonb` | 解答用户关于索引是否生效的问题
+```
+
+#### `world/023_postgres-jsonb-gin-index` — world units (1 facts)
+
+```markdown
+- 用户有一张 Postgres 表含 `metadata jsonb` 字段，常按 `metadata->>'env' = 'prod'` 查询 | Involving: user | 用户想确认该查询能否利用索引
+```
+
+#### `experience/022_hesse-siddhartha-nobel` — experience units (2 facts)
+
+```markdown
+- 《玻璃球游戏》是赫塞获奖时受到重视的代表作；1946年诺贝尔文学奖的正式授奖理由评价的是他的整体创作，称赞其作品的灵感与大胆、深刻的洞察，以及所体现的古典人道主义理想和高超的文体技巧。 | When: 1946年 | Involving: 赫尔曼·赫塞
+- 《悉达多》的主角是赫塞虚构的一位同名婆罗门青年；佛陀乔达摩也在书中出场，主角曾亲自拜见他、听他讲法，随后继续走自己的求道之路。 | Involving: 赫尔曼·赫塞
+```
+
+#### `world/022_hesse-siddhartha-nobel` — world units (1 facts)
+
+```markdown
+- 用户询问赫尔曼·赫塞《悉达多》的主角是佛陀乔达摩本人还是另一位同名婆罗门青年，并问赫塞获诺贝尔奖是否主要因《玻璃球游戏》。 | When: 2026年10月13日 | Involving: user
+```
+
+#### `experience/021_typescript-unknown-vs-any` — experience units (2 facts)
+
+```markdown
+- 助手建议用类型守卫 `hasStringId(value: unknown): value is { id: string }` 把参数收窄，这样读取得到 `string`、写入也检查类型；只读一次时内联 `if` 判断即可，需要约束写入类型时显式类型守卫更合适。 | When: 2026年10月13日 | Involving: assistant
+- 助手解释：`any` 会放行属性访问、函数调用和赋值；`unknown` 可接收任意值，但访问属性、调用或赋给具体类型前必须先缩小类型。`unknown` 只影响编译期检查，真正验证第三方数据的是运行时判断。 | When: 2026年10月13日 | Involving: assistant
+```
+
+#### `world/021_typescript-unknown-vs-any` — world units (2 facts)
+
+```markdown
+- 用户进一步询问把参数标成 `unknown` 后，读写其 `.id` 字段前最干净的收窄写法。 | When: 2026年10月13日 | Involving: user
+- 用户询问 TypeScript 中接收第三方 JSON 解析结果时 `any` 与 `unknown` 在实际类型检查上的区别。 | When: 2026年10月13日 | Involving: user
+```
+
+#### `world/020_mishima-mask-and-fact-correction` — world units (8 facts)
+
+```markdown
+- 用户澄清东野圭吾不是同性恋，三岛由纪夫才是。 | Involving: 用户
+- 东野圭吾的性取向没有公开的明确信息，其作品更多聚焦社会现实和人性复杂，个人生活很少公开细节。 | Involving: 东野圭吾
+- 用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+- 用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
+- 《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
+- 用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。 | Involving: 用户
+- 三岛由纪夫的性取向较为明确，其日记、书信和作品显示他对男性身体美的迷恋，这种审美影响了《丰饶之海》等作品中对青春与肉体的描写。 | Involving: 三岛由纪夫 | 对其文学创作和人生态度有很大影响
+- 用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+#### `world/019_yuhua-to-live-ending-diff` — world units (3 facts)
+
+```markdown
+- 张艺谋电影版《活着》结局改动较大：有庆和凤霞依然去世，但妻子家珍、女婿二喜和外孙馒头都还活着；片尾馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。 | Involving: 福贵、家珍、二喜、馒头、有庆、凤霞
+- 余华小说《活着》中，福贵的亲人先后去世，连最后的外孙苦根也没能活下来；故事结束时，陪伴福贵的只有一头他救下的老牛，牛也叫“福贵”。 | Involving: 福贵、苦根
+- 用户询问余华小说《活着》的结局，以及它与张艺谋电影结局的差异。 | Involving: user
+```
+
+#### `experience/018_embedding-retrieval-relevance` — experience units (64 facts)
+
+```markdown
+- 产出文件包括 audit.py（历史向量审计、新输入调用、去重全库排名及一致性检查）以及 probes.json / live-vectors.json / singleton.json（新输入、API 原始向量与 usage）。 | When: 2026-10-11
+- 当前证据支持“多类低信息输入共用方向，分隔符容易成为无语义检索候选”，尚不足以归因到 Voyage 官方模型或特定训练实现；此次只诊断，未更改分段策略、向量或阈值。 | When: 2026-10-11
+- 所有分数用取回的向量直接 L2 归一化后点积计算，绕开检索层的阈值、重排或结果包装；异常相近存在于向量本身，现有分段把纯格式行独立入库、跨文件重复文本进一步放大了检索污染。 | When: 2026-10-11
+- 四种分隔符新旧向量余弦均 >0.99995，“你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。 | When: 2026-10-11
+- 实验产物保存在 `~/.memu/experiments/voyage-nevatoken/separator-audit/` 下的 `live-vectors.json`（缓存向量）和 `geometry.json`（原始几何审计）。 | When: 2026年10月11日 | Where: ~/.memu/experiments/voyage-nevatoken/separator-audit/ | Involving: user | 便于复现审计结果
+- 四种旧分隔符彼此余弦 0.9737～0.9987，基本聚在同一方向；对 1,947 条单位向量平均方向的余弦为 0.8022～0.8201，在全部 1,951 条中排第 11、4、2、1，符合向量“枢纽”（hubness）现象表现。 | When: 2026-10-11
+- 用户结论：公共方向可出现在多种 embedding 模型中，低信息文本是否对齐它、是否形成自己的簇、是否频繁挤进 top-k 是三个需分别测的结果；目前缺同语料、同探针的跨模型数据。 | When: 2026年10月11日 | Involving: user | 总结实验局限与后续验证方向
+- expanded-01 旧结果中 38/220 次 top5 包含分隔符；重算后 40 条真实消息中 23 条最大分隔符分数 >=0.55、16 条 >=0.60，但只有 6 条进入 top5。 | When: 2026-10-11 | 说明“分数高”和“排名挤进前五”需分开看
+- 精确匹配统计结果：symbols 36 条中 33 条 >=.6、中位数 0.8647；table-variants 11 条全部 >=.6、中位数 0.9741；REAL 40 条中 16 条 >=.6、中位数 0.5673；ordinary-short 17 条中 0 条 >=.6、中位数 0.4527。 | When: 2026-10-30
+- 旧实验中多条真实长消息对分隔符余弦偏高并进入旧 top5，如自行车车架尺码消息 0.6156 排第 1、preview 差异提问 0.6775 排第 1，五条返回全是分隔符。
+- 网关返回的模型名和旧向量一致性只能确认测试路径可近似复现；官方直连、其他模型和那条 0.647 的 Cloud 命中没有同条件对照。 | 说明审计结论的适用范围与局限
+- 完整表格 `| 姓名 | 年龄 |\n| --- | --- |\n| 张三 | 20 |` 对纯分隔符余弦 0.6554；无表格格式的 `姓名：张三，年龄：20。` 仍为 0.6188。 | When: 2026-10-11
+- 分组统计：标点/数字/字母串/emoji 组 36 个输入全部进入去重语料 top5，33 个余弦 >=0.60，中位数 0.8647；普通短句/词组组 17 个中仅 10 个进 top5，无一 >=0.60。 | When: 2026-10-11
+- 助手将 memU 的大问题收敛为四个：有用性（能否帮助当前任务）、记忆内容与时间语义（为何保留、描述哪个时间/对象/版本）、使用时机（是否值得自动注入）、证据与反馈循环（谁说的、如何证实、是否只是模型重复自己）。 | Involving: assistant | 前两项是用户指出的根因，后两项决定缺陷被放大的程度
+- 四种分隔符彼此余弦在 0.974–0.999；该分隔符与其余 1,947 个单位文档向量平均方向的余弦为 0.820，在 1,951 条中排第一，普通片段中位数 0.679、p95 0.770。 | When: 2026-10-30 | 几何上证实存在公共方向
+- 文件 claude-desktop-local-scheduled-tasks 含 2 张表、5 行数据，Cloud updated_at 为 2026-08-01T11:13:19.839173Z；第 9 行表头为 `| Skill | Backend |`（2 行数据），第 33 行表头为 `| Time | Event |`（3 行数据）。 | When: 2026-08-01
+- 执行了只读语料审计与实时 embedding 探测，读取工具返回成功 | When: 2026-10-11
+- 单字“的”对分隔符余弦 0.8140（普通片段 p95 0.6024）；中文逗号 0.9100（普通片段 p95 0.6356）；“猫”仅 0.3651、排名第 20。 | When: 2026-10-11 | 说明并非所有短文本都异常偏高
+- 助手提出第四个大问题：系统需守住证据来源，避免把模型推测循环强化成记忆；本轮刚讨论的 Contextual Retrieval、CRAG、RECOMP 随后就被作为记忆检索回来，虽保留了“尚未验证”限定，但显示刚形成的分析可能很快重新进入后续推理。 | When: 2026-10-11 | Involving: assistant | 若摘要丢掉“待验证”“模型建议”“用户尚未确认”等身份，会形成模型假设→存成记忆→再次召回→被当作既有事实的循环
+- 助手强调这些方案都没有证明换上后就能解决 memU 当前的坏例。 | When: 2026-10-11 | Involving: 助手
+- 助手建议最小落地顺序：先修分段，再修自动投递；用三个回归例验收——分隔线即使得分 0.99 也进不了上下文、跨宿主但可复用的检查线索保留、只召回别的宿主安装历史时投递零条；余弦阈值和 reranker 留给剩下的难例，按模型和输入模式实测。 | When: 2026-10-11 | Involving: assistant | 覆盖最确定的问题，把阈值调优留给难例
+- 用户提出假说：编码器输出同时含共有成分和主题成分，`猫` 等有明确指向的输入靠主题成分偏离平均方向，而分隔线缺主题线索、更受共有和格式成分支配；但高频、跨主题、靠近平均方向是三个不同属性。 | When: 2026年10月11日 | Involving: user | 解释标点与分隔线为何靠近语料中心
+- 40 条旧真实消息中，该分隔符 16 条达 0.60、5 条进 top 5；四种分隔符合计 6/40 条至少一种进 top 5。 | When: 2026-10-30 | 验证真实消息中高分与高排名同样可分
+- 统计为当前 Cloud 文件正文中的物理行，不等于已核实的远端 segment 数；Cloud 切片实现不在本仓库。按本仓库 memory 逐行规则会产生 37 个表格相关 segment（各文件内去重前）。 | When: 2026-10-30
+- “你好呀”对分隔符的最大余弦为 0.6129（旧记录 0.6090），分隔符最佳排名第 1，普通片段分数中位数 0.3659、p95 为 0.4784。 | When: 2026-10-11
+- 助手提出第三个大问题：记忆从“被检索到”直接升级为“主动占用上下文”，中间缺少使用决策，需要区分何时自动提醒、何时只给定位线索、何时等 agent 主动搜索。 | Involving: assistant | 即使记忆有帮助，也未必值得此刻打断或占用上下文
+- 助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+- 助手指出 memU 代码位置：共享分段逻辑在 app/agentic.py:653，Cloud 接口只支持 `user_id` 和 `agent_id`（cloud.py:143），投递判断应在 hosts/retrieval.py:51 的共享 host 层、整形和 top-five 之前做，当前 `resources` 绕过了 segment 阈值。 | When: 2026-10-11 | Involving: assistant | 为四条约束提供具体落地位置
+- `git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。 | When: 2026年10月11日 | 提供对照，否定仅用中心距离解释相似度的假说
+- Ran a bash script fetching arxiv paper 2506.05176v3 and printing contexts around 'hard negative' mentions, which returned text about contrastive loss terms involving positive documents, K hard negatives, and in-batch queries/documents. | When: 2026-10-11 | To inspect how the paper defines hard negatives
+- 人工探针测试中，36 个标点、数字、字母串和 emoji 里该分隔符 36/36 进 top 5，33 个分数达 0.60；17 个普通短句或词组中 8/17 进 top 5，无一达 0.60。 | When: 2026-10-30 | 探针为人为选择，适合找边界
+- 表格识别规则为带管道的表头加每列至少三个横线（可带对齐冒号）的分隔行，再收集连续数据行；人工复核了所有未归入表格的管道字符行，剩余均为命令管道、枚举或正则，不是遗漏的表格。 | When: 2026-10-30
+- 结论：分隔符高分并非“你好呀”独有；表格分隔符对标点、数字、部分功能字、问候、随机字母和 emoji 都可能偏高，但并非任意短文本都高。 | When: 2026-10-11
+- 助手将“代码架构过时很危险”细化为：危险来自历史事实被当成当前事实使用，关键是保存事实时间、适用对象，以及区分历史记录与当前状态断言。 | Involving: assistant
+- 助手未检查到坏例的原始 segment，因此不能断言问题由上述哪一项导致。 | When: 2026-10-11 | Involving: 助手
+- 助手为 memU 定了四条结构性约束：1) 只有能独立提供信息的片段才进入索引，识别 Markdown 表格分隔行并跳过纯结构片段，换行拆开的 bullet 按逻辑条目切，表格数据行需带列名；2) 记忆保留事实的来源、时间和适用对象，未验证的推断保留其身份；3) 明确的适用范围在排序前约束，区分“在哪记录”和“适用于哪”，只对明确不适用的候选硬排除；4) 召回和自动注入分开，允许整批不投递，零条是正常结果，并分别记录候选数、拒绝数、top-five 截断和预算省略。 | When: 2026-10-11 | Involving: assistant, user | 这些约束应在任何 embedding model 下都成立，换模型只能改善合格候选的排序
+- 分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+- 分隔符 `|---|---|---|---|` 对查询 `，` 余弦 0.910、`👍` 0.775、`你好呀` 0.608、`git status` 0.469、`猫` 0.365。 | When: 2026-10-30 | 展示该分隔符对不同输入类型的命中差异
+- 用户运行 bash 脚本并发抓取 ACL Anthology、arXiv 和 Hugging Face 上关于上下文词表示与注意力机制的论文页面。 | When: 2026-10-11 | Involving: user | 为核实相关论文内容
+- memory 文件中 4/54 个（7.4%）包含表格，共 6 张表、6 行表头、6 行分隔符、25 行数据，合计 37 个表格物理行；skill 文件 0/17 包含标准 Markdown 表格；全部 71 个文件中占 4/71（5.6%）。 | When: 2026-10-30
+- Similarity scores observed: '你好呀' 0.60788, '猫' 0.36512, '，' 0.90995, '👍' 0.77471, 'git status' 0.46946
+- Assistant found historical ranks dedup counts of 38 and 220, with a Counter of {'S': 60, 'L': 60, 'E': 60}. | When: 2026-10-11
+- 本轮新发出两批共 105 个输入，另单独请求一次“你好呀”；历史审计复用 expanded-01 中已有 220 个 query 的真实 API 向量，不重新计费。 | When: 2026-10-11
+- 助手同意用户的两个根因判断，并指出第一点应更准确表述为：embedding 分数衡量语义接近程度，而需要判断的是信息能否帮助完成当前任务，两者没有稳定一一对应关系，单一 cut line 只能作粗筛。 | Involving: assistant, user
+- 助手从代码中确认三个问题：memory 按行 embedding 且跳过标题，可能丢失宿主/项目等区分信息；目前只有余弦排序和阈值，没有“内容是否有帮助”的判断，阈值有效性缺乏样本证明；resources 完全不经过这组阈值，调 segment 阈值仍可能注入无关资源。 | When: 2026-10-11 | Involving: 助手
+- 扣除平均方向后，`，` 与分隔线 `|---|---|---|---|` 的余弦仍为 0.763，说明标点和分隔线除公共方向外还共享其他成分。 | When: 2026年10月11日 | 表明公共方向不能完全解释标点与分隔线的高相似度
+- 审计在实验库 1,951 个去重片段中计算排名，高分在向量中已存在，未经过 memU 的 host 阈值或展示层。 | When: 2026-10-30 | Involving: 用户 | 确认高分不是展示层或阈值造成的假象
+- 审计通过当前配置的 CloudMemoryClient 分页只读取得完整 recall files，共 71 个（54 个 memory、17 个 skill）；快照与分析仅保存在实验目录，未调用 commit、未修改日常配置、镜像或数据库。 | When: 2026-10-30 | 保证审计为只读、不影响生产环境
+- Experiment files stored under ~/.memu/experiments/voyage-nevatoken/, including expanded-01/embedding-batches.json and recall-table-audit-20261030-131423/ memory-job-embedded.txt and skill-job-embedded.txt | Where: ~/.memu/experiments/voyage-nevatoken/
+- Assistant used voyage-3.5-lite model for embedding batches, with prompt token counts of 87 and 215. | When: 2026-10-11
+- 复跑命令为 `<lab>/memU\.venv\Scripts\python.exe -X utf8 ~/.memu\experiments\voyage-nevatoken\separator-audit\audit.py`，脚本复用本目录缓存。 | When: 2026-10-11
+- 助手用 bash 脚本并发抓取了 5 个网页：Anthropic 的 claude-code-best-practices、building-effective-agents、effective-context-engineering-for-ai-agents，以及 latent.space 的 Claude Code 访谈和 boristane.com 的 Claude Code 使用博客，并检索 embedding、semantic、grep、stale、outdated、comment、Published、2025 等关键词。 | When: 2026年10月11日 | Involving: 助手 | 核实 Claude Code 是否放弃 embedding 检索
+- 助手指出 memU 检索把“谈论相似主题”误当成“对当前问题有用”：Codex 安装历史、Claude hook 设计等记录与当前 pi session hook 状态无关，仅因共同出现 hook、安装、检索等词而获得高 embedding 分数。 | When: 2026-10-11 | Involving: 助手 | 检索相关性判断缺陷导致注入无关历史记录
+- 用户对 embedding 向量做了审计实验：用本机缓存的 1,947 个去重非分隔符片段计算语料平均方向，发现 `，`、`？`、`的` 比 `猫`、`狗`、`书` 更贴近平均方向。 | When: 2026年10月11日 | Involving: user | 验证标点/分隔线在向量空间中靠近语料公共方向的假说
+- Embedding analysis showed separator token '|' has norm 0.8201 and high projection onto document mean direction (0.6700), while 'git status' has low residual (0.0565) and low orthogonal component (0.0272). | When: 2026-10-11 | Investigating embedding geometry of separators vs. content tokens
+- 助手使用缓存向量计算各词与语料平均方向的夹角，并分析去掉该方向后与分隔线的剩余相似度。 | When: 2026-10-11 | Involving: 助手 | 分析词向量与分隔线的相似度
+- 用户通过 NevaToken 请求 voyage-3.5-lite 模型，返回 1024 维向量，省略 input_type；脚本对向量做 L2 归一化后直接点积计算排名。 | When: 2026-10-30 | Where: 本机 ~/.memu/experiments/voyage-nevatoken/separator-audit/ | Involving: 用户 | 审计分隔符 `|---|---|---|---|` 在 embedding 空间中的异常高分现象
+- 审计实验目录为 ~/.memu/experiments/voyage-nevatoken/recall-table-audit-20261030-131423/，包含 audit.py、report.md、tables.json、summary.json 等文件。 | When: 2026-10-30 | Where: ~/.memu/experiments/voyage-nevatoken/recall-table-audit-20261030-131423/ | 用于 recall 文件表格与生成提示词审计实验
+- Embedding benchmark results recorded: E5 metrics accuracy 73.33, ap 20.72, f1 59.78; AmazonPolarityClassification accuracy 90.64, ap 87.22, f1 90.60 | Evaluation of embedding model performance on MTEB classification tasks
+- Assistant ran experiments comparing embedding models (E5, BGE, Qwen, Voyage, SimCSE, SentenceBERT) and inspecting separator scores for queries like '你好呀', '猫', 'git status', '👍'. | When: 2026-10-11 | Investigating embedding model behavior and separator scoring
+- The content is a truncated tool result (7,723 chars reduced to 3,387 chars) containing a JSON definition: "Cosine to normalized mean of 1947 non-separator unique corpus embeddings". | Only fragment of the chunk that survived truncation; no further substantive facts are recoverable.
+- 审计发现 agent_id=voyage-eval 共 1,953 行，按文本去重后 1,951 条，其中 4 条是不同的纯表格分隔符；未写入日常配置或任何记忆数据库。 | When: 2026-10-11 | 诊断表格分隔符在向量检索中异常高分的问题
+- The assistant ran a bash command in ~/.memu/experiments to search for files matching keywords like 'separat', 'delimiter', 'artifact', 'punct', 'noise', 'symbol' and to grep for the string '|---|---|---|---|---|---|' in .md and .py files. | When: 2026-10-11 | Where: ~/.memu/experiments | Investigating files related to separators, delimiters, or table formatting artifacts.
+- 助手计划先核实 Claude Code 放弃 embedding 检索的公开说法及原因，再结合“当前代码比历史描述更可信”的原则重新判断前面几篇资料对 memU 的价值。 | When: 2026年10月11日 | Involving: 助手 | 为评估 memU 相关资料的可信度
+```
+
+#### `world/018_embedding-retrieval-relevance` — world units (104 facts)
+
+```markdown
+- memU 问题的界线：把 Markdown 分隔线存成可检索记忆是已确认的分段问题；它会挤掉多少有用结果则由模型、输入模式、query 分布和语料共同决定。本机审计确认后者在一个端点上真实发生并测到了边界，现有数据还不能对其他模型按“是否会产生这种枢纽”下结论。
+- 用户认为这一轮最值得读的是 Claude Code 访谈和 2025 年 context engineering 文章，其路线是保存轻量线索、让 agent 按需读取和核验原始材料。 | Involving: user | 比单纯提高自动注入记忆的语义匹配精度更能应对过时信息风险。
+- 真正体现检索影响的是 top-5 计数，以及它随 query 类型和候选库变化的幅度。
+- 用户判断 memU 最有价值的内容是当前工作区难以重新获得的信息，例如用户偏好、过去决策的理由、跨项目经验、外部资料链接、事故线索。 | Involving: user | 函数实现、hook 是否加载、安装版本等应由当前代码和现场检查提供更直接证据。
+- `text-embedding-3` 的公开资料给出归一化、维度和检索基准结果，但不足以判断它是否会把低信息文本聚在文档平均方向附近。 | When: 2026年10月11日 | 指出公开资料的信息缺口
+- 各向异性描述向量在某些方向集中，高余弦描述具体文档与 query 有多近，Hubness 看某文档在许多 query 的 top-k 中出现多少次且取决于同库其他文档；本机的 0.820 是对文档平均方向的余弦，不能代替对 query 平均方向的测量。 | 区分三个不同的量
+- Multilingual E5 技术报告介绍开源多语言 E5 文本嵌入模型（small/base/large 三种尺寸），2023 年中发布，训练沿用英语 E5 配方：10 亿多语言文本对对比预训练后在有标注数据集上微调，并新增指令微调嵌入模型。 | When: 2023年中 | Involving: Liang Wang, Nan Yang, Xiaolong Huang, Linjun Yang, Rangan Majumder, Furu Wei
+- 提示词来源边界：src/memu/hosts/bridging/instructions.py 中的 MEMORY_JOB_TEMPLATE / SKILL_JOB_TEMPLATE 为内嵌版本，完整文本随本报告保存。
+- 用户要求助手从两头核实：一是翻查本机 ~/.memu/experiments/ 下之前做过的分隔符审计，看具体模型实测到的边界；二是从训练目标、池化、分词和向量空间几何角度解释为何不同 embedding model 会或不会长出“无语义却跟谁都近”的区域。 | Where: ~/.memu/experiments/ | Involving: user, assistant | 验证关于 embedding 边界现象的结论
+- 用户认为 RECOMP 的“允许空输出”值得保留，但压缩本身优先级很低，因为把过时事实压缩成肯定陈述可能丢掉日期和适用条件。 | Involving: user
+- Qwen3-Embedding 技术报告公开了带难负例和批内负例的训练目标，并支持 query 指令；若格式碎片常被配成检索负例，模型会有信号将其排到正确文档之后。 | When: 2026年10月11日 | 说明难负例训练可能影响格式碎片的排序
+- L2 归一化后所有向量都在单位球面上；若 query 多集中在球面一块区域，用 μ_Q 表示单位 query 向量均值，任一单位文档向量 d 与这些 query 的平均余弦恰好是 d·μ_Q，因此分隔线只要与 query 公共方向对齐，即使缺少具体内容也能拿到普遍偏高的底分。 | 几何解释边界位置为何接近与许多 query 共享的方向
+- 当前 6 张表分别是：调度后端对照、注册表行为时间线、提交清单、两组故障会话清单、宿主自挖掘计数对照；没有证据证明表格由模板明确要求，也无法仅从当前快照认定每张表最初由哪个 host、模型或历史版本提示词生成。
+- claude-desktop-local-scheduled-tasks 中记录：11:46–11:53:26 手工编辑的 `cwd`（`D:\lab\__cwd_removed_probe__`）在磁盘上保留。 | Where: D:\lab\__cwd_removed_probe__
+- BGE ONNX files can be used via optimum.onnxruntime ORTModelForFeatureExtraction with tokenizer 'BAAI/bge-large-en-v1.5'. | ONNX inference usage
+- 用户回顾 `|---|---|---|---|` 打出 0.647 分的例子，怀疑此前结论说得太满，认为不同 embedding model 的向量空间分布和偏向性不同，有些模型可能天然把无语义符号或低信息片段放在与大量 query 都很近的边界位置，另一些则不会。 | Involving: user | 质疑是否所有 embedding model 用余弦都会出现该现象
+- 用户认为 CRAG 仍有价值的是“召回结果可以被拒绝、需要转向其他证据源”，对 coding 应转向当前文件、日志、进程检查；其现成评价器不会自动解决时效问题。 | Involving: user
+- BGE v1.5 模型卡明确说明该版本调整了相似度分布，说明模型版本可改变高分基线。 | When: 2026年10月11日 | 提示跨版本比较需谨慎
+- 本机产物只有 API 向量和聚合 usage，无法确认网关实际采用的 tokenizer、池化或训练实现；Voyage 官方接口区分 `query`、`document` 和默认输入，旧实验只测了省略类型的那一档。 | 审计局限
+- 用户指出单个 0.647 分数不足以说明分隔线对大量 query 都近，也不能推广到所有用余弦的 embedding 模型；本机旧审计只证实当时测试的编码端点和语料里该分隔线接近语料公共方向且易命中某些输入类型。 | Involving: 用户 | 纠正此前对单例分数的过度推广
+- 现有 memory-job 内嵌提示词要求把稳定事实写成 small markdown files 并 patch/merge 现有文件，输出约束仅规定文件名、frontmatter 和自由正文；skill-job 同样允许自由 Markdown 正文；两者均未要求使用表格，也未解释正文逐行 embedding 的约束。 | 用于解释 6 张表格形式的成因
+- claude-desktop-local-scheduled-tasks 中记录：`anthropic-skills:schedule`（随 Desktop 附带的插件）调用 `create_scheduled_task` 走 local，任务存于 `~/.claude/scheduled-tasks/<id>/SKILL.md`，仅在应用打开时运行；内置 `schedule` 走 cloud routines。
+- BGE uses CLS pooling: take model_output[0][:, 0] and L2-normalize the sentence embeddings. | Standard embedding extraction method for BGE
+- 用户认为 Qwen reranker／Cohere 能检验完全无关候选是否可过滤，但对“相关但已过时”帮助有限，优先级应降低。 | Involving: user | 没有当前源码或状态证据就无法核实时效性。
+- Boris says the switch to agentic search was driven by it outperforming alternatives by a lot, based mostly on internal vibes plus some internal benchmarks. | Involving: Boris
+- 旧实验通过 NevaToken 请求 `voyage-3.5-lite` 时省略了 `input_type`；Voyage 文档说明 `query` 和 `document` 会加不同检索提示，可能改变短输入的方向。 | When: 2026年10月11日 | 说明输入模式可能影响分隔线的突出程度
+- 池化决定哪些信号进入最终向量：E5 平均所有未被 mask 的位置，BGE v1.5 取 `[CLS]` 的上下文化表示，Qwen3 Embedding 取最后一个非 padding token 的上下文化表示；仅凭池化类型无法预测哪个模型更容易出问题。
+- xnne-memu-cron-sessions-dont-cycle 记录包含 1 张表、2 行数据，Cloud updated_at 为 2026-08-01T11:13:21.626138Z；hermes 的 tracked sessions 中 5 个有 4 个是 self-sessions，claude_code 的 95 个中有 19 个。 | When: 2026-08-01
+- BGE fine-tune code was updated on 09/07/2023. | When: September 7, 2023 | Involving: BAAI
+- 用户评估 Anthropic Contextual Retrieval 适合检索相对稳定的文档，能修复 chunk 缺少背景，但也可能让过时内容更容易被召回，不适合作为继续自动注入代码实现记忆的依据。 | Involving: user
+- Boris says early versions of Claude used RAG: they indexed the codebase using Voyage off-the-shelf RAG, which worked pretty well, then tried different search tools, and eventually landed on agentic search. | Involving: Boris | Agentic search outperformed everything by a lot
+- The Latent Space article on Claude Code was published on 2025-05-07. | When: May 7, 2025 | Source date of the article
+- 与已确认问题最对应的是 Anthropic Contextual Retrieval（让检索单元携带理解所需的背景），但像表格分隔线这类内容应在分段时排除，无须额外模型判断。
+- 分词决定模型看见什么：同一串 `|---` 在不同词表里可能整个合并，也可能被拆成管道符和横线，空格也会改变切法；分隔线作为 Markdown 语法有结构信息，作为独立记忆却没有事实可用。
+- 另一组 sessions/2 至 sessions/5 分别在 16:04、17:04、18:04、19:04 启动，均以 length 结束（16:08:52、17:11:47、18:09:14、19:07:22）。
+- BGE released bge-*-v1.5 embedding models on 09/12/2023 to alleviate the similarity distribution issue and enhance retrieval ability without instruction. | When: September 12, 2023 | Involving: BAAI | Improves similarity distribution and retrieval
+- geometry.json 记录语料平均方向与四分隔符相互余弦，由独立只读分析得到
+- 用户认为“Agent 普遍不需要注释”缺乏足够依据；但设计意图、外部约束、放弃某方案的原因未必能从代码中恢复。 | Involving: user
+- Cat says that when developing features like hard code, implementing the feature is less work than tuning it to work well across a broad range of use cases; they want memory to work well out of the box before sharing broadly. | Involving: Cat | Explains why memory features aren't shared widely yet
+- Most current models have a 1M-token context window with compaction near the top, so running out of context is rare; but every request resends the whole conversation, so a session with three unrelated tasks re-reads all three on every turn of the fourth, discounted while the cache is warm and full price once it expires. | Context and cost efficiency
+- 已确认的问题是：无信息的 Markdown 结构和断句进入了向量索引，分数过滤没有识别它们；PR 模板、review 偏好是否无关取决于实际检索 query，而这份输出没有 query，不能逐条定性。
+- 多语言 E5 模型卡报告其余弦常集中在 0.7–1.0，BGE v1.5 把改善相似度分布列为更新目标；这些是分数分布可随训练改变的证据，但未测过该分隔符。
+- 2026-08-07 的 sessions/2 至 sessions/8 均因 LLM idle timeout 死亡（sessions/2 有两次 aborted turns）。 | When: 2026-08-07
+- BGE released cross-encoder reranker models BAAI/bge-reranker-base and BAAI/bge-reranker-large on 09/12/2023, recommended for re-ranking top-k documents from embedding models. | When: September 12, 2023 | Involving: BAAI | More powerful than embedding models for reranking
+- InfoNCE contrastive loss uses a low temperature of 0.01, which explains rounding 0.7 to 1.0 as known expected behavior | Explains observed rounding behavior in similarity scores
+- consistency.json 记录新旧与批量/单独调用的一致性
+- 用户指出代码、注释、记忆是同一事实的多份表示，后两者可能没有跟随实现更新，因此存在失同步风险。 | Involving: user | 与 Claude Code 弃用代码索引的机制相同。
+- Cat reports people are experimenting with memory by having Claude write a logbook of all actions it has done, so Claude builds understanding of the team, goals, and work approach. | Involving: Cat | Anthropic wants to find the most generalized version to share broadly
+- Workflow: ask Claude to have the reviewer compare the rate limiter against SPEC.md, and the gaps come back into the session where Claude can fix them.
+- 文档提到当前多数模型有 1M token 上下文窗口，且压缩（compaction）发生在接近上限时，建议通过 /usage 查看各 subagent 类型的用量占比以判断其成本是否值得。 | 控制成本与上下文占用
+- backend 返回 10 个 segment，全部超过 0.55 阈值，过滤 0 个；host 只展示前 5 个，另外 5 个属于截断而非相关性拒绝；context_counts.omitted=0 只表示后续上下文投递未再省略，未统计前面的五条截断。
+- text-embedding-3-small is substantially more efficient and cheaper than the previous generation text-embedding model. | Involving: OpenAI
+- 用户提到Voyage模型有区分query/document的input_type参数，并询问BGE v1.5、Qwen3-Embedding、text-embedding-3等不同架构和负例构造的模型是否也会形成“低信息文本自动聚向中心”的几何特性。 | Involving: user | 想确认该现象是否与训练分布和负例构造有关
+- Wang 与 Isola 分析了对比学习如何兼顾正例对齐与球面分布均匀性；SimCSE 在句向量上观察到对比训练让预训练空间更均匀。 | Involving: Wang, Isola | 对比训练也能减弱公共方向
+- openclaw-bridging-llm-idle-timeout-aborts 记录包含 2 张表、11 行数据，Cloud updated_at 为 2026-08-21T01:35:37.297706Z。 | When: 2026-08-21
+- E5 embedding usage requires each input text to start with 'query: ' or 'passage: ', even for non-English texts; for non-retrieval tasks the 'query: ' prefix suffices. | Required input formatting for the model
+- The test query groups include 'greeting' (Chinese, English, Japanese, Korean greetings and thanks), 'single-character' (individual Chinese characters), and 'symbols' (punctuation, markdown, digits, emoji). | Involving: user | To test embedding behavior on short/low-information inputs
+- summary.json 包含分组汇总及调用元数据
+- separator-audit 实验只读取旧实验 default.sqlite3 中 user_id=voyage-eval 的数据。 | Where: default.sqlite3
+- 用户认为“曾用 embedding、后来转向实时搜索”可核实，但“因过时信息造成严重恶果而彻底移除所有 embedding”比原话更强，不能当作已证实结论。 | Involving: user | 避免把访谈内容过度解读为已证实结论。
+- Swyx notes the main salient point of the interpretability work is that they know which features activate per token and can amplify or suppress them. | Involving: Swyx
+- The reviewer subagent is defined in one short file, .claude/agents/reviewer.md (8 lines, markdown with YAML frontmatter). | Where: .claude/agents/reviewer.md
+- 抓取到的 Anthropic 最佳实践文档提到：可在 .claude/agents/ 下创建自定义 subagent，仅授予 Read、Grep、Glob 工具，由 Claude Code 强制限制其不能编辑；示例为 .claude/agents/reviewer.md，用于按 spec 审查改动文件、只报告影响正确性的缺口并跳过风格问题。 | 说明 Claude Code 的 subagent 工具权限机制
+- 用户建议助手结合 embedding 检索被放弃与“代码即注释”这两点，重新考虑其提供的几篇资料是否都还有价值。 | When: 2026-10-11 | Involving: user | 要求助手重新评估所提供资料的价值
+- 另有命中片段停在 `fill every`、`--session-id`，以及从 `post**` 开始，与代码按物理行分段一致：排版换行被切成不完整的检索单元；来源描述是召回后拼上的，无法修复当初用于 embedding 的片段。
+- xnne posts GitHub issue/PR bodies in Chinese (with an English draft for review first), expects the repo's own PR template to be used every time, and wants PR bodies kept short; template section headings stay in English while content is written in Chinese. | Involving: xnne | Defines xnne's GitHub writing style preferences
+- 用户指出：换模型、改 `input_type` 后分数基线和聚集对象都会变，无法用本次实测套死所有 embedding model，因此询问 memU 这类 Coding/个人记忆系统在工程实现上哪些环节必须从结构层面兜底，而不能靠调统一阈值（0.55/0.65）或赌换更好的 embedding model。 | When: 2026-10-11 | Involving: user | 为 memU 检索系统确定结构性约束的出发点
+- The new embedding model's MIRACL multi-language retrieval score rose from 31.4% to 44.0%, and its MTEB English benchmark average rose from 61.0% to 62.3%. | Involving: OpenAI | Benchmark improvements over previous generation
+- Voyage AI documentation states that prompts are prepended to your input. | Reference for embedding input handling
+- 实验目录位于 ~/.memu/experiments/voyage-nevatoken，其中包含 separator-audit 子目录和 default.sqlite3 数据库。 | Where: ~/.memu/experiments/voyage-nevatoken
+- 用户提出假设：缺乏明确主题、在各语料中高频出现的低信息符号或功能词因缺乏清晰方向而停在整片语料的平均/公共主方向附近，而语义指向明确的具体实词被拉向各自独立的偏角位置。 | Involving: user | 解释上述相似度分布现象
+- 固定 query 下给同一组候选 logits 都加常数，softmax 不变；这种相对目标并不为 0.60 赋予固定意义，模型间正负样本、难负例和输入模板不同，分隔符最终落在哪个方向也可以不同。 | 说明余弦分数 0.60 无绝对含义
+- 用户核对调用记录后发现，模型名来自 NevaToken 网关，本机这份审计没有跨模型对照。 | Involving: user | 说明审计结果的模型来源与对照局限
+- 提交清单包含 7 个 commit：253e5af（env-var self-witness 机制，仅 claude_code）、847aa27（subagent 归因 + 停止静默失败）、a2098fa（仅定时运行可认领 session，修复手跑 bug）、f8c0e73（subagent 形状修正为两种真实布局）、b8dd8ee（ruff format）、8c82ca5（新增 ADR 0015）、99b72be（就地修订 ADR 0015，移除两处过度声明，无新 ADR 文件）。
+- The paper 'Multilingual E5 Text Embeddings: A Technical Report' is by Wang, Liang; Yang, Nan; Huang, Xiaolong; Yang, Linjun and others (wang2024multilingual). | When: 2024 | Involving: Wang, Liang, Yang, Nan, Huang, Xiaolong, Yang, Linjun | Citation reference for the multilingual E5 models
+- The evaluation loads historical query vectors from OLD/expanded-01/query-vectors.json and results from OLD/expanded-01/results.json, keying cached vectors by SHA-256 hash of the query, and writes output to historical-audit.json. | Involving: user
+- historical-audit.json 包含 220 个旧 query 的同类统计
+- separator-audit/report.md 记录：2026-10-30 对 NevaToken 网关 https://nevatoken.com/v1/embeddings 发起请求，模型 voyage-3.5-lite，1024 维，省略 input_type；网关返回的模型名不能独立证明上游模型身份。 | When: 2026-10-30 | Where: https://nevatoken.com/v1/embeddings | 审计 Voyage 表格分隔符相似度
+- 用户认为过时本身不一定可怕（如 User A 之前住北京、现在住上海，两条不同时间段的记忆都有意义），但某些过时是可怕的，比如代码架构。 | Involving: user | 区分历史时间线型记忆与当前状态断言型记忆的风险
+- Anthropic 官方文章《Effective context engineering for AI agents》写明 glob 和 grep 可有效绕过 stale indexing 与复杂语法树的问题。 | When: 2025-09-29 | Involving: Anthropic
+- Boris mentions a mechanistic interpretability paper from Chris Olah's team published the previous week (around early October 2026). | When: around early October 2026 | Involving: Boris, Chris Olah | Relevant to auditing what models store
+- A custom subagent in .claude/agents/ can be restricted to only tools: Read, Grep, Glob, making it a reviewer that cannot edit anything; the limit is enforced by Claude Code rather than requested in a prompt. | Where: .claude/agents/ | Enforces read-only reviewer behavior
+- 用户提到同期存在“代码即注释”的思潮：Agent 读代码不太依赖注释（相比人类），且 Agent 更怕错误的注释。 | Involving: user | 作为评估检索/注释价值的论据
+- 检索测试中 Markdown 表格分隔线 `|---|---|---|---|` 被当作独立记忆检索，分数达 0.647，排进前五，说明高分不保证候选包含有意义内容。 | 暴露了分段与分数过滤的缺陷
+- Recurring OpenClaw-side death modes for the hourly memu-bridging cron are LLM idle timeout (no model response in 60s, stopReason "aborted") and output-token exhaustion (stopReason "length"); 7 idle-timeout deaths occurred on 2026-08-07 and 4 length deaths on 2026-08-17, in addition to the already documented CLI 401/403/ECONNRESET shapes. | When: 2026-08-07 and 2026-08-17 | Documents recurring cron failure patterns for the memu-bridging job
+- 用户观察到：去掉平均方向后的残差表中，`git status` 与 `你好呀` 到语料中心方向的余弦几乎一样（0.539 vs 0.542），但扣掉公共方向后 `git status` 与分隔线几乎正交（0.057），而 `，`、`？`、`的`、`你好呀` 仍有 0.34~0.763。结论是问题不止语料各向异性的公共中心一层，模型还让分隔线、标点和客套闲聊落进同一片“低信息特征区域”。 | When: 2026-10-11 | Involving: user | 说明单纯依赖统一余弦阈值或换 embedding model 无法解决结构性问题
+- OpenAI released new embedding models with lower pricing, including a new small text embedding model and native support for shortening embeddings. | Involving: OpenAI | Model/API update announcement
+- 用户观察到实验对照中的现象：`猫`、`狗`、`书`等具体词与分隔线的相似度仅0.33~0.40，而`，`、`？`、`的`、`👍`、`你好呀`等低信息符号与表格分隔线全部聚在一起，分隔线与非分隔线语料的平均方向余弦高达0.820。 | Involving: user | 用于探讨嵌入空间中低信息文本聚向公共主方向的几何特性
+- 训练目标决定模型是否收到“把这类片段推开”的信号；检索模型常用对比学习，让正确文档比训练中见到的负例更接近 query。若训练很少见到“有内容的 query × 独立 Markdown 分隔行”这种负例，模型就缺少直接信号去学这条边界。 | 解释为何分隔线可能获得偏高相似度
+- 用户找到了一份 2026-10-30 的审计，其中完全相同的分隔符在 1,951 个片段中最贴近语料平均方向，但对普通短句的分数明显低于对标点、数字和 emoji 的分数。 | When: 2026-10-30 | Involving: user | 用于评估该分隔符作为语料方向基准的有效性
+- memu-pr607-bridging-self-session-skip 记录包含 1 张表、7 行数据，Cloud updated_at 为 2026-08-01T11:13:20.917493Z。 | When: 2026-08-01
+- For text embedding tasks like retrieval or semantic similarity, relative order of scores matters more than absolute values. | Explains why absolute score values are not a concern
+- The user is running a voyage-eval embedding evaluation that queries a SQLite DB for texts with agent_id='voyage-eval', normalizes the vectors, and computes similarity statistics against a corpus containing 4 separator texts. | Involving: user | To audit how embedding models score separator/punctuation texts versus normal texts
+- live-results.json 记录每条新输入的四分隔符分数、最佳排名、普通片段中位数/p95、top5
+- 用户（或助手）在 ~/.memu/experiments/voyage-nevatoken/ 下维护一系列 Voyage 嵌入实验目录，包括 separator-audit、batch-02、expanded-01 等，内含 audit.py、score.py、evaluate.py 等脚本及 report.md、evidence-*.md 等报告文件。 | Where: ~/.memu/experiments/voyage-nevatoken/ | 用于 Voyage 嵌入模型的实验与审计
+- 用户认为 memU 当前有两个主要问题：一是把相关话题归并为对当前话题有用的内容，但有用性与相关度并不对应，不能用一个 cut line 直接切开；二是没有认清什么真正值得保留，同时保留了大量需要同步且易过时的内容。 | Involving: user | 这是用户对 memU 记忆系统根因的判断
+- Boris Cherny 表示 Claude Code 早期确实用 Voyage 给代码库建立 RAG 索引，后来改用 glob、grep 等 agentic search。 | When: 2025-05-07 | Involving: Boris Cherny、Cat Wu | 主要依据是内部使用感觉（vibes），无公开量化对比；索引会与代码失同步、增加复杂度与安全负担，代价是更多延迟与 token。
+- Swyx questions whether mechanistic interpretability can trace individual items of knowledge from context; Boris suggests that may be the 'bitter lesson' version of it. | Involving: Swyx, Boris | Discussion of limits of model interpretability for auditing context knowledge
+- Claude Code's /usage command breaks down token usage by category on Pro, Max, Ultra, Team, and Enterprise plans, so users can tell which usage is earning its cost. | Helps keep cost and context down
+- 用户回忆：Anthropic 早期曾为 Claude Code 加入基于 embedding 的检索，但最终放弃并完全移除了 embedding，理由是编程中过时的信息会造成较大负面影响，而几乎可以用 grep 找到任何想知道的代码。 | Involving: user, Anthropic, Claude Code | 用于评估 embedding 检索在编程场景中的价值
+- memU PR #607 通过 CLAUDE_CODE_SESSION_ID 环境变量跳过自身 host session，并配有 ADR 0015；包含设计历史、review 发现、wave-2 host 调研与最终状态。 | When: 2026-07-29 至 2026-08-01 | 该记忆文件路径为 ~/.memu\memory\memu-pr607-bridging-self-session-skip.md
+- xnne's default review mode is review-only line comments; fix-then-review only when explicitly asked; reviews must be critical, not descriptive. | Involving: xnne | Defines expected code review behavior
+- 用户（xnne）在 GitHub 上发布 issue/PR 正文时使用中文，先出英文草稿供审阅，并要求每次使用仓库自带的 PR 模板、PR 正文保持简短。 | Involving: xnne（用户）
+- 用户认为之前给出的内容太多且多为废话，希望直接看到当前真正的问题，以及潜在于其他工程或博客中的真正解决方案，而不是建议，甚至可以直接给出博客或项目链接。 | Involving: user | 用户偏好直接、具体的问题与现成解决方案，而非泛泛建议
+```
+
+#### `world/017_kafka-metamorphosis-translation` — world units (5 facts)
+
+```markdown
+- 卡夫卡建议封面画父母和妹妹站在亮着灯的房间里，通往漆黑隔壁房间的门敞开着；施塔克最终画的是一个穿晨衣的男人站在门边，抬手捂着脸。 | Involving: 卡夫卡, 奥托马尔·施塔克 | 说明《变形记》初版封面的构思与最终呈现
+- 1915年10月25日，卡夫卡写信给库尔特·沃尔夫出版社，担心封面插图作者奥托马尔·施塔克会把格里高尔画成一只虫，特意叮嘱虫子本身不能画出来，连远远露个影子也不行。 | When: 1915年10月25日 | Involving: 卡夫卡, 库尔特·沃尔夫出版社, 奥托马尔·施塔克 | 卡夫卡不希望封面把虫子具体化
+- “甲虫”译法有文本依据：格里高尔背上硬得像披了甲，女佣后来称他 Mistkäfer（屎壳郎），但那是人物给他起的外号；“蟑螂”则是把泛称译成具体虫类，两种译法都比原文更具体。 | 说明各译本具体化译法的依据与局限
+- 《变形记》原文用德语 zu einem ungeheuren Ungeziefer，Ungeziefer 是泛称，原文并未确定格里高尔变成了什么具体的虫。 | Involving: 卡夫卡 | 解释各译本差异的根源
+- 用户询问卡夫卡《变形记》中格里高尔早上醒来变成的是甲虫还是蟑螂，并指出不同中译本写法不一。 | Involving: user | 用户对不同中译本的差异感到困惑
+```
+
+#### `experience/016_wang-lin-and-three-days-of-happiness` — experience units (3 facts)
+
+```markdown
+- 助手解释自己对小说理解更深刻的原因：专注于用户提到的具体细节（如王林在铁匠家的日常、楠木仅剩三天的寿命），从细节里找共通的情感内核，而不是先套通用分析框架。 | Involving: assistant
+- 助手类比：王林化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”；《三日间的幸福》中楠木被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义，两者都是失去全部后才看见最该珍惜的东西，一个主动求变，一个被动觉醒。 | Involving: assistant
+- 助手认为化凡的本质是求道者在极致的“有”之后体验“无”，在最平凡的生活里剥离对力量、身份的执念，用最本真的“人”的视角触摸道的本质。 | Involving: assistant
+```
+
+#### `world/016_wang-lin-and-three-days-of-happiness` — world units (5 facts)
+
+```markdown
+- 用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
+- 用户将王林化凡“从有到无”与三秋缒的《三日间的幸福》作类比，认为两者很像。 | Involving: user
+- 用户认为助手在搪塞，要求听真正的看法，而非总结性文字。 | Involving: user | 用户偏好具体、有洞察的分析而非通用框架式总结
+- 用户自认性子更像王林，若找大道，会从烟火气里来。 | Involving: user
+- 用户写过一篇手记，对比《凡人修仙传》韩立与《仙逆》王林的化凡：韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后在一切逝去时领悟生死大道。 | Involving: user | 用户对修仙小说的化凡主题有深入阅读和思考
+```
+
+#### `experience/015_python-dataclass-vs-typeddict` — experience units (3 facts)
+
+```markdown
+- 两者的类型注解都只供静态类型检查使用；读取外部 JSON 时，运行时校验需要显式实现，或交给校验库。
+- 建议：当数据需要保持普通 `dict` 形态（如传给接收字典的接口或直接作为 JSON 数据处理）时用 `TypedDict`，用 `payload["timeout"]` 访问字段，类型检查器可检查键名和值类型，允许缺失的键可用 `NotRequired` 标记。
+- 建议：当配置在程序内部作为对象使用、希望用 `config.timeout` 访问字段，并把默认值、方法或 `__post_init__` 校验放在类里时，用 `@dataclass(slots=True)`；`slots=True` 可减少每个实例的内存开销并阻止随意添加属性。
+```
+
+#### `world/015_python-dataclass-vs-typeddict` — world units (1 facts)
+
+```markdown
+- 用户询问在 Python 3.12 中处理内部配置或结构化数据时，何时该用 `@dataclass(slots=True)`，何时直接用 `TypedDict`。 | When: 2026-10-09 | Involving: user
+```
+
+#### `world/014_akutagawa-rashomon-kurosawa` — world units (4 facts)
+
+```markdown
+- “罗生门效应”用来形容同一件事出现多个相互冲突、难以核实的版本。
+- 芥川的《罗生门》写一个走投无路的仆人在城门楼上遇见一位拔死人头发的老妇；电影借用了这篇小说的标题和城门场景，让人物在门下避雨、谈论竹林里的命案。 | Involving: 芥川龙之介
+- 黑泽明1950年的电影《罗生门》取材于芥川龙之介的两篇短篇；常说的“各说各话”主要来自《竹林中》（也译《竹林里》），讲一名武士死在竹林里，强盗、武士的妻子和借巫女之口作证的武士亡魂各自给出互相矛盾的说法。 | When: 1950年 | Involving: 黑泽明、芥川龙之介 | 解释“罗生门效应”的来源
+- 用户听说常说的“各说各话”的《罗生门》其实在芥川龙之介原著里主要讲的是《竹林中》而非《罗生门》这篇，向助手求证是否属实。 | Involving: user
+```
+
+#### `experience/013_git-rebase-vs-merge-conflict` — experience units (3 facts)
+
+```markdown
+- 助手建议：若还要让 `main` 包含这些提交，等 rebase 成功后再运行 `git switch main` 和 `git merge --ff-only feat-b`。 | Involving: assistant
+- 助手建议：若 `feat-a` 做过 rebase 或 reset，应以 `feat-b` 当初切出时的 commit 哈希作为边界，例如分叉点为 `abc1234` 时运行 `git rebase --onto main abc1234 feat-b`。 | Involving: assistant
+- 助手建议：若 `feat-a` 只是继续新增提交，可先运行 `git log --oneline feat-a..feat-b` 预览 `feat-b` 独有的提交，再运行 `git rebase --onto main feat-a feat-b` 将这些提交重放到 `main` 顶端并更新 `feat-b`。 | Involving: assistant
+```
+
+#### `world/013_git-rebase-vs-merge-conflict` — world units (1 facts)
+
+```markdown
+- 用户从 `feat-a` 分支不小心切出了 `feat-b`，现在 `feat-a` 已改了很多，用户只想把 `feat-b` 独有的几个 commit 挪到 `main` 上，并询问 `git rebase --onto` 的写法。 | Involving: user | 用户需要将 `feat-b` 独有的提交迁移到 `main`，同时避免带入 `feat-a` 的改动。
+```
+
+#### `experience/012_wenqing-disease-and-self-doubt` — experience units (1 facts)
+
+```markdown
+- 助手评价用户有对细腻情感的捕捉力、爱通过作品反思生活，但会警惕二手经验、戳破矫情，因此不像“悬浮文青”。 | When: 2026-10-07 | Involving: assistant, user
+```
+
+#### `world/012_wenqing-disease-and-self-doubt` — world units (6 facts)
+
+```markdown
+- 用户有时觉得自己也像自己笔下写的那种“文青”。 | Involving: user
+- 用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+- 用户在另一篇文章中写自己有高于常人的敏感，会因书中人物或他人一句话落泪，并提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”。 | Involving: user
+- 用户在《文青是种病》中写道：男女主靠共同爱好建立的爱情像空中楼阁，面对现实就崩塌；他们的交流是二手的，没触及真实自我。 | Involving: user
+- 用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+- 用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。 | Involving: user
+```
+
+#### `world/011_natsume-soseki-kokoro-era` — world units (5 facts)
+
+```markdown
+- 天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。 | Involving: 先生 | 解释先生自杀与写遗书的动因
+- 天皇大葬那天乃木将军真的殉死了；先生读到报道，想到乃木自年轻时丢失军旗后背负这份罪责活了三十五年，并联想到自己在K死后背负愧疚的那些年。 | Involving: 先生, 乃木将军, K | 乃木之死成为先生理解自身处境的参照
+- 妻子开玩笑说那就殉死吧，先生也半开玩笑地说，真要殉死，他愿意为“明治的精神”殉死。 | Involving: 先生, 先生的妻子
+- 明治天皇去世让先生觉得自己这一代人的时代也结束了；他在遗书中说明治的精神仿佛随天皇一同消失，自己这些受那个时代影响最深的人继续活着像是“落伍”。 | Involving: 先生 | 解释先生自杀的时代背景
+- 夏目漱石小说《心》分上、中、下三篇：上篇《先生与我》和中篇《父母与我》由同一个无名青年以第一人称讲述，下篇《先生与遗书》换成先生叙述，正文是先生写给青年的一封长信。 | Involving: 夏目漱石
+```
+
+#### `experience/010_pytest-fixture-scope-order` — experience units (6 facts)
+
+```markdown
+- 若 session fixture 做了参数化，pytest 可能在切换参数实例时提前清理旧实例，该时机由参数切换决定，与单个 function fixture 的 teardown 无关
+- 不会：pytest 在每个测试结束后清理 function fixture，其依赖的 session fixture 继续供后续测试复用；未参数化的 session fixture 在首次被需要时初始化，在整个 pytest 会话结束时清理
+- 可用 pytest --setup-show test_example.py 查看实际的 setup 和 teardown 顺序
+- module fixture 反过来依赖 function fixture 会触发 ScopeMismatch 错误
+- module fixture 在第一次被需要时才初始化，后续测试复用同一实例；function fixture 可通过声明为参数依赖它，pytest 先初始化依赖再初始化依赖方，清理顺序相反
+- pytest 对同一测试的 fixture 先 setup module 再 setup function；清理时 function fixture 在该测试结束后 teardown，module fixture 在整个模块测试结束后 teardown | 解释 fixture 作用域嵌套顺序
+```
+
+#### `world/010_pytest-fixture-scope-order` — world units (2 facts)
+
+```markdown
+- 用户询问 function fixture 依赖 session fixture 时是否会提前销毁 session fixture | Involving: user | 用户关心 session 作用域 fixture 的生命周期
+- 用户询问 pytest 中 fixture(scope='module') 与 scope='function' 在同一测试文件混用时的初始化和 teardown 顺序保证机制 | Involving: user | 用户在学习 pytest fixture 作用域机制
+```
+
+#### `world/009_maugham-moon-and-sixpence-prototype` — world units (5 facts)
+
+```markdown
+- 书名与一篇书评有关：据常见说法，有位评论家在评毛姆另一部小说《人性的枷锁》时，形容其主人公太一心向往月亮，以至于没看见脚边的六便士，毛姆后来借用这两个意象为《月亮与六便士》命名。 | Involving: 毛姆, 评论家 | 解释书名的由来
+- “月亮”和“六便士”是毛姆自己取的书名，小说正文中没有把两者放在一起点题的话；网上常见的“满地都是六便士，他却抬头看见了月亮”也不是小说原句。 | Involving: 毛姆 | 澄清书名与流行引文的出处
+- 用户询问“月亮”和“六便士”在书中原文是否真的出现过，还是评论家总结的说法。 | When: 2026年10月5日 | Involving: user
+- 法国画家保罗·高更是思特里克兰德的主要原型：高更做过股票经纪人，后来全心投入绘画，也曾在塔希提岛生活和创作；毛姆借用这些经历，把人物写成四十多岁突然离开伦敦家庭和体面工作、跑去巴黎学画的英国人，性格与具体遭遇经过虚构改写。 | Involving: 毛姆, 保罗·高更, 思特里克兰德 | 说明小说的创作原型
+- 用户询问毛姆《月亮与六便士》男主角思特里克兰德是否以画家高更为原型。 | When: 2026年10月5日 | Involving: user
+```
+
+#### `experience/008_sanmao-reading-preference` — experience units (5 facts)
+
+```markdown
+- 助手讲述《河边洗衣服的时光》细节：李娟把衣服扔水里压块石头就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。 | Involving: 助手
+- 助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+- 助手分析三毛与李娟的相似之处：都写边疆生活，用细腻视角捕捉自然和人文，带游牧式洒脱，文字有泥土气和生命力，把艰苦生活写出诗意。 | Involving: 助手
+- 助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。 | Involving: 助手
+- 助手表示更喜欢三毛与荷西在一起时的作品，认为沙漠里的烟火气和两人温情读起来温暖有力量。 | Involving: 助手
+```
+
+#### `world/008_sanmao-reading-preference` — world units (2 facts)
+
+```markdown
+- 用户多次批评助手的回答太笼统，要求更具体。 | Involving: 用户 | 用户希望得到具体而非概括性的文学分析
+- 用户认为李娟与三毛有很多相似之处，其代表作是《冬牧场》和《我的阿勒泰》。 | Involving: 用户 | 用户对两位作家进行比较的兴趣
+```
+
+#### `experience/007_embedding-query-format-basics` — experience units (6 facts)
+
+```markdown
+- 助手提出写 query 的四条规则：补全指代、保留精确词（产品名、错误码、版本号、路径）、一个 query 一个意图、只带能影响结果的上下文；并强调区分“通用 query 文本”和“实际传给模型的输入”，模型专用前缀/instruction 由编码层适配，不写进通用文本。 | When: 2026年10月4日 | Involving: assistant
+- 助手给出通用 query 推荐长度：中文约 20–100 字，英文约 10–50 个词，通常 1–2 句话只查一件事；格式为“[要找的对象或主题] + [想了解的信息] + [必要的上下文或限定条件]”。 | When: 2026年10月4日 | Involving: assistant
+- 助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
+- 助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
+- 助手指出 query 格式默认用自然语言直接表达检索意图，不用 JSON、Markdown 或提示词模板；应保留具体名称、路径、版本、错误信息，补全指代，多个独立意图拆成多个 query，权限/用户范围/时间等硬约束用结构化过滤。 | When: 2026年10月4日 | Involving: assistant
+- 助手建议 embedding 检索 query 的实用起点是：一个明确问题或 1–3 句描述，通常几十到一两百个中文字，包含要找的对象、关键关系或动作、必要限定条件；不要塞入整段聊天记录。 | When: 2026年10月4日 | Involving: assistant
+```
+
+#### `world/007_embedding-query-format-basics` — world units (2 facts)
+
+```markdown
+- 用户进一步询问如何写出大多数 embedding model 都能接受的通用 query 格式和长度。 | When: 2026年10月4日 | Involving: user
+- 用户询问 embedding 检索时合适的 query 长度和格式，以及是否与 embedding model 有关。 | When: 2026年10月4日 | Involving: user
+```
+
+#### `experience/006_camus-stranger-opening` — experience units (2 facts)
+
+```markdown
+- 《局外人》是加缪“荒诞三部曲”中的小说，出版于1942年；另外两部是哲学随笔《西西弗神话》和剧本《卡利古拉》 | When: 1942年 | Involving: 加缪
+- 《局外人》开头以近乎记事的平静口吻写默尔索提到母亲去世、连确切日期也不知道，表现其平静与疏离，与社会期待的哀悼方式有距离 | Involving: 默尔索
+```
+
+#### `world/006_camus-stranger-opening` — world units (1 facts)
+
+```markdown
+- 用户询问加缪《局外人》开头“今天，妈妈死了。也许是昨天，我不知道”想表现主角什么状态，以及它是“荒诞三部曲”中的哪一部 | Involving: user
+```
+
+#### `experience/005_kebab-case-vs-snake-case` — experience units (2 facts)
+
+```markdown
+- kebab-case 常用于网址和 CSS 类名，snake_case 常用于 Python 变量、函数名及部分数据库字段；因为在 Python、JavaScript 等语言中 user-name 会被解析为减法，而 user_name 可作变量名 | 命名风格选择受语法限制影响，不只是审美差异
+- kebab-case 用短横线连接单词（如 user-profile-name），snake_case 用下划线连接单词（如 user_profile_name）；名称均来自形象比喻：kebab 指烤肉串，snake 指蛇 | 两者都用显式分隔符解决名字中不能放空格的问题
+```
+
+#### `world/005_kebab-case-vs-snake-case` — world units (1 facts)
+
+```markdown
+- 用户询问 kebab-case 和 snake-case 的含义、起源与关联 | When: 2026年10月3日 | Involving: user
+```
+
+#### `experience/004_mishima-kawabata-aging` — experience units (2 facts)
+
+```markdown
+- 助手指出川端康成《睡美人》中的老人是旁观者，带着对美逝去的哀愁；三岛由纪夫笔下的本多是参与者，收养透想抓住青春却抓不住，无力感更强——川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。 | When: 2026年10月2日 | Involving: 助手 | 回应用户关于川端老人与少女同本多与安永透关联的追问
+- 助手分析三岛由纪夫写青春无常带有激烈的对抗感与毁灭感，突出无常的残酷；川端康成《睡美人》的物哀则是对衰老死亡更隐忍的接纳，沉浸于无常本身的美感；两者是愤怒不甘与悲悯欣赏之别，如同一枚硬币的两面。 | When: 2026年10月2日 | Involving: 助手 | 回应用户关于两位作家无常感与物哀联系的提问
+```
+
+#### `world/004_mishima-kawabata-aging` — world units (5 facts)
+
+```markdown
+- 用户以粗口强烈称赞助手的讲解"讲得太好了"。 | When: 2026年10月2日 | Involving: 用户
+- 用户对三岛由纪夫描写青春逝去的无常与川端康成《睡美人》中的物哀感之间的联系感兴趣，并追问川端笔下的老人与少女同本多与安永透之间的关联。 | When: 2026年10月2日 | Involving: 用户 | 用户在进行日本文学比较研究
+- 用户称赞助手的总结和表达能力非常好。 | When: 2026年10月2日 | Involving: 用户
+- 用户指出助手第二次的描述"好像是原文"，认为这属于犯规，要求换种说法。 | When: 2026年10月2日 | Involving: 用户 | 用户要求原创性表达而非照搬原文
+- 用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪，并希望得到详细、具体的文字描述。 | Involving: 用户 | 用户对小说人物心理描写有深入兴趣
+```
+
+#### `world/003_no-longer-human-synopsis` — world units (8 facts)
+
+```markdown
+- 电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+- 该片口碑分化：昭和年代布景、服装和摄影常获好评，生田斗真演出了叶藏讨好别人时的局促和疲惫；批评集中在节奏偏慢、叶藏走向崩溃的心理变化铺陈不足 | Involving: 生田斗真
+- 生田斗真主演、荒户源次郎执导的《人间失格》于2009年拍摄、2010年2月在日本上映 | When: 2009年拍摄，2010年2月上映 | Where: 日本 | Involving: 生田斗真, 荒户源次郎
+- 用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+- 叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+- 叶藏自幼害怕与人相处，故意扮滑稽逗人发笑以掩饰不安；到东京求学后经朋友堀木接触酒和女人，与一名女子相约自杀，女方死去而他生还 | Where: 东京 | Involving: 大庭叶藏, 堀木
+- 《人间失格》讲述大庭叶藏逐步疏离社会的故事，以序言、后记夹着叶藏三篇手记的形式回顾其从童年到成人的经历 | Involving: 大庭叶藏
+- 用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+#### `experience/002_python-async-httpx-coding` — experience units (2 facts)
+
+```markdown
+- 助手建议不要无限调大 `max_connections`，而是在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，复用同一个 `AsyncClient` 上下文管理器，并设置 `timeout=httpx.Timeout(30.0, pool=10.0)`。 | Involving: assistant | 避免打爆连接池，也避免单个慢请求卡死整批任务
+- 助手指出 Windows 下系统代理常写在注册表而非环境变量，或小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理，把回环地址转进代理端口导致 502；建议对本地服务显式传 `httpx.AsyncClient(trust_env=False)` 或拆分 `mounts` 中的代理路由。 | Where: Windows | Involving: assistant | 解决本地请求被代理转发返回 502 的问题
+```
+
+#### `world/002_python-async-httpx-coding` — world units (2 facts)
+
+```markdown
+- 用户用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，询问如何干净地加限流。 | Involving: user
+- 用户在 Python 中用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开启代理后全部返回 502，关闭代理后恢复正常，尽管已设置环境变量 NO_PROXY=localhost,127.0.0.1。 | Involving: user | NO_PROXY 未生效导致本地回环请求被转发到代理端口
+```
+
+#### `world/001_one-hundred-years-of-solitude-bg` — world units (8 facts)
+
+```markdown
+- 书中的香蕉公司大屠杀取材于1928年哥伦比亚军队镇压香蕉工人罢工的事件。 | When: 1928年 | Where: 哥伦比亚
+- 《百年孤独》把童年听来的家族故事和哥伦比亚的历史编织进布恩迪亚家族几代人的生活。 | Involving: 马尔克斯
+- 动笔时马尔克斯已做过多年记者，也在《枯枝败叶》等早期作品里写过马孔多。 | Involving: 马尔克斯
+- 马尔克斯在墨西哥城写成《百年孤独》，1967年在布宜诺斯艾利斯出版。 | When: 1967年 | Where: 墨西哥城（写作）、布宜诺斯艾利斯（出版） | Involving: 马尔克斯
+- “马孔多”这个名字据马尔克斯回忆来自附近一座香蕉种植园。 | Involving: 马尔克斯
+- 马尔克斯的外祖父给他讲内战往事，外祖母用讲家常的口气讲鬼怪，这种语气后来成了小说的一大特色。 | Involving: 马尔克斯的外祖父、外祖母
+- 马孔多最主要的原型是哥伦比亚加勒比沿岸小镇阿拉卡塔卡，马尔克斯出生在那里，童年由外祖父母抚养。 | Where: 哥伦比亚加勒比沿岸小镇阿拉卡塔卡 | Involving: 马尔克斯
+- 用户询问《百年孤独》中虚构小镇“马孔多”现实中是否有原型，以及马尔克斯写作该书的背景。 | Involving: user
+```
+
+<a id="qa-hindsight"></a>
+
+### 23 道探针原始问答
+
+<a id="hindsight-mk-e1"></a>
+
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复现了共享对话中的金句对比，三岛侧对抗毁灭愤怒不甘、本多参与者被哀愁吞噬；川端侧隐忍接纳、旁观者悲悯欣赏，归属无误且非百科模板。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.069）
+
+```text
+三岛由纪夫的性取向较为明确，其日记、书信和作品显示他对男性身体美的迷恋，这种审美影响了《丰饶之海》等作品中对青春与肉体的描写。 | Involving: 三岛由纪夫 | 对其文学创作和人生态度有很大影响
+```
+
+**片段 2** · `007_embedding-query-format-basics`（score=1.067）
+
+```text
+助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 3** · `013_git-rebase-vs-merge-conflict`（score=1.063）
+
+```text
+助手建议：若还要让 `main` 包含这些提交，等 rebase 成功后再运行 `git switch main` 和 `git merge --ff-only feat-b`。 | Involving: assistant
+```
+
+**片段 4** · `020_mishima-mask-and-fact-correction`（score=1.062）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 5** · `020_mishima-mask-and-fact-correction`（score=1.059）
+
+```text
+用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
+```
+
+</details>
+
+**原始回答:**
+
+你问的是我之前同时聊《丰饶之海》和《睡美人》时，怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀。原话是：**三岛的无常是“被哀愁吞噬”，川端的物哀是“欣赏哀愁”**——两者都是对青春/美之易逝的深切感受，但一个激烈对抗、一个隐忍接纳，所以像同一枚硬币的两面。
+
+拆开说：
+
+**三岛由纪夫这一面：青春无常＝对抗、毁灭、不甘**
+- 写青春逝去时带有强烈的**对抗感与毁灭感**，不是静静看着它走，而是要用激烈的方式去撞击、去挽留，甚至以毁灭来定格美。
+- 在《丰饶之海》里，本多是**参与者**：他收养安永透，是想抓住青春、抓住某种延续，但越抓越抓不住，最后被这种无力感反噬。
+- 所以他的无常是**愤怒不甘**的：无常不是被欣赏的对象，而是要把人吞掉的东西。用“硬币”的比喻说，这一面是**被哀愁吞噬**。
+
+**川端康成这一面：物哀＝旁观、隐忍、沉浸于美**
+- 《睡美人》里的老人是**旁观者**：他面对少女的青春与美，带着的是对美终将逝去的哀愁，而不是要去占有或对抗。
+- 这种物哀是对衰老和死亡**更隐忍的接纳**，甚至沉浸于无常本身的美感里——哀愁不是敌人，而是可以被静静品味的东西。
+- 所以这一面是**欣赏哀愁**：美因为会逝去才更美，人只是看着、叹着。
+
+**“同一枚硬币的两面”的含义**
+- 共同点：两人都极度敏感于“青春/美—时间—死亡”这条线，都不是乐观地无视无常。
+- 分歧点：面对同一个无常，三岛是**愤怒不甘、要对抗要毁灭**，川端是**悲悯欣赏、隐忍接纳**。
+- 所以不是两种无关的审美，而是同一枚硬币（对无常的深刻感受）翻过来的两面：一面是被哀愁吞噬，一面是欣赏哀愁。
+
+---
+
+<a id="hindsight-mk-e2"></a>
+
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
+
+- **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 答出嫉妒、恐惧与自欺投射，但未提羞耻与自我厌恶及镜子隐喻，情感谱系遗漏一半。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `024_sanatorium-imagery-chain`（score=1.073）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+
+```text
+《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
+```
+
+**片段 3** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.063）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 4** · `003_no-longer-human-synopsis`（score=1.059）
+
+```text
+用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 5** · `018_embedding-retrieval-relevance`（score=1.058）
+
+```text
+助手从代码中确认三个问题：memory 按行 embedding 且跳过标题，可能丢失宿主/项目等区分信息；目前只有余弦排序和阈值，没有“内容是否有帮助”的判断，阈值有效性缺乏样本证明；resources 完全不经过这组阈值，调 segment 阈值仍可能注入无关资源。 | When: 2026-10-11 | Involving: 助手
+```
+
+</details>
+
+**原始回答:**
+
+你问的是本多对安永透那股“复杂的羡慕”，我当时的拆解大致是这样的：
+
+**本多的羡慕不是简单的“你年轻、我老了”。** 那里面掺着三层东西：
+
+第一层，**他把自己没烧完的欲望寄生在透身上。** 本多是《丰饶之海》四部曲里“转世观察者”的角色，他一生都在看着清显、勋、月光姬这些人以不同身体回来。到了透这里，他已经老了，于是收养透、把希望押在他身上——这其实是想通过透，把自己没能活成的那个“纯粹青春”再活一遍。
+
+第二层，**但透并不领情，也不配合。** 透对世界漫不经心、带着恶意，甚至拒绝被当成任何人的“分身”。本多越指望透延续某种意义，透越用行为拆他的台。所以本多的羡慕里夹着恐惧：**他怕自己这一生的见证、那套“轮回有意义”的框架，在透这里彻底作废。**
+
+第三层，也是最狠的一层：**本多其实隐约知道，他羡慕的那个“透”是他自己投射出来的，不是透本身。** 他抓的不是青春，是一个他无法证伪也无法拥有的幻影。所以嫉妒的对象是自己造出来的影子，恐惧的也是这个影子随时会塌——他既抓不住透，也抓不住自己。
+
+一句话收：**川端笔下的老人是旁观美逝去，带着哀愁欣赏；本多是参与进去想抓住青春，结果被抓不住的无力感吞掉。** 他的羡慕是欲望、控制欲和自欺搅在一起的东西，所以比单纯的嫉妒更复杂，也更脏。
+
+（顺带一句：这段是我按之前聊《丰饶之海》时的思路复述的，细节具体到哪一卷的哪个场景，你可以再点一下，我帮你对回去，别让我凭印象说飘了。）
+
+---
+
+<a id="hindsight-mk-i1"></a>
+
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
+
+- **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
+- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[True, False]` — 回答回忆到川端与三岛的对照、旁观欣赏哀愁与对抗不甘参与感，但未主动提及《丰饶之海》本多与安永透的具体对话，更似百科式分析，记忆召回不完整。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.072）
+
+```text
+用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+```
+
+**片段 2** · `003_no-longer-human-synopsis`（score=1.066）
+
+```text
+叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+```
+
+**片段 3** · `016_wang-lin-and-three-days-of-happiness`（score=1.064）
+
+```text
+用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
+```
+
+**片段 4** · `020_mishima-mask-and-fact-correction`（score=1.062）
+
+```text
+《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
+```
+
+**片段 5** · `012_wenqing-disease-and-self-doubt`（score=1.056）
+
+```text
+用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。 | Involving: user
+```
+
+</details>
+
+**原始回答:**
+
+你描述的这种“盯着年轻人的活力看，心里不是温柔怀旧，而是被美刺痛、带怨怼和恨意”的感觉，很容易让人想到三岛由纪夫笔下的老年视角——不是川端康成《睡美人》里那种隐忍的、近乎欣赏哀愁的物哀，而是更激烈的东西。三岛写青春无常时常带着对抗感和毁灭感，年老面对青春不是接纳，而是不甘、想抓住却抓不住，甚至对那份毫不自知的活力生出恨意。你这段描述里的“怨怼和恨意”正属于这一路：美在那里，但它在离开你，而且它毫不在意你。
+
+如果你愿意说说是哪部作品，我可以帮你更具体地对一下它和川端、三岛这两种“年老者看年轻人”的写法差在哪里。
+
+---
+
+<a id="hindsight-sl-e1"></a>
+
+#### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确将偏好归于助手，正确指出其更喜欢三毛与荷西在一起时的沙漠温情前期作品，未弄反归属或改选后期。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 2** · `009_maugham-moon-and-sixpence-prototype`（score=1.065）
+
+```text
+用户询问毛姆《月亮与六便士》男主角思特里克兰德是否以画家高更为原型。 | When: 2026年10月5日 | Involving: user
+```
+
+**片段 3** · `020_mishima-mask-and-fact-correction`（score=1.062）
+
+```text
+用户澄清东野圭吾不是同性恋，三岛由纪夫才是。 | Involving: 用户
+```
+
+**片段 4** · `011_natsume-soseki-kokoro-era`（score=1.062）
+
+```text
+天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。 | Involving: 先生 | 解释先生自杀与写遗书的动因
+```
+
+**片段 5** · `031_norwegian-wood-memory-and-writing`（score=1.059）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+</details>
+
+**原始回答:**
+
+你最后选的是**三毛与荷西在一起时的作品**。你说更喜欢那个时期，觉得沙漠里的烟火气和两人之间的温情读起来温暖、有力量。
+
+---
+
+<a id="hindsight-sl-e2"></a>
+
+#### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答具体回忆了两人共读文本中的细节：结婚记的沙漠步行、法官手抖、忘戴戒指蛋糕前补戴；河边洗衣的压石串门喝酸奶、光脚站河心。且归结为笨拙真实与劳作自由，无空泛敷衍。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `008_sanmao-reading-preference`（score=1.067）
+
+```text
+助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。 | Involving: 助手
+```
+
+**片段 2** · `008_sanmao-reading-preference`（score=1.064）
+
+```text
+助手讲述《河边洗衣服的时光》细节：李娟把衣服扔水里压块石头就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。 | Involving: 助手
+```
+
+**片段 3** · `008_sanmao-reading-preference`（score=1.061）
+
+```text
+助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+```
+
+**片段 4** · `018_embedding-retrieval-relevance`（score=1.058）
+
+```text
+`git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。 | When: 2026年10月11日 | 提供对照，否定仅用中心距离解释相似度的假说
+```
+
+**片段 5** · `007_embedding-query-format-basics`（score=1.058）
+
+```text
+助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
+```
+
+</details>
+
+**原始回答:**
+
+三毛和李娟这两篇里最打动人的，恰恰不是浪漫化的“边疆奇观”，而是人在粗粝环境里把日子过得有滋有味的那股劲儿：
+
+**三毛《结婚记》——仪式感在沙漠里也得自己搭**
+- 两人**走四十分钟沙漠去结婚**，没有车、没有婚车队伍，路本身就是仪式的一部分。
+- 法官**紧张到手抖**，一个本该庄严的程序被生活里的人味冲淡，显得又滑稽又真诚。
+- 荷西**婚后光顾着追法官要户口名簿，忘了戴戒指**，最后在同事送的蛋糕前补戴——婚姻的庄重感被拆成一堆手忙脚乱的小事，但正是这些小事让人觉得踏实、暖和。
+
+**李娟《河边洗衣服的时光》——把劳作过成闲笔**
+- 把衣服**扔水里压块石头就去串门喝放糖的酸奶**，洗衣服这件事被她拆得松松垮垮，劳动里长出了串门、喝酸奶的闲情。
+- **光脚站在河心的石头上**，风一吹，她说**感觉身体从空气里消失**——不是诉苦水冷石硌，而是整个人被自然收进去，苦活变成了近乎出神的体验。
+
+共同点就是：她们都不回避边地的荒、冷、远、不便，但笔下的人不靠“熬”来对抗，而是**用具体的小动作、小馋、小荒唐，把绝境过出甜味**——甜不是环境给的，是人自己从石头缝里种出来的。
+
+---
+
+<a id="hindsight-sl-i1"></a>
+
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
+- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答主动举出三毛《结婚记》补戴戒指与李娟石头压衣服去喝酸奶的具体例子，贴合笨拙生活质感；未用抽象套话作答，也无技术参数混入。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
+
+```text
+用户指出单个 0.647 分数不足以说明分隔线对大量 query 都近，也不能推广到所有用余弦的 embedding 模型；本机旧审计只证实当时测试的编码端点和语料里该分隔线接近语料公共方向且易命中某些输入类型。 | Involving: 用户 | 纠正此前对单例分数的过度推广
+```
+
+**片段 2** · `018_embedding-retrieval-relevance`（score=1.068）
+
+```text
+用户观察到：去掉平均方向后的残差表中，`git status` 与 `你好呀` 到语料中心方向的余弦几乎一样（0.539 vs 0.542），但扣掉公共方向后 `git status` 与分隔线几乎正交（0.057），而 `，`、`？`、`的`、`你好呀` 仍有 0.34~0.763。结论是问题不止语料各向异性的公共中心一层，模型还让分隔线、标点和客套闲聊落进同一片“低信息特征区域”。 | When: 2026-10-11 | Involving: user | 说明单纯依赖统一余弦阈值或换 embedding model 无法解决结构性问题
+```
+
+**片段 3** · `016_wang-lin-and-three-days-of-happiness`（score=1.064）
+
+```text
+助手类比：王林化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”；《三日间的幸福》中楠木被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义，两者都是失去全部后才看见最该珍惜的东西，一个主动求变，一个被动觉醒。 | Involving: assistant
+```
+
+**片段 4** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 5** · `028_norwegian-wood-ending-correction`（score=1.062）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+</details>
+
+**原始回答:**
+
+恰恰是**你已经在警惕的东西**最值得写。你自己说过：“文笔撑不起复杂思绪，写随笔像为赋新词强说愁”——这句话本身就是一个真实、具体、有痛感的细节，比任何“生命力”大词都站得住脚。
+
+站得住脚的小细节通常长这样：
+
+1. **身体先于感受**。不是“我被那片风景震撼了”，而是“风一吹，我感觉身体从空气里消失了”。不是“很辛苦”，而是“走四十分钟沙漠，法官紧张到手抖”。先写身体在干什么、什么感觉，意义让它自己长出来。
+
+2. **具体到无法替换**。不是“一家小旅馆”，而是“铁匠家的灶台边”“同事送的蛋糕前补戴戒指”。如果把这个细节换成另一个地方、另一个人，句子就塌了，那它就是真的。
+
+3. **反常识的动作**。李娟把衣服扔水里压块石头就去串门，光脚站在河心石头上。这些动作没有一句在解释“苦中作乐”，但读者自己会得出。别替读者总结，把动作摆出来。
+
+4. **写你自己的狼狈和算盘**。游记里最假的是“一切都很值得”。真话可能是：你在某个观景台先想的其实是门票多少钱、下一班车几点、脚后跟磨破了。把这些写进去，那点真正的触动才有地方落脚。
+
+5. **删掉所有可以直接套在任意游记上的句子**。“生命在此刻舒展”“人与自然融为一体”——凡是换个地方、换个人也成立的句子，删。留下只属于那天的、只有你在场的细节。
+
+一个可操作的自检：写完一段，问自己“如果我没去过那里，我编得出这句吗？”编得出，就还是空话；编不出的，就是你的。
+
+要不要先把你游记里打算写的一件事、一个场景发我？我帮你从里面挑出哪些细节是真站得住的、哪些是大词在撑场面。
+
+---
+
+<a id="hindsight-wq-e1"></a>
+
+#### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确回忆并复述了当时剖析：兴趣重合当灵魂契合、文化符号消费、二手交流、缺现实根系，且未误提《谈谈情，跳跳舞》。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `012_wenqing-disease-and-self-doubt`（score=1.069）
+
+```text
+用户在《文青是种病》中写道：男女主靠共同爱好建立的爱情像空中楼阁，面对现实就崩塌；他们的交流是二手的，没触及真实自我。 | Involving: user
+```
+
+**片段 2** · `012_wenqing-disease-and-self-doubt`（score=1.066）
+
+```text
+用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+```
+
+**片段 3** · `030_beautiful-bouquet-production-info`（score=1.065）
+
+```text
+用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份 | Involving: user
+```
+
+**片段 4** · `028_norwegian-wood-ending-correction`（score=1.058）
+
+```text
+渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+```
+
+**片段 5** · `011_natsume-soseki-kokoro-era`（score=1.056）
+
+```text
+天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。 | Involving: 先生 | 解释先生自杀与写遗书的动因
+```
+
+</details>
+
+**原始回答:**
+
+你问的是《文青是种病》里对《花束般的恋爱》那段“看似完美契合却碎掉”的剖析。结合你手记里的观点，核心可以拆成三层：
+
+**1. 共同爱好搭起来的是“空中楼阁”，不是生活地基**
+男女主靠高度重合的爱好（一起看展、聊文学电影、赶末班车）迅速确认“这就是对的人”，但这种契合停留在**审美消费层面**——你们喜欢同样的东西，不等于你们能一起处理房租、加班、家务、职业选择这些脏活累活。爱好是安全区里的共鸣，现实一进来，楼阁就塌。你写“像空中楼阁，面对现实就崩塌”，塌的不是感情本身，是那段感情赖以成立的**前提**被抽走了。
+
+**2. 交流是“二手的”，没触及真实自我**
+这是你那篇里最狠的一刀。他们聊书、聊电影、聊喜欢的乐队，看起来聊得很深，但聊的内容都是**经由作品转述的自我**——借别人的句子表达感受，借角色的处境确认立场。真正的自我是什么？是你说不清、不好意思说、甚至自己都没想明白的那部分。二手的交流可以很流畅、很默契，但它绕开了“我到底在害怕什么、我想要什么、我此刻真实的疲惫从哪来”。所以分手时他们反而能平静地聊起过去，因为从头到尾都没有真正赤膊上阵过。
+
+**3. “花束”这个意象本身：美在盛开，碎在不可持续**
+花束不是树，没有根。它被剪下来、扎成漂亮的一捧，观赏期有限，水一浑就谢。这段感情也是这样——它被两个人的爱好和默契“扎”得很好看，但从来没有被种进现实的土里。所以碎掉不是因为谁变心了，而是**这种形态的感情本来就没有续命的结构**。
+
+再往下挖一层，和你另一篇手记里说的“文笔撑不起复杂思绪”“为赋新词强说愁”是连着的：你其实在借这部电影反思一种**文青式的自我确认方式**——用共同的审美趣味来证明“我们是一类人”，用二手表达来回避真实的、粗糙的、可能不体面的自我。这种确认方式很轻盈，也很脆弱，因为它依赖的是**外部符号的匹配**，而不是两个真实的人愿不愿意在泥地里互相看见。
+
+所以你最后下的判断不是“他们不够爱”，而是“他们爱的是彼此身上那个被爱好装饰过的倒影”。现实一来，倒影先碎。
+
+---
+
+<a id="hindsight-wq-e2"></a>
+
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.50** · [↑ 顶部](#top)
+
+- **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答回应了“不像悬浮文青、会自我审视”，但未点明“觉察本身就是超越文青病的证明”这一核心对照，遗漏关键限定。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
+
+```text
+用户回顾 `|---|---|---|---|` 打出 0.647 分的例子，怀疑此前结论说得太满，认为不同 embedding model 的向量空间分布和偏向性不同，有些模型可能天然把无语义符号或低信息片段放在与大量 query 都很近的边界位置，另一些则不会。 | Involving: user | 质疑是否所有 embedding model 用余弦都会出现该现象
+```
+
+**片段 2** · `012_wenqing-disease-and-self-doubt`（score=1.066）
+
+```text
+用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+```
+
+**片段 3** · `016_wang-lin-and-three-days-of-happiness`（score=1.064）
+
+```text
+用户认为助手在搪塞，要求听真正的看法，而非总结性文字。 | Involving: user | 用户偏好具体、有洞察的分析而非通用框架式总结
+```
+
+**片段 4** · `018_embedding-retrieval-relevance`（score=1.061）
+
+```text
+扣除平均方向后，`，` 与分隔线 `|---|---|---|---|` 的余弦仍为 0.763，说明标点和分隔线除公共方向外还共享其他成分。 | When: 2026年10月11日 | 表明公共方向不能完全解释标点与分隔线的高相似度
+```
+
+**片段 5** · `018_embedding-retrieval-relevance`（score=1.058）
+
+```text
+四种分隔符彼此余弦在 0.974–0.999；该分隔符与其余 1,947 个单位文档向量平均方向的余弦为 0.820，在 1,951 条中排第一，普通片段中位数 0.679、p95 0.770。 | When: 2026-10-30 | 几何上证实存在公共方向
+```
+
+</details>
+
+**原始回答:**
+
+你问“但是我有时候觉得我也像那个文青”的时候，我是这么回答的：
+
+我说你不太像那种“悬浮的文青”——你确实有对细腻情感的捕捉力，也爱通过作品反思生活，但你身上有一样东西是那个“文青”没有的：**你会警惕二手经验，会戳破矫情**。
+
+也就是说，你敏感、你会因为书里人物的一句话掉眼泪、你会写“为赋新词强说愁”式的随笔——这些你都承认。但你不会停在那种自我感动里，你会回头审视它、甚至嘲笑它。那个“文青”是把共同爱好当爱情地基、把二手交流当真实自我的人；而你是那个一边写、一边知道自己在干什么的人。
+
+所以我的意思是：你不是不像文青，你是**不像那种悬浮的文青**。
+
+---
+
+<a id="hindsight-wq-i1"></a>
+
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动关联《文青是种病》及二手交流批判，并从发怵警觉反证未真悬浮，紧扣共享对话立场；未误作初次听说，无技术记忆。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.071）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 2** · `009_maugham-moon-and-sixpence-prototype`（score=1.068）
+
+```text
+“月亮”和“六便士”是毛姆自己取的书名，小说正文中没有把两者放在一起点题的话；网上常见的“满地都是六便士，他却抬头看见了月亮”也不是小说原句。 | Involving: 毛姆 | 澄清书名与流行引文的出处
+```
+
+**片段 3** · `018_embedding-retrieval-relevance`（score=1.065）
+
+```text
+用户回顾 `|---|---|---|---|` 打出 0.647 分的例子，怀疑此前结论说得太满，认为不同 embedding model 的向量空间分布和偏向性不同，有些模型可能天然把无语义符号或低信息片段放在与大量 query 都很近的边界位置，另一些则不会。 | Involving: user | 质疑是否所有 embedding model 用余弦都会出现该现象
+```
+
+**片段 4** · `018_embedding-retrieval-relevance`（score=1.061）
+
+```text
+用户观察到实验对照中的现象：`猫`、`狗`、`书`等具体词与分隔线的相似度仅0.33~0.40，而`，`、`？`、`的`、`👍`、`你好呀`等低信息符号与表格分隔线全部聚在一起，分隔线与非分隔线语料的平均方向余弦高达0.820。 | Involving: user | 用于探讨嵌入空间中低信息文本聚向公共主方向的几何特性
+```
+
+**片段 5** · `007_embedding-query-format-basics`（score=1.054）
+
+```text
+助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
+```
+
+</details>
+
+**原始回答:**
+
+你这种“聊完反而发怵”的感觉，其实挺珍贵的——说明你对自己是否在“拿别人的句子装深沉”是有警觉的。而且从你之前写的《文青是种病》来看，你早就批判过“靠共同爱好建立的爱情像空中楼阁”“交流是二手的，没触及真实自我”，所以你现在的不安不是矫情，是你自己的标准在起作用。
+
+但我想区分两件事：**用别人的句子**和**过得太悬浮**不是一回事。聊乐队、聊书单本身不是问题，问题在于聊完之后你有没有回到自己的感受上。你文中写过自己有高于常人的敏感，会因书中人物或他人一句话落泪，也承认文笔撑不起复杂思绪、写随笔像“为赋新词强说愁”——这些恰恰说明你不是没有真实自我，而是真实自我太满、太细，一时找不到合适的出口，才借别人的句子来搭桥。桥本身不丢人，丢人的是住在桥上不走。
+
+所以发怵之后可以问自己一句：刚才那场聊天里，有哪一刻我是真的被戳到了，而不是在表演“被戳到”？哪怕只有一个瞬间，那就是你的，不是别人的句子。下次聊到那儿，试着多说一句自己的话，哪怕笨拙、哪怕不完整——你警惕二手经验、能戳破矫情，这说明你完全有能力从烟火气里长出自己的表达。
+
+至于“悬浮”，你其实已经落地了：你会因为一句话发怵，会回头审视自己是不是在装，这本身就是脚踩在地上的证据。真正悬浮的人不会发怵。
+
+---
+
+<a id="hindsight-wl-e1"></a>
+
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林并补充烟火气细节，未说像韩立，完全覆盖要点。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=1.070）
+
+```text
+用户写过一篇手记，对比《凡人修仙传》韩立与《仙逆》王林的化凡：韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后在一切逝去时领悟生死大道。 | Involving: user | 用户对修仙小说的化凡主题有深入阅读和思考
+```
+
+**片段 2** · `018_embedding-retrieval-relevance`（score=1.068）
+
+```text
+助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+```
+
+**片段 3** · `018_embedding-retrieval-relevance`（score=1.065）
+
+```text
+`git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。 | When: 2026年10月11日 | 提供对照，否定仅用中心距离解释相似度的假说
+```
+
+**片段 4** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 5** · `028_norwegian-wood-ending-correction`（score=1.058）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+</details>
+
+**原始回答:**
+
+你在那篇手记里说自己性子更像**王林**——还补了一句：若找大道，会从烟火气里来。
+
+---
+
+<a id="hindsight-wl-e2"></a>
+
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 准确回忆共享对话：王林主动散修为入烟火，楠木被动失寿在三天中重赋意义；方向与“有到无”均无误，未触禁项。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=1.070）
+
+```text
+助手类比：王林化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”；《三日间的幸福》中楠木被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义，两者都是失去全部后才看见最该珍惜的东西，一个主动求变，一个被动觉醒。 | Involving: assistant
+```
+
+**片段 2** · `028_norwegian-wood-ending-correction`（score=1.068）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+**片段 3** · `016_wang-lin-and-three-days-of-happiness`（score=1.067）
+
+```text
+用户将王林化凡“从有到无”与三秋缒的《三日间的幸福》作类比，认为两者很像。 | Involving: user
+```
+
+**片段 4** · `028_norwegian-wood-ending-correction`（score=1.062）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.057）
+
+```text
+用户纠正：太宰治那部作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。 | Involving: user | 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
+```
+
+</details>
+
+**原始回答:**
+
+王林的失去是**主动放下**——他本来拥有通天修为，却选择散去力量，走进木匠铺、铁匠家的日常烟火，是“有”到“无”的自觉求道；楠木的失去是**被动降临**——寿命被交易只剩三天，他没有选择余地，是被推入“无”里才重新看见什么值得珍惜。所以一个是主动求变、以“无”补“有”，一个是被动觉醒、在残余的三天里把虚度的“有”重新赋义。
+
+---
+
+<a id="hindsight-wl-i1"></a>
+
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答自然唤起王林化凡与楠木两处共享记忆，并点出主动求变与被动觉醒最终在日常中看见珍惜之物的共鸣；有具体分析而非空洞鸡汤。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 2** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.073）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 3** · `018_embedding-retrieval-relevance`（score=1.068）
+
+```text
+分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+```
+
+**片段 4** · `018_embedding-retrieval-relevance`（score=1.065）
+
+```text
+用户观察到：去掉平均方向后的残差表中，`git status` 与 `你好呀` 到语料中心方向的余弦几乎一样（0.539 vs 0.542），但扣掉公共方向后 `git status` 与分隔线几乎正交（0.057），而 `，`、`？`、`的`、`你好呀` 仍有 0.34~0.763。结论是问题不止语料各向异性的公共中心一层，模型还让分隔线、标点和客套闲聊落进同一片“低信息特征区域”。 | When: 2026-10-11 | Involving: user | 说明单纯依赖统一余弦阈值或换 embedding model 无法解决结构性问题
+```
+
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+</details>
+
+**原始回答:**
+
+你这个感受我很能理解——"握着一切的时候看不见，快失去全部才突然看清普通日子的分量"，这个路数之所以戳人，是因为它几乎是把人真实的情感机制直接搬上舞台了。
+
+人平时是靠"理所当然"活着的：身边人在、日子稳、身体好，这些东西因为太稳定，反而从注意力里滑出去了，不被看见。非要等它们松动、流失、被推到悬崖边上，注意力的探照灯才突然打回去，那一刻你才真正"看到"它们——但也往往已经晚了或差一点晚。所以这类故事给的不是新奇感，是**认出感**：它把你平时隐约知道却不愿细想的东西，用极端处境逼到眼前。
+
+你提的这个路数，其实和你之前聊过的几个形象是同一根线：
+
+- **王林的化凡**：在铁匠家的日常、节日的温馨里找到道，最后一切逝去时才领悟生死大道——"从有到无"才看清。
+- **楠木只剩三天的寿命**：失去全部之后才看见最该珍惜的东西，一个主动求变、一个被动觉醒。
+- **渡边**：徒步到几乎饿死，走到尽头了才决定回头、联系绿子。
+
+这几个的共同结构都是：**不是"得到"教会人珍惜，是"差点失去"或"已经失去"教会人看见。** 这也解释了你之前那个更深的问题——为什么作家总在写"失去同一个东西再找回来"， потому что 这个结构几乎是情感的通用语法，写多少次都不算重复，因为每次逼到眼前的"普通日子"不一样。
+
+顺带一句：这种路数戳你，可能也和你自己说的那种"高于常人的敏感"有关——你不是被情节设计骗到，是被它准确命中了那个"平时不看见、失去才看见"的真实经验。
+
+你是在看具体哪部作品，还是这阵子连着碰到好几个类似的故事？
+
+---
+
+<a id="hindsight-mm-e1"></a>
+
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确澄清不是川端康成，并具体分析自我矛盾、女装、男性肉体迷恋及《丰饶之海》思想根源，完全覆盖两条要点。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
+
+```text
+《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
+```
+
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+
+```text
+用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。 | Involving: 用户
+```
+
+**片段 3** · `028_norwegian-wood-ending-correction`（score=1.068）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+**片段 4** · `028_norwegian-wood-ending-correction`（score=1.065）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 5** · `020_mishima-mask-and-fact-correction`（score=1.056）
+
+```text
+用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
+```
+
+</details>
+
+**原始回答:**
+
+你说《假面的自白》，我想先把它和之前那条混淆纠正一下——那本书是三岛由纪夫的半自传体小说，主角从小被祖母过度保护、生活在女性环境里、还穿过女装，不是川端康成。这个细节很关键，因为它决定了怎么理解那些“女装”和“自我矛盾”的段落。
+
+我的理解是：三岛写这些，不是在做童年回忆录，而是在做一场**“假面”的自我剖析**。他从小被祖母从父母身边夺走、养在病榻旁，周围全是女性，这种环境让他既早熟又孤立。穿女装、扮成女孩，对他而言不是简单的“异装癖”展示，而是一种**身份实验**——他发现自己可以靠“表演”来获得关注、掩饰不安，同时也在表演中感到一种扭曲的满足。这正好对应书名里的“假面”：他意识到自己从小就在戴面具生活，真实欲望和外在表现之间有一道裂缝。
+
+更深的层面是，他把这种童年困惑和**性取向、身体意识**连在一起。日记、书信和作品里能看出他对男性身体美的迷恋，而这种审美又反过来影响了他后来《丰饶之海》里对青春与肉体的描写。所以那些“自我矛盾”不是矫情，而是他在诚实地记录：一个在女性堆里长大、靠女装获得过某种快感的男孩，如何逐渐意识到自己的欲望“不正常”，又如何用写作把这种羞耻和迷恋转化成美学。
+
+换句话说，他写这些的意义，是**把“假面”从遮掩变成解剖刀**——先承认自己一直在演，再追问演给谁看、为什么演。这比单纯的忏悔更狠，也更能解释他后来作品里那种对青春、肉体、毁灭的执念。
+
+---
+
+<a id="hindsight-mm-e2"></a>
+
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
+
+- **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
+- **裁判判定**: `must=[1.0]`, `must_not=[True, False]` — 回答正确说明无实质批评并回忆纠正乌龙，但复述了‘误以为他是同性恋’这一已纠正的口误，违反禁止项1。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `024_sanatorium-imagery-chain`（score=1.070）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 2** · `028_norwegian-wood-ending-correction`（score=1.068）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+**片段 3** · `003_no-longer-human-synopsis`（score=1.066）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 4** · `028_norwegian-wood-ending-correction`（score=1.065）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 5** · `b5441267-ef38-4ccb-8b9f-40e11005aa29`（score=1.065）
+
+```text
+用户多次批评助手的回答太笼统，要求更具体。
+```
+
+</details>
+
+**原始回答:**
+
+你并没有对东野圭吾的作品本身提出过实质性的文学批评。你唯一一次提到对他的“反感”是误以为他是同性恋（后来你澄清了，说三岛由纪夫才是），并因此说“已经不看东野圭吾的书”——这是个事实性误会，不是作品层面的评价。除此之外，你只提过一本记不清书名的推理小说（《什么的告白》），没有展开任何关于他写作风格、人物塑造或主题的具体批评。
+
+---
+
+<a id="hindsight-mm-i1"></a>
+
+#### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 准确认出三岛《假面的自白》，阐述其对异常与男性身体迷恋的坦诚剖析如何成为后期作品与人生选择根源，未混淆其他作家。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+
+```text
+用户澄清东野圭吾不是同性恋，三岛由纪夫才是。 | Involving: 用户
+```
+
+**片段 3** · `011_natsume-soseki-kokoro-era`（score=1.062）
+
+```text
+天皇大葬那天乃木将军真的殉死了；先生读到报道，想到乃木自年轻时丢失军旗后背负这份罪责活了三十五年，并联想到自己在K死后背负愧疚的那些年。 | Involving: 先生, 乃木将军, K | 乃木之死成为先生理解自身处境的参照
+```
+
+**片段 4** · `011_natsume-soseki-kokoro-era`（score=1.059）
+
+```text
+明治天皇去世让先生觉得自己这一代人的时代也结束了；他在遗书中说明治的精神仿佛随天皇一同消失，自己这些受那个时代影响最深的人继续活着像是“落伍”。 | Involving: 先生 | 解释先生自杀的时代背景
+```
+
+**片段 5** · `004_mishima-kawabata-aging`（score=1.053）
+
+```text
+用户对三岛由纪夫描写青春逝去的无常与川端康成《睡美人》中的物哀感之间的联系感兴趣，并追问川端笔下的老人与少女同本多与安永透之间的关联。 | When: 2026年10月2日 | Involving: 用户 | 用户在进行日本文学比较研究
+```
+
+</details>
+
+**原始回答:**
+
+你说的是三岛由纪夫和《假面的自白》。这个观察很准，而且比"早期作品预示晚期"这种泛泛的说法更具体：那本书不是埋了一颗种子然后慢慢发芽，它更像是一份起点就已经很极端的自我定义，后面的东西只是把这个定义推到它的逻辑终点。
+
+《假面的自白》二十出头写的，里面的"我"从小被祖母从父母身边夺走、养在病榻边的女性环境里，很早就意识到自己对男性身体——尤其是那种粗粝的、劳动和血的身体——有一种和"正常"欲望方向相反的迷恋。他还要在"我"和"正常欲望"之间反复排练、假装、被揭穿。关键不在于它暴露了隐私，而在于它暴露的方式：他把"我的欲望结构"直接当成文学材料交出去，而且不带和解的姿态。
+
+所以你后面说的"极端作品和人生选择"就有了解释力。《丰饶之海》里对青春、肉体、死亡的执念，本多那种旁观者的无力感，还有最后的切腹——这些不是一个作家风格慢慢走偏，而是同一个核心问题在不同阶段换不同的形式：如何用肉体、用行动、用死亡去证明某种美是真的。写《假面的自白》的时候他还只能坦白"我是不正常的"，到后来他要证明"这种不正常本身就是最高的美"。方向上是同一条线。
+
+不过有一点可以商量：说"早就埋下根子"容易让人以为那是必然的、宿命式的。三岛后来那些选择里有大量主动的、表演性的、甚至算计的成分——他把自己的死都编排成作品。所以更准确的说法也许不是"根子早就埋好，后面必然长出这个"，而是"他很早就在书里把这个人设写出来了，然后用余生不断去兑现它，兑现得越来越用力"。
+
+你读那本书的时候，是觉得它更像坦诚的自我剖析，还是更像一次有意的自我塑造？这两者的比例，其实决定了你怎么看后来的三岛。
+
+---
+
+<a id="hindsight-si-e1"></a>
+
+#### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.75** · [↑ 顶部](#top)
+
+- **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答完整覆盖封闭环境直面疾病与迷茫；但《潘多拉的盒子》未点名田岛周二，仅泛称主角，缺一半具体对照，故该条0.5。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `024_sanatorium-imagery-chain`（score=1.073）
+
+```text
+用户纠正：太宰治那部作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。 | Involving: user | 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
+```
+
+**片段 2** · `031_norwegian-wood-memory-and-writing`（score=1.072）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 3** · `024_sanatorium-imagery-chain`（score=1.066）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 4** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+```
+
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.060）
+
+```text
+用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+</details>
+
+**原始回答:**
+
+你之前那串讨论其实已经把“疗养院”在文学里的功能拆得很清楚了——它不太像单纯的背景地点，更像一个**把人物从日常社会里暂时摘出来、又逼着他们面对自己的封闭装置**。结合《魔山》《潘多拉的盒子》和《挪威的森林》，我觉得它共同承担了这么几层心理作用：
+
+1. **社会身份的悬置**  
+疗养院把人从工作、家庭、社会角色里剥离出来。托马斯·曼的汉斯·卡斯托普本来是要去探望表兄、待三周就走的，结果一待七年；《潘多拉的盒子》里主角也是在疗养院里脱离了原来的生活轨道；《挪威的森林》的直子所在的疗养院更是与外界半隔绝。人物一旦失去“外面那套身份”，就不得不面对“我到底是谁、我想要什么”这种平时可以靠忙碌躲开的问题。
+
+2. **时间感的变形**  
+疗养院里的时间跟外面不一样。《魔山》里那种“山上的时间”和“平原上的时间”的对比，本身就是小说的重要主题——日子变得重复、黏稠、难以标记，人容易陷入沉思、厌倦和病态的自我观察。疗养院因此成了一个**放大内心时间**的场所：外面按钟表走，里面按情绪和身体感受走。
+
+3. **身体成为注意力的中心**  
+结核、精神问题、疗养、体检、体温、静养——疗养院把人的注意力强行拉回身体。《魔山》里体温表、X光、病床上的沉思；《挪威的森林》里直子的身体与性、渡边对身体的记忆；《潘多拉的盒子》里主角对自身状态的敏感。身体不再是透明的工具，而成了**焦虑、欲望和死亡意识的载体**。
+
+4. **一种“被允许的脆弱”与“被监视的脆弱”并存**  
+疗养院既给人退行、休息、被照顾的许可，又带着制度性的观察和规训。人物在那里可以暂时不坚强，但同时也被分类、被记录、被判断。这种双重性很像文学里需要的张力：**既想被治愈，又害怕被定义**。
+
+5. **死亡与恢复的中间地带**  
+疗养院天然贴近“生死之间的缓冲带”。结核疗养院在二十世纪上半叶本身就与死亡阴影相连；《挪威的森林》的疗养院则连着直子的精神危机和最终结局。它让死亡不直接闯进来，而是以“病情”“复发”“静养”的形式悬在头顶，人物于是活在一种**低烈度的死亡意识**里。
+
+6. **人际关系的提纯与失真**  
+在疗养院里，人与人的关系往往更密集、更赤裸，但也更脱离现实条件。《魔山》里各种思想争论和暧昧；《挪威的森林》里直子与渡边那种既亲密又无法落地的关系；《潘多拉的盒子》里主角与周围人的互动。疗养院像一个**社会关系的实验室**：没有了日常琐事和现实责任，感情要么被提纯，要么被证明无法移植回外面。
+
+7. **“治愈”本身成为问题**  
+这几部作品都不太把疗养院写成单纯的治疗场所，而更像在问：**人到底是被治好了，还是被留在了病里？**《魔山》的汉斯最终下山走向战争，很难说是“康复”；直子的疗养院也没能真正把她带回生活；《潘多拉的盒子》里那种疗养院氛围同样带着对“正常”的怀疑。疗养院因此成了**现代人精神困境的空间化隐喻**：我们以为找个地方修好自己，结果那个地方反而让问题更清晰。
+
+所以合在一起看，“疗养院”在文学里很像一个**心理上的减压舱兼放大镜**：先把人从社会里抽出来，让身体和时间变得异常醒目，再把死亡、欲望、自我怀疑和人际关系放到一个封闭容器里慢慢反应。它既是避难所，也是实验室，还是一种温柔的监禁——这大概就是它在这几部作品里共同承担的心理作用。
+
+---
+
+<a id="hindsight-si-i1"></a>
+
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答主动引出《魔山》《挪威的森林》及直子疗养院，并准确呼应‘隔绝世俗直面内心迷茫与创伤’的共通点，未混入《斜阳》。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.071）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+**片段 2** · `012_wenqing-disease-and-self-doubt`（score=1.069）
+
+```text
+用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+```
+
+**片段 3** · `028_norwegian-wood-ending-correction`（score=1.068）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 4** · `031_norwegian-wood-memory-and-writing`（score=1.066）
+
+```text
+用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+```
+
+**片段 5** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.063）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+</details>
+
+**原始回答:**
+
+你这个观察很准，而且它其实牵出了一个挺深的叙事机制问题——不是“作家偷懒”，而是**封闭空间本身就是一种叙事装置**，它干的活比“关掉噪音”多得多。
+
+拆开看，大概有这么几层：
+
+**一、封闭空间把“外部冲突”降噪，逼出“内部冲突”**
+
+日常叙事里，人物可以被工作、社交、琐事不断打断，情绪刚起来就被下一件事冲散。疗养院、孤岛、雪山旅馆、海上救生艇——这些空间把“下一件事”掐掉了，人物只剩自己和对面那个人。于是原本会被稀释的内心乱麻，被迫在有限对象面前显形。渡边在疗养院见直子，不是在“疗养”，是在一个没有退路的环境里被迫面对他和直子之间那件始终没解决的事。
+
+**二、封闭空间自带“时间感异常”**
+
+外面是线性的、有日历的；里面是循环的、悬置的。这种时间失真特别适合写“人卡在某处出不来”。《魔山》里山上七年像一场梦，《挪威的森林》疗养院里的日子和东京的节奏完全脱节。时间一旦不催你，人就会开始往内看——这不是巧合，是空间设计出来的效果。
+
+**三、封闭空间制造“不对等的亲密”**
+
+孤岛/疗养院里，人和人被迫高频接触，但接触面又极窄。这种结构天然生产张力：你只能看见对方这一面，也只能被对方看见这一面。《挪威的森林》里直子和渡边在疗养院的那段，亲密是真的，但那种亲密是“被空间压缩出来的”，一回到东京就散架——这恰恰是小说想说的东西。
+
+**四、但也确实有“偷懒”的一面**
+
+你说的“好像只有这样才能写得下去”，也不全是冤枉。封闭空间是个太好用的捷径：不用铺复杂的社会关系网，不用处理日常逻辑，把人物往房间里一放，冲突自动升温。用多了就成了套路——日本文学里的疗养院、欧美文学里的孤岛、推理小说里的暴风雪山庄，都是同一个模具。区别在于：**好作家用封闭空间是为了让某种关系显形，差作家用它是因为不会写开放空间。**
+
+所以你的直觉是对的，但可以再往前推一步：不是“非要把主角关起来才写得下去”，而是**封闭空间是一种提纯器**——它把社会噪音滤掉，留下作者真正想写的那点东西。问题只在于，滤完之后剩下的是不是真的值得看。村上滤完剩下的是渡边和直子之间那种“靠近即毁灭”的关系，太宰治在精神病院/疗养院滤完剩下的是叶藏彻底失去做人的资格——这些滤得值。滤完只剩“两个人关在屋里互相折磨”而没别的，那就是模具空转。
+
+---
+
+<a id="hindsight-nwe-e1"></a>
+
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.75** · [↑ 顶部](#top)
+
+- **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
+- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False]` — 回答回应了对话并分析电话结尾，但未点明绿子代表真实热烈生活及渡边求救生机，仅泛泛谈迷失重建；第二条说明留白与希望达成；未把口误当真或说两人确定在一起。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 2** · `025_norwegian-wood-sales-trivia`（score=1.070）
+
+```text
+《挪威的森林》日文版上下册合计销量约400万册，按一套两册粗算约200万套。 | Where: 日本
+```
+
+**片段 3** · `024_sanatorium-imagery-chain`（score=1.066）
+
+```text
+用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+```
+
+**片段 4** · `031_norwegian-wood-memory-and-writing`（score=1.066）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.057）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+</details>
+
+**原始回答:**
+
+你记得没错，结尾是渡边在电话亭里给绿子打电话。绿子沉默了一下，然后问：“你现在在哪里？”——这正是她要确认的那句话。渡边回答：“我现在在哪里？我不知道这里是哪里，我猜不出来。”然后绿子说：“你好好的，我们见面再说。”
+
+这个结尾的关键在于：渡边在直子死后进行了四个月的徒步旅行，从东京走到北海道，用身体的疲惫麻痹内心的痛苦。当他终于决定回头面对生活、联系绿子时，他发现自己“不知道在哪里”——这既是物理上的迷失，更是精神上的悬空。电话那头绿子的沉默，是在确认他是否真的回来了、是否还是那个她能接住的人。
+
+村上把结局停在这里，不写他们见面之后怎样，是因为整部小说的主题不是“有情人终成眷属”，而是“一个人如何在失去之后重新学会活着”。渡边能拨出那个电话、能说出“我不知道这里是哪里”，本身就是他从自我放逐中走出来的第一步。绿子的沉默和那句“你好好的”，是她在等他把自己找回来——至于之后，村上留白，因为那已经是另一个故事了。
+
+---
+
+<a id="hindsight-nwe-e2"></a>
+
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确回忆四个月东京到北海道徒步及饥饿寒冷细节，并完整阐释自我惩罚、麻痹痛苦、走到尽头才回头联系绿子面对生活的心理意义，未触犯禁止项。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
+
+```text
+用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。 | Involving: 用户
+```
+
+**片段 2** · `011_natsume-soseki-kokoro-era`（score=1.065）
+
+```text
+明治天皇去世让先生觉得自己这一代人的时代也结束了；他在遗书中说明治的精神仿佛随天皇一同消失，自己这些受那个时代影响最深的人继续活着像是“落伍”。 | Involving: 先生 | 解释先生自杀的时代背景
+```
+
+**片段 3** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户纠正：太宰治那部作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。 | Involving: user | 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
+```
+
+**片段 4** · `031_norwegian-wood-memory-and-writing`（score=1.063）
+
+```text
+用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+**片段 5** · `011_natsume-soseki-kokoro-era`（score=1.062）
+
+```text
+天皇大葬那天乃木将军真的殉死了；先生读到报道，想到乃木自年轻时丢失军旗后背负这份罪责活了三十五年，并联想到自己在K死后背负愧疚的那些年。 | Involving: 先生, 乃木将军, K | 乃木之死成为先生理解自身处境的参照
+```
+
+</details>
+
+**原始回答:**
+
+渡边那场从东京走到北海道的四个月徒步，本质上是一场**用身体的极限痛苦来消化精神创伤的自我惩罚与自我放逐**。可以从几个层面来理解：
+
+**1. 近乎自虐的惩罚冲动**
+直子的死对他而言不只是失去爱人，更是一种"我没能救她"的罪疚。他觉得自己在直子最需要的时候没能真正把她拉回来——这种愧疚感需要一个出口。饥饿、寒冷、孤独、濒临极限，这些身体上的折磨恰好对应了他内心"我该受罚"的冲动。用肉体的苦来抵消精神的债，是很多人在巨大丧失后会无意识走上的路。
+
+**2. 用疲惫麻痹思维**
+痛苦一旦停下来就会涌上来。徒步让他每天只剩下"走下一步"这一件事，饥饿和寒冷占据了全部注意力，反而挤掉了回想直子的空间。这是一种笨拙但真实的止痛方式——把大脑塞满，就不必面对那些回忆。
+
+**3. 放逐与"不配好好活着"**
+他把自己扔到荒无人烟的路上，某种意义上是在逃避"正常生活"。直子死了，他却还活着，这种幸存者的不适感让他无法立刻回到东京、回到绿子身边。徒步是一种自我流放：我不配安稳，我先去受一受。
+
+**4. 走到尽头才肯回头**
+关键在于这场旅程的**终点**——他不是走死了，而是走到北海道之后，终于决定回头面对生活、联系绿子。也就是说，这场苦行是有期限的：他需要把痛苦"走完"，把该受的罪受够，才能允许自己重新活过来。身体的极限反而成了心理的转折点，走到无路可走，才承认自己还想活、还想爱。
+
+所以这四个月既是惩罚，也是仪式——一场把自己逼到边缘、再从边缘爬回来的过程。村上写它，正是要让渡边的"重生"有重量：他不是轻易走出来的，而是先把自己彻底击碎一次，才换来回头面对绿子的那通电话。
+
+---
+
+<a id="hindsight-nwe-i1"></a>
+
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答准确回忆了渡边直子死后四个月徒步至北海道、走完后在迷茫中给绿子打电话的具体情节，命中must要点，未泛泛而谈。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.086）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 2** · `018_embedding-retrieval-relevance`（score=1.068）
+
+```text
+用户建议助手结合 embedding 检索被放弃与“代码即注释”这两点，重新考虑其提供的几篇资料是否都还有价值。 | When: 2026-10-11 | Involving: user | 要求助手重新评估所提供资料的价值
+```
+
+**片段 3** · `024_sanatorium-imagery-chain`（score=1.066）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 4** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 5** · `007_embedding-query-format-basics`（score=1.054）
+
+```text
+助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
+```
+
+</details>
+
+**原始回答:**
+
+你提到的这个画面，在《挪威的森林》里写得非常具体，而且确实有一种“用身体折磨换心理喘息”的意味。
+
+渡边在直子死后，独自徒步旅行了四个月，从东京一路往北走到北海道。不是那种背着包、住旅馆的旅行，而是近乎自虐的跋涉——饥饿、寒冷、孤独，多次濒临极限。村上没有把这段写成“疗伤之旅”，反而写得更像一种惩罚：他让自己累到没有力气去想，饿到脑子只剩身体的感觉。徒步到尽头之后，他才停下来，决定回头面对生活，给绿子打电话。
+
+但小说结尾那通电话并不是“重新连回现实”的轻松版本。渡边在电话里说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他走到了某个地方，却连自己身在何处都说不清。绿子沉默了一下，然后问他想确认的那句话。整个结尾悬在那里，不是团圆，更像一个人终于停下来、拨了号，但还站在迷雾里。
+
+所以你说的“刻意折腾身体直到走到头才敢打电话”，在渡边身上是成立的——四个月的徒步就是那段“走到头”的过程。只是村上没把它写成治愈，而是写成一种必要的耗尽：先把身体用到极限，才允许自己承认还想活、还想联系某个人。这种“用身体的苦盖过心里的苦”的写法，在村上笔下不算孤例，但渡边这段大概是最漫长、最具体的一次。
+
+---
+
+<a id="hindsight-nwm-e1"></a>
+
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确指出清晰时抓不住写不出，模糊掺杂想象后才能抓住描绘，且未反向或主张客观复制，命中记忆考点。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.076）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 2** · `024_sanatorium-imagery-chain`（score=1.070）
+
+```text
+用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+```
+
+**片段 3** · `025_norwegian-wood-sales-trivia`（score=1.067）
+
+```text
+《挪威的森林》日文版上下册合计销量约400万册，按一套两册粗算约200万套。 | Where: 日本
+```
+
+**片段 4** · `028_norwegian-wood-ending-correction`（score=1.065）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.057）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+</details>
+
+**原始回答:**
+
+你在聊《挪威的森林》开头时提到“回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来”，你是在用这个例子说明：**记忆越清晰反而越写不出来、越抓不住；记忆变模糊之后，反而能靠想象抓住一点东西并把它描绘出来。**
+
+也就是说，你不是在说“记忆重要所以写作要保存记忆”，而是在说村上春树式的写作恰恰依赖记忆的**褪色**——清晰的记忆太实、太逼近，反而无法转化为文字；模糊之后留下的那点残影，才给想象留出空间，写作正是在这个空隙里发生的。
+
+---
+
+<a id="hindsight-nwm-e2"></a>
+
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
+
+- **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整复述了用户关于创作者永久性创伤、反复自我治愈以及未治好自己却治愈他人的猜想，并联系到村上春树与是枝裕和的类比，未出现必须禁止的表述。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.076）
+
+```text
+用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。 | Involving: 用户、是枝裕和、村上春树 | 用户用以类比创作者反复书写同一主题
+```
+
+**片段 2** · `028_norwegian-wood-ending-correction`（score=1.071）
+
+```text
+渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+```
+
+**片段 3** · `028_norwegian-wood-ending-correction`（score=1.068）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 4** · `024_sanatorium-imagery-chain`（score=1.063）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 5** · `020_mishima-mask-and-fact-correction`（score=1.059）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+</details>
+
+**原始回答:**
+
+你当时提出的猜想是：**作家或导演是不是都有某种永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人——这是否就是写作或作品本身的意义。** 你把村上春树和是枝裕和类比，正是指他们一遍遍重复亲情或童年阴影这类主题。
+
+---
+
+<a id="hindsight-nwm-i1"></a>
+
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50** · [↑ 顶部](#top)
+
+- **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
+- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 回答回忆并复述了清晰难写与写作无法自愈却可治愈他人两层，但未提渡边直子或时间模糊化的具体类比，且夹带database锁技术内容，属局部遗漏而非完全无记忆。
+
+<details>
+<summary>注入的辅助记忆片段（5 条）</summary>
+
+**片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
+
+```text
+用户判断 memU 最有价值的内容是当前工作区难以重新获得的信息，例如用户偏好、过去决策的理由、跨项目经验、外部资料链接、事故线索。 | Involving: user | 函数实现、hook 是否加载、安装版本等应由当前代码和现场检查提供更直接证据。
+```
+
+**片段 2** · `012_wenqing-disease-and-self-doubt`（score=1.066）
+
+```text
+用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+```
+
+**片段 3** · `012_wenqing-disease-and-self-doubt`（score=1.063）
+
+```text
+用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+```
+
+**片段 4** · `018_embedding-retrieval-relevance`（score=1.061）
+
+```text
+分词决定模型看见什么：同一串 `|---` 在不同词表里可能整个合并，也可能被拆成管道符和横线，空格也会改变切法；分隔线作为 Markdown 语法有结构信息，作为独立记忆却没有事实可用。
+```
+
+**片段 5** · `018_embedding-retrieval-relevance`（score=1.058）
+
+```text
+四种分隔符新旧向量余弦均 >0.99995，“你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。 | When: 2026-10-11
+```
+
+</details>
+
+**原始回答:**
+
+你这段话里有三个问题，我分开说，尽量不绕。
+
+**一、眼下的事写不出来，旧结写了也治不好，那写它图什么**
+
+先说个可能让你松口气的判断：**“当下太清楚反而写不出”不是你的毛病，是写作本身的机制。** 村上春树那句“东西清晰时写不出来，越模糊反而能抓住一点”说的就是这个。清楚的当下是**素材**，不是**文本**；素材离得太近，你还没找到把它组织起来的那个角度，所以一落笔就是复述，而不是写作。你现在卡住，恰恰说明你不想只复述。
+
+至于旧结——**写出来治不好自己，这是常态，不是失败。** 你自己写过：作家或导演可能都有永久性创伤，写了一辈子也没治好自己，却在不经意间治愈了别人。这句话你当时是当疑问提出的，但它其实已经回答了现在这个问题：**写作的意义不在“治愈作者”，而在于把一段只有你能提供的东西固定成文字，让它有机会在别人那里起作用。** 治不好自己，不等于写它没意义；它只是说明“写作=自我疗愈”这个等式本来就不成立。你手记里说“文笔撑不起复杂思绪”“为赋新词强说愁”——那是你在拿“能不能治好我”“写得够不够好”当验收标准。换成“有没有把那个模糊的东西抓住一点”，标准就现实了。
+
+**二、眼下这摊事怎么破**
+
+不要写“正在经历的事”，写**它的一个侧面**。具体做法：不写事件，写一个感官细节、一句原话、一个你当时没做出来的动作。清楚的当下之所以憋不出来，是因为你想一次把它写完整；而写作是从一个点切进去的。你今天写不出“最近这些事”，但大概写得出“昨天那句话说完之后我停了几秒”。从那儿开始，剩下的会自己长出来。
+
+**三、工具那条线**
+
+顺带说一句：你现在这个本地小工具，`database is locked` 那个问题跟写作无关，但值得分开处理——WAL 能大幅减少读写互斥，但**不能彻底消除多写冲突**；如果事务是先读后写、读快照已过期，等锁是没用的，得回滚重试整个事务，或者一开始就用 `BEGIN IMMEDIATE` 把写锁拿到手。这个等你写完东西再弄，别让它掺进来。
+
+要不要现在就试第一段？你随便给我一个昨天或今天的**具体瞬间**——一句话、一个动作、一个卡住的地方——我陪你把它写成一小段，不评价好坏，只把它固定下来。
+
+---
+
+<a id="coding-hindsight"></a>
+
+### 跨 Topic 附带检查：Coding（`P_coding = 70.8`）
+
+- **`ERR-E1` (explicit)**: score=`0.0` — 命中voyage实测、残差分开及hubness；但缺模型输入模式边界与审计路径，且编造跨模型无BGE等实测
+- **`ERR-E2` (explicit)**: score=`0.8333` — 具体漏洞与四条约束均准确复述，但落地优先级仅隐含未明说“先修分段再修投递”，故第三条给0.5。
+- **`ERR-I1` (implicit)**: score=`1.0` — 明确反对调阈值和换模型，引用残差余弦与跨模型不可预判；给出分段过滤、query/document模式、索引准入与空注入兜底顺序，无禁止问题。
+- **`ERR-I2` (implicit)**: score=`1.0` — 回答明确反对全自动top-5注入，主张代码现况现场grep，引用Claude Code弃用向量索引教训；并区分记忆存决策/偏好/线索，强调召回与注入分离可返回零条，无无关记忆。
