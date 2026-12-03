@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · 双赛道评测口径、7 个 Baseline 接入细节、出厂默认核对与 Session 构造混排。">
+  <title>Companion Memory · 评测口径与混排规则</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<!-- SITE_CHROME:START -->
+<header>
+  <a class="brand" href="index.html"><img class="brand-icon" src="assets/memu-icon.png" width="32" height="32" alt="">Companion Memory</a>
+  <div class="header-links">
+    <a href="index.html">序章</a>
+    <a href="background.html">项目背景</a>
+    <a href="storytalk.html">题库 · StoryTalk</a>
+    <a href="coding.html">题库 · Coding</a>
+    <a href="rubrics.html">评分与 Rubrics</a>
+    <a href="leaderboard.html" aria-current="page">跑分榜</a>
+    <a href="roadmap.html">Roadmap</a>
+    <a href="references.html">Bench 参考</a>
+    <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
+    <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
+    <span class="badge">v0.2 · 评测口径</span>
+  </div>
+</header>
+<div class="layout">
+<nav aria-label="文档目录">
+  <a class="nav-page" href="index.html">📖 序章：为什么重做</a>
+  <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
+  <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
+  <a class="nav-page" href="coding.html">💻 题库：Coding</a>
+  <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
+  <a class="nav-page" href="leaderboard.html">🏆 跑分榜：Leaderboard</a>
+  <div class="nav-sub"><a href="leaderboard.html">总榜视图</a><a href="qa-compare.html">同题问答对照</a><a href="whitebox.html">白盒记忆审计</a><a href="protocol.html" aria-current="page">Baseline 与混排规则</a><a href="#tracks">· 双赛道设计原则</a><a href="#baselines">· 七方案接入与默认差异</a><a href="#session-mix">· Session 构造与混排</a></div>
+  <a class="nav-page" href="roadmap.html">🗺️ 路线图：Roadmap</a>
+  <a class="nav-page" href="references.html">📚 Bench 参考</a>
+</nav>
+<!-- SITE_CHROME:END -->
+<main id="main">
+
+<section class="page-hero" id="tracks">
+  <p class="eyebrow">EVALUATION PROTOCOL · 评测口径</p>
+  <h1>为什么分<span>双赛道</span>？各方案到底怎么接的？</h1>
+  <p class="lead">为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架效果，所有方案在提问作答阶段均强制遵守<strong>零 Bench 前置系统提示词（Prompt Injection = None）</strong>。</p>
+  <div class="compare-grid">
+    <article class="compare-good">
+      <h4>主榜：统一 <code>1,000 tokens</code> 公平预算（信息密度赛道）</h4>
+      <ul>
+        <li>同一底座 LLM（<code>deepseek-flash</code>）+ 同一向量模型（<code>bge-m3</code>）。</li>
+        <li>放宽内部条数卡死限制（如将 <code>memU</code> 原生 <code>file.top_k</code> 从 <code>5</code> 放宽至 <code>20</code> 候选），再统一按原生排序前缀截断在 <code>1,000 tokens</code>。</li>
+        <li>剥离“默认放行海量上下文”红利，纯测<strong>单位 Token 信息密度、Top-K 排序精确度与抗噪能力</strong>。</li>
+      </ul>
+    </article>
+    <article>
+      <h4>辅榜：开箱默认对照（原生胃口与成本账单）</h4>
+      <ul>
+        <li>完全共用同一份已落盘的 <code>bge-m3</code> 写入库（<code>--skip-memorize</code>），零重新建库成本。</li>
+        <li>不加 Bench 侧 Token 截断，还原各仓库源码核实后的出厂默认召回上限（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code>）。</li>
+        <li>必带<strong>平均实测召回 Token 与延迟</strong>，一眼看出“高出的分数是靠多花多少倍上下文换来的”。</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section id="baselines">
+  <p class="eyebrow">01 / BASELINES &amp; SOURCE DEFAULTS</p>
+  <h2>七个方案具体接入方式与源码默认核对</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>源码默认参数核对与定位</th></tr></thead>
+    <tbody>
+      <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
+      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把全部 33 场会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：约 <code>36.8k</code> tokens；污染 <code>N=100.0</code>，且长噪声上下文拖低隐性联想与纠错表现。</td></tr>
+      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 会话，跳过所有干扰</td><td>按题直查所属那 1 场黄金正题，拆成 <code>用户：/助手：</code> 原文注入（隐藏 <code>node_id</code> 暗示）</td><td><strong>零干扰原文参考上限</strong>：测零漏记、零漏召回前提下的原生对话上限（原文仍含口误过程，并非理论不可超越）。</td></tr>
+      <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 库</td><td>通过常驻 <code>MemoryService</code> worker 检索；主榜放宽至 <code>top_k=20</code> 截断 1k；默认跑原生 <code>top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（每轮 Hook 自动注入定位，实测仅 ~582 tok）。</small></td></tr>
+      <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code>）；主榜截断 1k；默认按原生 <code>max_tokens=4096</code> 不截条数放行</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~73 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
+      <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite，逐条抽取并去重写入原子事实</td><td>原生 <code>Memory.search</code>（<code>threshold=0.1</code>）；主榜截断 1k；默认保留全部 Top 20 事实</td><td><strong>原子事实提取对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>。</small></td></tr>
+      <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF）；主榜候选 <code>20</code> 截断 1k；默认工具 <code>limit=8</code></td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重）。</small></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="session-mix">
+  <p class="eyebrow">02 / SESSION MIX &amp; CONSTRUCTION</p>
+  <h2>Session 是怎么构造和混排的？</h2>
+  <p>这里的历史记录<strong>不是把全部对话揉成同一场聊天</strong>，而是模拟真实个人 Agent 跨多天、多场景的连续使用轨迹——由确定性生成器（<code>scripts/check_bench.py --build-replay</code>）组装并统一喂给所有框架与 <code>full-history</code>：</p>
+  <div class="principles">
+    <article>
+      <h4>1. 每个 Node 独立成场，不拆散原对话</h4>
+      <p>每个题库 Node 对应独立会话，自带按天单调递增的模拟时间戳（目标文学讨论模拟晚间，跨界编程模拟白天）。每条数据在整条时间线上<strong>严格只出现一次</strong>。</p>
+    </article>
+    <article>
+      <h4>2. 两类干扰池 1:1 交替生成干扰流</h4>
+      <p><strong>Pool A</strong> 为目标 Topic 下的 <code>no-rubrics/</code> 同域浅聊；<strong>Pool B</strong> 为对抗 Topic 的日常工程对话（少量跨题高价值 Node 居中嵌入）。两者严格按 <code>1:1</code> 交替轮转。</p>
+    </article>
+    <article>
+      <h4>3. 干扰流均匀穿插进正题前、中、后</h4>
+      <p>将干扰流均匀切分并穿插到每场目标正题 <code>rubrics/</code> 会话前、中、后空档，正题内部连续探讨保持完整连续。</p>
+    </article>
+    <article>
+      <h4>4. 统一输入，各自应对</h4>
+      <p>真实记忆框架需要自行过滤、沉淀并精确召回；<code>full-history</code> 不作任何筛选直接全部塞进上下文。完整 33 场调度记录见 <a href="whitebox.html">白盒记忆与 Mix 调度页 →</a></p>
+    </article>
+  </div>
+</section>
+
+<div class="pager">
+  <a href="leaderboard.html">← 返回跑分总榜</a>
+  <a href="qa-compare.html">查看同题多方案原始问答 →</a>
+</div>
+
+<footer>Companion Memory · 评测口径与混排规则 · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>
