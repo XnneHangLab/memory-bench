@@ -802,7 +802,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
-        "full-history": "全部 33 条混杂历史直塞上下文",
+        "full-history": "按时序直塞双池轮转穿插的全部独立会话",
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
@@ -854,6 +854,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         qa_url = f"{gh_blob}/{board['dir_rel']}/{board['topic']}_qa_records.md"
         report_url = f"{gh_blob}/{board['dir_rel']}/{board['report_name']}"
 
+        pool_counts = mix.get("pool_counts", {})
+        t_cnt = int(pool_counts.get("target_rubrics", 0) or 0)
+        in_cnt = int(pool_counts.get("in_topic_no_rubrics", 0) or 0)
+        c_cnt = int(pool_counts.get("cross_topic_rubrics", 0) or 0) + int(pool_counts.get("cross_topic_no_rubrics", 0) or 0)
+        total_sessions = t_cnt + in_cnt + c_cnt
+
         # Main Scoreboard rows + breakdown rows
         main_rows = []
         detail_rows = []
@@ -867,7 +873,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
-            if aname == "memu" and meta.get("memu_batch_size"):
+            if aname == "full-history" and total_sessions > 0:
+                note = (
+                    f"按时序直塞全部 {total_sessions} 场独立会话"
+                    f"（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转，再均匀穿插进 {t_cnt} 场正题）"
+                )
+            elif aname == "memu" and meta.get("memu_batch_size"):
                 note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
             elif aname == "hindsight" and meta.get("hindsight_embed_model"):
                 note = f"Hindsight 端到端记忆（pg0 + {meta.get('hindsight_embed_model')} + {meta.get('hindsight_reranker', 'rrf')}）"
@@ -896,7 +907,6 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f"<td>{cr_txt}</td><td>{pc}</td></tr>"
             )
 
-        pool_counts = mix.get("pool_counts", {})
         pool_str = (
             f"目标 Rubrics {pool_counts.get('target_rubrics', '-')} · "
             f"同域干扰 {pool_counts.get('in_topic_no_rubrics', '-')} · "
@@ -944,7 +954,13 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     ret_srcs = pr.get("retrieved_sources") or []
                     aname = r["adapter"]
                     if aname == "full-history":
-                        aux_html = '<p class="qa-context-note">注入上下文：全量注入全部 33 条混合历史原文（无检索筛选）。</p>'
+                        if total_sessions > 0:
+                            aux_html = (
+                                f'<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入全部 {total_sessions} 场独立会话原文'
+                                f'（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转后均匀穿插进 {t_cnt} 场正题，各保留独立 session 边界与时间线）。</p>'
+                            )
+                        else:
+                            aux_html = '<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入双池轮转穿插的全部独立会话原文。</p>'
                     elif aname == "no-memory" or not ret_srcs:
                         aux_html = '<p class="qa-context-note">注入上下文：无（仅输入原问题）。</p>'
                     else:
@@ -1095,8 +1111,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>它在整套评测里回答什么问题</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
-      <tr><th><code>full-history</code></th><td>无筛选保存全部 33 条混合历史</td><td>每题把 33 条混杂原始对话全文（含编号与轮次）一字不漏塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞”为什么不可取——虽然原文都在，但 25 条干扰使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
-      <tr><th><code>oracle</code></th><td>仅索引 8 条目标 <code>rubrics/</code>，跳过 25 条干扰</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 条黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
+      <tr><th><code>full-history</code></th><td>保留全部独立会话：先将同域普通会话（Pool A）与跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进各正题 <code>rubrics/</code> 会话的前/中/后空档，各自保持完整场次与独立时间戳</td><td>每题不做筛选，按时序把全部独立会话带 <code>[session #N | topic/node_id]</code> 标识与完整对话原文直塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞多场混排会话”为何不可取——虽然原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
+      <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有同域与跨题干扰会话</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
       <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
       <tr><th><code>hindsight</code></th><td>无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
       <tr><th><code>mem0</code></th><td>无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>

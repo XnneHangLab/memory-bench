@@ -646,9 +646,19 @@ def rejudge_saved_report(
 def render_markdown_report(report: dict[str, Any]) -> str:
     meta = report["meta"]
     mix = report["mix_plan"]
+    pc = mix.get("pool_counts", {})
+    t_cnt = int(pc.get("target_rubrics", 0) or 0)
+    in_cnt = int(pc.get("in_topic_no_rubrics", 0) or 0)
+    c_cnt = int(pc.get("cross_topic_rubrics", 0) or 0) + int(pc.get("cross_topic_no_rubrics", 0) or 0)
+    total_sessions = t_cnt + in_cnt + c_cnt
+    full_history_note = (
+        f"按时序直塞全部 {total_sessions} 场独立会话（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转，再均匀穿插进 {t_cnt} 场正题）"
+        if total_sessions > 0
+        else "按时序直塞双池轮转穿插的全部独立会话"
+    )
     adapter_notes = {
         "no-memory": "零记忆下限（不给任何历史）",
-        "full-history": "全部 33 条混合历史原文直塞上下文",
+        "full-history": full_history_note,
         "oracle": "理论上限（仅直给当前题对应的正确原文）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
@@ -689,9 +699,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位 |",
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
-        "| `full-history` | 原样保留全部 33 条混合会话（含 25 条干扰） | 每题把全部 33 条完整对话文本一字不漏直塞进上下文（含编号与原始发言） | **全量吞噪对照**。验证“不加筛选全塞原文”虽然能冲高 `P`，但同时会让干扰污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
-        "| `oracle` | 仅索引目标 Topic 的 8 条 `rubrics/` 原文，过滤全部 25 条干扰 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 个节点的原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 顺序处理 33 条回放（每批 ≤ {meta.get('memu_batch_size')} 条且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        f"| `full-history` | 原样保留全部 {total_sessions} 场独立会话：先将 {in_cnt} 场同域普通会话（Pool A）与 {c_cnt} 场跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进 {t_cnt} 场正题 `rubrics/` 会话的前/中/后空档，各场保持完整边界与独立模拟时间戳 | 每题不做筛选，把全部 {total_sessions} 场独立会话按时序带 `[session #N | topic/node_id]` 标识与完整对话原文一字不漏直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插其中的 {in_cnt + c_cnt} 场干扰会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
+        f"| `oracle` | 仅索引目标 Topic 的 {t_cnt} 场 `rubrics/` 独立会话，跳过其余 {in_cnt + c_cnt} 场同域与跨题干扰会话 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 `rubrics/` 原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按上述双池轮转穿插时序分批处理全部 {total_sessions} 场独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
@@ -769,6 +779,11 @@ def _markdown_text_fence(text: str) -> list[str]:
 def render_qa_records_markdown(report: dict[str, Any]) -> str:
     """Render organized human-readable Q&A records, retrieved sources, white-box memories, and judge reasons."""
     meta = report["meta"]
+    pc = (report.get("mix_plan") or {}).get("pool_counts", {})
+    t_cnt = int(pc.get("target_rubrics", 0) or 0)
+    in_cnt = int(pc.get("in_topic_no_rubrics", 0) or 0)
+    c_cnt = int(pc.get("cross_topic_rubrics", 0) or 0) + int(pc.get("cross_topic_no_rubrics", 0) or 0)
+    total_sessions = t_cnt + in_cnt + c_cnt
     lines = [
         '<a id="top"></a>',
         "",
@@ -853,7 +868,13 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
             lines.append(f"- **裁判判定**: `must={p.get('must_scores', p.get('must_hits'))}`, `must_not={p.get('must_not_violations')}` — {p.get('reason', '')}")
             ret_srcs = p.get("retrieved_sources") or []
             if aname == "full-history":
-                lines.append("- **注入上下文**: 全量注入全部 33 条混合历史原文（无检索筛选）。")
+                if total_sessions > 0:
+                    lines.append(
+                        f"- **注入上下文**: 未做筛选，按时序全量注入全部 {total_sessions} 场独立会话原文"
+                        f"（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转后均匀穿插进 {t_cnt} 场正题，各保留独立 session 边界与时间线）。"
+                    )
+                else:
+                    lines.append("- **注入上下文**: 未做筛选，按时序全量注入双池轮转穿插的全部独立会话原文。")
             elif aname == "no-memory" or not ret_srcs:
                 lines.append("- **注入上下文**: 无（仅输入当前问题）。")
             else:
