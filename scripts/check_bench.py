@@ -797,6 +797,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         "oracle": "oracle",
         "memu": "memu",
         "hindsight": "hindsight",
+        "mem0": "mem0",
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
@@ -804,8 +805,9 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
+        "mem0": "Mem0 本地 Qdrant + bge-m3 事实抽取检索",
     }
-    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight"]
+    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight", "mem0"]
     seen_adapters = [a for a in canonical_order if any(r.get("adapter") == a for b in boards for r in b["report"].get("results", []))]
     for b in boards:
         for r in b["report"].get("results", []):
@@ -867,6 +869,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
             elif aname == "hindsight" and meta.get("hindsight_embed_model"):
                 note = f"Hindsight 端到端记忆（pg0 + {meta.get('hindsight_embed_model')} + {meta.get('hindsight_reranker', 'rrf')}）"
+            elif aname == "mem0" and meta.get("mem0_embed_model"):
+                note = f"Mem0 端到端记忆（Qdrant 本地磁盘 + {meta.get('mem0_embed_model')} + top_k={meta.get('mem0_top_k', 20)}）"
 
             main_rows.append(
                 f'<tr><th><a href="{esc(qa_url)}#adapter-{esc(aname)}" target="_blank" rel="noopener"><code>{esc(adapter_labels.get(aname, aname))}</code></a></th>'
@@ -1091,6 +1095,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
       <tr><th><code>oracle</code></th><td>仅索引 8 条目标 <code>rubrics/</code>，跳过 25 条干扰</td><td>按题作弊，仅喂当前探针对应那 1 条黄金 <code>rubrics/</code> 完整对话</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
       <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
       <tr><th><code>hindsight</code></th><td>无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>
+      <tr><th><code>mem0</code></th><td>无 Docker 本地嵌入式 Qdrant + SQLite，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 逐条抽取并去重写入原子事实</td><td>调用原生 <code>Memory.search</code> 语义检索 Top 记忆事实并拼接问题作答</td><td><strong>事实抽取向量记忆框架对比</strong>：同在零提示词规则下检验事实沉淀、噪音过滤与语义召回表现。</td></tr>
     </tbody>
   </table></div>
 </section>
