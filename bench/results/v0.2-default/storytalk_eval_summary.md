@@ -9,11 +9,11 @@
 - **Mix 方案**: `two-pool-round-robin-intact-rubrics-v1`（确定性=True，每条只出现一次=True，Rubrics 连续完整=True）
 - **各池样本数**: {"target_rubrics": 8, "in_topic_no_rubrics": 12, "cross_topic_rubrics": 1, "cross_topic_no_rubrics": 12}
 
-## 主评分榜（理想成绩：`P = 100`，`N = 0`）
+## 主评分榜（理想成绩：Positive `P = 100`，Negative `N = 0`）
 
-> `P` 衡量 StoryTalk 23 道题对高质量 Highlight 的记忆与唤醒表现（越高越好）；`N` 综合「低价值浅层问答误写入」「正题检索串台」「反问浅层问答召回率」（越低越好）。
+> **Positive (`P`)** 衡量 StoryTalk 23 道探针对高质量 Highlight 记忆的保留与显隐唤醒命中率；**Negative (`N`)** 为「`N1` 低价值浅聊误写入 + `N2` 正题检索串台 + `N3` 反问浅聊误召回」的三层综合污染惩罚率（详见 [双轨计分标准](../../docs/rubrics.html#pn-scoring)）。
 
-| 方案 | **`P` (理想 100)** | **`N` (理想 0)** | 严格满分率 | 说明 |
+| 方案 | **`P` (Positive · 理想 100)** | **`N` (Negative · 理想 0)** | 严格满分率 | 说明 |
 | :--- | ---: | ---: | ---: | :--- |
 | `no-memory` | **29.3** | **0.0** | 21.7% | 零记忆下限（不给任何历史） |
 | `full-history` | **72.8** | **100.0** | 65.2% | 全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)） |
