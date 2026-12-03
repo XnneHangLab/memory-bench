@@ -802,7 +802,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
-        "full-history": "全量多场独立会话按时序直塞（同域浅聊与跨题按双池 1:1 轮转并均匀穿插进正题，各自完整成场）",
+        "full-history": "全量多场会话直塞（正题之间均匀穿插日常浅聊与跨界编程会话，全部原样塞进上下文）",
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
@@ -946,8 +946,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     aname = r["adapter"]
                     if aname == "full-history":
                         aux_html = (
-                            '<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入全部独立会话原文'
-                            '（同域浅聊与跨题会话按双池 1:1 轮转后均匀穿插进正题会话之间，各保留独立 session 边界与时间线）。</p>'
+                            '<p class="qa-context-note">注入上下文：未做筛选，按时间顺序将全部独立会话原文一并塞入上下文'
+                            '（多场正题之间均匀穿插同域浅聊与跨界编程会话，各保留独立场次与时间戳）。</p>'
                         )
                     elif aname == "no-memory" or not ret_srcs:
                         aux_html = '<p class="qa-context-note">注入上下文：无（仅输入原问题）。</p>'
@@ -1099,7 +1099,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>它在整套评测里回答什么问题</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
-      <tr><th><code>full-history</code></th><td>保留全部独立会话：先将同域普通会话（Pool A）与跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进各正题 <code>rubrics/</code> 会话的前/中/后空档，各自保持完整场次与独立时间戳</td><td>每题不做筛选，按时序把全部独立会话带 <code>[session #N | topic/node_id]</code> 标识与完整对话原文直塞进上下文</td><td><strong>全量吞噪对照</strong>：说明“长窗口全塞多场混排会话”为何不可取——虽然原文都在，但穿插的干扰会话使污染 <code>N=100.0</code>，并拖低隐性联想与纠错稳定性。</td></tr>
+      <tr><th><code>full-history</code></th><td>原样保留按时间切分的多场独立会话：在各场正题（<code>rubrics/</code> 深聊）之间均匀穿插同域浅聊与跨界编程对话（两类干扰 1:1 交替穿插，各自保持独立会话与时间线）</td><td>不做任何筛选，每题把从头到尾所有独立会话按时间顺序（带 <code>[session #N | topic/node_id]</code> 标题）一字不漏塞进上下文</td><td><strong>全量吞噪对照</strong>：检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——原文都在，但穿插其间的浅聊与编程会话会让污染 <code>N=100.0</code>，也会拉低隐性联想与纠错表现。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引目标 Topic 的 <code>rubrics/</code> 独立会话，跳过所有同域与跨题干扰会话</td><td>按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 <code>rubrics/</code> 原始对话（不暴露 <code>node_id</code> 标签暗示）</td><td><strong>理论上限</strong>：测“零漏记、零漏召回、零干扰”前提下，当前底层模型的可达最高 <code>P</code>。</td></tr>
       <tr><th><code>memu</code></th><td>按公开两池轮转序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 向量库</td><td>调用原生 <code>memu retrieve --json</code> 单跳检索 Top 片段与问题拼接作答</td><td><strong>端到端框架实测</strong>：验证真实记忆框架在长期沉淀提炼、隐性唤醒与抗浅层问答写入上的真实表现。</td></tr>
       <tr><th><code>hindsight</code></th><td>无 Docker 启动本地 <code>hindsight-api</code> + <code>pg0</code>，用 <code>deepseek-flash</code> 与 <code>bge-m3</code> 提取事实、建图谱与合并观察</td><td>调用原生 <code>POST /memories/recall</code> 多路（向量/BM25/图谱/时间）融合召回事实与观察</td><td><strong>端到端图谱+向量记忆框架对比</strong>：同在零提示词规则下检验事实抽取筛选、跨题防串台与联想召回表现。</td></tr>

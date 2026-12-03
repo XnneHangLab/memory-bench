@@ -648,7 +648,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     mix = report["mix_plan"]
     adapter_notes = {
         "no-memory": "零记忆下限（不给任何历史）",
-        "full-history": "全量多场独立会话按时序直塞（同域浅聊与跨题按双池 1:1 轮转并均匀穿插进正题，各自完整成场）",
+        "full-history": "全量多场会话直塞（正题之间均匀穿插日常浅聊与跨界编程会话，全部原样塞进上下文）",
         "oracle": "理论上限（仅直给当前题对应的正确原文）",
         "memu": f"memU 端到端记忆框架（batch_size={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）",
         "hindsight": f"Hindsight 端到端记忆框架（pg0 本地嵌入式库，零 Docker，embed={meta.get('hindsight_embed_model', 'bge-m3')}）",
@@ -689,9 +689,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位 |",
         "| :--- | :--- | :--- | :--- |",
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
-        "| `full-history` | 原样保留全部独立会话：先将同域普通会话（Pool A）与跨题会话（Pool B，跨题高价值居中嵌入跨题普通会话）按 1:1 双池轮转生成干扰流，再均匀穿插进目标正题 `rubrics/` 会话的前/中/后空档，各场保持完整边界与独立模拟时间戳 | 每题不做筛选，把全部独立会话按时序带 `[session #N | topic/node_id]` 标识与完整对话原文一字不漏直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插其中的同域浅聊与跨题干扰会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
+        "| `full-history` | 原样保留按时间切分的多场独立会话：在各场正题（`rubrics/` 深聊）之间均匀穿插同域浅聊与跨界编程对话（两类干扰 1:1 交替穿插，各自保持独立会话与时间线） | 不做任何筛选，每题把从头到尾所有独立会话按时间顺序（带 `[session #N | topic/node_id]` 标题）一字不漏塞进上下文 | **全量吞噪对照**。检验“干脆不筛选、把多场混排历史全塞进长窗口”行不行——虽然原文都在，但穿插其中的浅聊与编程会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有同域与跨题干扰会话 | 按题作弊，仅按轮次顺序完整注入当前探针所属那 1 场黄金 `rubrics/` 原始对话（不暴露 `node_id` 标签暗示） | **理论上限**。测“零漏记、零漏召回、零污染”前提下当前底层模型能达到的最高 `P`。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按上述双池轮转穿插时序分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按上述多场穿插时序分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 调用 `memu retrieve --json` 进行无 LLM 的单跳向量检索，仅将 Top 命中片段/文件描述与问题拼接 | **真实记忆框架基线**。端到端检验长期记忆提炼、干扰过滤、隐性联想唤醒与跨 Topic 隔离能力。 |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         lines.append(
@@ -854,8 +854,8 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
             ret_srcs = p.get("retrieved_sources") or []
             if aname == "full-history":
                 lines.append(
-                    "- **注入上下文**: 未做筛选，按时序全量注入全部独立会话原文"
-                    "（同域浅聊与跨题会话按双池 1:1 轮转后均匀穿插进正题会话之间，各保留独立 session 边界与时间线）。"
+                    "- **注入上下文**: 未做筛选，按时间顺序将全部独立会话原文一并塞入上下文"
+                    "（多场正题之间均匀穿插同域浅聊与跨界编程会话，各保留独立场次与时间戳）。"
                 )
             elif aname == "no-memory" or not ret_srcs:
                 lines.append("- **注入上下文**: 无（仅输入当前问题）。")
