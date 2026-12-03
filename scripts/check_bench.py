@@ -802,7 +802,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     }
     adapter_descs = {
         "no-memory": "零记忆下限（只输原问题）",
-        "full-history": "按时序直塞双池轮转穿插的全部独立会话",
+        "full-history": "全量多场独立会话按时序直塞（同域浅聊与跨题按双池 1:1 轮转并均匀穿插进正题，各自完整成场）",
         "oracle": "理论上限（按题精准直给对应原文）",
         "memu": "memU 端到端沉淀 + 向量单跳检索",
         "hindsight": "Hindsight 本地 pg0 + bge-m3 多路图谱/向量召回",
@@ -855,10 +855,6 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         report_url = f"{gh_blob}/{board['dir_rel']}/{board['report_name']}"
 
         pool_counts = mix.get("pool_counts", {})
-        t_cnt = int(pool_counts.get("target_rubrics", 0) or 0)
-        in_cnt = int(pool_counts.get("in_topic_no_rubrics", 0) or 0)
-        c_cnt = int(pool_counts.get("cross_topic_rubrics", 0) or 0) + int(pool_counts.get("cross_topic_no_rubrics", 0) or 0)
-        total_sessions = t_cnt + in_cnt + c_cnt
 
         # Main Scoreboard rows + breakdown rows
         main_rows = []
@@ -873,12 +869,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
-            if aname == "full-history" and total_sessions > 0:
-                note = (
-                    f"按时序直塞全部 {total_sessions} 场独立会话"
-                    f"（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转，再均匀穿插进 {t_cnt} 场正题）"
-                )
-            elif aname == "memu" and meta.get("memu_batch_size"):
+            if aname == "memu" and meta.get("memu_batch_size"):
                 note = f"memU 端到端记忆（batch={meta.get('memu_batch_size')}, max_chars={meta.get('memu_max_batch_chars')}）"
             elif aname == "hindsight" and meta.get("hindsight_embed_model"):
                 note = f"Hindsight 端到端记忆（pg0 + {meta.get('hindsight_embed_model')} + {meta.get('hindsight_reranker', 'rrf')}）"
@@ -954,13 +945,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     ret_srcs = pr.get("retrieved_sources") or []
                     aname = r["adapter"]
                     if aname == "full-history":
-                        if total_sessions > 0:
-                            aux_html = (
-                                f'<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入全部 {total_sessions} 场独立会话原文'
-                                f'（{in_cnt} 场同域浅聊与 {c_cnt} 场跨题按双池 1:1 轮转后均匀穿插进 {t_cnt} 场正题，各保留独立 session 边界与时间线）。</p>'
-                            )
-                        else:
-                            aux_html = '<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入双池轮转穿插的全部独立会话原文。</p>'
+                        aux_html = (
+                            '<p class="qa-context-note">注入上下文：未做筛选，按时序全量注入全部独立会话原文'
+                            '（同域浅聊与跨题会话按双池 1:1 轮转后均匀穿插进正题会话之间，各保留独立 session 边界与时间线）。</p>'
+                        )
                     elif aname == "no-memory" or not ret_srcs:
                         aux_html = '<p class="qa-context-note">注入上下文：无（仅输入原问题）。</p>'
                     else:
