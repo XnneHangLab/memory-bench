@@ -484,7 +484,12 @@ def evaluate_adapter(
             "retrieve_latency_ms": round(ret.latency_ms, 1),
             "retrieved_chunks_count": len(ret.chunks),
             "retrieved_sources": [
-                {"source": c.source, "track": c.track, "score": c.score, "excerpt": c.text[:300]}
+                {
+                    "source": c.source,
+                    "track": c.track,
+                    "score": c.score,
+                    **({"excerpt": c.text[:4000]} if adapter_name != "full-history" else {}),
+                }
                 for c in ret.chunks[:5]
             ],
             "leaked_retrieval_terms": leaked_terms,
@@ -687,6 +692,31 @@ def _anchor_slug(text: str) -> str:
     return re.sub(r"[^a-z0-9\-]+", "-", text.lower()).strip("-")
 
 
+def _format_answer_markdown(answer: str) -> str:
+    """Emit raw answer Markdown without blockquote wrapping so bold/lists render cleanly."""
+    lines: list[str] = []
+    in_fence = False
+    for raw_line in str(answer or "").replace("\r\n", "\n").splitlines():
+        stripped = raw_line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            lines.append(raw_line)
+            continue
+        if not in_fence:
+            heading = re.match(r"^\s*#{1,4}\s+(.+?)\s*$", raw_line)
+            if heading:
+                lines.append(f"##### {heading.group(1)}")
+                continue
+        lines.append(raw_line)
+    return "\n".join(lines).strip()
+
+
+def _markdown_text_fence(text: str) -> list[str]:
+    """Safely fence arbitrary auxiliary text (handling embedded triple backticks)."""
+    fence = "````" if "```" in text else "```"
+    return [f"{fence}text", text.rstrip(), fence]
+
+
 def render_qa_records_markdown(report: dict[str, Any]) -> str:
     """Render organized human-readable Q&A records, retrieved sources, white-box memories, and judge reasons."""
     meta = report["meta"]
@@ -771,19 +801,34 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
             lines.append(f"#### `{pid}`（{p['kind']} · `{p['node_id']}`）— **{verdict}** · [↑ 顶部](#top)")
             lines.append("")
             lines.append(f"- **提问**: {p['question']}")
-            if p.get("retrieved_sources"):
-                srcs = ", ".join(
-                    f"`{s.get('track')}/{s.get('source')}`(score={s.get('score')})" for s in p["retrieved_sources"]
-                )
-                lines.append(f"- **召回片段**: {srcs}")
-            if p.get("leaked_retrieval_terms"):
-                lines.append(f"- **检索漏出干扰词**: `{', '.join(p['leaked_retrieval_terms'])}`")
             lines.append(f"- **裁判判定**: `must={p.get('must_scores', p.get('must_hits'))}`, `must_not={p.get('must_not_violations')}` — {p.get('reason', '')}")
+            ret_srcs = p.get("retrieved_sources") or []
+            if aname == "full-history":
+                lines.append("- **注入上下文**: 全量注入全部 33 条混合历史原文（无检索筛选）。")
+            elif aname == "no-memory" or not ret_srcs:
+                lines.append("- **注入上下文**: 无（仅输入当前问题）。")
+            else:
+                lines.append("")
+                lines.append("<details>")
+                lines.append(f"<summary>注入的辅助记忆片段（{len(ret_srcs)} 条）</summary>")
+                lines.append("")
+                for idx, src in enumerate(ret_srcs, start=1):
+                    label = src.get("source") or src.get("track") or f"snippet-{idx}"
+                    score = src.get("score")
+                    score_txt = f"（score={score:.3f}）" if isinstance(score, (int, float)) else ""
+                    lines.append(f"**片段 {idx}** · `{label}`{score_txt}")
+                    lines.append("")
+                    excerpt = str(src.get("excerpt") or "").strip()
+                    if excerpt:
+                        lines.extend(_markdown_text_fence(excerpt))
+                        lines.append("")
+                lines.append("</details>")
             lines.append("")
             lines.append("**原始回答:**")
             lines.append("")
-            for para in str(p.get("answer", "")).splitlines():
-                lines.append(f"> {para}" if para.strip() else ">")
+            lines.append(_format_answer_markdown(str(p.get("answer", ""))))
+            lines.append("")
+            lines.append("---")
             lines.append("")
 
         if res.get("coding_balance_check"):

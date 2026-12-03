@@ -154,7 +154,23 @@ footer { padding: 32px 0; color: var(--muted); font-size: .85rem; }
 .qa-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
 .qa-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: .88rem; }
 .qa-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.qa-card blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); background: var(--soft); border-radius: 0 6px 6px 0; color: var(--ink); font-size: .86rem; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow-y: auto; }
+.qa-context-note { margin: 6px 0 0; color: var(--muted); font-size: .8rem; }
+.qa-snippets { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--soft); }
+.qa-snippets > summary { font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.qa-snippet-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 240px; overflow-y: auto; }
+.qa-snippet-item { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.qa-snippet-head { font-size: .78rem; color: var(--muted); margin-bottom: 4px; word-break: break-word; }
+.qa-snippet-score { opacity: .85; font-variant-numeric: tabular-nums; }
+.qa-snippet-body { margin: 0; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: .8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+.qa-answer { margin: 8px 0 0; padding: 10px 12px; border-left: 3px solid var(--line); background: var(--soft); border-radius: 0 6px 6px 0; color: var(--ink); font-size: .86rem; line-height: 1.6; max-height: 280px; overflow-y: auto; word-break: break-word; }
+.qa-answer > :first-child { margin-top: 0; }
+.qa-answer > :last-child { margin-bottom: 0; }
+.qa-answer p { margin: 0 0 8px; }
+.qa-answer ul, .qa-answer ol { margin: 6px 0 8px; padding-left: 1.3rem; }
+.qa-answer li { margin: 2px 0; }
+.qa-answer h4, .qa-answer h5 { margin: 8px 0 4px; font-size: .88rem; color: var(--ink); }
+.qa-answer blockquote { margin: 6px 0; padding: 4px 10px; border-left: 2px solid var(--accent); color: var(--muted); }
+.qa-answer pre { margin: 6px 0; padding: 8px 10px; overflow-x: auto; font-size: .78rem; }
 .wb-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
 .wb-item { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: .86rem; }
 .wb-item pre { margin: 8px 0 0; padding: 10px 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: .8rem; }
