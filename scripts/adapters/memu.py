@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -17,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from .base import MemorizeReport, MemoryAdapter, RetrieveResult, RetrievedChunk
+
+_MEMU_WORKER_SCRIPT = Path(__file__).resolve().with_name("_memu_worker.py")
 
 MAX_MEMORIZE_SESSIONS = 10  # mirrors memu.cli.MAX_MEMORIZE_SESSIONS
 _EMBED_ENV_KEYS = frozenset({
@@ -113,6 +117,15 @@ def resolve_memu_command(memu_repo: str | Path | None = None) -> list[str]:
     if memu_bin := shutil.which("memu"):
         return [memu_bin]
     return [sys.executable, "-m", "memu.cli"]
+
+
+def resolve_memu_python(memu_repo: str | Path | None = None) -> list[str]:
+    """Resolve isolated Python interpreter inside `C:\\lab\\memU\\.venv` (or fallback)."""
+    cmd = resolve_memu_command(memu_repo)
+    first = Path(cmd[0]).name.lower()
+    if first in ("python.exe", "python"):
+        return [cmd[0]]
+    return [sys.executable]
 
 
 def load_memu_embed_env(env_file: Path) -> dict[str, str]:
@@ -305,8 +318,11 @@ class MemUConfig:
     api_key: str | None = None
     batch_size: int = MAX_MEMORIZE_SESSIONS
     max_batch_chars: int | None = None
+    retrieve_top_k: int = 20
+    resource_top_k: int = 5
     isolate_config: bool = True
     fresh_db: bool = True
+    request_timeout_s: float = 180.0
     extra_env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -314,6 +330,10 @@ class MemUConfig:
             raise ValueError(f"memU batch_size must be in 1..{MAX_MEMORIZE_SESSIONS}, got {self.batch_size}")
         if self.max_batch_chars is not None and self.max_batch_chars < 1:
             raise ValueError(f"memU max_batch_chars must be positive, got {self.max_batch_chars}")
+        if self.retrieve_top_k < 1:
+            raise ValueError(f"memU retrieve_top_k must be >= 1, got {self.retrieve_top_k}")
+        if self.resource_top_k < 1:
+            raise ValueError(f"memU resource_top_k must be >= 1, got {self.resource_top_k}")
 
     @classmethod
     def for_ollama_bge_m3(
@@ -324,6 +344,8 @@ class MemUConfig:
         base_url: str = DEFAULT_OLLAMA_BASE_URL,
         batch_size: int = MAX_MEMORIZE_SESSIONS,
         max_batch_chars: int | None = None,
+        retrieve_top_k: int = 20,
+        resource_top_k: int = 5,
         memu_repo: Path | None = None,
     ) -> MemUConfig:
         """Isolated 100% local SQLite + local Ollama embedding preset (`mode=local`, zero cloud calls)."""
@@ -340,13 +362,15 @@ class MemUConfig:
             api_key="ollama",
             batch_size=batch_size,
             max_batch_chars=max_batch_chars,
+            retrieve_top_k=retrieve_top_k,
+            resource_top_k=resource_top_k,
             isolate_config=True,
             extra_env={"NO_PROXY": "127.0.0.1,localhost"},
         )
 
 
 class MemUAdapter(MemoryAdapter):
-    """Adapter driving `memu memorize prepare/commit` and `memu retrieve` over canonical bench data."""
+    """Adapter driving `memu memorize prepare/commit` and native `MemoryService` retrieval."""
 
     name = "memu"
 
@@ -358,7 +382,11 @@ class MemUAdapter(MemoryAdapter):
     ) -> None:
         self.config = config
         self.cmd_prefix = resolve_memu_command(config.memu_repo)
+        self.py_cmd = resolve_memu_python(config.memu_repo)
         self.executor = executor
+        self._proc: subprocess.Popen[str] | None = None
+        self._lock = threading.Lock()
+        atexit.register(self.close)
 
     def _build_env(self) -> dict[str, str]:
         env = dict(os.environ)
@@ -453,8 +481,104 @@ class MemUAdapter(MemoryAdapter):
         )
         return batches
 
+    def _read_worker_reply(self, timeout_s: float) -> dict[str, Any]:
+        if self._proc is None or self._proc.stdout is None:
+            raise RuntimeError("memU worker process is not running")
+        result_box: list[str] = []
+        err_box: list[BaseException] = []
+
+        def _reader() -> None:
+            try:
+                line = self._proc.stdout.readline()  # type: ignore[union-attr]
+                result_box.append(line)
+            except BaseException as exc:
+                err_box.append(exc)
+
+        t = threading.Thread(target=_reader, daemon=True)
+        t.start()
+        t.join(timeout_s)
+        if t.is_alive():
+            self.close()
+            raise TimeoutError(f"memU worker timed out after {timeout_s:.1f}s")
+        if err_box:
+            raise RuntimeError(f"memU worker pipe read error: {err_box[0]}") from err_box[0]
+        raw = result_box[0] if result_box else ""
+        if not raw.strip():
+            rc = self._proc.poll()
+            raise RuntimeError(f"memU worker exited unexpectedly (returncode={rc})")
+        parsed = json.loads(raw)
+        if not parsed.get("ok"):
+            raise RuntimeError(f"memU worker error: {parsed.get('error', 'unknown error')}")
+        return parsed
+
+    def _ensure_worker(self) -> None:
+        if self._proc is not None and self._proc.poll() is None:
+            return
+        env = self._build_env()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        cmd = [*self.py_cmd, "-u", str(_MEMU_WORKER_SCRIPT)]
+        self._proc = subprocess.Popen(
+            cmd,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+        )
+        cfg_payload = {
+            "cmd": "init",
+            "config": {
+                "memory_mode": self.config.memory_mode,
+                "db_path": str(self.config.db_path),
+                "config_path": env.get("MEMU_CONFIG"),
+                "embed_provider": self.config.embed_provider,
+                "embed_model": self.config.embed_model,
+                "base_url": self.config.base_url,
+                "api_key": self.config.api_key,
+                "retrieve_top_k": self.config.retrieve_top_k,
+                "resource_top_k": self.config.resource_top_k,
+            },
+        }
+        assert self._proc.stdin is not None
+        self._proc.stdin.write(json.dumps(cfg_payload, ensure_ascii=False) + "\n")
+        self._proc.stdin.flush()
+        self._read_worker_reply(timeout_s=min(60.0, self.config.request_timeout_s))
+
+    def _rpc(self, payload: dict[str, Any], *, timeout_s: float | None = None) -> Any:
+        with self._lock:
+            self._ensure_worker()
+            assert self._proc is not None and self._proc.stdin is not None
+            self._proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            self._proc.stdin.flush()
+            reply = self._read_worker_reply(timeout_s or self.config.request_timeout_s)
+            return reply.get("result")
+
+    def close(self) -> None:
+        if self._proc is not None:
+            try:
+                if self._proc.poll() is None and self._proc.stdin is not None:
+                    try:
+                        self._proc.stdin.write(json.dumps({"cmd": "close"}) + "\n")
+                        self._proc.stdin.flush()
+                    except Exception:
+                        pass
+                self._proc.wait(timeout=5)
+            except Exception:
+                try:
+                    self._proc.kill()
+                    self._proc.wait(timeout=3)
+                except Exception:
+                    pass
+            finally:
+                self._proc = None
+
     def reset_db(self) -> None:
         """Delete the isolated SQLite store (plus WAL/SHM sidecars) so every rerun starts spotless."""
+        self.close()
         for p in (self.config.db_path, Path(f"{self.config.db_path}-wal"), Path(f"{self.config.db_path}-shm")):
             if p.exists():
                 p.unlink()
@@ -512,13 +636,27 @@ class MemUAdapter(MemoryAdapter):
         )
 
     def list_stored_memories(self) -> list[dict[str, Any]]:
+        if self.config.memory_mode == "local" and _MEMU_WORKER_SCRIPT.is_file():
+            res = self._rpc({"cmd": "list_files"})
+            return list((res or {}).get("recall_files", []))
         res = self._run_cli(["list-files", *self._common_cli_flags()])
         return list(res.get("recall_files", []))
 
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
-        started = time.monotonic()
-        raw = self._run_cli(["retrieve", question, *self._common_cli_flags()])
-        latency_ms = (time.monotonic() - started) * 1000.0
+        if self.config.memory_mode == "local" and _MEMU_WORKER_SCRIPT.is_file():
+            with self._lock:
+                self._ensure_worker()
+                assert self._proc is not None and self._proc.stdin is not None
+                started = time.monotonic()
+                self._proc.stdin.write(json.dumps({"cmd": "retrieve", "query": question}, ensure_ascii=False) + "\n")
+                self._proc.stdin.flush()
+                reply = self._read_worker_reply(self.config.request_timeout_s)
+                latency_ms = (time.monotonic() - started) * 1000.0
+                raw = dict(reply.get("result") or {})
+        else:
+            started = time.monotonic()
+            raw = self._run_cli(["retrieve", question, *self._common_cli_flags()])
+            latency_ms = (time.monotonic() - started) * 1000.0
 
         files_by_id = {f["id"]: f for f in raw.get("files", []) if "id" in f}
         chunks: list[RetrievedChunk] = []

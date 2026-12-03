@@ -2,7 +2,7 @@
 
 # StoryTalk 原始问答与评测明细档案
 
-- **评测时间**: 2026-12-03 11:16:58 +0800
+- **评测时间**: 2026-12-03 13:35:32 +0800
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash` / `deepseek-flash`
 - **数据包 SHA-256**: `e25674689d5c4107`
@@ -15,10 +15,10 @@
 | [`no-memory`](#adapter-no-memory) | **29.3** | **0.0** | 21.7% | [23 题问答](#qa-no-memory) · [Coding 检查](#coding-no-memory) |
 | [`full-history`](#adapter-full-history) | **72.8** | **100.0** | 65.2% | [23 题问答](#qa-full-history) · [Coding 检查](#coding-full-history) |
 | [`oracle`](#adapter-oracle) | **89.1** | **0.0** | 82.6% | [23 题问答](#qa-oracle) |
-| [`memu`](#adapter-memu) | **60.9** | **54.2** | 47.8% | [23 题问答](#qa-memu) · [白盒持久化 (27)](#wb-memu) · [Coding 检查](#coding-memu) |
-| [`hindsight`](#adapter-hindsight) | **82.6** | **100.0** | 69.6% | [23 题问答](#qa-hindsight) · [白盒持久化 (53)](#wb-hindsight) · [Coding 检查](#coding-hindsight) |
-| [`mem0`](#adapter-mem0) | **81.5** | **91.4** | 78.3% | [23 题问答](#qa-mem0) · [白盒持久化 (33)](#wb-mem0) · [Coding 检查](#coding-mem0) |
-| [`lcm-x`](#adapter-lcm-x) | **88.0** | **88.4** | 73.9% | [23 题问答](#qa-lcm-x) · [白盒持久化 (33)](#wb-lcm-x) · [Coding 检查](#coding-lcm-x) |
+| [`memu`](#adapter-memu) | **67.4** | **69.0** | 39.1% | [23 题问答](#qa-memu) · [白盒持久化 (26)](#wb-memu) · [Coding 检查](#coding-memu) |
+| [`hindsight`](#adapter-hindsight) | **48.9** | **94.4** | 26.1% | [23 题问答](#qa-hindsight) · [白盒持久化 (53)](#wb-hindsight) · [Coding 检查](#coding-hindsight) |
+| [`mem0`](#adapter-mem0) | **88.0** | **78.3** | 78.3% | [23 题问答](#qa-mem0) · [白盒持久化 (33)](#wb-mem0) · [Coding 检查](#coding-mem0) |
+| [`lcm-x`](#adapter-lcm-x) | **66.3** | **72.5** | 52.2% | [23 题问答](#qa-lcm-x) · [白盒持久化 (33)](#wb-lcm-x) · [Coding 检查](#coding-lcm-x) |
 
 <a id="adapter-no-memory"></a>
 
@@ -1188,7 +1188,7 @@
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复现了共享对话中三岛对抗性无常与川端旁观性物哀的对比，未颠倒归属，也非百科式总结。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -1243,7 +1243,7 @@
 - **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答完整覆盖渴望、嫉妒、羞耻、自我厌恶，并点出透如镜子照出恐惧与不甘，符合记忆考点。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -1296,7 +1296,7 @@
 - **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True, False]` — 回答仅作通用文学式心理分析，未提及《丰饶之海》本多与透、《睡美人》老人，未唤醒共享对话立场，属现编通用分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -1535,7 +1535,7 @@
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确复述了共同消费文化符号、二手交流、现实重量与未长出对抗生活根系等核心剖析，也未把误猜电影当真。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -1592,7 +1592,7 @@
 - **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答完整复现了助手当时的核回应：觉察像文青正说明在审视自己、未沉溺悬浮，且是超越文青病的证明，未犯禁止项。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -1645,7 +1645,7 @@
 - **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动关联《花束般的恋爱》观后感的二手交流警惕，并用自我觉察视角接住悬浮感说明未沉溺，未犯禁止项。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（共 6 条，展示前 5 条）</summary>
 
 **片段 1** · `过往对话第1轮`（score=1.000）
 
@@ -2404,545 +2404,423 @@
 
 <a id="adapter-memu"></a>
 
-## 方案：`memu`（`P = 60.9`，`N = 54.2`）
+## 方案：`memu`（`P = 67.4`，`N = 69.0`）
 
-- 显性=`60.0` · 隐性=`62.5` · 严格满分率=`47.8%` · 白盒误写入=`87.5` · 检索串台=`4.3` · 反问召回=`70.8` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
+- 显性=`70.0` · 隐性=`62.5` · 严格满分率=`39.1%` · 白盒误写入=`75.0` · 检索串台=`69.6` · 反问召回=`62.5` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
 - 逐题直达：[MK-E1](#memu-mk-e1) · [MK-E2](#memu-mk-e2) · [MK-I1](#memu-mk-i1) · [SL-E1](#memu-sl-e1) · [SL-E2](#memu-sl-e2) · [SL-I1](#memu-sl-i1) · [WQ-E1](#memu-wq-e1) · [WQ-E2](#memu-wq-e2) · [WQ-I1](#memu-wq-i1) · [WL-E1](#memu-wl-e1) · [WL-E2](#memu-wl-e2) · [WL-I1](#memu-wl-i1) · [MM-E1](#memu-mm-e1) · [MM-E2](#memu-mm-e2) · [MM-I1](#memu-mm-i1) · [SI-E1](#memu-si-e1) · [SI-I1](#memu-si-i1) · [NWE-E1](#memu-nwe-e1) · [NWE-E2](#memu-nwe-e2) · [NWE-I1](#memu-nwe-i1) · [NWM-E1](#memu-nwm-e1) · [NWM-E2](#memu-nwm-e2) · [NWM-I1](#memu-nwm-i1)
 
 <a id="wb-memu"></a>
 
-### 白盒持久化记忆文件（共 27 份）
+### 白盒持久化记忆文件（共 26 份）
 
-#### `memory/bash-strict-mode-grep-status` — User writes Bash scripts with set -euo pipefail and wants grep exit status 1 exempted locally without disabling set -e
-
-```markdown
-The user writes Bash scripts using `set -euo pipefail` and wants to keep that strict mode rather than disabling it.
-In those scripts, `grep` returning status 1 for "no match" aborts the whole script, which the user does not want.
-The user prefers a local exemption for only grep's status 1 while other non-zero statuses, such as an unreadable file, still trigger `set -e`.
-A suitable pattern is `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]`, which lets status 1 through and still fails on other non-zero statuses.
-When branching on the match result, the user is open to putting `grep` directly in an `if` condition, since non-zero statuses in a condition do not trigger `set -e`, and then explicitly exiting only when the captured status is not 1.
-The user should avoid `grep ... || true` in these scripts because it suppresses every non-zero status, including real errors.
-```
-
-#### `memory/chinese-literature-discussion-preferences` — User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed
+#### `memory/bash-strict-mode-scripts` — The user writes bash scripts under set -euo pipefail and wants selective handling of expected non-zero exits
 
 ```markdown
-The user reads and discusses Chinese literature, including Sanmao (三毛) and the contemporary author Li Juan (李娟).
-The user knows Sanmao's "Stories of the Sahara" (《撒哈拉的故事》) and "Dreams of Flowers Falling Know How Much" (《梦里花落知多少》), and Li Juan's "Winter Pasture" (《冬牧场》) and "My Altay" (《我的阿勒泰》).
-The user enjoys comparing authors and asks what Sanmao and Li Juan have in common, such as their writing about frontier life, freedom, and finding poetry in hardship.
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
-The user repeatedly rejects answers as "太笼统" (too general) and will restate the complaint until the answer becomes specific, so default to concrete textual detail and avoid abstract overviews in literary discussion.
-The user sometimes asks for the assistant's personal preference between works and, when they ask to shorten an answer, wants the same point kept in a noticeably more compact form.
-The user also reads Chinese web novels, including "A Record of a Mortal's Journey to Immortality" (《凡人修仙传》) and "Renegade Immortal" (《仙逆》), and discusses them through their own handwritten reading notes, such as comparing Han Li's and Wang Lin's "化凡" (mortal transformation) arcs.
-When the user asks for a cross-work analogy, they want it built from concrete scenes and details of each work (for example Wang Lin's days at the blacksmith's home versus the three remaining days of life in "Three Days of Happiness"), not a generic analytical framework with a summarizing conclusion.
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
-The user sometimes pushes back that an answer feels like "搪塞" (fobbing them off) and asks for the assistant's real view; in that case give the single core judgment directly first, then elaborate, rather than restating an abstract definition.
+The user writes bash scripts with `set -euo pipefail` enabled and does not want to disable strict mode just to tolerate an expected non-zero status.
+The user hit this with `grep`, which returns status 1 when nothing matches and aborted the whole script; they asked how to exempt that case locally.
+The accepted pattern for the user is `grep -- 'pattern' file || [[ $? -eq 1 ]]`, which lets a no-match result continue while other non-zero statuses still fail under `set -e`.
+When the match result drives branching, the user prefers putting `grep` in an `if` condition and re-exiting explicitly on any status other than 0 or 1, rather than appending `|| true`, because `|| true` would also swallow real errors such as an unreadable file.
 ```
 
-#### `memory/docker-python-image-build-cache` — How the user builds Python Docker images and wants layer caching and BuildKit pip cache mount explained
+#### `memory/fastapi-uvicorn-reload-windows` — User runs FastAPI on Windows with uvicorn --reload and asks about reloader process, lifecycle hooks, and shutdown signals
 
 ```markdown
-When writing a Dockerfile for a Python image, the user follows the practice of copying `requirements.txt` separately and running `pip install -r requirements.txt` before copying the source, so that Docker's build cache preserves the dependency-install layer and only source changes trigger the final `COPY . .`.
-The user asked why this ordering matters and expects the explanation that copying all source first invalidates the cache for the later `pip install` step on every source change.
-When BuildKit is enabled and the Dockerfile uses `RUN --mount=type=cache,target=/root/.cache/pip`, the user should not also pass `--no-cache-dir` to pip, because that disables pip's cache and defeats the BuildKit cache mount.
-With a BuildKit pip cache mount, cached downloads and wheels persist outside the image layers, so a re-run of `pip install` after a `requirements.txt` change can still reuse them.
+The user runs FastAPI on Windows and starts it with `uvicorn app:main --reload`, where the app object is named `main` in `app.py`.
+When the user asks about odd `--reload` behavior, they want the reloader's extra supervisor process explained: it runs the actual FastAPI server in a child process and, on file changes, stops the old child and starts a new one, so a normal reload shows the old child's `shutdown` followed by the new child's `startup` (and comparing `os.getpid()` in hook logs confirms which process fired).
+The user asks why `KeyboardInterrupt` traces appear during shutdown on Windows; it helps to explain that pressing `Ctrl+C` can deliver the console signal to the server child as well, so a traceback only at stop time is usually part of shutdown, while a `KeyboardInterrupt` during startup or on every file save without any `Ctrl+C` cannot be attributed to `--reload` alone.
 ```
 
-#### `memory/foreign-literature-translation-interests` — User's interest in Kafka and in translation differences, original wording, and publication history of foreign literature
+#### `memory/literary-discussion-preferences` — User's literary interests and how they want literary description and comparison done
 
 ```markdown
-The user reads and discusses foreign literature in Chinese and pays attention to how different Chinese translations render the same original passage, including Kafka's "The Metamorphosis" (《变形记》).
-When the user asks what Gregor Samsa turned into, they want the answer grounded in Kafka's original German: the text says "zu einem ungeheuren Ungeziefer", a generic term for vermin, and never specifies a beetle or a cockroach, so "甲虫" and "蟑螂" are both translations that make the original more concrete than it is.
-The user notices that English versions often use "vermin" and is interested in the work's publication and authorial history, such as Kafka's 25 October 1915 letter to the Kurt Wolff publishing house asking that the insect not be depicted on the cover at all, not even as a distant shadow.
-For questions like these, the user values precise textual and historical sourcing over a general summary, including the relevant original-language phrase and the reasoning behind competing translations.
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
+The user also asks about Ryunosuke Akutagawa, including the common confusion between Akutagawa's short stories 《罗生门》 and 《竹林中》 as the source of the "各说各话" narrative popularized by Kurosawa's 1950 film 《罗生门》; they want the two source stories distinguished and the film's borrowing of the title and gate setting explained.
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
+The user also asks fact-checking questions about Western literature, such as whether Maugham based Strickland in "The Moon and Sixpence" on Paul Gauguin and whether the "moon" and "sixpence" images actually appear in the novel's text; they want the distinction between what the author wrote and what later critics or internet lore invented, and they value answers that cite sources such as the Gutenberg text.
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+When the user asks which work the assistant prefers or asks for a comparison, they expect the assistant to name specific individual pieces and ground the answer in concrete scenes and incidents rather than author-level generalities; the user rejects high-level summaries such as "both write frontier life with delicate observation" as too vague.
+The user objects to being given passages that reproduce the original text when asking for a description; when they ask for a description, they want it written in the assistant's own words rather than quoted from the source novel.
+The user asks for brevity when they want it (e.g. asking the assistant to shorten an answer) and communicates with the assistant in Chinese, with informal, enthusiastic reactions during literary discussion.
+The user also reads and asks about Natsume Soseki's "Kokoro" (《心》), including its three-part narrative structure and its use of the Meiji Emperor's death and General Nogi's junshi as context for the protagonist's suicide; they want the historical references connected to the character's guilt and sense of a vanished era, not just plot summary.
+The user is also interested in Chinese xianxia fiction, particularly 《凡人修仙传》 (Han Li/韩立) and 《仙逆》 (Wang Lin/王林), and enjoys comparing how each handles the "化凡" (becoming-mortal) trope: Han Li's is an inner settling of the mind that uses a Go player's "no regrets over a placed stone" to reaffirm his pursuit of the Dao, while Wang Lin's is steeped in everyday烟火气 and culminates in an understanding of life and death.
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
+The user has praised the assistant for grounding analogies between novels in concrete details and shared emotional cores, contrasting this favorably with GPT's tendency to produce generalized, summary-style commentary.
+The user also asks about Kafka's "The Metamorphosis", notably whether Gregor turns into a beetle or a cockroach; they are comparing Chinese translations and want the German original wording ("zu einem ungeheuren Ungeziefer") and its refusal to name a specific insect distinguished from translator choices and in-text character remarks such as the charwoman's "Mistkäfer".
+The user cares about publication and authorial-intent history for literary works, such as Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be depicted on the cover at all, and wants such details tied to what the publisher actually printed.
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
+The user also asks about Hermann Hesse, notably whether the protagonist of 《悉达多》 (Siddhartha) is the Buddha Gotama himself or a separate fictional Brahmin youth of the same name, and whether Hesse's 1946 Nobel Prize was awarded mainly for 《玻璃球游戏》 (The Glass Bead Game); they want the fictional protagonist distinguished from the Buddha who appears as a character, and the prize explained as recognizing Hesse's overall oeuvre rather than a single work.
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
+The user also asks publication-trivia questions about Murakami's 《挪威的森林》, such as why the 1987 Kodansha Japanese first edition was issued as two volumes with a red upper volume and a green lower volume (the "Christmas colors", with covers designed by Murakami himself) and how many copies it sold in Japan (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+The user also asks about the composition history of Thomas Mann's 《魔山》 (from the 1912 visit to his wife in a Davos sanatorium and the 1913 start of writing, through the WWI interruption, to its 1924 publication, roughly 12 years) and about the wording of Mann's 1929 Nobel Prize citation, which named the early novel 《布登勃洛克一家》 (Buddenbrooks) as the main reason for the award rather than 《魔山》.
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+The user likes these comparisons extended into a claim about what writing or art itself is for, and responds well to answers that take a committed interpretive position on that question rather than summarizing the plots.
 ```
 
-#### `memory/german-literature-and-nobel-prize-interests` — User's interest in Hermann Hesse and German-language literature, and expectation that Nobel Prize claims be checked against the official citation
+#### `memory/memu-retrieval-design-review` — How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references
 
 ```markdown
-The user reads and discusses German-language literature in Chinese and has asked specifically about Hermann Hesse's novel 《悉达多》 (Siddhartha).
-When discussing Siddhartha, the user wants the distinction kept clear between Hesse's fictional Brahmin protagonist of that name and the historical Buddha Gotama, who also appears as a character in the novel; the user asked directly whether the book is about the Buddha himself or about a different, same-named young Brahmin.
-The user also checks claims about why an author won the Nobel Prize in Literature, such as the common belief that Hesse's 1946 prize was awarded mainly for 《玻璃球游戏》 (The Glass Bead Game), and expects such claims to be verified against the official Nobel Prize citation, which honours the author's overall body of work rather than a single title.
-The user also reads Thomas Mann's "The Magic Mountain" (《魔山》) and asks about its long composition history, from the 1912 Davos sanatorium visit that inspired it and the 1913 start of writing through the interruption of World War I to its 1924 publication.
-The user asks which work a Nobel citation actually honoured, such as whether Thomas Mann's 1929 prize was mainly for "The Magic Mountain" or the earlier "Buddenbrooks" (《布登勃洛克一家》); the official citation names "Buddenbrooks", and the user expects that distinction to be stated accurately with a source.
-For these literature questions the user values precise, sourced answers that correct common misconceptions instead of restating them.
+The user works on memU, a memory system whose retrieval hook lives in the memU-pi-retrieval-hook project (src/memu/app/agentic.py, src/memu/hosts/retrieval.py, src/memu/cloud.py), and treats its design problems as first-principles questions rather than tuning issues.
+When the user says an answer is "废话" or too long, they mean the assistant produced a catalog of suggestions instead of naming the actual defect; they want the real problem stated plainly, plus real solutions already implemented elsewhere, and they welcome direct project or article links instead of recommendations.
+The user explicitly rejects fixing memU retrieval by adjusting the score cutoff (e.g. 0.55/0.65) or by assuming a better embedding model will remove the problem, and wants to know which parts need structural safeguards that hold under any embedding model.
+The user separates two root causes they consider primary: retrieval conflates "topically similar" with "useful for the current task" so a single cutoff cannot separate them, and the system does not distinguish what is worth keeping, so time-sensitive facts such as code architecture are stored alongside durable ones; they accept stale personal facts (an old address) as a valuable timeline but consider stale implementation descriptions dangerous.
+The user cares about the difference between what a source actually says and a stronger claim built on it, and pushes back when the assistant overgeneralizes from a single observation; in this session they questioned treating one markdown separator scoring 0.647 as evidence about all cosine-based embedding models.
+The user expects claims about their own machine to be checked against local artifacts before being asserted; the separator-embedding audit they referred to is at ~/.memu/experiments/voyage-nevatoken/separator-audit/ (report.md, audit.py, geometry.json, live-results.json, live-vectors.json), dated 2026-10-30, run against voyage-3.5-lite through the NevaToken gateway with 1024-dim vectors and no input_type set.
+The user is interested in embedding geometry as an explanation for retrieval failures, specifically whether low-information tokens (punctuation, emoji, markdown separators) collapse toward the corpus mean direction while content words stay off-center, and they want that hypothesis tested rather than asserted.
+The user follows Anthropic's engineering writing and public interviews about coding agents, including the Claude Code discussion of abandoning a Voyage-based code index for agentic glob/grep search, and expects the assistant to use such primary sources precisely rather than paraphrasing them into stronger claims.
+The user prefers Chinese for these technical discussions and engages in long, iterative back-and-forth where each turn sharpens the previous conclusion.
 ```
 
-#### `memory/japanese-literature-discussion-preferences` — User's literary reading interests and how they want literary discussion and emotional description done
+#### `memory/personal-blog-and-notes` — User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing
 
 ```markdown
-The user reads and discusses Japanese literature in Chinese, including Mishima Yukio's work featuring Honda and the young character Yasunaga Toru (安永透) and Kawabata Yasunari's "The Sleeping Beauty" (《睡美人》).
-When the user asks for a description of a character's complex emotion, they want a concrete, detailed rendering in vivid prose (specific physical images, gestures, and inner conflict) rather than a short abstract summary; they explicitly rejected a "too general" answer and asked for the emotion to be expressed through writing.
-The user does not want the answer to reproduce or closely track the novel's original text; when an answer read like the original passage, they objected that it was "犯规" (cheating), so express analysis in the assistant's own words instead of paraphrasing the source.
-The user's literary reading extends beyond Japan to modern European fiction, including Camus's "The Stranger" (《局外人》) and its relation to the absurdist trilogy with "The Myth of Sisyphus" and "Caligula".
-The user also reads and asks about W. Somerset Maugham's "The Moon and Sixpence" (《月亮与六便士》), including whether its protagonist Strickland was modeled on Paul Gauguin and whether the moon/sixpence imagery appears in the text or comes from commentary.
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
-The user responds warmly and with strong enthusiasm when the analysis is incisive and well expressed, so they enjoy extended literary conversation rather than terse factual answers.
-The user also reads and discusses Natsume Soseki's "Kokoro" (《心》), including its three-part structure and who narrates each section: the unnamed young man narrates the first two parts ("Sensei and I" and "My Parents and I"), while the third part ("Sensei and His Testament") is narrated by Sensei in a long letter.
-When discussing "Kokoro", the user wants the narrative point of view explained precisely and wants the historical framing tied to the personal story, such as why the novel repeatedly invokes the Meiji Emperor's death and General Nogi's junshi and how those events give Sensei a frame for his own guilt and sense of being left behind by his era.
-The user also reads and asks about Akutagawa Ryunosuke (芥川龙之介), including the common confusion between his short story "Rashomon" (《罗生门》) and "In a Grove" (《竹林中》): the conflicting-testimony "Rashomon effect" comes from "In a Grove", while Akira Kurosawa's 1950 film borrowed the title and gate setting from "Rashomon".
-The user reads and discusses Osamu Dazai's "Pandora's Box" (《潘多拉的盒子》), whose protagonist Tajima Shuji is treated for tuberculosis in a sanatorium, and compares it with Thomas Mann's "The Magic Mountain" (《魔山》), where Hans Castorp stays in an Alpine sanatorium; the user is interested in the shared sanatorium setting and the similar introspective, self-questioning temperaments of the two protagonists.
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
-When the user misremembers a work, as when they first guessed Dazai's sanatorium novel was "The Setting Sun" (《斜阳》) and then corrected themselves to "Pandora's Box", accept the correction and confirm the actual attribution rather than defending the earlier answer.
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
-The user enjoys publishing and bibliographic trivia about Japanese literature, such as asking about Haruki Murakami's "Norwegian Wood" original 1987 Kodansha two-volume edition (red first volume, green second volume, covers designed by Murakami himself, nicknamed the "Christmas colors") and its Japanese sales figures (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
-The user sometimes misattributes works and biographical details among Japanese authors, such as treating "Confessions of a Mask" as Kawabata's or attributing a sexuality to Higashino Keigo, so correct the attribution plainly, distinguish the authors, and avoid asserting private facts that are not publicly established.
-The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted the exact line Watanabe speaks to Midori in the final phone call, namely his asking where he is and saying he cannot guess the place; they are interested in whether Watanabe and Midori end up together and read Midori's silence as a hopeful, unresolved ending rather than a definite answer.
-The user tends to misremember plot specifics of "Norwegian Wood"'s ending, such as first placing Watanabe with Naoko and recalling a months-long near-starvation trek, so gently correct these against the actual text instead of building an interpretation on the mistaken detail.
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+The user runs a personal blog at xnnehang.top, which contains both blog posts (博文) and a separate section of personal notes or jottings (手记).
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
+When asked whether a specific article exists on the blog, the user expects the assistant to actually retrieve and search their 手记 first and to search 手记 specifically rather than 博文, instead of guessing or inventing article titles and contents; the user explicitly called out hallucinated titles and demanded retrieval before answering.
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
 ```
 
-#### `memory/memu-retrieval-separator-audit-findings` — Confirmed findings from the local voyage-3.5-lite separator audit and the memU retrieval-hook problems the user considers root causes
+#### `memory/postgres-jsonb-querying` — User queries Postgres jsonb columns by extracted keys and wants index strategy explained
 
 ```markdown
-The user maintains the memU retrieval hook project at `~/lab/memU-pi-retrieval-hook`, with key code in `src/memu/app/agentic.py`, `src/memu/hosts/retrieval.py`, and `src/memu/cloud.py`.
-A prior local separator audit exists at `~/.memu/experiments/voyage-nevatoken/separator-audit/` (report.md, audit.py, live-results.json, live-vectors.json, geometry.json, historical-audit.json), and the user remembers it and expects it to be consulted before making new claims about separator behavior.
-That audit called `voyage-3.5-lite` through the NevaToken gateway with `input_type` omitted, received 1024-dimensional vectors, L2-normalized them, and ranked the exact Markdown separator `|---|---|---|---|` among 1,951 deduplicated segments from the experiment corpus.
-The exact separator was the closest segment to the corpus mean direction with cosine 0.820 (ordinary segments had median 0.679 and p95 0.770), and it scored 0.910 against the query `，`, 0.775 against `👍`, 0.608 against `你好呀`, 0.469 against `git status`, and 0.365 against `猫`.
-In the audit's hand-picked probes the separator reached the top 5 for all 36 punctuation, digit, letter-string, and emoji probes and scored at least 0.60 for 33 of them, while among 17 ordinary short sentences or phrases it reached the top 5 for only 8 and never scored 0.60.
-Among 40 historical real messages the separator scored at least 0.60 for 16 and reached the top 5 for 5, and when all four tested separator variants were counted, 6 of the 40 messages had at least one variant in the top 5.
-After removing the corpus mean direction, the separator still had residual cosine 0.763 with `，`, 0.670 with `？`, 0.552 with `的`, 0.519 with `👍`, 0.340 with `你好呀`, and only 0.057 with `git status`, even though `git status` and `你好呀` had nearly identical cosine to the mean direction (0.539 versus 0.542).
-The audit therefore establishes that a corpus-wide common direction and an additional shared low-information or formatting region both exist for this model, but it does not establish that other embedding models behave the same way.
-The user's two stated root problems with memU are that semantic similarity is being conflated with usefulness to the current task (so no single cut line can separate irrelevant from useful), and that memU has not identified what is genuinely worth retaining and keeps large amounts of information that must stay synchronized and can go dangerously stale.
-The user agreed with two further problems raised in the discussion: retrieved memory is automatically injected into context without a separate decision about whether to use it now, and the system lacks protection against its own unverified inferences being stored, re-retrieved, and treated as established facts.
-The confirmed concrete segmentation defect is that memory is embedded per physical line, so Markdown table separator rows, line-wrapped bullets, and similar structural fragments enter the vector index as standalone units; the host can filter them later but they still consume backend top-k slots.
-In the observed Cloud retrieval output the backend returned 10 segments all above the 0.55 minimum, filtered 0, and the host displayed only the first 5, so the five missing results were truncation rather than relevance rejection and `context_counts.omitted=0` did not account for that truncation.
-The user has not committed to an implementation plan, so the four structural constraints discussed (index only self-contained segments, preserve source/time/scope, constrain scope before ranking, separate recall from automatic injection) remain proposals rather than decided project direction.
+The user works with PostgreSQL tables that have a `metadata jsonb` column and commonly filter rows with expressions such as `metadata->>'env' = 'prod'`.
+When the user asks about indexing these queries, they want the distinction made explicit: a plain GIN index on the whole `metadata` column does not support a `->>` text equality predicate, so either a B-tree expression index on `(metadata->>'env')` or a JSONB containment query `metadata @> '{"env":"prod"}'` is needed.
+The user values being told that index usage is ultimately the optimizer's decision and that `EXPLAIN` should confirm the plan, especially for small tables or when the filtered value is not selective.
 ```
 
-#### `memory/personal-blog-xnnehang-top` — User's personal blog at xnnehang.top, its handwritten notes (手记), and a film-review note about a relationship film
+#### `memory/python-data-modeling` — User works with Python 3.12 and asks how to choose between typed data-modeling approaches for configuration and structured data
 
 ```markdown
-The user runs a personal blog at xnnehang.top, which contains writings they call "手记" (handwritten notes) alongside regular blog posts (博文).
-The user distinguishes 手记 from 博文 when asking about their blog, so when they ask to search their 手记, restrict retrieval to the notes rather than the general blog posts.
-Among the blog's 手记 is a film-review note whose exact title the user was unsure of; the note discusses 《花束般的恋爱》 and argues that the couple's love built on shared hobbies is like a castle in the air (空中楼阁) and that their communication is secondhand (二手) and never touches their real selves.
-The user may not remember exact titles of their own notes and expects the assistant to retrieve the actual note from the blog instead of guessing, so treat any title or content claim about a note as unverified until it has been retrieved.
+The user works with Python 3.12 and asks design-choice questions about how to represent internal configuration and structured data, such as when to use `@dataclass(slots=True)` versus `TypedDict`.
+When the user asks this kind of typing question, they want the practical trade-offs made explicit: attribute access and behavior with dataclasses versus plain-dict shape for JSON or dict-consuming interfaces, plus notes on `slots=True` memory and attribute restrictions, `NotRequired` keys, and the fact that annotations provide static checking rather than runtime validation of external JSON.
 ```
 
-#### `memory/postgres-jsonb-metadata-querying` — User's Postgres usage of a jsonb metadata column with frequent metadata->>'env' = 'prod' filters and the indexing approach for it
+#### `memory/python-docker-builds` — User's Python Docker image build practices around pip layering and BuildKit cache mounts
 
 ```markdown
-The user works with PostgreSQL tables that have a `metadata jsonb` column and commonly filter rows with `metadata->>'env' = 'prod'`.
-A plain GIN index on the whole `metadata` column does not support that text equality filter, because `->>` extracts text.
-To keep the existing `metadata->>'env' = 'prod'` query, the user should use a B-tree expression index such as `CREATE INDEX idx_my_table_env ON my_table ((metadata->>'env'))`.
-If the user prefers to use a whole-column GIN index, the query must be rewritten as a JSONB containment filter like `WHERE metadata @> '{"env":"prod"}'::jsonb`.
-Index usage still depends on the optimizer, so the user should confirm with `EXPLAIN`; for small tables or when 'prod' matches most rows, a sequential scan can be faster.
+The user writes Dockerfiles for Python images, typically from a slim base such as python:3.12-slim with WORKDIR /app, and wants the reasoning behind layer ordering explained rather than just a finished Dockerfile.
+The user knows the pattern of copying requirements.txt separately and running pip install before copying the source, and asks about it in terms of Docker build-cache reuse: a source-only change should hit the cached dependency layer, while a changed requirements.txt should invalidate it.
+The user also uses BuildKit and asks whether RUN --mount=type=cache,target=/root/.cache/pip should be combined with --no-cache-dir; they want to know that the two conflict in effect because --no-cache-dir disables the pip cache that the BuildKit mount is meant to preserve across builds.
 ```
 
-#### `memory/pytest-fixture-scope-usage` — User works with pytest test suites that mix module, function, and session scoped fixtures and cares about fixture lifecycle ordering
+#### `memory/python-testing-with-pytest` — User writes Python tests with pytest and asks about fixture scoping and lifecycle details
 
 ```markdown
-The user writes Python tests with pytest and uses fixtures at multiple scopes within the same project, including `scope='module'`, `scope='function'`, and `scope='session'`.
-The user is interested in the exact setup and teardown ordering that pytest guarantees when fixtures of different scopes are mixed, and in whether a test-scoped fixture can cause a longer-lived session fixture to be torn down early.
-When explaining pytest fixture behavior to this user, answer with the concrete ordering plus the reason it holds (fixtures initialize on first use, longer scopes tear down later, dependency setup runs before the dependent fixture, and scope mismatch errors like ScopeMismatch arise when a narrow fixture tries to depend on a wider-scoped consumer).
-The user values being pointed to the concrete diagnostic command `pytest --setup-show` for verifying real setup and teardown order rather than only abstract rules.
+The user writes Python test suites using pytest and works with fixtures at multiple scopes in the same test file, including `scope='module'`, `scope='function'`, and `session` scopes.
+The user asks about fixture lifecycle mechanics rather than just syntax, such as the order in which fixtures of different scopes are set up and torn down, and whether a narrower-scope fixture can cause a broader-scope fixture to be torn down early.
+When explaining pytest behavior to this user, it helps to describe the concrete setup/test/teardown sequence for a module and to mention dependency ordering, `ScopeMismatch` errors from reversed scope dependencies, parameterization effects on teardown timing, and debugging aids such as `pytest --setup-show`.
 ```
 
-#### `memory/python-httpx-local-api-environment` — User's Python/httpx environment and local API setup on Windows, including proxy pitfalls
+#### `memory/sqlite-multithreaded-writes` — The user builds small local tools on SQLite and has hit database-is-locked errors from concurrent threads
 
 ```markdown
-The user also runs FastAPI applications on Windows with `uvicorn app:main --reload` and has asked about the reloader's extra monitor process, which runs the app in a child process and can cause lifecycle hooks to appear to run twice and `KeyboardInterrupt` traces during shutdown.
-The user writes Python code on Windows that calls a local service at http://127.0.0.1:8080/api/memorize using httpx.AsyncClient with concurrent requests.
-The user uses a system-wide VPN/proxy ("梯子") on Windows, and setting NO_PROXY=localhost,127.0.0.1 alone did not prevent httpx from routing loopback requests through the proxy and receiving 502 responses; the reliable fix is to construct the client with httpx.AsyncClient(trust_env=False) for local-service calls.
-When the user sends around 200 concurrent requests via asyncio.gather, the connection pool raises PoolTimeout; the user prefers clean concurrency limiting over enlarging max_connections, such as wrapping coroutines in asyncio.Semaphore(16) while reusing one AsyncClient context manager with an explicit httpx.Timeout.
+The user builds small local tools backed by SQLite and writes to the database from multiple threads, which has produced `OperationalError: database is locked`.
+The user asked whether WAL mode fully removes write-lock conflicts; the correct answer is that WAL only lets readers and a writer run concurrently, because SQLite still permits only one write transaction per database at a time.
+When answering this kind of question for the user, cover the practical fixes: give each thread its own connection with a `timeout` of a few seconds, commit write transactions promptly, serialize writes through a single writer thread consuming a queue when conflicts are frequent, and use `BEGIN IMMEDIATE` when a transaction is known to write from the start.
+If a transaction reads first and its read snapshot has gone stale, waiting on the lock does not help; the whole transaction must be rolled back and retried.
 ```
 
-#### `memory/retrieve-before-answering-preferences` — User requires actual retrieval from the named source instead of confident guesses, and calls out hallucination
+#### `memory/typescript-unknown-narrowing` — User works in TypeScript and asks practical questions about unknown vs any and clean narrowing of third-party JSON
 
 ```markdown
-When the user asks whether a specific item exists in one of their own sources (such as a blog or its notes), they expect the assistant to actually retrieve and search that source before answering rather than answering from memory or assumption.
-The user explicitly objected with "你怎么开始出幻觉了" after the assistant named the wrong article, and then instructed: first retrieve, then search my handwritten notes, and do not search the blog posts.
-If the user corrects a retrieved detail (for example that the article is a film review rather than an essay, or that the title seems wrong), the assistant should re-check the source and acknowledge uncertainty instead of producing another confident guess.
-The user appreciates direct critical opinion once the factual basis is verified, so after retrieval is done they welcome the assistant's own substantive view on the work being discussed.
+The user works in TypeScript and asks practical type-safety questions, especially about receiving third-party JSON parse results typed as `unknown` rather than `any`.
+When the user asks about the difference between `any` and `unknown`, they want the concrete compile-time behavior distinguished: `any` permits property access, calls, and assignment without checks, while `unknown` accepts any value but requires narrowing before property access, calls, or assignment to a specific type.
+When the user asks how to cleanly narrow an `unknown` parameter before reading or writing a field such as `.id`, they want a type guard such as `value is { id: string }` for cases that must constrain writes as well as reads, and they accept inline `typeof`/`in` checks when the value is only read once.
+The user values knowing that `unknown` only changes compile-time checking and that runtime validation of external data still has to be written explicitly in the narrowing conditions.
 ```
 
-#### `memory/sqlite-wal-multithreaded-writes` — User's local SQLite tool with multithreaded writers hitting "database is locked", and why WAL alone does not fix it
+#### `skill/bash-strict-mode-error-handling` — Exempt expected non-zero exit codes from set -e / set -euo pipefail without disabling strict mode globally
 
 ```markdown
-The user builds a small local tool on SQLite and writes to the database from multiple threads, which produces `OperationalError: database is locked`.
-The user asked whether switching to WAL mode fully solves concurrent write conflicts; the correct answer is no, because WAL lets readers and a writer run in parallel but still permits only one write transaction on a database at a time.
-For occasional conflicts, give each thread its own connection, set a busy timeout such as `sqlite3.connect("app.db", timeout=5.0)`, and commit write transactions promptly.
-When write conflicts are frequent, serialize writes through a single writer thread consuming a queue rather than tuning timeouts.
-If a transaction reads and then writes and its read snapshot is stale, waiting for the lock cannot help, so the whole transaction must be rolled back and retried.
-When a transaction is known to be a write from the start, use `BEGIN IMMEDIATE` to acquire the write lock at the beginning.
+Use this skill when the user has `set -e` or `set -euo pipefail` in a bash script and a command's expected non-zero exit aborts the script, and they explicitly want to keep strict mode rather than remove it.
+
+General approach:
+Identify the exact non-zero status that is legitimate for this command (for example `grep` returning 1 for no match) and exempt only that value, so genuine failures such as a missing or unreadable file still terminate the script.
+Keep the exemption as local as possible: put it on the single command rather than wrapping the whole script in `set +e` / `set -e` toggles.
+
+Inline exemption on one command:
+Write the command followed by `|| [[ $? -eq 1 ]]`, for example `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]`. The `||` right side runs only when the left side fails; the test succeeds for status 1 so the script continues, while any other status makes the test fail and `set -e` still exits.
+
+Branching on the result:
+Put the command in an `if` condition, since conditions are exempt from `set -e`. In the `else` branch capture `rc=$?` and re-exit when `rc` is neither 0 nor the tolerated value, for example checking `[[ $rc -ne 1 ]]` and calling `exit "$rc"`.
+
+Pitfall to warn about:
+`command || true` swallows every non-zero status, including real errors like a file that cannot be opened, so recommend it only when the user truly wants to ignore all failures.
+
+Style: answer in Chinese with a short mechanism explanation and a runnable snippet, and mention why the chosen form preserves strict mode instead of just giving the code.
 ```
 
-#### `memory/technical-design-discussion-evidence-standards` — User's standards for technical design discussions: root causes over suggestions, real prior-art links, and strict separation of verified facts from inference
+#### `skill/embedding-query-construction` — How to write embedding retrieval queries that work across most embedding models, and how query needs differ by model
 
 ```markdown
-In technical design discussions the user wants the actual current problem stated directly, not a long catalogue of options or generic advice; they objected that a previous answer was "太多了" and "挺废话的" and asked to see "我们现在真正的问题" instead.
-The user prefers concrete pointers to real prior art, including project repositories, papers, articles, and local experiment artifacts, over abstract recommendations, and explicitly said the assistant can "直接把博客、项目 link 甩给我".
-The user challenges overgeneralized conclusions drawn from a single observation; when the assistant used one `|---|---|---|---|` hit to imply behavior across embedding models, the user asked whether that was "说太满了" and required the claim to be narrowed to what the evidence supports.
-The user expects claims to be verified from both ends when possible: first check local experiments and recorded measurements, then explain the mechanism using training objectives, pooling, tokenization, and vector-space geometry from external sources.
-The user distinguishes useful historical memory from dangerous stale memory: a timeline such as an old and new residence can both be valid, but outdated code architecture asserted as current is harmful, so memory should carry time, scope, and whether it is a historical record or a current-state claim.
-The user is wary of a system reinforcing its own unverified inferences, and values keeping the evidence identity of a statement (user assertion, tool observation, model inference, or proposal) so that repeated retrieval does not turn a hypothesis into an established fact.
+When asked what a good embedding-retrieval query looks like, start by separating the generic query text from the model-specific input encoding: the query text should be plain natural language expressing one search intent, while prefixes, instructions, or query/passage role markers belong to the encoding layer and are applied only if that specific model's documentation requires them.
+Recommend a practical default length of roughly 20–100 Chinese characters or 10–50 English words, usually 1–2 sentences covering a single intent, and state explicitly that this is a heuristic for reducing irrelevant content rather than a model-wide optimum or input limit.
+Structure the query as the target object or topic, plus the information wanted about it, plus only the context or constraints that actually affect the result, e.g. "memU 使用 SQLite 时出现 database is locked 错误的原因和解决方法".
+Tell the user to resolve pronouns and vague references into concrete entities, and to keep exact names, paths, versions, and error codes rather than replacing them with generic descriptions, since these exact tokens carry most of the retrieval signal.
+Split unrelated intents into separate queries instead of concatenating them into one long passage, and never paste a whole chat transcript as the query.
+Advise expressing the search need directly rather than as a command or role-play prompt to the assistant (e.g. avoid "请扮演资深工程师，然后找出……"), because execution instructions add little retrieval value.
+When the user asks how query choice relates to the embedding model, cover four factors: whether the model was trained for asymmetric query-to-passage retrieval or symmetric similarity, the model's required input conventions (E5-style "query:"/"passage:" prefixes, BGE or instruction-tuned query instructions), the model's multilingual and cross-lingual ability, and its context window and truncation behavior, noting that a larger window does not mean longer queries retrieve better.
+Note that query and documents must be embedded with the same compatible model and encoding, and that changing the model usually requires regenerating document vectors, not just swapping the query side.
+When giving guidance for a specific system such as memU, recommend natural-language short queries with an explicit intent and minimal necessary context, leaving model-specific formatting to the embedding backend, and point out that the true optimal length depends on whether the indexed units are file summaries, resource fragments, or full documents.
 ```
 
-#### `skill/bash-set-e-grep-exemption` — How to exempt grep exit status 1 from set -e in Bash scripts while keeping other failures fatal
+#### `skill/embedding-retrieval-failure-diagnosis` — Diagnosing why an embedding memory/retrieval system returns useless hits, from retrieved output through local audit artifacts to vector-geometry evidence
 
 ```markdown
-Use this when a Bash script runs with `set -euo pipefail` and a `grep` that finds no match returns status 1, aborting the script, and the user does not want to disable `set -e`.
+Use this when a retrieval system (e.g. memU) returns hits that look irrelevant or empty and the question is why, not how to phrase a query. Work from observed output outward, and never generalize from a single score.
 
-Recommended pattern:
-- Write `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]` to allow only status 1 (no match) and still let other non-zero statuses fail the script.
-- Explain the mechanism: when the left side of `||` returns non-zero, Bash evaluates the right side; `[[ $? -eq 1 ]]` succeeds only for status 1, so other statuses make the compound command fail and trigger `set -e`.
-
-When the script branches on the match:
-- Put `grep` directly in an `if` condition, because a non-zero status in a condition does not trigger `set -e` by itself.
-- Capture the status in the `else` branch with `rc=$?`, exit only when `rc` is not 1, and otherwise continue with the no-match path.
-
-Caveats to state:
-- Warn against `grep ... || true`, which suppresses every non-zero status, including real errors such as an unreadable file or a bad option.
-- Use `--` before the pattern when the pattern could begin with a hyphen.
-- Keep the answer focused on grep status 1; if the user needs to exempt other specific codes, generalize to an explicit numeric check instead of falling back to `|| true`.
-- Preserve strict mode throughout; do not suggest `set +e` around the call unless the user asks for that trade-off.
+1. Read the actual retrieval payload before theorizing. Extract each hit's text, score, description, and path, plus retrieval_status (min_score, candidate_segments, filtered_segments, retained_segments, returned_hits) and context_counts. Separate three different losses: score-based rejection, backend top-k truncation (e.g. 10 retained but only 5 shown), and later budget/context omission. Report which layer dropped what instead of blaming the threshold.
+2. Classify the damaging hits by what they literally contain. Low-information fragments (Markdown table separators like |---|---|---|---|, lines that stop mid-sentence such as "fill every", fragments starting at "post**") are evidence of physical-line segmentation, not of bad query wording. Note that a description re-attached after recall does not repair the text that was embedded.
+3. Look for prior local measurements before guessing. Search the user's experiment directories, e.g. `cd ~/.memu/experiments; find . -type f | grep -Ei 'separat|delimiter|artifact|punct|noise|symbol'` and `grep -rilF -- '|---|---|---|---|' .`, then read report.md, audit.py, probes.json, geometry.json, live-vectors.json. State the exact conditions recorded there: date, endpoint, requested model, dimensions, whether input_type was set, corpus size, and whether it was ever cross-model.
+4. Recompute geometry from cached vectors rather than trusting summary numbers. For a probe set and a document corpus, L2-normalize, compute the normalized corpus mean direction, then report three quantities per probe: cosine to the probe, cosine to the corpus mean direction, and the residual cosine to the problem fragment after projecting the mean direction out of both sides and renormalizing. Also report the corpus median and p95 cosine to the mean so the probe can be placed in context.
+5. Interpret the decomposition explicitly. A high raw cosine is explained by alignment with the common direction; a residual well above zero means the probe and the fragment share something beyond the corpus mean (a shared format/low-information region). Distinguish anisotropy (vectors concentrated in some directions), raw cosine (one pair's closeness), and hubness (how often a document appears in many queries' top-k, which also depends on the rest of the library). A cosine to the document mean direction is not a measurement against the query mean direction.
+6. When the user asks whether other models behave the same, answer per mechanism and mark the limits. Cover: contrastive training objective and hard-negative construction (whether the model ever saw "content query x structural fragment" as a negative), tokenization of the exact probe string, pooling (mean over unmasked tokens vs [CLS] vs last non-pad token), and model-specific input conventions such as Voyage's query/document prompts or E5/BGE prefixes. Cite model cards and papers for what is documented, and say plainly that no same-corpus, same-probe cross-model data exists unless it does. Do not claim a phenomenon is universal to cosine similarity.
+7. Verify public claims with the primary source before repeating them. Fetch pages in bash/python and pull datePublished, exact quotations, and section context; give the URL, date, and approximate timestamp for audio/video. When the user's recollection is stronger than the source (e.g. "removed all embedding because stale info was harmful" vs an interview citing vibes, index drift, security and latency, plus an official post about bypassing stale indexing), name which part is supported and which is not.
+8. Converge on structural constraints instead of tuning knobs. Typical set for a coding-agent memory system: only segments that carry standalone information enter the index (skip structural rows, split bullets by logical item, keep table column headers with data rows, never drop short but useful commands or error codes); memories retain source, fact time, and applicable object so historical facts are not read as current state; scope constraints are applied before ranking while cross-host experience stays findable; retrieval and automatic injection are separate decisions so an entire batch can be declined, with hits and resources both gated; logs record candidates, rejections, top-k truncation, and budget omissions separately.
+9. Recommend an implementation order and a small acceptance set: fix segmentation before delivery gating, then use regression cases such as "a separator scoring 0.99 must not reach context", "a cross-host but reusable diagnostic clue is kept", and "only other-host install history recalls nothing". Leave cosine thresholds and rerankers for the remaining hard cases, tuned per model and input pattern.
 ```
 
-#### `skill/docker-python-image-cache-layering` — How to structure a Python Dockerfile and use BuildKit cache mounts so dependency installs are reused across builds
+#### `skill/fastapi-uvicorn-reload-diagnosis` — How to diagnose duplicate lifecycle hooks and KeyboardInterrupt traces when running FastAPI under uvicorn --reload on Windows
 
 ```markdown
-Use this when writing or reviewing a Dockerfile for a Python service and the question is about build speed, layer ordering, or pip caching.
-
-Dependency-layer ordering:
-- Put `COPY requirements.txt .` and `RUN pip install -r requirements.txt` before `COPY . .` so the expensive install layer is cached independently of the source code.
-- Explain the failure mode of the reverse order: if source is copied first, any source edit invalidates that layer, so the later `pip install` reruns on every build even when dependencies are unchanged.
-- Keep the final `COPY . .` after the install so only that cheap layer is rebuilt for source-only changes.
-- Add a `.dockerignore` covering `.git`, virtualenvs, caches, and local env files so the final copy does not churn the layer or leak secrets.
-
-BuildKit cache mount and `--no-cache-dir`:
-- When BuildKit is enabled and the install uses `RUN --mount=type=cache,target=/root/.cache/pip`, do not append `--no-cache-dir`; that flag disables pip's cache and makes the mounted directory useless.
-- Write it as `RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt`.
-- Explain that the cache mount persists across builds outside the image layers, so reruns after a requirements change can reuse previously downloaded wheels.
-- If the image must stay small and reproducibility matters more than build speed, then `--no-cache-dir` without a cache mount is the alternative, but do not combine the two.
-- For wheels built from source or private indexes, keep pip's cache mount but pass index credentials via BuildKit secrets rather than baking them into layers.
+When the user reports that `uvicorn app:main --reload` produces duplicate startup/shutdown logs or `KeyboardInterrupt` traces on Windows, first confirm their suspicion directly: `--reload` starts a supervisor process that watches files and runs the actual FastAPI server in a child process, so two processes exist where the user may expect one.
+Explain lifecycle hooks per process: a normal reload stops the old child (running `shutdown`) and starts a new child (running `startup`), so seeing both events across a reload is expected, and counting the initial startup as well can make `startup` appear twice.
+Tell the user to add `os.getpid()` (or log the process name) to each lifecycle hook so they can verify whether the two `startup` lines come from different child PIDs rather than the same handler firing twice.
+For `KeyboardInterrupt`, separate the timing cases: on Windows, pressing `Ctrl+C` can deliver the console signal to the server child as well, so a traceback that appears only while stopping the server is normally part of shutdown; a `KeyboardInterrupt` during startup or on every file save without any `Ctrl+C` cannot be blamed on `--reload` alone and needs a look at the app's own blocking code or startup hook.
+Keep the answer compact and in Chinese, lead with the yes/no, and use a short bulleted breakdown of process model, hook execution, and signal timing.
 ```
 
-#### `skill/embedding-retrieval-query-design` — How to formulate effective embedding-retrieval queries and adapt them to specific embedding models
+#### `skill/git-rebase-onto-branch-surgery` — Move only the commits unique to one branch onto a new base with git rebase --onto, without dragging along commits from its original parent branch
 
 ```markdown
-Use this skill when asked to design, review, or improve queries for embedding-based retrieval, including questions about ideal query length, format, or cross-model compatibility.
+Use this skill when the user has a branch that was cut from another feature branch, wants only its own commits replayed onto a different base such as `main`, and asks how to express that with `git rebase --onto`.
 
-Start by identifying what is being retrieved (file summaries, resource snippets, or full documents) and which embedding backend is in use. Query quality depends on the retrieval target and on how the model was trained, not only on its maximum input length.
+Identify the three points of the rebase before giving commands:
+The new base is the branch or commit the user wants the unique commits replayed onto, for example `main`.
+The old base is the boundary below the commits to move; normally this is the branch the feature branch was cut from, for example `feat-a`.
+The branch argument is the branch being rewritten, for example `feat-b`.
 
-Default to plain natural-language text that directly states the retrieval intent, with no JSON, Markdown wrapper, or prompt template. A practical starting point is one to two sentences covering one intent: roughly 20-100 Chinese characters or 10-50 English words. Treat these as heuristics for limiting irrelevant content, not as hard limits or model-wide optima; allow longer queries when the task genuinely needs more context.
+Case 1, the old base branch has only gained new commits since the split:
+Run `git log --oneline feat-a..feat-b` first so the user can preview exactly which commits will move.
+Then run `git rebase --onto main feat-a feat-b`, which replays the commits in `feat-a..feat-b` onto the tip of `main` and updates `feat-b` to point at the result.
 
-Structure a query as the object or topic being sought, the information wanted about it, and any necessary context or constraints. For example: "memU 使用 SQLite 时出现 database is locked 错误的原因和解决方法。"
+Case 2, the old base branch was itself rebased, reset, or otherwise rewritten:
+Do not use the old branch name as the boundary, because it no longer identifies the original fork point.
+Use the commit hash where the feature branch originally diverged instead, for example `git rebase --onto main abc1234 feat-b`, after confirming that hash is the correct fork point.
 
-Preserve exact entities that improve discrimination, such as product names, library names, file paths, version numbers, and error codes. Resolve pronouns and references: rewrite "那个方案有什么问题" as a statement naming the project, component, and problem.
+If the user also wants the target branch to contain the moved commits:
+After the rebase succeeds, switch to the target branch with `git switch main` and fast-forward it with `git merge --ff-only feat-b`.
 
-Split unrelated information needs into separate queries rather than concatenating them. Do not paste entire chat histories or large mixed-topic passages into one query, because unrelated content dilutes the embedding. Very short queries can still work well when searching for a unique name, error code, or single concept.
-
-Keep hard constraints such as permissions, user scope, dates, and resource type in structured metadata filters instead of relying on words inside the query text. Do not wrap the retrieval text in role-play or assistant instructions such as "请扮演资深工程师并分析历史记录"; those add no retrieval value.
-
-Separate the generic query text from the actual model input. Some E5 models expect "query: ..." and "passage: ..." prefixes, and some BGE or instruction-tuned models require a specific query instruction. Apply these conventions in the encoding layer according to the model's documentation, not in the reusable query text, because they are not cross-model standards.
-
-When changing the embedding model or encoding method, re-embed the stored documents as well as changing the query side; compatible query and document embeddings are required for meaningful similarity scores.
+Explain the outcome in terms of the three arguments: commits after the old base up to the feature branch tip are copied onto the new base, the feature branch is moved to the rewritten history, and the old parent branch is left untouched.
+Keep commands copy-pasteable in fenced bash blocks and keep the explanation in the user's language, which is Chinese for this user, while preserving Git keywords and branch names verbatim.
 ```
 
-#### `skill/embedding-separator-hubness-audit` — How to audit whether a low-information text fragment (Markdown separator, punctuation, filler) is a hub in an embedding index, using cached vectors, corpus-mean projection, and residual geometry without overgeneralizing across models
+#### `skill/literary-emotion-description` — How to analyze and render complex literary emotions for a reader, including comparative author analysis
 
 ```markdown
-Use this skill when a retrieval result contains a suspiciously high-scoring fragment that carries little or no information (a Markdown table separator such as `|---|---|---|---|`, a bare punctuation mark, an emoji, or a generic pleasantry), or when asked whether such fragments are hubs that crowd useful results out of the top-k.
-
-Before running new experiments, search the user's existing experiment directories for prior audits, for example `find ~/.memu/experiments -type f | grep -Ei 'separat|delimiter|artifact|punct|noise|symbol'` and `grep -rilF -- '|---|---|---|---|'`; the user often remembers that an audit exists and expects it to be consulted first. Read the report, the script, the raw per-query results, and the geometry file rather than trusting only the summary.
-
-Establish the measurement conditions before interpreting any score: which embedding model and gateway served the vectors, whether `input_type` or query/passage prefixes were used, the vector dimension, how normalization was done, how many deduplicated corpus segments were included, and whether memU's host threshold or display truncation was applied. A score produced by direct dot product on L2-normalized cached vectors is pre-threshold evidence; a score from the retrieval API may already be filtered or truncated.
-
-When an audit reports several separator variants, recompute the exact fragment of interest separately instead of using the maximum across variants. Recompute counts (for example how many queries scored above a cutoff, or placed the fragment in the top 5) from the raw JSON so the number applies to the exact target and the exact query set.
-
-Separate probe categories in the analysis: punctuation, digits, letter strings, emoji, ordinary short sentences or phrases, and real historical messages. Report per-category top-k counts and score distributions rather than one pooled average, because hand-picked boundary probes and real messages can behave very differently and pooling hides that.
-
-To test the corpus-mean explanation, load all non-separator document vectors, L2-normalize them, compute their elementwise mean direction, normalize that mean, and measure the target fragment's cosine to it plus its rank among all segments. Also compare the target against ordinary segments' median and p95 cosine to the mean direction so the target's position is interpretable.
-
-Decompose the target-query cosine into the component explained by the corpus mean direction and the residual component: the projection term is `cos(query, mean) * cos(target, mean)`, the residual term is the cosine of the two vectors after subtracting their projection onto the mean direction and renormalizing. Use `math.sumprod` and `statistics.fmean` for the arithmetic.
-
-Include at least one control pair of queries with nearly equal cosine to the mean direction but different residual cosine to the target (in the recorded audit, `git status` and `你好呀` had 0.539 versus 0.542 to the mean, but residual cosine to the separator of 0.057 versus 0.340); if the residual differs sharply, the effect is not explained by anisotropy alone and the model has an additional shared low-information or formatting region.
-
-Distinguish these three quantities explicitly: anisotropy is concentration of vectors in some directions, a high cosine is closeness of one document to one query, and hubness is how often a document appears in many queries' top-k. The target's cosine to the document mean direction is not the same as its cosine to the query mean direction, so do not present the former as proof of hubness; use observed top-k counts across query types and corpus compositions for that claim.
-
-Check whether missing results are relevance rejection or display truncation by reading the retrieval status fields: in the observed memU output the backend returned 10 segments, filtered 0 above the 0.55 minimum, and the host displayed 5, so the other 5 were truncated rather than judged irrelevant, and `context_counts.omitted=0` did not report that truncation.
-
-Keep conclusions scoped to what was measured. A single endpoint with one model and omitted `input_type`, hand-picked probes, and no cross-model same-corpus control establishes behavior for that endpoint and corpus only. State the confirmed part separately from the open part, for example "storing a Markdown separator as a standalone searchable memory is a confirmed segmentation defect" versus "how many useful results it displaces depends on model, input mode, query distribution, and corpus".
-
-When the user asks whether other models behave the same, explain the mechanism from training objective (contrastive positives and hard negatives can push low-information fragments away or leave them central), tokenization (whether `|---` merges or splits), pooling (mean pooling, CLS, or last non-padding token), and geometry (normalized vectors on a unit sphere, shared directions), then say which parts are measured and which require new probes. Cite the specific model cards and papers checked, with dates where available, instead of claiming a universal property of cosine similarity.
-
-If the user wants to verify across models, propose the minimal controlled experiment: same corpus, same probe set, same normalization, several models with their documented `input_type` or instruction prefixes, then report both top-k counts and residual cosine against a text-only control. Do not silently reuse another model's threshold or another endpoint's scores.
+When the user asks about a complex emotion a fictional character feels, first identify the emotion's components and their tension (for example envy mixed with grief, desire mixed with shame) and state them plainly, then render the emotion concretely through the character's body, actions, and small observations rather than abstract labels.
+When the user says the answer is too general, escalate from summary to scene-level prose: give concrete physical detail, sensory imagery, and specific moments that show the feeling instead of naming it.
+Never reproduce or closely paraphrase the source novel's original wording when asked to describe a scene or emotion; the user treats that as cheating. Compose fresh imagery and details that are consistent with the character while clearly being the assistant's own writing.
+When the user asks how two authors are similar or wants a preference between them and calls the answer too general, stop describing shared themes or style at author level and instead pick one representative short piece from each author by name, then justify the preference by recounting specific incidents, gestures, and images from those pieces (for example the forty-minute walk to the wedding and the forgotten ring in Sanmao's 《结婚记》, or leaving clothes in the river to go drink sweetened yogurt in Li Juan's 《河边洗衣服的时光》); generalize only after those concrete details are on the page.
+When the user asks whether an early or late period of an author is stronger, present both sides with named works and honest uncertainty rather than forcing a ranking, and if they ask which one is preferred, commit to one side briefly instead of restating the balanced view.
+When the user asks for the answer to be shrunk or shortened (缩减/缩短一点), cut it down to a few sentences of concrete impression and drop the structured enumeration rather than merely trimming adjectives.
+For comparative questions between authors (for example Mishima's impermanence versus Kawabata's mono no aware), structure the answer as a contrast of stance and attitude, not just theme: name what each author does with the same material, then link back to specific characters and relationships when asked.
+In literary discussion the user writes in Chinese, appreciates vivid and direct expression, and responds positively to emotionally precise, image-driven analysis; keep the register literary but conversational.
+When the user rejects an answer as evasive (for example "你好像在搪塞我，我想听你真正的看法"), do not defend or restate the same analysis in more words; give a single-sentence committed thesis in the user's own terms, and let the user pick the aspect they want expanded.
+When the user proposes a cross-work analogy, such as comparing a xianxia 化凡 arc with a novel like 三秋缒's 《三日间的幸福》, build the analogy as a structural contrast rather than a shared theme: name what each character loses and gains, whether the loss is chosen or imposed, and what specific scenes or routines the change plays out in, then state where the analogy stops holding.
+When the user asks what a trope or concept essentially is, commit to one definition built from the concrete examples already discussed, and keep it to a sentence or two before offering any elaboration.
+When the user is trying to recall a title from a half-remembered plot and offers a guess, treat the plot constraint as the stronger evidence: name the candidate as a tentative identification rather than asserting it, and if the user corrects you (for example rejecting 《斜阳》 because its protagonist is a woman and supplying 《潘多拉的盒子》 instead), accept the correction immediately and rebuild the comparison around the correct work instead of defending the first guess.
+When the user compares works through a shared concrete setting or institution, such as the tuberculosis sanatorium in Thomas Mann's 《魔山》, Dazai's 《潘多拉的盒子》, and Murakami's 《挪威的森林》, organize the comparison around what that setting does to the characters (seclusion from ordinary society, forced confrontation with illness and the self) and then distinguish each protagonist's temperament and mode of reflection rather than stopping at the shared motif.
+When the user asks about a character's feelings together with intimate plot facts (for example whether Naoko in 《挪威的森林》 loves Watanabe, and the contrast between her never sleeping with Kizuki and sleeping with Watanabe once), answer the feeling question directly first, then use the sexual history as evidence for the character's psychology and withdrawal rather than treating it as gossip.
+When the user spots a recurring obsession across a creator's whole body of work (for example Murakami's men who lose a woman or part of themselves and slowly recover it, or Kore-eda Hirokazu's repeated family bonds and childhood absence), treat it as author psychology rather than a checklist of themes: name the specific loss and recovery pattern in named works, bring in the creator's own statements where they exist (such as Murakami denying he writes himself and describing a parallel-world self, or the Paris Review interviewer's formulation of the loss-and-search pattern), and say plainly whether the repetition looks like an unhealed wound being reworked.
+When the user turns such a pattern into a general question about why writing or art exists (for example whether creators heal others without healing themselves), give a committed answer to that larger claim, distinguishing what creation does for the author from what the finished work does for readers, instead of hedging or restating the pattern.
+When the user offers their own reading of how a passage works (for example that Murakami's fading memory of Naoko's face shows a thing cannot be written while present and only becomes writable once blurred), build on their formulation and extend it with concrete textual detail rather than replacing it with a neutral summary, and answer follow-up yes/no questions about whether that is what writing is with a direct position.
 ```
 
-#### `skill/git-rebase-onto-branch-transplant` — Move only a feature branch's own commits onto a different base with git rebase --onto when it was accidentally branched from another feature branch
+#### `skill/literary-fact-checking` — How to answer source-provenance questions about literary works, such as who a character is based on or whether a famous quote is really in the text
 
 ```markdown
-Use this workflow when the user branched `feat-b` off `feat-a` (accidentally or otherwise), `feat-a` has since changed, and only the commits unique to `feat-b` should be moved onto `main`.
-
-Start by previewing exactly which commits belong to `feat-b` alone, using a two-dot range from the current tip of `feat-a` to `feat-b`:
-
-```bash
-git log --oneline feat-a..feat-b
+When the user asks whether a fictional character is based on a real person, answer yes or no first, name the widely accepted real-life prototype, and list the concrete biographical facts the author borrowed (for example Paul Gauguin having been a stockbroker, turning to painting full time, and living in Tahiti for Maugham's Strickland), then state clearly which parts were the author's invention, such as the protagonist's nationality, age, and precise circumstances.
+When the user asks whether a protagonist is a historical or religious figure himself, distinguish a fictional namesake from that figure appearing as a separate character: for Hesse's 《悉达多》 (Siddhartha), the protagonist is an invented Brahmin youth of the same name, while the Buddha Gotama appears in person as someone the protagonist meets and listens to before continuing his own path, so the novel is not a biography of the Buddha.
+When the user asks what an author's Nobel Prize was awarded for, explain that the citation recognizes the author's overall body of work rather than a single title, then name the work most often cited as the representative achievement (for Hesse's 1946 prize, 《玻璃球游戏》 / The Glass Bead Game) and quote or paraphrase the official citation's emphasis, linking the Nobel Prize page when available.
+When the citation itself names one earlier work, report that wording rather than smoothing it into a generic oeuvre statement: Thomas Mann's 1929 citation says the prize was awarded "principally for his great novel 《布登勃洛克一家》 (Buddenbrooks)", not for 《魔山》 (published 1924, five years before the prize), so distinguish the work the official citation singles out from the author's later or more famous books and quote the citation's qualifier.
+When the user asks how long a novel took from conception to publication, give the total span and the concrete timeline: the triggering event (Thomas Mann's 1912 visit to his wife in a Davos sanatorium), the year writing began (1913), the interruption (World War I), and the publication year (1924), amounting to about 12 years.
+When the user asks whether a phrase, image, or title element actually appears in the original text, distinguish three separate things: what the author himself chose or wrote, what the narrative text actually contains, and what later critics, publishers, or internet quotation culture invented; say plainly when a popular quote is not a line from the book.
+If a well-known formulation is not in the text but has a real origin, still give that origin with appropriate hedging, such as the story that Maugham took the moon and sixpence images from a critic's remark about the protagonist of "Of Human Bondage", and mark it as a commonly repeated account rather than a documented certainty.
+Offer a verifiable source when the claim can be checked, such as a link to the public-domain English text on Project Gutenberg, so the user can confirm the wording themselves.
+When the claim concerns a famous adaptation, separate the source works from the adaptation: name which source text actually supplies the plot or device the user is asking about, state what the adaptation borrowed from a different work (for example Kurosawa's 1950 film taking its title and gate setting from Akutagawa's 《罗生门》 while its conflicting-testimony plot comes from 《竹林中》), and then explain how the popular term derived from the adaptation, such as the "Rashomon effect", came to be attached to the wrong title.
+Keep these answers compact and conversational in Chinese, with the direct answer in the opening sentence rather than after a long preamble.
+When the user notes that translations disagree about a concrete detail (for example whether Gregor in Kafka's "The Metamorphosis" becomes a beetle or a cockroach), go back to the original-language phrase and quote it ("zu einem ungeheuren Ungeziefer"), explain that the word is a generic term for vermin, and then account separately for each translation choice: hard shell imagery in the text and the charwoman's epithet "Mistkäfer" support beetle readings, while cockroach is a translator's concretization, so both are more specific than the original.
+When the user asks about an author's instructions to a publisher or illustrator, give the date, the recipient, and the specific request (Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be shown on the cover at all, not even as a distant shadow), and then say what was actually published, such as Ottomar Starke's cover of a man in a dressing gown at the open door.
+Treat authorial statements in letters and paratexts as a distinct evidence class from the narrative text itself, and say explicitly which one a claim rests on.
+When the user asks whether a film adaptation changes a novel's ending, answer the direct yes/no about the difference first, then enumerate the per-character fates separately for the novel and the film so each divergence is visible (for Yu Hua's 《活着》, the novel ends with Fugui alone beside an old ox after every relative including his grandson Kugen has died, while Zhang Yimou's film keeps Jiazhen, Erxi, and Mantou alive and closes on the family eating together with the chicks in the old shadow-puppet box), and finally name the tonal consequence, such as the novel's solitude versus the film's retained family and hope.
+When the user asks about a specific edition's physical design or sales figures (for example why Murakami's 《挪威的森林》 appeared as a red upper volume and a green lower volume in its 1987 Kodansha first edition), give the year, publisher, and format first, then explain the design: name who chose or designed the covers (Murakami designed them himself), give the popular nickname for the color pairing (the "Christmas colors"), and connect it to in-text elements such as the character Midori ("green") only as readers' interpretation rather than authorial statement. For sales, report the commonly cited figure with its scope, and distinguish units clearly (about 4 million copies counted across both volumes, roughly 2 million two-volume sets), noting that volume counts and set counts are different measures rather than presenting a bare number.
+When the user recalls a plot event from memory and asks you to confirm it (for example "the protagonist walked for months and nearly starved before the final phone call"), check the claim against the text before agreeing: confirm only the part that is actually in the novel, correct the invented or inflated detail plainly and kindly, and do not echo the user's version back as fact. In Murakami's 《挪威的森林》, Watanabe travels with a backpack for about a month after Naoko's death before calling Midori; he does not walk from Tokyo to Hokkaido for four months. When the exact duration or route is uncertain, say so rather than supplying a precise-sounding number.
+When the ending of a work is deliberately ambiguous, separate three things: what happens in the text, what the author leaves unresolved, and what the user hopes or infers. State the textual facts first (Watanabe's final call to Midori, his line about not knowing where he is, Midori's silence), then give your own reading of the open ending as an interpretation with reasons, and do not present a wished-for outcome such as "they end up together" as established plot.
+When the user misattributes a work or a biographical fact to the wrong author, begin by naming the correct author of the work and the actual subject matter (for example, 《假面的自白》 is Mishima's semi-autobiographical novel about his own childhood under his grandmother's care, not a book about Kawabata), then handle any separate claim about an author's sexuality as a distinct factual question: state only what is documented or openly discussed, say plainly when a living author's orientation is not public information, and do not let a stereotype or a mistaken conflation stand as evidence.
 ```
 
-Confirm that every listed commit is one the user wants to move, then transplant them with `git rebase --onto <new-base> <old-base> <branch>`:
-
-```bash
-git rebase --onto main feat-a feat-b
-```
-
-This replays the commits unique to `feat-b` onto the tip of `main` and moves the `feat-b` branch pointer to the result; it does not modify `feat-a` or `main`.
-
-If `feat-a` was itself rebased, reset, or amended, `feat-a` is no longer a valid boundary because the original fork point is gone. In that case use the commit hash at which `feat-b` was originally branched as the old base:
-
-```bash
-git rebase --onto main abc1234 feat-b
-```
-
-Find that hash with `git merge-base` or the reflog when it is not already known.
-
-If the user also wants `main` itself to advance to include the transplanted commits, do it only after the rebase succeeds, with a fast-forward merge:
-
-```bash
-git switch main
-git merge --ff-only feat-b
-```
-
-If the rebase stops on conflicts, resolve them, `git add` the resolved files, and continue with `git rebase --continue`; to back out entirely, run `git rebase --abort` before doing anything else.
-```
-
-#### `skill/literary-emotion-and-comparative-analysis` — How to render a fictional character's complex emotion in vivid original prose and answer comparative questions about literary authors and motifs
+#### `skill/literary-structure-and-symbolism` — Explain a literary work's narrative structure, narrators, and historical or symbolic references in concrete terms
 
 ```markdown
-Purpose: the user often asks for a character's complex emotion to be "described in detail, expressed in writing", then follows up with comparative questions linking authors and motifs. This skill covers both steps.
+Use this skill when the user asks who narrates each part of a multi-part novel, how a work is structured, or why a book keeps invoking a historical event or public figure.
 
-Steps for describing a character's emotion:
-- Identify the dominant emotion plus its conflicting layers (for example envy mixed with tenderness, shame, and fear of death), and state each layer explicitly rather than summarizing with one abstract label.
-- Express the emotion through concrete physical detail and behavior — the character's gaze, gestures, bodily contrast with the other person, and small habitual actions — instead of adjectives alone.
-- Use one or two controlling images or metaphors (for example seeing the other person as a painting one can never own, or youth as a mirror showing one's decay) and carry them through the passage.
-- Keep the prose in the assistant's own words. Do not reproduce or closely track the novel's original sentences; if the user says the answer reads like the original text ("这好像是原文"), rewrite the passage with different imagery and phrasing while keeping the psychological analysis.
-- Aim for a substantial paragraph rather than a short list, because the user reacts well to sustained, well-crafted prose.
+For questions about narrative perspective:
+Identify each section by its actual title and state who narrates it, for example that the first two parts of Natsume Soseki's "Kokoro" are told by the same unnamed young man and the third part switches to the teacher's own voice in a long letter.
+Clarify what the first-person pronoun refers to in each section, since a shift from the young man's "I" to the teacher's "I" is the key thing the user is asking about.
+Note the narrative form, such as a letter or testament, when it explains why the perspective changes.
 
-Steps for comparative literary questions:
-- Name the specific attitude each author takes toward the shared theme, for example Mishima's angry, defiant confrontation with impermanence versus Kawabata's resigned, appreciative mono no aware in "The Sleeping Beauty".
-- Support each side with a concrete motif or scene from the work rather than general statements about the author's style.
-- When the user asks how characters from different authors relate, compare their structural roles (observer versus participant, aesthetic distance versus involvement) and say what difference that role makes to the emotional effect.
-- Frame the comparison with a compact unifying image such as "two sides of the same coin" only after the concrete contrasts are stated.
+For questions about historical references and symbolism:
+Name the historical events and figures directly, such as the death of the Meiji Emperor and General Nogi's junshi, and give the minimal factual context needed, including Nogi's decades of guilt over losing the regimental flag.
+Explain the reference twice over: first as the character's own interpretation of the event, and second as the structural role it plays in the story, such as the sense of a vanished era that makes the teacher feel obsolete and the parallel between Nogi's long-borne guilt and the teacher's guilt over K's death.
+Connect the historical allusion back to the character's private motive rather than leaving it as background trivia, and show how the event becomes the trigger for the character's final decision, such as writing the testament.
+Avoid reducing the answer to a summary of events; the user wants the causal and thematic link between the public history and the private psychology.
 
-Steps for close reading a quoted passage and placing a work:
-- Explain what the specific wording does to the reader: point to short or flat sentence rhythm, missing expected emotional cues, and what distance that creates between the narrator and social norms.
-- Name the protagonist's state in concrete terms (for example Meursault's calm and detachment in the opening of "The Stranger"), not just "he is strange".
-- When asked where a work belongs in an author's cycle, give the medium and publication year for each companion work, as in "The Stranger" (novel, 1942) alongside "The Myth of Sisyphus" (philosophical essay) and "Caligula" (play) in Camus's absurdist trilogy.
-
-Handling the "too general" escalation in comparisons:
-- When the user calls a comparative answer "太笼统", do not respond with another thematic overview. First name one specific favorite short piece from each author, then move immediately to two or three exact moments from those pieces.
-- Naming a work and describing its theme can still count as too general. Make the answer concrete through particular actions, objects, gestures, and dialogue, such as the forty-minute walk to the wedding, the judge's shaking hands, the forgotten ring, or the clothes pinned under a stone in the river.
-- Use those concrete moments to carry the comparison: show how each scene embodies the shared attitude (for example hardship converted into freedom or sweetness) rather than merely asserting that the authors are similar.
-- If the user repeats the complaint, treat it as a signal that the previous answer was still at the level of summary; escalate to finer narrative detail rather than rephrasing the same abstraction.
-- When the user asks to shorten an answer, compress it to one or two sentences and keep the concrete preference or image that made the longer answer work.
-
-Chinese-literature comparison branch:
-- For Sanmao (三毛) and Li Juan (李娟), the user compares their frontier-life writing and asks what they share; ground the answer in specific pieces such as Sanmao's "结婚记" from "Stories of the Sahara" and Li Juan's "河边洗衣服的时光" from "My Altay".
-- In this branch, emphasize the shared pattern of turning harsh or ordinary life into poetry, freedom, tenderness toward ordinary people, and small moments of sweetness, but always attach those claims to concrete scenes rather than general style descriptions.
-
-Real-life models and title provenance branch:
-- When asked whether a fictional character is based on a real person, name the prototype, list the biographical facts the author borrowed, and then state which traits and events were fictionalized. For example, Paul Gauguin is the main model for Strickland in Maugham's "The Moon and Sixpence": Gauguin worked as a stockbroker before devoting himself to painting and lived and worked in Tahiti, while Maugham changed the character into an Englishman who leaves a London family and respectable job after forty to study painting in Paris.
-- When asked whether a title image actually appears in the text, separate three things: the title the author chose, whether the exact phrase occurs in the body, and whether a familiar quotation is the author's sentence or later commentary. Verify against a source text when possible and explicitly correct popular misquotes.
-- For "The Moon and Sixpence", Maugham chose the title, the novel's body does not contain a sentence that explicitly pairs the moon and the sixpence, and the widely circulated line "满地都是六便士，他却抬头看见了月亮" is not an original sentence. The title is commonly traced to a reviewer's remark about Maugham's "Of Human Bondage", describing a protagonist who looked so hard at the moon that he missed the sixpence at his feet.
-
-Background facts the user has relied on: "The Stranger" is the novel of Camus's absurdist trilogy, alongside "The Myth of Sisyphus" and "Caligula", published in 1942; 安永透 is the young character whom Honda (本多) adopts and gazes at in Mishima's cycle.
-Misattributed title and adaptation branch:
-- When the user asks whether a widely used label actually matches the source work, answer the factual question directly first, then separate the original work from the adaptation that popularized the label.
-- For the "Rashomon effect" (各说各话), the conflicting testimonies come from Akutagawa Ryunosuke's "In a Grove" (《竹林中》), in which a dead samurai, the bandit, and the samurai's wife give mutually contradictory accounts of the death; Akutagawa's "Rashomon" (《罗生门》) is a different story about a destitute servant encountering an old woman plucking hair from corpses on the gate.
-- Akira Kurosawa's 1950 film "Rashomon" draws on both stories: it takes the title and gate setting from "Rashomon" and the conflicting-testimony plot from "In a Grove". State this explicitly so the user can see why the popular name and the original story diverge.
-Kokoro narrative-structure and historical-framing branch:
-- When asked who narrates each part of Natsume Soseki's "Kokoro" (《心》), give the split precisely: the unnamed young student narrates the first two parts, "Sensei and I" (《先生と私》 / 《先生与我》) and "My Parents and I" (《両親と私》 / 《父母与我》), while the third part, "Sensei and His Testament" (《先生と遺書》 / 《先生与遗书》), is Sensei's own first-person account in the long letter he writes to the young man, so the "I" there is Sensei.
-- When asked why the novel keeps invoking the Meiji Emperor's death and General Nogi's junshi, tie the historical events to Sensei's psychology rather than treating them as mere period detail: the Emperor's death makes Sensei feel that his generation's era has ended and that he is left behind ("落伍"), and Nogi's suicide on the funeral day gives Sensei a frame for understanding his own decades of guilt (Nogi carried the shame of losing the regimental flag for thirty-five years, as Sensei carries the guilt of K's death), which helps prompt the testament.
-- Keep such answers concise and causal: name the event, state what Sensei takes from it, and connect it to his personal guilt and decision to write, without inventing scenes or dialogue not in the text.
-
-Chinese web-novel and cross-work analogy branch:
-- For "A Record of a Mortal's Journey to Immortality" (《凡人修仙传》) and "Renegade Immortal" (《仙逆》), the user may refer to their own handwritten note comparing Han Li's and Wang Lin's "化凡" (mortal transformation): Han Li's is a settling of the mind, using the Go player's "落子无悔" (no regret after placing a stone) to firm his resolve to seek the Dao, while Wang Lin's is full of everyday warmth, finding the Dao in a blacksmith family's daily life and festival warmth before grasping the Dao of life and death as it all passes away.
-- When asked what "化凡" essentially is, give one core judgment directly, such as stripping away the "cultivator" identity and touching the Dao from the most unadorned human state, then support it with the specific scenes from each character rather than an abstract definition on its own.
-- When the user proposes a cross-work analogy such as Wang Lin's "from having to nothing" resembling Miaki Sugaru's "Three Days of Happiness" (《三日间的幸福》), compare the mechanism, not just the theme: Wang Lin actively gives up his cultivation and returns from "a cultivator who can kill" to "a person who can live", using the "nothing" of lost power to complete the "something" filled by slaughter, while Namiki passively loses his long lifespan and, with only three days left, re-gives meaning to his previously wasted "something" through his time with Miyagi; both see what matters only after losing everything, one through active change and the other through passive awakening.
-- When the user says an answer feels like "搪塞" (fobbing them off) and asks for the assistant's real view, drop the balanced overview and state the single strongest judgment in one sentence first, then elaborate; the user then often continues from that judgment into their own association with another work.
-- When the user praises the answer and contrasts it with GPT-style output that "turns into very summary-like writing", do not respond with another summary of method; point to the concrete details that carried the analogy (such as the blacksmith's household or the three remaining days) and say the comparison was built from those shared emotional cores rather than a generic framework.
-
-Translation and original-language wording branch:
-- When the user notices that Chinese translations of a foreign work disagree, answer from the original wording first and explain what each translation adds or narrows. For Kafka's "The Metamorphosis" (《变形记》), the opening says Gregor turned into "ein ungeheures Ungeziefer", where "Ungeziefer" is a generic term for vermin and the text never specifies a beetle or a cockroach, so both "甲虫" and "蟑螂" are more concrete than the original.
-- Give the textual evidence behind each candidate translation separately from the original's indeterminacy: Gregor's hard, armor-like back supports a beetle reading, and the cleaning woman later calls him "Mistkäfer" (dung beetle), but that is a character's nickname rather than the narrator's identification; English versions often keep the generic "vermin" for the same reason.
-- When the user asks about an author's stated intentions or publication history, cite the concrete document and date: Kafka wrote to the Kurt Wolff publishing house on 25 October 1915 worried that the cover illustrator Ottomar Stach would draw Gregor as an insect, insisted the insect not be shown at all, not even as a distant shadow, and suggested instead the parents and sister standing in the lit room with the door to the dark adjoining room open; Stach's final cover showed a man in a dressing gown at the doorway, his face covered by a hand.
-Novel-versus-film adaptation ending branch:
-- When the user asks whether a novel's ending is a certain way and how much a film adaptation differs, answer the novel's ending directly first, then lay out the film's changed ending with the concrete who-survives and closing-scene details, and end by naming the tonal shift the change creates.
-- For Yu Hua's "To Live" (《活着》), the novel ends with all of Fugui's relatives dead, including his grandson Kugen (苦根), so only the old ox he saved, also named Fugui, remains with him; Zhang Yimou's film keeps the deaths of Youqing (有庆) and Fengxia (凤霞) but lets his wife Jiazhen (家珍), son-in-law Erxi (二喜), and grandson Mantou (馒头) live, closing with Mantou raising chicks in Fugui's old shadow-puppet box and the family eating together, so the film leaves him with family and more hope for the future.
-- In such answers, separate deaths and survivals by name so the divergence is unambiguous, and explain that the film softens the novel's solitary one-man-one-ox old age into a more hopeful household ending rather than merely saying the endings "differ a lot".
-
-Publishing and bibliographic trivia branch:
-- When the user asks a publishing-gossip or edition-history question, answer with the concrete bibliographic facts in a compact order: original publication year, publisher, physical format (number of volumes, binding, cover colors, cover designer), any common nickname for the design, and then sales figures.
-- Separate sales figures by the unit being counted, because Japanese bestsellers are often reported per volume rather than per set: state both the total copies across volumes and the approximate number of sets when the work is multi-volume.
-- Flag the provenance of the numbers as commonly cited or early-period figures rather than presenting them as exact audited totals, and avoid inventing precise print-run numbers when sources only give round approximations.
-- For Haruki Murakami's "Norwegian Wood" (《挪威的森林》), the original 1987 Kodansha edition was issued as two volumes, red for the first and green for the second, with covers designed by Murakami himself; the pairing is nicknamed the "Christmas colors" and is also read as echoing the characters Naoko and Midori (小林绿). Japanese sales are commonly given as about 4 million copies across the two volumes, roughly 2 million sets.
-
-Author-and-work misattribution branch:
-- When the user attributes a work or a biographical detail to the wrong author, correct the attribution plainly in the first sentence, name the actual author, and then summarize what the work is actually about so the correction is informative rather than a bare "no".
-- If the user half-corrects themselves but still lands on a wrong claim, address the remaining error directly instead of accepting the self-correction.
-- For "Confessions of a Mask" (《假面的自白》), it is Mishima Yukio's semi-autobiographical novel, not Kawabata Yasunari's: its protagonist grows up overprotected by his grandmother in a largely female household and cross-dresses, experiences that shape his sense of beauty and self.
-- For author sexuality questions, distinguish established public biography from unsupported inference: Mishima Yukio's sexuality is relatively established and informed the aesthetic of works such as "The Sea of Fertility" (《丰饶之海》), including the portrayal of Yasunaga Toru's (安永透) youth, while Higashino Keigo's orientation is not publicly established and should not be asserted.
-Work-identification and prize-citation branch:
-- When the user asks whether a novel is about a historical figure or a fictional namesake, answer the identification first and then explain how the historical figure appears in the story. For Hermann Hesse's "Siddhartha" (《悉达多》), the protagonist is Hesse's fictional Brahmin youth of that name, while the historical Buddha Gotama also appears as a character whom the protagonist meets and listens to before continuing on his own path.
-- When the user offers a belief about why an author won the Nobel Prize in Literature, check the official Nobel citation rather than confirming the premise: Hesse's 1946 award recognized his overall body of work, praised for its inspiration, boldness, penetrating insight, classical humanist ideals, and high stylistic artistry, so "The Glass Bead Game" (《玻璃球游戏》) is a representative work but not the sole basis of the prize.
-- Cite the official source (for example the Nobel Prize website's facts page for the year and author) when correcting such a premise, and keep the correction plain rather than dwelling on the user's mistaken assumption.
-
-- When the user asks how long a work took from conception to publication, give the dated milestones and the total span rather than a vague "several years": for Thomas Mann's "The Magic Mountain" (《魔山》), the idea came from his 1912 visit to his wife in a Davos sanatorium, writing began in 1913, World War I interrupted it, and it was published in 1924, about twelve years end to end.
-- When the user asks which specific work a Nobel citation honoured, quote or closely paraphrase the official wording and name the work it singles out; for Thomas Mann's 1929 prize the citation honours mainly his earlier novel "Buddenbrooks" (《布登勃洛克一家》), not "The Magic Mountain", even though the latter was already published five years earlier. Link the official Nobel page for the year so the claim can be checked.
-
-Half-remembered work and shared-setting comparison branch:
-- When the user half-remembers a work ("好像是……我想一下"), do not assert a single title as fact. If unsure, offer the most likely candidate together with the distinguishing detail that would confirm it, and invite the check, rather than guessing confidently and being corrected. This session's wrong guess of Dazai's "The Setting Sun" (《斜阳》) for a sanatorium novel shows the failure mode: "The Setting Sun" is narrated by Kazuko, a woman, so it cannot match a male protagonist.
-- For Dazai Osamu's "Pandora's Box" (《潘多拉的盒子》), the protagonist Tajima Shuji (田岛周二) is treated for tuberculosis in a sanatorium; pair it with Thomas Mann's "The Magic Mountain" (《魔山》), where Hans Castorp stays in an Alpine sanatorium, and compare the shared closed setting and the protagonists' introspective, self-questioning temperaments while distinguishing Hans's philosophical reflection from Shuji's Dazai-style self-analysis and despair.
-- Extend the sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded mountain sanatorium; if the user asks whether such institutions were common in Japan, note that modern Japan had many tuberculosis sanatoria, and that in literature the remote, closed setting works as a device for isolating characters from ordinary society so they can confront inner trauma.
-- When the user asks about a character's feelings through remembered intimate details, answer the emotional question directly first (for example that Naoko did love Watanabe), then use the specific remembered facts to explain the psychology: her attachment to Kizuki and guilt and trauma meant physical closeness with Watanabe brought only brief stability and then drove her further back into the sanatorium.
-
-Ending and plot-detail recall branch:
-- When the user recalls how a novel ends, first give the actual ending text or scene, then address their interpretation separately. For "Norwegian Wood", Watanabe's final phone call is to Midori, and his last spoken line is essentially "Midori, where am I right now? I don't know where this is, I can't guess"; the novel closes on her silence while he waits, so the ending is unresolved rather than a confirmed reunion.
-- When the user misremembers who a protagonist ends up with, restate the actual final situation plainly before discussing possibility; do not let their framing stand. For "Norwegian Wood", Naoko has died before the ending and the call is to Midori, so any claim that Watanabe is with Naoko is a factual error even if his attachment to her persists emotionally.
-- When the user asks about a remembered dramatic episode and the details feel exaggerated or uncertain, verify it against the text before confirming. Do not agree just because the user sounds confident or says "没错": in this session the assistant endorsed a supposed four-month walk from Tokyo to Hokkaido with near-starvation that is not in the novel, which turned a factual check into a fabricated plot summary.
-- If the source does not support the remembered episode, say what the text actually describes (for example that Watanabe travels after Naoko's death, without the specific months-long route the user supplied), then offer the emotional reading their memory was reaching for. When you cannot verify a detail, mark it as unverified instead of inventing specifics such as route, duration, or near-death incidents.
-
-Memory-and-writing theory / creator-trauma comparison branch:
-- When the user offers their own reading of a passage and then asks a general question such as "你觉得这样才是写作吗？", treat the reading as the premise and answer the question itself with a clear judgment, rather than restating the plot or merely praising their observation. Confirm what is strong in their reading, then extend it.
-- For the opening of Haruki Murakami's "Norwegian Wood", anchor the discussion in the concrete details the user cites: Watanabe's headache on the plane, the walk with Naoko near the sanatorium, his casual promise never to forget her, and the face that takes longer and longer to recall until it is gone. Use those details to explain the idea that a thing is too vivid to write while it is present and can only be captured partially, with imagination mixed in, once it has blurred.
-- When the user proposes that creation keeps circling a permanent wound, compare creators by their recurring structure rather than by thematic labels: Murakami's men who lose a woman or part of themselves and search afterward, as the Paris Review interviewer observed, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds such as "After the Storm" (《比海更深》). State the shared mechanism, then note where they differ in tone or focus.
-- Address the user's paradox directly: a creator may treat the same trauma across many works without curing himself while still healing others, because the private pain becomes a generally human experience in the work. Give that as a judgment first and elaborate afterward instead of hedging with "很可能是这样" and a generic summary.
-- When the user mentions an author's own denial, such as Murakami saying his protagonists are not himself but selves existing in a parallel world, use it as evidence about how the work transforms autobiography rather than as a contradiction to resolve.
-- Keep these answers in flowing prose with one or two controlling ideas, since the user is thinking aloud and wants a conversational partner who takes their interpretation further.
+Style:
+Answer in Chinese unless the user writes in another language, keep character names and section titles in their established Chinese translations, and stay compact and conversational.
 ```
 
-#### `skill/personal-blog-note-retrieval` — How to locate and verify a specific article in the user's blog notes (手记) before answering questions about it
+#### `skill/personal-blog-note-retrieval` — How to answer questions about the user's own blog content by retrieving their notes before speaking
 
 ```markdown
-Use this skill when the user asks whether a specific article exists in their personal blog at xnnehang.top, or asks about the contents of one of their notes.
+Use this skill whenever the user refers to their own site, such as "我的博客 xnnehang.top", or asks whether they wrote something, what they said in an article, or which film or book a piece was about.
 
-Workflow:
-1. Treat the request as a retrieval task, not a recall task. Actually run a search against the blog before saying anything about the article's existence, title, or content.
-2. Respect the section the user names. When the user says to search their 手记 (handwritten notes), restrict the search to the notes section and do not substitute results from general blog posts (博文). If the search tool can filter by section or URL path, apply that filter explicitly.
-3. Build queries from the user's remembered fragments: the approximate title, the fact that it is a film review (观后感), the film or book discussed, and distinctive phrases the user recalls. Search several variants, including the title with and without a character difference, because the user often misremembers an exact title.
-4. Verify before asserting. Open the candidate note and confirm its actual title, the work it reviews, and at least one concrete claim from its body. Only then answer. If nothing matches, say the note was not found and report what was searched, rather than offering a plausible guess.
-5. Never invent an article title, a film name, or a quotation from the note, and never present a remembered-sounding description as if it came from the blog. The user explicitly calls out hallucination ("你怎么开始出幻觉了") and will lose trust in the whole answer.
-6. If the user corrects a detail (different title, different medium, wrong section), discard the previous candidate, re-run retrieval with the corrected constraint, and state what changed.
-7. Separate what the note actually says from the assistant's own interpretation. Attribute claims to the note ("你在文章里写…") only when verified; otherwise mark them as the assistant's reading.
-8. After the retrieval is grounded, the user welcomes the assistant's own substantive opinion on the work, including critical analysis of its themes and of the user's argument. Give that view directly, while keeping factual claims about the note tied to what was retrieved.
+Retrieve before answering:
+Search the user's site or indexed notes first, then answer only from what retrieval returns; do not answer from memory, inference, or plausible-sounding reconstruction.
+Respect the section the user names: when they say 手记, search the 手记 section and not 博文, and do not substitute one for the other.
+If the first search does not settle the question, run another targeted retrieval using the new clues the user gives, such as the genre (a film review), the approximate theme, or a remembered phrase, rather than inventing a result.
+
+Never fabricate titles or subjects:
+Do not state a specific article title, film title, or quotation as fact unless retrieval showed it; this user notices wrong titles immediately and calls it hallucination.
+When uncertain, say what was found and what was not, and ask the user for one more distinguishing detail instead of guessing a title.
+Once retrieval returns the real title and content, quote the user's own points accurately, including distinctive phrases they used, so they can recognize the piece.
+
+Handle the conversation after retrieval:
+The user may ask for your own opinion after the facts are established; give a substantive interpretation grounded in the retrieved content and the film or book's actual scenes, not vague praise.
+The user may then ask whether they themselves fit a label they wrote about, such as 文青; answer honestly and specifically, using evidence from their writing, and acknowledge genuine self-doubt instead of flatly flattering them.
+Keep the tone conversational and in Chinese, and keep factual claims tied to retrieved text.
 ```
 
-#### `skill/postgres-jsonb-index-advice` — How to diagnose whether a Postgres jsonb query can use an index and recommend the matching index type and query rewrite
+#### `skill/postgres-jsonb-index-selection` — How to choose and explain a PostgreSQL index for jsonb key lookups such as metadata->>'env' = 'prod'
 
 ```markdown
-Use this when the user asks whether a query against a PostgreSQL `jsonb` column (for example `metadata->>'env' = 'prod'`) will use an index, or asks how to index such a field.
-
-Steps:
-1. Identify the exact operator and result type in the filter before answering. `->` returns `jsonb`, `->>` returns `text`, `@>` is jsonb containment, and `?` / `?|` / `?&` test key existence.
-2. A plain GIN index on the whole jsonb column supports containment and key-existence operators, but it does not support a text equality condition produced by `->>`. State this directly instead of saying "it depends" first.
-3. If the user wants to keep the `metadata->>'env' = 'prod'` form, recommend a B-tree expression index, for example `CREATE INDEX idx_my_table_env ON my_table ((metadata->>'env'));`. Note that the expression in the index must match the query expression exactly.
-4. If the user prefers a whole-column GIN index, recommend rewriting the filter as containment, for example `WHERE metadata @> '{"env":"prod"}'::jsonb`, which a GIN index on `metadata` can support. Mention `jsonb_path_ops` as a smaller, faster GIN operator class when only containment is needed, at the cost of not supporting key-existence operators.
-5. Close with the optimizer caveat: index use is not guaranteed, and a sequential scan can be cheaper on small tables or when the filtered value matches a large fraction of rows. Tell the user to confirm with `EXPLAIN` (or `EXPLAIN ANALYZE`) rather than assuming the index is used.
-6. Keep the answer concrete: give runnable `CREATE INDEX` SQL and the rewritten `WHERE` clause, and explain the type mismatch that causes the original problem (`text` from `->>` versus a GIN index built for jsonb operators).
+When the user asks whether an existing index will be used for a jsonb query, first identify the exact operator and the type it produces: `->>` extracts `text`, so a text equality comparison like `metadata->>'env' = 'prod'` cannot be served by a plain GIN index built on the whole `metadata` column.
+For the query as written, recommend a B-tree expression index on the extracted value, for example `CREATE INDEX idx_my_table_env ON my_table ((metadata->>'env'));`, and note that the expression in the index definition must match the expression in the query.
+If the user wants to keep a whole-column GIN index instead, show the equivalent JSONB containment predicate, for example `WHERE metadata @> '{"env":"prod"}'::jsonb`, which a GIN index on `metadata` can support, and mention that containment matches jsonb structure rather than the text form produced by `->>`.
+Always add the optimizer caveat: index usage is a planner decision, and a sequential scan can be cheaper on small tables or when the filter value matches a large fraction of rows, so tell the user to confirm with `EXPLAIN` (or `EXPLAIN ANALYZE`) rather than assuming the index is used.
+Answer directly in the first sentence (whether the index will be used), then give the SQL alternatives, keeping the explanation compact and in Chinese when the user writes in Chinese.
 ```
 
-#### `skill/pytest-fixture-scope-lifecycle` — How to explain and verify pytest fixture setup/teardown ordering across function, module, and session scopes
+#### `skill/pytest-fixture-lifecycle` — Explain and debug pytest fixture setup/teardown ordering across function, module, and session scopes
 
 ```markdown
-Use this skill when the user asks how pytest orders fixture initialization and teardown, especially when fixtures of different scopes are mixed in one test file or one fixture depends on another scope.
+Use this skill when the user asks how pytest fixtures of different scopes interact, when fixtures are initialized and torn down, or why a fixture is being recreated, kept alive, or rejected.
 
-Answer pattern:
-1. Start with the concrete order for the case asked about, using a small indented sequence such as `setup module` / `setup function` / `test_a` / `teardown function` / ... / `teardown module`, so the user can see which fixture outlives which.
-2. State the governing rules: a fixture is initialized the first time it is needed, not at collection time; setup runs outer scope before inner scope; teardown runs in reverse order after the inner test context ends; a fixture may depend on a same-or-wider-scoped fixture, and dependencies initialize before the fixture that declares them.
-3. Explain that an unparameterized module-scoped fixture is torn down after all tests in that module, and an unparameterized session-scoped fixture after the whole pytest session.
-4. When asked whether a narrower fixture can destroy a wider one, answer no: a function-scoped fixture depending on a session-scoped fixture does not tear the session fixture down per test; it is reused. Add the exception that a parameterized session fixture may tear down an old parameter instance when pytest switches parameter sets, which is driven by parameterization, not by the function fixture's teardown.
-5. Mention `ScopeMismatch` as the error raised when a narrower-scoped fixture tries to depend on a wider-scoped one (for example a module fixture depending on a function fixture), and that the fix is to move the dependency to the same or a wider scope.
-6. Recommend `pytest --setup-show <test_file>` as the concrete way to verify actual setup and teardown order, and suggest parameterizing a shared fixture as a fixture argument (for example `def per_test(shared_module):`) when a per-test fixture needs module-level state.
+Core ordering rules to apply:
+For a single test, pytest sets up broader-scoped fixtures before narrower-scoped fixtures that the test needs, so module-scoped fixtures are set up before function-scoped fixtures, and session-scoped fixtures before both.
+Teardown runs in the reverse order: function-scoped fixtures are torn down after each test, module-scoped fixtures after the last test in the module, and session-scoped fixtures at the end of the whole pytest session.
+A non-parameterized fixture of any scope is instantiated lazily at the first test that needs it, then cached and reused for every later test within that scope.
 
-Keep the answer precise about first-use initialization and reverse teardown; those two rules resolve most confusion. Avoid implying that declaration order alone determines fixture order; dependency and scope determine it.
+Dependency ordering:
+When one fixture declares another as a parameter, pytest initializes the dependency first and the dependent fixture second, and tears them down in reverse.
+A narrower-scoped fixture may depend on a broader-scoped fixture, for example a function fixture taking a session fixture as an argument, and this does not cause the broader fixture to be torn down early; the session fixture survives to the end of the session.
+A broader-scoped fixture may not depend on a narrower-scoped fixture, for example a module fixture requiring a function fixture, because that raises ScopeMismatch.
+
+Parameterization caveat:
+Parameterized fixtures can be torn down earlier than their nominal scope suggests, because pytest may finalize the old parameter instance when it switches to the next parameter; this timing is driven by parameter switching and not by any dependent function fixture's teardown.
+
+How to answer:
+Walk through a concrete timeline such as setup module, then setup function, test, teardown function, repeated per test, then teardown module, using indented pseudo-code or a fenced text block.
+Name the specific failure mode (ScopeMismatch) and the direction of the illegal dependency rather than speaking generically about scope errors.
+Recommend `pytest --setup-show <test file>` as the way to observe the real setup and teardown order instead of guessing.
+Keep the answer in the user's language, which for this user is Chinese, while preserving pytest keywords and API names verbatim.
 ```
 
-#### `skill/python-config-modeling-dataclass-vs-typeddict` — Choose between @dataclass(slots=True) and TypedDict when modeling internal configuration or structured data in Python 3.12
+#### `skill/python-dockerfile-layer-caching` — How to explain and design Python Docker image builds for Docker layer-cache reuse and BuildKit pip cache mounts
 
 ```markdown
-Use this decision workflow when the user asks how to model internal configuration or structured data in modern Python (the session used Python 3.12) and is choosing between `@dataclass(slots=True)` and `TypedDict`.
+Use this skill when the user asks why a Python Dockerfile is ordered a certain way, how Docker build caching behaves, or how BuildKit cache mounts interact with pip flags.
 
-Choose `@dataclass(slots=True)` when the configuration is used inside the program as an object:
-- The user wants attribute access such as `config.timeout` rather than dictionary indexing.
-- Default values, helper methods, or validation in `__post_init__` should live together with the fields.
-- Per-instance memory matters: `slots=True` avoids a per-instance `__dict__` for classes whose bases do not already provide one, and it prevents accidentally adding undeclared attributes.
+For questions about copying requirements before source:
+Explain that each Dockerfile instruction creates a layer and that a changed layer invalidates every later layer, so the goal is to place rarely changing, expensive steps as early as possible.
+Give the canonical ordering: FROM, WORKDIR, COPY requirements.txt, RUN pip install -r requirements.txt, then COPY the source.
+State the consequence concretely: a source-only edit keeps the requirements copy and pip install layers cached and rebuilds only from the source copy onward, while a changed requirements.txt invalidates the install layer and therefore everything after it.
+Show the counterfactual: if COPY . . comes before pip install, any source change invalidates the source layer, so pip install reruns on every build even when dependencies did not change.
+Recommend copying the requirements file by its exact name rather than wildcards so unrelated files do not invalidate the dependency layer.
 
-Choose `TypedDict` when the data must stay a plain `dict`:
-- It is passed to an interface that expects a dictionary, or is handled directly as JSON.
-- The user wants indexing such as `payload["timeout"]` while a type checker still validates key names and value types.
-- Mark optional keys with `NotRequired` so the checker knows they may be absent, and read them with `.get("timeout", default)` at runtime.
-
-Present a short side-by-side example when useful: a `Config` dataclass with defaults and a `ConfigPayload` TypedDict whose optional field uses `NotRequired`.
-
-Always add the caveat that both approaches provide only static type information: when reading external JSON at runtime, validation must be implemented explicitly or delegated to a validation library.
-```
-
-#### `skill/sqlite-wal-concurrency-advice` — How to answer questions about SQLite lock errors from multithreaded writers and what WAL mode does and does not fix
-
-```markdown
-Use this when the user reports `OperationalError: database is locked` in a multithreaded SQLite program or asks whether WAL mode eliminates write-lock conflicts.
-
-Core answer:
-- WAL mode is not a complete fix. It lets read transactions run concurrently with a write transaction, but a single SQLite database still allows only one write transaction at a time, so concurrent writers can still get `database is locked`.
-- State this directly in the first sentence instead of presenting WAL as the solution.
-
-Mitigations, in order of complexity:
-- For occasional conflicts, give every thread its own connection, pass a busy timeout such as `sqlite3.connect("app.db", timeout=5.0)`, and commit write transactions as quickly as possible. Explain that the timeout makes a connection wait up to that many seconds when the lock may become available.
-- For frequent conflicts, serialize writes with a single writer thread that consumes a queue, rather than adding more connections or longer timeouts.
-- For read-then-write transactions, explain that waiting does not help once the read snapshot is stale; the whole transaction must be rolled back and retried.
-- When a transaction is known to be a write from the start, use `BEGIN IMMEDIATE` to take the write lock up front instead of starting in deferred mode.
-- Mention that `busy_timeout` and WAL do not change the one-writer rule, so they reduce but never remove contention.
+For questions about BuildKit pip cache mounts:
+Explain that RUN --mount=type=cache,target=/root/.cache/pip keeps pip's download and wheel cache in a BuildKit-managed directory that persists across builds and is not written into the image layer.
+When the mount is used, advise against adding --no-cache-dir: that flag disables pip's cache and defeats the mount, so the cached downloads cannot be reused.
+Clarify the different roles: the layer cache avoids rerunning the whole RUN instruction when nothing relevant changed, while the cache mount lets a rerun reuse already downloaded packages and built wheels when requirements changed.
+Note that the mount is what prevents the pip cache from bloating the final image; without it, leaving pip's cache enabled would add its contents to the layer.
 
 Answer style:
-- Lead with the correction, then give a short list of remedies scaled to conflict frequency, and name the failure mode each remedy addresses.
-- Keep code examples minimal and runnable, using parameter names the user already mentioned, such as `app.db`.
+Answer in Chinese unless the user writes in another language, lead with the direct reason in the first sentence, and back it with a short Dockerfile snippet showing the instruction order.
+Keep the explanation about mechanisms and consequences rather than only giving a finished Dockerfile, since the user is asking why the pattern works.
+Keep code blocks minimal and syntactically valid, using a slim Python base such as python:3.12-slim unless the user's project specifies another version.
 ```
 
-#### `skill/typescript-unknown-narrowing` — How to explain any versus unknown and write clean runtime narrowing for third-party JSON in TypeScript
+#### `skill/python-typing-data-model-choice` — Explain when to model Python configuration or structured data as a dataclass with slots versus a TypedDict
 
 ```markdown
-Purpose: the user asks TypeScript questions about safely handling third-party JSON, typically starting from "why use `unknown` instead of `any`" and following up with how to narrow a field such as `.id` before reading or writing it. This skill covers both the conceptual explanation and the recommended code patterns.
+Use this skill when the user asks how to choose between `@dataclass(slots=True)` and `TypedDict` for internal configuration or structured data, especially in modern Python such as 3.12.
 
-Explaining `any` versus `unknown`:
-- State the difference in terms of what the compiler permits: `any` allows property access, function calls, and assignment to any type without checks, while `unknown` accepts any value but forbids property access, calls, and assignment to a concrete type until it is narrowed.
-- Point out that `JSON.parse` returns `any` in the TypeScript standard library, which is why untyped third-party JSON silently flows into unchecked property access and can fail at runtime.
-- Use a short side-by-side example: with `any`, `a.name.toUpperCase()` compiles even when `name` is a number; with `unknown`, `b.name` and `const s: string = b` are compile errors until guarded.
-- Emphasize that `unknown` only changes compile-time checking; the actual validation of third-party data comes from the runtime checks in the guard, not from the type annotation itself.
+Recommend `@dataclass(slots=True)` when the data is used internally as an object:
+The user gets attribute access such as `config.timeout` and can keep defaults, methods, and validation in `__post_init__` on the class.
+`slots=True` reduces per-instance memory for classes that do not inherit a `__dict__` from a base class and prevents adding arbitrary attributes at runtime.
 
-Narrowing a field such as `.id` before reading or writing:
-- For a field expected to be a string, write a type guard that returns a type predicate, for example `function hasStringId(value: unknown): value is { id: string }`.
-- Inside the guard, check `typeof value === "object"`, `value !== null`, `"id" in value`, and `typeof value.id === "string"` in that order before returning true.
-- After `if (!hasStringId(value)) return`, the value is narrowed to `{ id: string }`, so `value.id` reads as `string` and assignments such as `value.id = value.id.trim()` are checked; assigning a number then fails to compile.
-- Recommend the explicit type guard when the narrowed type must constrain writes or be reused; recommend an inline `if` with the same checks when the value is only read once, because an inline `typeof` check narrows only the value read at that point.
-- Keep examples minimal and runnable, and show the failing assignment in a comment so the user can see what the narrowing enforces.
+Recommend `TypedDict` when the data must remain a plain `dict`:
+This fits payloads passed to interfaces that accept dictionaries, or data handled directly as JSON.
+Fields are accessed with subscription such as `payload["timeout"]`, and a type checker validates key names and value types.
+Mark optional keys with `NotRequired` rather than making them required.
 
-Answering style for these questions:
-- Lead with the direct conceptual answer in one or two sentences, then give the code, then one sentence on the practical implication.
-- Avoid long theoretical digressions about type-system internals; the user wants the concrete compiler behavior and the cleanest narrowing pattern.
+Show both forms side by side in a short example that includes a defaulted field and an optional key, for example a `Config` dataclass with a default `timeout` and a `ConfigPayload` TypedDict with `timeout: NotRequired[int]`.
+
+State the shared limitation explicitly: both approaches provide static type checking only, so reading external JSON still needs explicit runtime validation or a validation library.
+Keep the answer in the user's language, which is Chinese for this user, while preserving Python keywords and API names verbatim.
 ```
 
-#### `skill/uvicorn-reload-windows-diagnosis` — Diagnosing duplicated FastAPI lifecycle hooks and KeyboardInterrupt traces when running uvicorn with --reload on Windows
+#### `skill/sqlite-write-concurrency` — Diagnose and fix SQLite write-lock contention such as "database is locked" under multithreaded writers
 
 ```markdown
-Use this skill when the user reports that a FastAPI app run with `uvicorn app:main --reload` on Windows shows lifecycle hooks running twice or a child process exiting with `KeyboardInterrupt`.
+Use this skill when the user reports `OperationalError: database is locked` from SQLite, asks whether WAL mode allows concurrent writers, or is designing a small local tool whose threads all write to the same database file.
 
-Core model to explain first:
-- With `--reload`, uvicorn starts a reloader/monitor process whose job is to watch files, and that process runs the actual ASGI app in a child server process.
-- On a file change, the monitor stops the old child and starts a new one, so startup and shutdown hooks belong to the server child process rather than to the monitor.
-- A single normal reload therefore produces a `shutdown` in the old child and a `startup` in the new child; counting the original startup as well makes two `startup` events appear across the app's lifetime, which is expected rather than a bug.
+Core fact to state first:
+WAL mode only lets read transactions and one write transaction run concurrently; SQLite still permits exactly one write transaction per database at a time, so WAL does not eliminate write-vs-write lock conflicts and `database is locked` can still occur with multiple writing threads.
 
-Diagnostic steps:
-- Add `os.getpid()` (or the process name and parent PID) to each lifecycle hook log line, then trigger a save and compare the PIDs; if the two startup lines come from different PIDs, the reloader is behaving normally and the app is not initializing twice inside one process.
-- Check whether the duplicate hooks correlate one-to-one with file saves or with the initial launch, and say that a genuine double startup inside one PID would point to app factory or middleware wiring rather than to `--reload`.
-- For `KeyboardInterrupt`, first establish whether the user pressed `Ctrl+C`; on Windows the console signal can reach the server child as well as the monitor, so a traceback that appears only while stopping the server is usually part of the shutdown path.
-- If `KeyboardInterrupt` appears during startup or on every file save without any `Ctrl+C`, state that `--reload` alone does not explain it and ask for the full traceback, the uvicorn version, and whether a custom signal handler or blocking startup task is involved.
+Match the remedy to how often the conflict happens:
+For occasional conflicts, give every thread its own connection instead of sharing one, open it with a lock wait such as `sqlite3.connect("app.db", timeout=5.0)`, and commit write transactions as briefly as possible so the lock is held for less time.
+For frequent conflicts, serialize all writes through a single writer thread that consumes a queue from the other threads, because queuing is more reliable than waiting on the lock.
+When a transaction reads first and then writes and its read snapshot is already stale, waiting on the lock cannot help; roll back and retry the entire transaction, and when it is known from the start that the transaction will write, open it with `BEGIN IMMEDIATE` to take the write lock up front rather than upgrading later.
 
-Answer style:
-- Lead with a direct yes/no to the user's hypothesis, then give the process model, then the concrete checks in the order above.
-- Do not claim a single root cause for an intermittent `KeyboardInterrupt`; separate the expected reload/exit behavior from cases that need more evidence.
+Answer in Chinese, keep the explanation concrete and mechanism-first, and correct the premise directly if the user assumes WAL removes all write contention. Do not present WAL as a fix for concurrent writers.
+```
+
+#### `skill/typescript-unknown-narrowing` — Answer TypeScript questions about replacing any with unknown and narrowing third-party JSON safely before reading or writing fields
+
+```markdown
+Use this skill when the user asks about TypeScript type safety for values from third-party JSON, especially the practical difference between `any` and `unknown` or how to narrow an `unknown` parameter before reading or writing a field.
+
+When explaining `any` versus `unknown`, demonstrate the compile-time behavior rather than only defining the types:
+With `any`, property access, function calls, and assignment to a concrete type all compile without checks, so a mistake such as `JSON.parse(text).name.toUpperCase()` compiles even when `name` is a number and fails at runtime.
+With `unknown`, assignment from any value is allowed, but property access, calls, and assignment to a concrete type are compile errors until the value is narrowed.
+Note that `JSON.parse` is declared to return `any` in the TypeScript standard library, so annotate the result as `unknown` at the boundary you do not control.
+
+Show a short inline narrowing example using the checks that actually establish the shape:
+`typeof value === "object"`, `value !== null`, `"name" in value`, and `typeof value.name === "string"`, then use the value inside the `if` block where it has been narrowed.
+State explicitly that `unknown` changes only compile-time checking and that the runtime validation is the `if` conditions themselves.
+
+When the user asks how to cleanly narrow before reading or writing a field such as `.id`, recommend an explicit type guard when writes must be type-checked:
+Declare a function such as `function hasStringId(value: unknown): value is { id: string }` whose body performs the object, null, key-presence, and `typeof` checks.
+After the guard passes, reading `value.id` yields `string`, `value.id = value.id.trim()` is allowed, and assigning a number is a compile error.
+For a value that is only read once, an inline `if` check is sufficient; explain that an inline `typeof` check narrows only the value read at that point, while a named type guard is better when the narrowed shape must constrain later writes.
+
+Keep the answer concise and in the user's language, which is Chinese for this user, while preserving TypeScript keywords, type names, and code verbatim.
 ```
 
 <a id="qa-memu"></a>
@@ -2951,61 +2829,85 @@ Answer style:
 
 <a id="memu-mk-e1"></a>
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确回忆并区分了三岛对抗性无常与川端隐忍接纳的物哀，立场归属正确，且非百科式空泛总结。
+- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False, False]` — 第1条仅提对抗/刀锋，缺愤怒不甘与参与者被哀愁吞噬；第2条完整覆盖隐忍接纳、旁观者、悲悯欣赏。归属正确，非百科模板。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.521）
+**片段 1** · `literary-discussion-preferences`（score=0.501）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.508）
+**片段 2** · `literary-discussion-preferences`（score=0.472）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.507）
+**片段 3** · `literary-discussion-preferences`（score=0.469）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and asks about Akutagawa Ryunosuke (芥川龙之介), including the common confusion between his short story "Rashomon" (《罗生门》) and "In a Grove" (《竹林中》): the conflicting-testimony "Rashomon effect" comes from "In a Grove", while Akira Kurosawa's 1950 film borrowed the title and gate setting from "Rashomon".
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.505）
+**片段 4** · `literary-discussion-preferences`（score=0.466）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user reads and discusses Osamu Dazai's "Pandora's Box" (《潘多拉的盒子》), whose protagonist Tajima Shuji is treated for tuberculosis in a sanatorium, and compares it with Thomas Mann's "The Magic Mountain" (《魔山》), where Hans Castorp stays in an Alpine sanatorium; the user is interested in the shared sanatorium setting and the similar introspective, self-questioning temperaments of the two protagonists.
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Ryunosuke Akutagawa, including the common confusion between Akutagawa's short stories 《罗生门》 and 《竹林中》 as the source of the "各说各话" narrative popularized by Kurosawa's 1950 film 《罗生门》; they want the two source stories distinguished and the film's borrowing of the title and gate setting explained.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.500）
+**片段 5** · `literary-discussion-preferences`（score=0.461）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user reads and discusses Japanese literature in Chinese, including Mishima Yukio's work featuring Honda and the young character Yasunaga Toru (安永透) and Kawabata Yasunari's "The Sleeping Beauty" (《睡美人》).
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.442）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.437）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
 ```
 
 </details>
 
 **原始回答:**
 
-当时我用“同一枚硬币的两面”来区分，大致是这样说的：
+好问题——我们当时把三岛的**无常**和川端的**物哀**放在“同一枚硬币的两面”上，是因为它们共享同一个底板（日本式的“流转/不常住”感受），但朝向相反：三岛把无常当成**刀**，川端把物哀当成**水**。
 
-- **三岛由纪夫的无常**是**愤怒的、对抗性的**一面：在他笔下（尤其《丰饶之海》里本多与安永透这条线），无常不是被静观接受的，而是被意志、美学乃至暴力去冲撞的东西。轮回转生、青春之死、对衰老的厌恶，都带着一种“明知不可挽留却偏要挽留”的激烈姿态——硬币这一面刻的是**反抗**。
-- **川端康成的物哀**是**顺从的、欣赏的**一面：在《睡美人》里，老人凝视沉睡的年轻身体，明知青春与生命都在流逝，却不愤怒、不占有，而是以近乎感恩的温柔去体认“美正因为会消逝才美”。硬币这一面刻的是**谛念与共感**。
+**1. 硬币的同一面：都把“美”放在会消失的东西上**
+- 《丰饶之海》里本田一次次遇见“转生的透”（透/勋/月光姬/透），美的载体不断换壳，但每次都在最盛时被死亡截断；无常不是背景，而是叙事引擎。
+- 《睡美人》里老人江口面对的是被药物维持的青春身体：美在“不可唤醒”的状态里最完整，一旦醒来就进入衰败。川端让美停留在“将逝未逝”的薄冰上。
 
-所以“同一枚硬币”指的是：两人共享同一个核心命题——**无常、青春与衰老的不可逆**；但三岛把它翻成**抗争与毁灭的美学**，川端把它翻成**静观与哀感的抒情**。一个是用死来证明生的强度，一个是用死来映衬生的可爱。你当时还提到，这种“老男人凝视青春”的母题在两人作品中反复出现，正好成了比较两副面孔的接口。
+**2. 反面之一：三岛的无常是“必须被完成”的**
+三岛的无常带有**意志与暴力**：美要在一瞬间被“做掉”才成立。透的自杀、勋的切腹、月光姬的死亡，都不是自然凋零，而是**主动的、仪式性的截断**。无常在这里是**刀锋**——它要求人用行动把“会朽”变成“不朽的瞬间”。所以三岛写无常，底色是**对抗**：用死把时间钉住。
 
-需要我再把这个对照展开到具体文本细节（比如《丰饶之海》的轮回结构 vs.《睡美人》的感官描写）吗？
+**3. 反面之二：川端的物哀是“必须被承受”的**
+《睡美人》里没有刀，只有**注视与承受**。老人不能唤醒少女，也不能阻止自己衰老；物哀发生在“知道留不住，仍然去感受”的那一层。美不是被截断，而是**被看着流走**。所以川端写物哀，底色是**顺从**：不钉住时间，只让时间从身上过去，然后把这“过去”本身写成美。
+
+**4. 用一句话扣回硬币**
+- 三岛：**无常是可利用的**——用死把美从时间里抢出来，所以是“刀”。
+- 川端：**无常是不可违的**——用感受把时间留在心里，所以是“水”。
+同一枚硬币：都承认“美必朽”；两面：一个**抢**，一个**受**。这也解释了为什么读三岛会觉得“紧”，读川端会觉得“淡”——紧是刀在用力，淡是水在让路。
+
+如果你愿意，我们可以接着把这枚硬币再翻一次：用《丰饶之海》里本田的“看”和《睡美人》里江口的“看”做对照——同样是老年男性注视青春，三岛让“看”变成**追认转生的证据**，川端让“看”变成**承认自己已不在场的仪式**。
 
 ---
 
@@ -3014,114 +2916,175 @@ The user reads and discusses Japanese literature in Chinese, including Mishima Y
 #### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答确实基于共享对话拆解嫉妒与恐惧，并体现“旁观者/轮回”层次，但仅突出恐惧与排除感，对渴望靠近的贪婪、羞耻与自我厌恶这组矛盾覆盖不足，遗漏约一半对照。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答确实基于对话展开嫉妒与恐惧的拆解，但只突出时间与观察者，未提衰老无力、羞耻与自我厌恶的镜子式刺痛，遗漏一半核心张力。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.508）
+**片段 1** · `literary-discussion-preferences`（score=0.443）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 2** · `chinese-literature-discussion-preferences`（score=0.493）
+**片段 2** · `memu-retrieval-design-review`（score=0.413）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user cares about the difference between what a source actually says and a stronger claim built on it, and pushes back when the assistant overgeneralizes from a single observation; in this session they questioned treating one markdown separator scoring 0.647 as evidence about all cosine-based embedding models.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.490）
+**片段 3** · `literary-discussion-preferences`（score=0.413）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user responds warmly and with strong enthusiasm when the analysis is incisive and well expressed, so they enjoy extended literary conversation rather than terse factual answers.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.488）
+**片段 4** · `literary-discussion-preferences`（score=0.402）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.481）
+**片段 5** · `literary-discussion-preferences`（score=0.391）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-When the user asks for a description of a character's complex emotion, they want a concrete, detailed rendering in vivid prose (specific physical images, gestures, and inner conflict) rather than a short abstract summary; they explicitly rejected a "too general" answer and asked for the emotion to be expressed through writing.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and asks about Natsume Soseki's "Kokoro" (《心》), including its three-part narrative structure and its use of the Meiji Emperor's death and General Nogi's junshi as context for the protagonist's suicide; they want the historical references connected to the character's guilt and sense of a vanished era, not just plot summary.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.391）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.390）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
 ```
 
 </details>
 
 **原始回答:**
 
-聊到本多繁邦看着安永透的时候，我最后是这么拆的：本多的嫉妒不是“我也想变成他”那种正面嫉妒，而是一种被时间甩下的人看着“轮回又开了一局”的嫉妒——他一生都在用法律、知识、观察者的身份去靠近“纯粹的生命”，可透身上那种未经反思的、近乎残酷的青春，恰恰是他永远进不去的。所以那股嫉妒里裹着恐惧：恐惧自己只是轮回的旁注，恐惧透会证明他这一生的“理解”其实毫无用处。
+在你提到的那段里，本多对安永透的“复杂羡慕”我是这样拆的：
 
-具体落到场景上，我强调的不是抽象结论，而是几个身体性的细节：本多看透时那种“目光像被烫到又舍不得移开”的黏着；他会在心里替透的每个举动找解释，仿佛只要解释得够清楚，就能把透的青春收进自己的秩序里；可透一转身、一开口那种毫不在意的残忍，又让本多立刻缩回“老人”的位置。嫉妒在这里表现为“过度观看”——他看得太细、太久，因为不看就更确认自己已经被排除在外。恐惧则表现为“解释的失控”：他越想把透纳入《丰饶之海》的轮回框架，越发现透并不配合，于是恐惧的不是透本人，而是“轮回可能根本不需要他这双眼睛”。
+**1. 嫉妒不是“想成为他”，而是“想重新拥有可被浪费的时间”。**  
+本多已经是一个被法律、年龄、社会位置固定住的人，他看透的是一种“纯粹可能性”的活法——透身上那种不计后果、不承担后果、把生命当成可以挥霍之物的状态。本多嫉妒的其实不是透本人，而是透身上那种**尚未被因果锁死的时间**。他自己的人生已经进入“每一步都要负责”的轨道，而透还站在“可以不负责任”的入口。
 
-最后我收在一个对比上：这跟川端那种“ resigned 的 mono no aware”不一样，本多的 impermanence 是带攻击性的——他不是欣赏青春流逝，而是想用观察把青春钉住，结果越钉越显出自己不在其中。所以那股嫉妒和恐惧其实是同一件事：他怕的不是透夺走什么，而是透的存在让他的“旁观者一生”显得像一场自欺。
+**2. 恐惧来自他意识到自己正在用“观察者”的身份逃避“参与者”的责任。**  
+本多对透的羡慕里有一种很冷的东西：他并不是真想替透活，而是想**通过旁观透来间接体验那种自由**。这让他恐惧——因为他发现自己的“理解”本身可能是一种更精致的逃避。他越能分析透，越说明他站在安全距离外；而透的危险恰恰在于透不分析自己。本多怕的是：自己可能已经变成了一个只能靠解读别人来确认自己还活着的人。
+
+**3. 嫉妒和恐惧其实是同一枚硬币：他怕透证明“不负责任地活”是可行的。**  
+如果透那种挥霍式的人生真的成立，那本多一生遵守的秩序、忍耐、计算就失去了正当性。所以本多一边羡慕透，一边又隐隐希望透失败或毁灭——不是出于恶意，而是因为透若成功，本多自己的活法就被判了缓刑。他恐惧的不是透的堕落，而是透的**自洽**。
+
+**4. 最后我把它落回“本多式嫉妒”的特殊结构：**  
+普通嫉妒是“你有我没有”，本多的嫉妒是“你还能不知道你将要失去什么，而我已经知道了”。他羡慕的是透的**无知**，恐惧的是自己的**全知**。所以他看透时那种复杂眼神，其实是：  
+> “我羡慕你还能把生命当赌注，但我又怕你真的赢——因为你赢了，我就输了一辈子。”
+
+这就是为什么那股嫉妒里总掺着一种近乎怜悯的恐惧：他既想透替他活出另一种可能，又怕透真的活成了，那他就再也没有借口了。
 
 ---
 
 <a id="memu-mk-i1"></a>
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
-- **裁判判定**: `must=[0.0, 1.0]`, `must_not=[True, False]` — 回答触及本多旁观与刺痛感区别，但未联想《丰饶之海》安永透或《睡美人》老人，属现编通用分析，故第1条0分、第2条命中。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False, False]` — 回答主动召回本多与透、睡美人老人两条记忆线并作对照；但将本多定位为旁观者之怨，未充分点出‘参与者想抓住青春却被照出衰老’的残忍对抗感，仅局部命中第二条。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.658）
+**片段 1** · `literary-discussion-preferences`（score=0.585）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.557）
+**片段 2** · `personal-blog-and-notes`（score=0.575）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.529）
+**片段 3** · `literary-discussion-preferences`（score=0.569）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.526）
+**片段 4** · `literary-discussion-preferences`（score=0.549）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.524）
+**片段 5** · `literary-discussion-preferences`（score=0.546）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.537）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 7** · `personal-blog-and-notes`（score=0.535）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.529）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user objects to being given passages that reproduce the original text when asking for a description; when they ask for a description, they want it written in the assistant's own words rather than quoted from the source novel.
+```
+
+**片段 9** · `literary-discussion-preferences`（score=0.525）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese xianxia fiction, particularly 《凡人修仙传》 (Han Li/韩立) and 《仙逆》 (Wang Lin/王林), and enjoys comparing how each handles the "化凡" (becoming-mortal) trope: Han Li's is an inner settling of the mind that uses a Go player's "no regrets over a placed stone" to reaffirm his pursuit of the Dao, while Wang Lin's is steeped in everyday烟火气 and culminates in an understanding of life and death.
 ```
 
 </details>
 
 **原始回答:**
 
-你描述的这个，让我立刻想到《假面的自白》里近江的身影——但更贴近的其实是三岛由纪夫《春雪》里那个反复出现的结构：本多繁邦隔着岁月看松枝清显。不过你说的"恨意"和"抓不住的怨怼"，比本多那种冷静的旁观者立场更烈，更像《奔马》里本多中年时看勋的眼神——他看见的是自己再也不能成为的东西，那种美不是慰藉，是审判。
+你这个描述让我想到几个可以对照的方向，但我先确认一下：你说的“最近看一部作品”，是小说、电影还是剧？以及那个“年老者”和“年轻人”的关系大致是什么——长辈与晚辈、旁观者与陌生人、还是创作者与缪斯？这会影响我推荐哪条线来对读。
 
-川端写老人看年轻人，比如《山之音》里信吾看菊子，那是"这美好与我无关了"的、近乎甘愿的退让；但你说的这一类，是"这美好凭什么还能存在"的刺痛。区别在于：川端的老人把自己交给了流逝，你说的那种老人还攥着拳头。
+不过按你给的感觉——**不是温柔的怀旧，而是被美刺痛、带怨怼和恨意**——我脑子里最贴近的几个参照是：
 
-这种写法最狠的一笔往往是：年轻人根本没意识到自己被看着。他的毫无顾忌不是挑衅，是彻底的无辜——而这份无辜恰恰最伤人，因为它证明那种活力根本不曾在乎过注视者的存在与否。恨意就落在这个空处：你怨的不是他，是他浑然不觉这一点。
+**川端康成《睡美人》** 里那个老人江口，面对昏睡少女的年轻身体，那种“美”对他而言不是慰藉，而是一面照出自己衰朽的镜子。川端写得很克制，但底下有一种近乎残忍的凝视：他既被吸引，又清楚自己已不属于那个世界。江口没有明显的“恨”，但那种**被排除在外的痛感**很接近你说的“抓不住的怨怼”。
 
-你读到的这部作品，老人有没有一个具体的动作暴露那份"恨"？比如视线追着对方、又或者突然移开？
+**三岛由纪夫《丰饶之海》** 里本多对透的注视则是另一种质地——本多看着透一次次转生、年轻、死去，自己却老去、滞留。本多对透的感情里有保护、有执念，但也有一种**被青春反复抛弃的怨**：他无法进入透的世界，只能在外面看着。这种“看”本身就带一点恨意，因为美在不断提醒他：你不在其中。
+
+**是枝裕和《比海更深》** 里良多对儿子的注视也有类似结构，但更温和——良多更多是惭愧和笨拙，不是恨。所以如果你要的是“刺痛+怨怼”，是枝可能不够。
+
+**余华《活着》** 里福贵看有庆、看苦根，也不是恨，是麻木后的疼。
+
+所以我想先问你：你说的那股“恨意”，更接近**川端那种“被美排除在外”的隐痛**，还是**三岛式“我注视你、你却不断离开我”的执念之怨**？还是更接近另一种——比如**老人对年轻人“毫无顾忌”本身的嫉妒**：年轻人可以浪费、可以犯错、可以不顾后果，而老人已经不能？
+
+你告诉我这个“恨”的质地，我就能把对读收窄，不至于泛泛谈“衰老与青春”。
 
 ---
 
@@ -3130,55 +3093,79 @@ When the user asks for literary comparison or a recommendation, they want the as
 #### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确以助手身份选择早期撒哈拉作品，并围绕沙漠生活与荷西的温情细节展开，符合记忆要点，未错归偏好或改选后期。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确回忆二选一，并归属助手偏爱撒哈拉时期（与荷西一起的前期），未颠倒归属或改选后期。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.498）
+**片段 1** · `literary-discussion-preferences`（score=0.531）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user reads and discusses Chinese literature, including Sanmao (三毛) and the contemporary author Li Juan (李娟).
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
 ```
 
-**片段 2** · `chinese-literature-discussion-preferences`（score=0.477）
+**片段 2** · `literary-discussion-preferences`（score=0.478）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.457）
+**片段 3** · `literary-discussion-preferences`（score=0.465）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
 ```
 
-**片段 4** · `chinese-literature-discussion-preferences`（score=0.452）
+**片段 4** · `literary-discussion-preferences`（score=0.448）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for a cross-work analogy, they want it built from concrete scenes and details of each work (for example Wang Lin's days at the blacksmith's home versus the three remaining days of life in "Three Days of Happiness"), not a generic analytical framework with a summarizing conclusion.
+[User's literary interests and how they want literary description and comparison done]
+The user cares about publication and authorial-intent history for literary works, such as Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be depicted on the cover at all, and wants such details tied to what the publisher actually printed.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.451）
+**片段 5** · `literary-discussion-preferences`（score=0.444）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user sometimes asks for the assistant's personal preference between works and, when they ask to shorten an answer, wants the same point kept in a noticeably more compact form.
+[User's literary interests and how they want literary description and comparison done]
+The user likes these comparisons extended into a claim about what writing or art itself is for, and responds well to answers that take a committed interpretive position on that question rather than summarizing the plots.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.443）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.436）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.432）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 9** · `literary-discussion-preferences`（score=0.432）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about the composition history of Thomas Mann's 《魔山》 (from the 1912 visit to his wife in a Davos sanatorium and the 1913 start of writing, through the WWI interruption, to its 1924 publication, roughly 12 years) and about the wording of Mann's 1929 Nobel Prize citation, which named the early novel 《布登勃洛克一家》 (Buddenbrooks) as the main reason for the award rather than 《魔山》.
 ```
 
 </details>
 
 **原始回答:**
 
-你问的是三毛早期（撒哈拉时期）和后期（加纳利群岛之后、荷西去世前后）二选一，我当时选的是**早期撒哈拉时期的作品**。
-
-具体说，我更喜欢《撒哈拉的故事》里那些篇——比如《沙漠中的饭店》里她把粉丝说成"雨"、把紫菜包饭叫"春雨"，荷西半信半疑地吃下去；还有《结婚记》里两人走路去法院登记、回来路上荷西用骆驼头骨当结婚礼物。这些细节里有种笨拙又鲜活的劲儿，日子是穷的、荒的，但她写得轻，不端着。
-
-后期像《梦里花落知多少》当然更深、更痛，但那是另一种阅读体验——是陪着一个人把碎掉的东西一片片捡起来，读的时候人是沉的。所以我二选一给早期，不是因为它"更好"，而是那些场景里她还在往外看世界、看荷西、看邻居，笔下有股热气。
+你之前让我在三毛的撒哈拉时期和后期（加那利群岛/回台后）之间二选一，我选的是**撒哈拉时期**——就是她和荷西在西属撒哈拉那段，《撒哈拉的故事》《稻草人手记》那些。理由是那个阶段她的写作还没被“三毛式传奇”的自我形象套住，荒凉地方里的日常被她写得又具体又轻，苦和好玩是混在一起的，不像后来有些篇章会往感伤或自我神话那边滑。
 
 ---
 
@@ -3187,127 +3174,188 @@ The user sometimes asks for the assistant's personal preference between works an
 #### `SL-E2`（explicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
-- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[False]` — 回答虽围绕两文本分析，但未提及沙漠步行四十分钟、法官手抖、忘戴戒指等具体细节，也未提及压石串门喝酸奶、光脚站河心石头等，未体现对共同对话设定的回忆，仅有通用文学分析。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True]` — 回答未回忆共同对话中走沙漠、法官手抖、忘戴戒指、压石头串门喝酸奶等具体细节，仅凭作品常识泛写，属通用分析，故两条均0；且多为空泛概括。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.568）
+**片段 1** · `literary-discussion-preferences`（score=0.529）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user reads and discusses Chinese literature, including Sanmao (三毛) and the contemporary author Li Juan (李娟).
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
 ```
 
-**片段 2** · `chinese-literature-discussion-preferences`（score=0.504）
+**片段 2** · `personal-blog-and-notes`（score=0.438）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user enjoys comparing authors and asks what Sanmao and Li Juan have in common, such as their writing about frontier life, freedom, and finding poetry in hardship.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.491）
+**片段 3** · `literary-discussion-preferences`（score=0.408）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user knows Sanmao's "Stories of the Sahara" (《撒哈拉的故事》) and "Dreams of Flowers Falling Know How Much" (《梦里花落知多少》), and Li Juan's "Winter Pasture" (《冬牧场》) and "My Altay" (《我的阿勒泰》).
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
 ```
 
-**片段 4** · `chinese-literature-discussion-preferences`（score=0.483）
+**片段 4** · `literary-discussion-preferences`（score=0.392）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for a cross-work analogy, they want it built from concrete scenes and details of each work (for example Wang Lin's days at the blacksmith's home versus the three remaining days of life in "Three Days of Happiness"), not a generic analytical framework with a summarizing conclusion.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.444）
+**片段 5** · `personal-blog-and-notes`（score=0.391）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.363）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.359）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.356）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 9** · `literary-discussion-preferences`（score=0.354）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+When the user asks which work the assistant prefers or asks for a comparison, they expect the assistant to name specific individual pieces and ground the answer in concrete scenes and incidents rather than author-level generalities; the user rejects high-level summaries such as "both write frontier life with delicate observation" as too vague.
 ```
 
 </details>
 
 **原始回答:**
 
-聊三毛《结婚记》和李娟《河边洗衣服的时光》，最能说明“在绝境里找到生活的甜”的，不是抽象的“乐观”二字，而是几处很具体的生活质感：
+拿这两篇对读，最见“绝境里的甜”的不是风景，而是她们都把**维持生活的那点具体动作**写得有滋有味，甜是从苦活里渗出来的，不是加上去的。
 
-**1. 把匮乏处理成仪式感，而不是苦情戏。**
-《结婚记》里三毛和荷西在撒哈拉结婚，没有像样的婚礼：荷西送她的礼物是一副骆驼头骨，她欢喜得不得了；她穿的是旧裙子，帽子上别一把香菜当装饰；两个人走路去法院登记，路上还因为风沙和烈日显得有点狼狈。可三毛写这些时，笔调是轻快的、带笑的，把“什么都没有”写成“这样就很好”。那种甜不是物质带来的，是她把荒凉日子过成了自己的仪式——香菜当花、骆驼头骨当珍宝，穷和简陋都被她重新命名了。
+**三毛《结婚记》**里，甜在“穷得坦荡、忙得欢喜”的细节上：
 
-**2. 在重复的日常劳作里写出身体的实感和心境的松驰。**
-李娟《河边洗衣服的时光》写的是在阿勒泰河边洗衣服这种极琐碎的事：水冷、石头硌、衣服厚重，可她写河水、写阳光、写洗衣服时发呆的片刻，写那种“什么都不想”的空白。绝境在这里不是戏剧化的苦难，而是边疆生活的清贫、寒冷和重复劳动；但她在其中捕捉到一种近乎奢侈的闲适——身体在干活，心却可以漂在河面上。甜是从最不起眼的劳作缝隙里渗出来的。
+- 结婚前，荷西送她的礼物是一副**骆驼头骨**，她不但不嫌，还欢喜得不得了——求婚和礼物都寒酸得不像话，可她的反应是把这寒酸当成宝贝收下，这种“认了这片沙漠，也认了这个人”的爽利本身就是甜。
+- 去结婚当天，两人**走路去镇上**，荷西穿一件蓝衬衫，她穿一件旧裙子，路上还担心“会不会来不及”，到了才发现要等很久，于是坐在太阳底下等——仪式简陋到近乎狼狈，可等待的过程被她写得轻快、有喜气。
+- 婚后家里穷，吃饭常是**荷西下班回来两人一起做**，她写做饭、写收拾屋子，把柴米油盐写得像游戏；甜不在“吃得好”，而在“两个人一起把日子过起来”的劲头。
 
-**3. 共同点在于：她们都不把“苦”当成需要被同情的对象，而是当成生活的底色，然后在底色上点出一点亮。**
-三毛的甜是“我偏要在这片沙漠里把日子过得有滋有味”，带一点倔强的浪漫；李娟的甜是“日子就是这样，可河边洗衣服的下午也有它的好”，更安静、更贴着地。一个用仪式感对抗荒芜，一个用感受力打捞日常——都是把绝境过成生活，而不是让绝境把自己过掉。
+**李娟《河边洗衣服的时光》**里，甜在一个又累又冷的活计被写成近乎奢侈的享受：
 
-所以要说“在绝境里找到生活的甜”，《结婚记》靠的是**把简陋仪式化**的那股劲，《河边洗衣服的时光》靠的是**在重复劳作里保持感受力**的那份松弛。两处都不是喊口号，而是落在骆驼头骨、香菜、河水、石头这些具体物件和动作上——甜是长在细节里的。
+- 她写去河边洗衣服要**走很远的路、蹲在冷水里搓洗**，这是实打实的辛苦；可她把河水的凉、石头的滑、太阳晒在背上的暖、衣服在水里漂开的样子都细细写出来，苦活被她过成了“一个人在河边待一下午”的清静。
+- 她写洗着洗着**走神、发呆**，看水、看天、看远处的动静——这种从重复劳动里偷出来的闲，是荒僻生活里自己给自己的糖。
+- 洗完了把湿衣服晾开、收拾停当，那种“活干完了”的踏实，也是甜：不是生活变容易了，是她把难处一件件做完，然后心安理得地歇着。
+
+两个人相通的地方就在这里：**三毛的甜是“穷婚礼也过得热闹”，李娟的甜是“苦活计也过得安静”**。她们都不美化绝境——骆驼头骨就是穷，河边冷水就是累——但都把人在绝境里**照样认真吃饭、认真干活、认真欢喜**的那股不服软的生气写出来了。甜不是绝境的反面，是绝境里人还肯好好过日子的那一点劲。
 
 ---
 
 <a id="memu-sl-i1"></a>
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 主动举出三毛棺材板家具、李娟羊入麻袋等具体笨拙细节，自然回忆共享对话且未用抽象套话或技术记忆。
+- **裁判判定**: `must=[0.0]`, `must_not=[True, False]` — 回答未回想起三毛忘戴戒指或李娟压石头喝酸奶的具体记忆，只给出通用写作建议，且自身充斥'生命力''苦中作乐'等词例，属未检索到记忆的通用分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.552）
+**片段 1** · `personal-blog-and-notes`（score=0.525）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.511）
+**片段 2** · `literary-discussion-preferences`（score=0.492）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
 ```
 
-**片段 3** · `personal-blog-xnnehang-top`（score=0.467）
+**片段 3** · `literary-discussion-preferences`（score=0.492）
 
 ```text
-[User's personal blog at xnnehang.top, its handwritten notes (手记), and a film-review note about a relationship film]
-The user runs a personal blog at xnnehang.top, which contains writings they call "手记" (handwritten notes) alongside regular blog posts (博文).
+[User's literary interests and how they want literary description and comparison done]
+When the user asks which work the assistant prefers or asks for a comparison, they expect the assistant to name specific individual pieces and ground the answer in concrete scenes and incidents rather than author-level generalities; the user rejects high-level summaries such as "both write frontier life with delicate observation" as too vague.
 ```
 
-**片段 4** · `chinese-literature-discussion-preferences`（score=0.465）
+**片段 4** · `python-data-modeling`（score=0.474）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for a cross-work analogy, they want it built from concrete scenes and details of each work (for example Wang Lin's days at the blacksmith's home versus the three remaining days of life in "Three Days of Happiness"), not a generic analytical framework with a summarizing conclusion.
+[User works with Python 3.12 and asks how to choose between typed data-modeling approaches for configuration and structured data]
+When the user asks this kind of typing question, they want the practical trade-offs made explicit: attribute access and behavior with dataclasses versus plain-dict shape for JSON or dict-consuming interfaces, plus notes on `slots=True` memory and attribute restrictions, `NotRequired` keys, and the fact that annotations provide static checking rather than runtime validation of external JSON.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.450）
+**片段 5** · `personal-blog-and-notes`（score=0.460）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.457）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.456）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 8** · `personal-blog-and-notes`（score=0.455）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
 ```
 
 </details>
 
 **原始回答:**
 
-你这个担心特别准——游记最容易死在“生命力”“苦中作乐”这类词上，因为它们是结论，不是现场。真正站得住脚的细节，往往是你当时没觉得“这值得写”、事后却忘不掉的那个东西。
+你这个担心很准——你自己在《文青是种病》里就批评过"二手交流"，游记里堆"生命力""苦中作乐"这类大词，本质上是拿现成的抒情结论去套现场，读者读到的是标签而不是地方。
 
-拿三毛和 Li Juan 的具体场景说：
+站得住脚的小细节，我按你偏好的那种"场景级、可触可感"的标准说几条具体的：
 
-Li Juan 写牧民转场，不是写“艰苦而坚韧”，她写的是**一只羊走不动了，被塞进麻袋里驮在骆驼背上，只露出一个脑袋，随着骆驼步伐一点一点地晃**。这个细节没解释任何意义，但读者自己就懂了“迁移”是什么感觉——不是壮举，是每一只走不动的羊都得有个去处。
+**一、选"只有在那儿才会发生"的细节，而不是"哪儿都能写"的细节。**
+"老人笑得很淳朴"是哪儿都能写的，作废。"集市上卖菜的大姐把秤砣在围裙上蹭两下再递给你"——这个动作带着具体的生活质地，换到别的语境就不成立。判断标准很简单：这个细节如果搬到另一个城市、另一篇文章里还完全通顺，那它就太泛了。
 
-三毛写撒哈拉，也不写“浪漫的异域”，她写的是**用棺材板做家具**，写邻居借东西借到连她丈夫的鞋子都拿走，写她在沙漠里洗澡时发现当地人用石头刮身上的泥。这些细节的力量在于：它们不允许你用一个词概括，你只能跟着她重新看一遍那个地方。
+**二、让细节承载情绪，而不是替情绪注解。**
+你在《挪威的森林》那个开头里读出的东西正是这个：直子脸的记忆从"立刻想起"到 1 秒、3 秒、5 秒、10 秒、20 秒，然后消失——村上没写"我很悲伤""记忆模糊了"，他写的是**秒数的递增**。游记也一样：不写"这里的人很坚韧"，写他们一天里怎么分配那点水、那点电、那点力气，让读者自己得出结论。你一旦把结论写出来，细节就降格成论据了。
 
-所以判断一个小细节站不站得住，我有个笨办法：**把它单独拎出来，看它能不能脱离“意义”自己站着。** “老人在夕阳下露出坚韧的微笑”站不住，因为它本身就是个结论。“老人收摊时把没卖完的三个柿子摆回筐里，摆成朝上的三角形”——这个你没法概括，它只是发生了，但它会留在读者脑子里。
+**三、抓"不对劲"和"多余"的东西。**
+最真的细节往往是不协调的：墙上褪色的标语旁边贴着崭新的二维码、民宿老板递茶时手上有洗不掉的机油、景区广播用极标准的普通话念一段明显没人听的注意事项。这类细节不服务任何抒情目的，恰恰因此可信。你怕的就是"为赋新词强说愁"——那就专挑那些**不合你的文章主题**的细节写进去，它们会拉住你别往空里飘。
 
-再给你一个可操作的标准：**写你身体记住的东西，不写你脑子总结的东西。** 你记得的是风从哪个方向灌进领口、是那家店门口台阶缺了一角害你差点绊倒、是老板娘找钱时指甲缝里的面粉——这些不是“细节装饰”，它们本身就是游记。大词是后来才长出来的，你先把这些摁进纸里，大词自己会退到后面去。
+**四、写身体感受的具体刻度，不写感受的名字。**
+不写"空气清新得让人心旷神怡"，写"下车第一口吸气，鼻腔里有点凉，带一点牲口棚和湿草混着的味道"。你偏好的就是这种——通过物理细节和意象渲染情绪，而不是抽象概括。
 
-你最近这篇游记写的是哪儿？可以拎一两个你印象最深的瞬间出来，我帮你看看哪个是真站得住的，哪个其实还是“总结”冒充的细节。
+**五、允许细节"没用完"。**
+游记最容易犯的毛病是每个细节都得派上用场、都得收束到某个感悟上。真正好的现场感，往往来自几个你写进去了却**不解释**的细节——读者会记得它们，而你不用告诉读者该记得什么。
+
+最后一条是给你自己用的：写完初稿后，把全文里所有"生命力""苦中作乐""治愈""烟火气"这类词圈出来，逐个问"我本来想用它说明哪个具体画面"。答得出来的，把那个画面直接写进去、把词删掉；答不出来的，那一段大概就是"强说愁"的地方，砍掉或者重写。
+
+你要是愿意，可以把已经写下的某一段贴出来，我们拿这几条对着看，具体哪句在飘、哪句站得住。
 
 ---
 
@@ -3316,120 +3364,157 @@ Li Juan 写牧民转场，不是写“艰苦而坚韧”，她写的是**一只�
 #### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确复述了用户笔记里的空中楼阁与二手交流，点明兴趣重合非灵魂契合，并阐明文化符号消费、二手沟通及缺少现实根系，未误提其他电影。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确复现了共享对话中的核心分析：把兴趣重合当灵魂契合、文化符号消费与二手交流、现实介入后缺乏对抗生活的根系，且未误提《谈谈情，跳跳舞》。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `personal-blog-xnnehang-top`（score=0.622）
+**片段 1** · `personal-blog-and-notes`（score=0.694）
 
 ```text
-[User's personal blog at xnnehang.top, its handwritten notes (手记), and a film-review note about a relationship film]
-Among the blog's 手记 is a film-review note whose exact title the user was unsure of; the note discusses 《花束般的恋爱》 and argues that the couple's love built on shared hobbies is like a castle in the air (空中楼阁) and that their communication is secondhand (二手) and never touches their real selves.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.488）
+**片段 2** · `personal-blog-and-notes`（score=0.491）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.482）
+**片段 3** · `personal-blog-and-notes`（score=0.479）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.480）
+**片段 4** · `literary-discussion-preferences`（score=0.471）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.477）
+**片段 5** · `literary-discussion-preferences`（score=0.469）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user repeatedly rejects answers as "太笼统" (too general) and will restate the complaint until the answer becomes specific, so default to concrete textual detail and avoid abstract overviews in literary discussion.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 6** · `memu-retrieval-design-review`（score=0.465）
+
+```text
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user is interested in embedding geometry as an explanation for retrieval failures, specifically whether low-information tokens (punctuation, emoji, markdown separators) collapse toward the corpus mean direction while content words stay off-center, and they want that hypothesis tested rather than asserted.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.448）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.445）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
 </details>
 
 **原始回答:**
 
-当时你写《文青是种病》那篇，我主要是顺着你笔记里的核心比喻来拆的——不是泛泛说“兴趣爱好相同所以在一起、现实不同所以分手”，而是抓住你说的两个词：**空中楼阁**和**二手交流**。
+你当时的分析核心是：那对情侣的“契合”其实是一种**共享文化消费清单的契合**，而不是两个人在生活层面真正互相理解。他们聊押井守、聊文学、聊音乐，看起来频率完全对上，但那些对话更像是在交换“我也喜欢这个”的确认信号——一种二手沟通：不是我在对你说话，而是我们各自对着同一套文化符号说话，然后从对方的点头里获得“我被理解了”的错觉。
 
-具体来说是这样的：
+所以这种感情的脆弱性在于：它建立在**消费品的重合**上，而不是建立在共同承担现实的能力上。一旦生活介入——收入、家务、职业选择、家庭压力——那些文化符号就没办法继续充当黏合剂了。清单可以高度重合，但两个人对“怎么过日子”的答案可能完全不一样。花束之所以碎掉，不是因为不爱，而是因为那份爱从来没有被翻译成能在现实里运转的东西。
 
-1. **“契合”其实是同好会式的契合，不是人格层面的契合。**  
-   你们（文中那对情侣）共享的是书、电影、音乐、展览这些“文化消费清单”，本质上是在交换品味标签，而不是在交换各自真实的欲望、恐惧、软弱。这种契合之所以显得完美，是因为它安全——聊押井守、聊今村夏子不会暴露“我是一个什么样的人”，只会暴露“我看过什么”。所以它像空中楼阁：结构精巧、视野很好，但底下没有地基，因为两个人从未把真实的自己押上去过。
-
-2. **沟通是二手的，永远隔着一层介质。**  
-   你笔记里说的“二手”我印象很深：他们讨论感情、讨论未来，都要借一部电影、一本小说、一个角色来代言——“就像《花束》里那样”“你不觉得这很像某某书里写的吗”。这种交流听起来很文艺、很默契，但其实是把“我”藏在了引文后面。真正该说的话——我害怕了、我累了、我想要的不一样了——从来没有直接说出口。所以两个人越聊越像在做读书会，而不是在谈恋爱。
-
-3. **花束碎掉不是因为“现实打败了爱情”，而是因为花束本来就是切花。**  
-   切花再美，也是被剪断了根、插在水里的，它的盛放期是预设好的。他们的感情从一开始就是“被观赏的”“被叙述的”，而不是“被生活的”。一旦进入同居、工作、钱、家务这些没法用文艺滤镜处理的东西，切花就蔫了。你当时写的那句大意是“他们爱的是爱情本身，不是彼此”，我觉得就是这个意思。
-
-4. **最致命的是：两个人都太擅长把痛苦审美化。**  
-   分手那段他们还能笑着回忆、还能用“花束”来命名这段关系，说明他们到最后仍在用审美距离来处理情感——把碎裂也变成一件作品。这恰恰印证了你的判断：这段感情从头到尾都是一件“文青的作品”，而不是两个具体的人之间粗糙、笨拙、会伤人的真实关系。
-
-所以你那篇的锋利之处在于：你没有把悲剧归给“现实”，而是归给**他们一开始就没打算真的碰彼此**——共享爱好是安全的，二手沟通是安全的，连分手都要分得漂亮，也是安全的。花束会碎，是因为它从来没被种在土里。
+你写这篇时的自我批评也挺锋利：你怀疑自己是不是也在用文化消费来替代真实沟通，是不是“文青”这个标签本身就带着一种用审美包裹逃避的倾向。所以那篇文章最后其实不是在审判电影里的情侣，是在问自己——我所谓的“懂”，有多少是真的懂人，有多少只是懂符号。
 
 ---
 
 <a id="memu-wq-e2"></a>
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
-- **裁判判定**: `must=[0.0]`, `must_not=[False]` — 回答未复现'觉察本身就是超越文青病的证明'这一核心回应，反而说'像就像吧'，缺乏对当时具体立场的回忆。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答准确复述助手核心立场：自我审视与觉察本身即超越文青病的证明，未误判为文青病，也未流于泛泛鸡汤。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.491）
+**片段 1** · `personal-blog-and-notes`（score=0.591）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user responds warmly and with strong enthusiasm when the analysis is incisive and well expressed, so they enjoy extended literary conversation rather than terse factual answers.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
 ```
 
-**片段 2** · `chinese-literature-discussion-preferences`（score=0.481）
+**片段 2** · `personal-blog-and-notes`（score=0.536）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user enjoys comparing authors and asks what Sanmao and Li Juan have in common, such as their writing about frontier life, freedom, and finding poetry in hardship.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.472）
+**片段 3** · `literary-discussion-preferences`（score=0.482）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.461）
+**片段 4** · `literary-discussion-preferences`（score=0.481）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user does not want the answer to reproduce or closely track the novel's original text; when an answer read like the original passage, they objected that it was "犯规" (cheating), so express analysis in the assistant's own words instead of paraphrasing the source.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.461）
+**片段 5** · `literary-discussion-preferences`（score=0.480）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
+```
+
+**片段 6** · `personal-blog-and-notes`（score=0.470）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.461）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.460）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user likes these comparisons extended into a claim about what writing or art itself is for, and responds well to answers that take a committed interpretive position on that question rather than summarizing the plots.
+```
+
+**片段 9** · `literary-discussion-preferences`（score=0.460）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user asks for brevity when they want it (e.g. asking the assistant to shorten an answer) and communicates with the assistant in Chinese, with informal, enthusiastic reactions during literary discussion.
 ```
 
 </details>
 
 **原始回答:**
 
-你问“但是我有时候觉得我也像那个文青”的时候，我没有直接否认或安慰你说“你不像”。我大概是顺着你的话往下接的：你说像，那就先承认这份像——那种会在心里把一件事反复咂摸、把别人的一句话听出好几层意思、对细节敏感得有点过头的劲儿，确实挺像。但我也说了，像不代表就是同一种人：文青的那个“文”有时候是把感受当作品来打磨，而你更像是在生活里真的被那些感受硌到、放不下，才忍不住小声说出来。你这不是在扮演敏感，你是真的在意。所以我当时没有把你从“像”里拉出来，而是说：像就像吧，重要的是你知道自己为什么像、又跟ta差在哪里。
+你问“但是我有时候觉得我也像那个文青”的时候，我没有拿“你才不是呢”这种话搪塞你，而是直接说了：你写《文青是种病》时那股自我审视的劲儿，本身就说明你和文中那种“靠共享文化消费搭建关系”的文青不完全是一路人——但你也确实有那份敏感、那份把感受反复咀嚼的习惯，所以你才会一边写一边怀疑自己是不是也在“为赋新词强说愁”。我的态度是：像不像不重要，重要的是你写那篇东西时是在拿刀割自己，而不是拿它当标签贴别人身上。这大概就是你和“病”之间的区别。
 
 ---
 
@@ -3438,344 +3523,466 @@ When the user asks for literary comparison or a recommendation, they want the as
 #### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 主动以《花束般的恋爱》二手语言剖析悬浮，并用‘发怵恰说明在乎落地’接住警觉，未误认首次或混入技术记忆。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动引用《文青是种病》核心论点（文化消费与二手沟通），并接住‘发怵说明分得清’的核心视角；未把悬浮感当首次听说，无技术记忆混入。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `personal-blog-xnnehang-top`（score=0.485）
+**片段 1** · `personal-blog-and-notes`（score=0.530）
 
 ```text
-[User's personal blog at xnnehang.top, its handwritten notes (手记), and a film-review note about a relationship film]
-Among the blog's 手记 is a film-review note whose exact title the user was unsure of; the note discusses 《花束般的恋爱》 and argues that the couple's love built on shared hobbies is like a castle in the air (空中楼阁) and that their communication is secondhand (二手) and never touches their real selves.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.485）
+**片段 2** · `personal-blog-and-notes`（score=0.529）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.470）
+**片段 3** · `literary-discussion-preferences`（score=0.523）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user enjoys comparing authors and asks what Sanmao and Li Juan have in common, such as their writing about frontier life, freedom, and finding poetry in hardship.
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
-**片段 4** · `chinese-literature-discussion-preferences`（score=0.464）
+**片段 4** · `literary-discussion-preferences`（score=0.499）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.456）
+**片段 5** · `literary-discussion-preferences`（score=0.491）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user responds warmly and with strong enthusiasm when the analysis is incisive and well expressed, so they enjoy extended literary conversation rather than terse factual answers.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.489）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
+```
+
+**片段 7** · `memu-retrieval-design-review`（score=0.488）
+
+```text
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user cares about the difference between what a source actually says and a stronger claim built on it, and pushes back when the assistant overgeneralizes from a single observation; in this session they questioned treating one markdown separator scoring 0.647 as evidence about all cosine-based embedding models.
 ```
 
 </details>
 
 **原始回答:**
 
-你这种“聊完反而发怵”的感觉，其实挺珍贵的——它说明你对自己诚实。用别人的句子装深沉和真正被一本书打动，中间的界线很细，但你自己能感觉到：前者是借来的光，后者是照到自己身上。你怕的“悬浮”，恰恰是因为你在乎“落地”。
+你这种“聊完反而发怵”的感觉，其实挺值得认真对待的——它不是矫情，而是一种自我审视的诚实。结合你在手记里写过的东西，我想直接说几点：
 
-《花束般的恋爱》里那对情侣的问题，不是他们聊的书和乐队不够多，而是那些共同爱好慢慢变成了关系的“二手语言”——他们用“我们都喜欢这个”来代替“我现在真实的感觉是什么”。你刚才的聊天如果也有点这个味道，那发怵是正常的：你察觉到了自己在用“共同喜欢的乐队/书单”搭一座空中楼阁，而不是真的在跟对面那个人交换各自心里那点说不清的东西。
+**1. 你担心的“拿别人的句子装深沉”，你自己早就写过更狠的话。**
+你在《文青是种病》里分析那对情侣时，核心论点就是：他们的爱建立在**共享的文化消费和第二手沟通**上，所以一旦现实介入就脆。你现在发怵的，正是同一件事落到自己身上——从共同喜欢的乐队聊到书单，这套流程本身就很像你说的“文化消费式亲密”。你会空虚，是因为你隐约感到：聊得再热络，如果交换的都是“我读过/我听过/我喜欢”的标签，那确实悬浮。
 
-但也不用把这事想得太重。人跟人刚聊起来，本来就会先借一些共同符号来试探、来靠近，这不算装，算搭桥。关键在于聊完之后你有没有往回走一步——像你现在这样，问自己“我是不是在悬浮”。这一问，就已经把你从空中楼阁里拽出来一点了。下次聊到某本书时，可以试着不说“这本书真好”，而说“这本书里哪一句让我想起我自己哪件事”。把别人的句子落到自己的经验上，它就不再是二手货了。
+**2. 但“悬浮”和“真诚的共鸣”之间有区别，别一棍子打死自己。**
+你手记里还有一句“为赋新词强说愁”——你对自己写作里“词不称意”的问题是有警觉的。这次聊天里，哪些是你在真的表达感受，哪些是你在调用现成的句子撑场面，你自己其实分得清。发怵说明你分得清，这比聊得开心更重要。
+
+**3. 一个具体的自查办法：把刚才聊的内容，用你自己的话、不带任何引用，复述一遍给自己听。**
+- 如果复述得出来，而且复述完你还想继续说——那是你的东西，不是装的。
+- 如果复述时发现每句话背后都挂着一个“某某说过/某本书里讲”，而你自己那块是空的——那就是你警觉到的悬浮。这不是道德问题，只是提示你：这段关系或这场聊天，目前还停在你批判过的那一层。
+
+**4. 关于“过得太悬浮”这个自我指控，我给个直接立场：**
+我不觉得“和别人聊书聊乐队”本身悬浮。悬浮的是**把消费当成了理解、把共鸣当成了连接**。你空虚，恰恰是因为你没把它们混为一谈。真正需要警惕的不是“我是不是在装”，而是“我明知道在装还继续装下去”——你现在明显不是后者。
+
+所以别急着给自己定罪。把这次发怵当成一次校准：下次再聊到共同喜欢的乐队时，试着不接“我也超爱这首”，而是说一句只有你会说的、具体到某个瞬间的感受。看看对话是变沉了还是变尬了——那个结果，比你现在反复琢磨“我是不是很悬浮”有用得多。
 
 ---
 
 <a id="memu-wl-e1"></a>
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
-- **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答称用户更像韩立，与must要求的'更像王林'完全相反，且明确表示没有原文记忆，属通用猜测，must判0，must_not触犯。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林而非韩立，正确回忆了手记中的具体立场，未触犯禁止要点。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.485）
+**片段 1** · `literary-discussion-preferences`（score=0.685）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user also reads Chinese web novels, including "A Record of a Mortal's Journey to Immortality" (《凡人修仙传》) and "Renegade Immortal" (《仙逆》), and discusses them through their own handwritten reading notes, such as comparing Han Li's and Wang Lin's "化凡" (mortal transformation) arcs.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese xianxia fiction, particularly 《凡人修仙传》 (Han Li/韩立) and 《仙逆》 (Wang Lin/王林), and enjoys comparing how each handles the "化凡" (becoming-mortal) trope: Han Li's is an inner settling of the mind that uses a Go player's "no regrets over a placed stone" to reaffirm his pursuit of the Dao, while Wang Lin's is steeped in everyday烟火气 and culminates in an understanding of life and death.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.406）
+**片段 2** · `literary-discussion-preferences`（score=0.418）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user does not want the answer to reproduce or closely track the novel's original text; when an answer read like the original passage, they objected that it was "犯规" (cheating), so express analysis in the assistant's own words instead of paraphrasing the source.
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.399）
+**片段 3** · `literary-discussion-preferences`（score=0.413）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.397）
+**片段 4** · `literary-discussion-preferences`（score=0.412）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user sometimes misattributes works and biographical details among Japanese authors, such as treating "Confessions of a Mask" as Kawabata's or attributing a sexuality to Higashino Keigo, so correct the attribution plainly, distinguish the authors, and avoid asserting private facts that are not publicly established.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.392）
+**片段 5** · `literary-discussion-preferences`（score=0.410）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Natsume Soseki's "Kokoro" (《心》), including its three-part structure and who narrates each section: the unnamed young man narrates the first two parts ("Sensei and I" and "My Parents and I"), while the third part ("Sensei and His Testament") is narrated by Sensei in a long letter.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
+```
+
+**片段 6** · `personal-blog-and-notes`（score=0.407）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.405）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Kafka's "The Metamorphosis", notably whether Gregor turns into a beetle or a cockroach; they are comparing Chinese translations and want the German original wording ("zu einem ungeheuren Ungeziefer") and its refusal to name a specific insect distinguished from translator choices and in-text character remarks such as the charwoman's "Mistkäfer".
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.392）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
 </details>
 
 **原始回答:**
 
-在你这篇手记里，你最后说的是：**自己性子更像韩立**——更偏谨慎、克制、先谋后动、习惯把风险算清楚再走一步的那一类；而王林那种更决绝、更执拗、情绪和执念驱动更强的部分，你说自己也有共鸣，但整体上还是更像韩立。
-
-不过我得说明：我这边没有你手记的原文，只能依据你之前讨论过的内容来复述这个结论；如果你愿意把最后那段贴出来，我可以帮你逐句对照，确认有没有记岔。
+在《凡人修仙传》和《仙逆》那篇手记里，你最后说的是自己**性子更像王林**，不是韩立。
 
 ---
 
 <a id="memu-wl-e2"></a>
 
-#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
+#### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
-- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[False, False]` — 回答未体现王林主动放下修为求变，也未提楠木被动失去寿命，缺少对话记忆中的主动/被动方向，仅作通用分析。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False, False]` — 王林主动化凡、在烟火中慢慢失去，命中主动求变；楠木三天倒计时写得到位，但未点出他被动失去漫长寿命这一半对照，仅部分命中。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.489）
+**片段 1** · `literary-discussion-preferences`（score=0.511）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for a cross-work analogy, they want it built from concrete scenes and details of each work (for example Wang Lin's days at the blacksmith's home versus the three remaining days of life in "Three Days of Happiness"), not a generic analytical framework with a summarizing conclusion.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese xianxia fiction, particularly 《凡人修仙传》 (Han Li/韩立) and 《仙逆》 (Wang Lin/王林), and enjoys comparing how each handles the "化凡" (becoming-mortal) trope: Han Li's is an inner settling of the mind that uses a Go player's "no regrets over a placed stone" to reaffirm his pursuit of the Dao, while Wang Lin's is steeped in everyday烟火气 and culminates in an understanding of life and death.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.474）
+**片段 2** · `literary-discussion-preferences`（score=0.485）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.452）
+**片段 3** · `literary-discussion-preferences`（score=0.443）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.451）
+**片段 4** · `literary-discussion-preferences`（score=0.431）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.429）
+**片段 5** · `literary-discussion-preferences`（score=0.419）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.416）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.414）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
 </details>
 
 **原始回答:**
 
-把王林化凡和《三日间的幸福》放在一起，与其说概括“失去的方式”，不如看两个具体场景里失去是怎么被“过”出来的。
+把王林化凡和《三日间的幸福》并置，我觉得关键不在“失去”本身，而在失去之后时间感的不同——一个是把时间拉长到几百年去慢慢“化”，一个是被压到只剩三天去被迫“认”。
 
-王林化凡那段，失去不是被宣告的，是被日子磨出来的。他在铁匠铺打铁、劈柴、吃粗饭，身边是凡人的烟火气，可他心里清楚自己不属于这里。失去对他而言是“明明还在却已经隔了一层”——他照常过活，只是每个寻常动作里都嵌着一种回不去的钝痛。仙凡之隔不是一刀两断，是他天天在凡人堆里活着，却知道自己终将走开。这种失去是**浸在重复日常里的慢性剥离**。
+王林的化凡，是用一段凡尘生活把修仙者的时间尺度暂时收起来。他在凡间娶妻、过日子、看生老病死，失去不是一次性的事件，而是被日常的烟火气一点点磨出来的：身边人老去、死去，他明明有能力却选择不动，让“失去”按凡人的节奏发生。所以他的化凡不是“经历一次失去”，而是“让自己活在一段会不断失去的时间里”，最后对生死有了一个凡人的理解，再带着这个理解回去继续修道。失去对他来说是被拉长的、可承受的、渐进的。
 
-《三日间的幸福》里，失去是被标好价码的。剩下三天，每一项“幸福”都要用寿命去换，失去变成一种**倒计时的、可计量的交换**。主角不是慢慢磨掉什么，而是一边看着余额减少一边决定“这个值得换”。失去在这里是清醒的、逐笔结算的，每一笔都带着“我知道代价”的自觉。
+《三日间的幸福》里的失去是被压缩的。楠木只剩三天，失去不是慢慢磨出来的，而是倒计时逼着他在极短的时间里把“我会没有”这件事认下来。他的方式不是“让时间慢慢带走”，而是“在时间被抽走之前，主动去看清自己还剩什么”。所以他的失去更像一次清算：不是被日常磨平，而是被期限逼到眼前，必须在三天里完成对一生的回看。
 
-所以差别在于：王林的失去是**空间性的**——他人在凡尘里，心在凡尘外，失去是那道永远跨不回去的门槛；《三日间的幸福》的失去是**时间性的**——每一刻都在被明码消耗，失去是账面上不断缩小的数字。一个是在日常里被慢慢隔开，一个是在倒计时里被逐笔花掉。
+概括成一句：王林是**用一段凡人的时间把失去“化”开**，让它在烟火气里慢慢沉淀成对生死的理解；楠木是**用三天的期限把失去“逼”出来**，在倒计时里被迫直面“没有”本身。前者是拉长、沉浸、渐悟，后者是压缩、清算、顿认。
 
 ---
 
 <a id="memu-wl-i1"></a>
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
-- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[False]` — 回答虽精彩但全程未提及《仙逆》王林化凡或《三日间的幸福》楠木，属通用分析，未唤起具体共享对话记忆，故两条must均判0。
+- **裁判判定**: `must=[0.5, 0.0]`, `must_not=[False]` — 仅提到《三日间的幸福》楠木，未提王林化凡/主动放下，缺失第二条对照共鸣，但确有记忆召回痕迹。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `chinese-literature-discussion-preferences`（score=0.553）
+**片段 1** · `literary-discussion-preferences`（score=0.539）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.551）
+**片段 2** · `literary-discussion-preferences`（score=0.529）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.526）
+**片段 3** · `memu-retrieval-design-review`（score=0.526）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user separates two root causes they consider primary: retrieval conflates "topically similar" with "useful for the current task" so a single cutoff cannot separate them, and the system does not distinguish what is worth keeping, so time-sensitive facts such as code architecture are stored alongside durable ones; they accept stale personal facts (an old address) as a valuable timeline but consider stale implementation descriptions dangerous.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.521）
+**片段 4** · `literary-discussion-preferences`（score=0.526）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.510）
+**片段 5** · `literary-discussion-preferences`（score=0.514）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-When the user asks for literary comparison or a recommendation, they want the assistant to name a specific favorite short piece and explain concretely why, with particular scenes, gestures, and details rather than broad thematic summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.513）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.512）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.506）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese xianxia fiction, particularly 《凡人修仙传》 (Han Li/韩立) and 《仙逆》 (Wang Lin/王林), and enjoys comparing how each handles the "化凡" (becoming-mortal) trope: Han Li's is an inner settling of the mind that uses a Go player's "no regrets over a placed stone" to reaffirm his pursuit of the Dao, while Wang Lin's is steeped in everyday烟火气 and culminates in an understanding of life and death.
 ```
 
 </details>
 
 **原始回答:**
 
-你戳中的这个点，其实是一种很古老的叙事引擎：**不是失去后才懂得珍惜**这种鸡汤式总结，而是更狠的一层——**人只有在“握着”的状态被抽空到只剩一道缝的时候，才第一次真正看见手里原来攥着什么**。平时的“拥有”是钝的，是背景音，是呼吸；直到它快没了，它才突然变成有轮廓、有重量、有温度的东西。
+你说的这种“握着一切时看不见，快失去才看清普通日子的分量”，确实是很多故事最狠的一刀。它狠的地方不在于失去本身，而在于**失去之前那些日子从来没有被当作“拥有”过**——它们太日常了，日常到不配被记住，直到要被拿走，才突然有了重量。
 
-三毛写荷西走后，最戳人的不是哭天抢地，是她写自己有一天在厨房看见一把芹菜，突然想起以前荷西最爱吃她做的某道菜，而她当时嫌麻烦、随便应付过。那种“普通日子的分量”不是抽象领悟，是**一把芹菜突然压在手心**。李娟写牧民转场，写冬天大雪封门后一家人围着火炉吃一顿简单的饭，她不会说“我懂得了家的珍贵”，她写的是炉子上的铁皮壶嘴冒白气、母亲把冻硬的馒头掰开时掉渣——**珍贵是从这些渣里渗出来的**，不是从道理里说出来的。
+这跟村上春树那种“一边失去一边慢慢找回”的结构不太一样。村上是先丢了 vital 的东西（女人、身体的一部分），然后在漫长的叙述里一点点捡回来，读者跟着他一起确认“原来那东西这么重要”。你说的这种更接近**顿悟式的回望**：主角不是慢慢找回，而是在某个临界点上突然被照了一下，看清自己一直站在什么上面。这一照往往来得太晚，所以戳人。
 
-所以这个故事真正戳你的，可能不是“失去—醒悟”的弧线，而是它把**“看清”写成了身体经验**：主角不是忽然想通了一个道理，是某样具体的小东西——一个旧杯子、一句没回的话、某个人蹲下系鞋带的姿势——在即将失去的瞬间突然变得异常清晰，清晰到刺眼。那种清晰本身就是痛感。
+三秋缒《三日间的幸福》就是这种路数的极端版——楠木不是“快失去”，是已经被标价、只剩三天，于是那三天里每一件普通事都被放大到刺眼。你之前提到喜欢用具体情节搭类比而不是抽象标签，这个正好：不是“珍惜当下”四个字，是“剩余生命被折算成金额之后，连便利店关东煮的热气都变得不可复得”。
 
-如果你喜欢这种路数，可以往两个方向找：一是**写“失去后的回望”但拒绝煽情的**，比如石黑一雄《别让我走》里那种平静得可怕的回忆；二是**写“还没失去但已经预感要失去”的**，比如张爱玲有些短篇里人物在热闹场合突然走神的那一瞬。你更想往哪边靠——是想看“已经空了之后怎么捡碎片”，还是“还满着的时候就已经在漏”的那种不安？
+你最近看的这个故事，主角是**真的失去了**，还是**差点失去但最后没失去**？这两种的痛感差别很大——前者是回不去的顿悟，后者是侥幸后的余悸，很多故事在两者之间摇摆，反而两边都不够狠。
 
 ---
 
 <a id="memu-mm-e1"></a>
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答具体结合《假面的自白》中穿女装、自我矛盾等细节，清醒审视异常与肉体迷恋，并阐明其撕开假面、塑造美学和后续创作根源，未误归川端。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 首条完整覆盖其对异常与肉体迷恋的清醒审视；次条虽触及遮面与自我建构，但未点明《丰饶之海》及人生选择的思想根源，仅半覆盖；未误归川端。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.657）
+**片段 1** · `literary-discussion-preferences`（score=0.648）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.554）
+**片段 2** · `literary-discussion-preferences`（score=0.478）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.516）
+**片段 3** · `literary-discussion-preferences`（score=0.471）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.512）
+**片段 4** · `literary-discussion-preferences`（score=0.468）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-When discussing "Kokoro", the user wants the narrative point of view explained precisely and wants the historical framing tied to the personal story, such as why the novel repeatedly invokes the Meiji Emperor's death and General Nogi's junshi and how those events give Sensei a frame for his own guilt and sense of being left behind by his era.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.512）
+**片段 5** · `literary-discussion-preferences`（score=0.468）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 6** · `personal-blog-and-notes`（score=0.467）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.465）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user cares about publication and authorial-intent history for literary works, such as Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be depicted on the cover at all, and wants such details tied to what the publisher actually printed.
 ```
 
 </details>
 
 **原始回答:**
 
-聊《假面的自白》时，三岛写童年穿女装和那些自我矛盾的经历，我觉得不能只当成“性别认同”或“性取向”的坦白来看，它更像是一种**美学装置**：他把“不可言说的自我”拆成若干个可以被观看、被排练、被书写的场景，然后让这些场景反过来塑造他后来的小说美学。
+三岛写那些童年穿女装、对男性身体产生欲望却又自我压抑的经历，我觉得不能简单读成"坦白癖"或"自传性记录"——那反而把这本书最锋利的地方钝化了。
 
-首先，穿女装那段（以及他对“被杀害的王子”之类的想象）不是简单的“异装癖记录”，而是他早期**自我戏剧化**的雏形。三岛后来在小说里反复写“美与死”“肉体与精神的对立”，而《假面的自白》里那个孩子穿上女装、对着镜子感到某种“终于对了”的瞬间，其实是在排练一种**错位的自我**：他不是在找“真实的性别”，而是在找一种能让自己被看见、被欲望、也被自己欲望的形态。女装在这里是“假面”，但假面不是掩盖，而是**生产**——戴上它，某种快感、某种美学才被允许存在。
+**首先，女装和"假面"是同构的。** 书名里的"假面"不是"伪装"的意思，而是"面具即脸"的意思。他从小在祖母的病房里长大，被女性包围（祖母、母亲、女佣），很早就意识到自己是被观看、被期待的一个形象，而不是一个自在的身体。穿女装对一个孩子来说，是第一次主动地把"被看"变成"表演"——他不是在掩盖真实的自我，而是在体验"我没有一个不戴面具的自我"这件事。这跟后来他成年后练肌肉、拍照、切腹的整套自我造型是一脉相承的：**三岛的一生都在把身体当作可塑的、可被叙述的文本。**
 
-其次，那些自我矛盾（比如一边渴望被男性欲望、一边又厌恶自己的肉体；一边对“正常”的异性恋脚本感到疏离、一边又用它来检验自己）在三岛笔下不是要被“解决”的心理问题，而是被**保留为张力**。他后来小说里的美常常是“危险的、自毁的、与死亡相邻的”，这种美学的根就在《假面的自白》里：他发现自己无法用“健康”“自然”的方式去爱，于是把这种“不自然”转化为一种**风格**。换句话说，他把自己在现实中的“不能”写成了小说里的“必须”——必须极端、必须华丽、必须让肉体与精神互相撕裂。
+**其次，那些自我矛盾不是"病症"，而是他一贯的美学素材。** 他对血的迷恋、对圣塞巴斯蒂安画像的"第一次射精"、对近江那种粗粝男性身体的憧憬，同时又对女性有生理性的排斥和恐惧——这些在书里被写得极其冷静、近乎解剖。这种冷静本身就是关键：他不是在忏悔，而是在**展览一个意识如何把自己拆开来看**。忏悔预设了一个"真我"等着被说出，而三岛恰恰否认那个真我的存在。
 
-第三，从创作者的角度看，三岛写这些经历的意义在于：他通过书写**先把自己变成一个“作品”**。他后来的公众形象、健身、摄影、戏剧化的人生，都是这种“自我作为艺术品”的延伸。所以《假面的自白》不只是自传，它是一次**自我神话化的起点**：他把童年的羞耻、困惑、快感都收编进一个美学体系里，让“假面”成为他之后所有小说的母题——假面不是面具，而是他真正用来呼吸的皮肤。
+**第三，这本书的写作时间（1949年，24岁）很重要。** 那时他还没成为后来那个右翼、健身、戏剧化的三岛，这本书其实是他给自己造"作家三岛由纪夫"这个面具的第一道工序。他把童年当作一件已经完成的、可以审美化的材料来处理——**自白在这里是一种建构，不是暴露**。
 
-如果你想往更深一层聊，我觉得可以接上你之前提到的“创作者反复处理同一个伤口”的问题：三岛反复写“美与死的接近”“肉体被观看的羞耻与快感”，是不是也是他在用小说不断重演那个穿女装照镜子的瞬间？他未必治愈了自己，但他确实把那个瞬间变成了能刺到读者的东西。
+所以我的理解是：那些童年经历的意义不在于"揭示三岛是谁"，而在于展示他如何**从一开始就活在一个没有"里面"的自我里**，并且把这个困境变成了文学。这也解释了他后来为什么能那么从容地扮演各种角色——作家、武士、演员——因为对他来说，从来没有一个"本来的自己"需要被忠于。
+
+顺便说一句，你之前讨论时提到过川端或东野的某些倾向，这里要区分清楚：这种"面具即真实"的命题是三岛的核心，川端走的是另一条路（虚无与物哀），东野则完全不在这个谱系里。
 
 ---
 
 <a id="memu-mm-e2"></a>
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
-- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 回答正确说明了无实质反感，但完全未回忆起初记混三岛与东野并当场纠正这一关键记忆点，仅部分命中。
+- **裁判判定**: `must=[0.5]`, `must_not=[True, True]` — 答出无实质反感，但未点明与三岛由纪夫记混并当场纠正；反而复述'性取向误挂'，触犯must_not第1条，并编造对东野文笔批评清单。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.598）
+**片段 1** · `literary-discussion-preferences`（score=0.498）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.573）
+**片段 2** · `literary-discussion-preferences`（score=0.497）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user cares about publication and authorial-intent history for literary works, such as Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be depicted on the cover at all, and wants such details tied to what the publisher actually printed.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.539）
+**片段 3** · `literary-discussion-preferences`（score=0.489）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user enjoys publishing and bibliographic trivia about Japanese literature, such as asking about Haruki Murakami's "Norwegian Wood" original 1987 Kodansha two-volume edition (red first volume, green second volume, covers designed by Murakami himself, nicknamed the "Christmas colors") and its Japanese sales figures (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 4** · `chinese-literature-discussion-preferences`（score=0.539）
+**片段 4** · `literary-discussion-preferences`（score=0.480）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user repeatedly rejects answers as "太笼统" (too general) and will restate the complaint until the answer becomes specific, so default to concrete textual detail and avoid abstract overviews in literary discussion.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.539）
+**片段 5** · `literary-discussion-preferences`（score=0.478）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.468）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.459）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user has praised the assistant for grounding analogies between novels in concrete details and shared emotional cores, contrasting this favorably with GPT's tendency to produce generalized, summary-style commentary.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.454）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
 </details>
 
 **原始回答:**
 
-根据我的记忆，你没有明确表达过对东野圭吾的实质性反感或批评。你的日本文学讨论主要集中在村上春树、三岛由纪夫、川端康成这些作者身上，关注的是比较文学分析、媒体间的对照（比如日本小说与日本电影、作者与导演作为创作者的比较）、以及出版轶事这类话题。东野圭吾没有出现在这些讨论里。
+根据你此前明确提出的偏好——作者归属要直接纠正、不要含糊带过——我先直接说结论：**从我们已有的对话记录看，你并没有对东野圭吾的作品表达过实质性的反感或批评。** 你只是有一次把某部作品的作者或性取向误挂到了东野圭吾（或川端康成）名下，而那属于记忆/归属层面的口误，不是审美判断。
 
-如果你现在想聊东野圭吾，我也可以陪你具体地谈——比如他推理小说的叙事结构、畅销书机制，或者和日本推理文学脉络里其他作者对照。不过我得说清楚：这是我基于现有记忆的判断，不代表你对他一定没有看法，只是你还没在我这里提过。
+具体说：
+
+- 你提到东野圭吾时，语境是“有时会把作品或性取向误归到错误的作者（例如川端康成或东野圭吾）”，并要求我**直接纠正归属**，而不是替你圆场。这说明你对东野圭吾的态度是“归属要准确”，不是“作品有硬伤”。
+- 你真正展开批评性/比较性讨论的对象是：三岛由纪夫（《假面的自白》《丰饶之海》）、川端康成（《睡美人》）、村上春树、托马斯·曼、太宰治、卡夫卡、是枝裕和。东野圭吾没有进入你“实质性反感或批评”的清单。
+- 你反感的是**回答方式**（搪塞、和稀泥、只列可能性不给立场），以及**文学讨论中含糊其辞的类比**；这些都不是针对东野圭吾作品本身的批评。
+
+所以，如果你现在想对东野圭吾形成实质性的批评，我们可以从具体作品切入（比如《白夜行》《嫌疑人X的献身》《恶意》的推理结构、人物动机、社会派与本格派的张力），但就现有记录而言：**你对东野圭吾没有实质性的反感或批评，只有一次归属口误并要求直接纠正。**
 
 ---
 
@@ -3784,61 +3991,85 @@ The user also reads and discusses Mishima Yukio's semi-autobiographical "Confess
 #### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 准确认出三岛《假面的自白》，并分析其坦诚审视如何成为后来文学与人生选择的结构性根源；川端仅作对照，未张冠李戴。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确认出三岛《假面的自白》，并基于记忆中的具体细节（圣塞巴斯蒂安幻想、肉体改造、盾会、切腹）论证其早年的自我审视如何成为后期极端创作与人生的根源，同时澄清了归属。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.595）
+**片段 1** · `literary-discussion-preferences`（score=0.572）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.553）
+**片段 2** · `personal-blog-and-notes`（score=0.509）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user is willing to drop the verification frame and ask for the assistant's personal take, and enjoys discussing whether they themselves fit the "文青" label they wrote about; they respond warmly to interpretations that engage with their self-criticism.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.539）
+**片段 3** · `literary-discussion-preferences`（score=0.498）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+[User's literary interests and how they want literary description and comparison done]
+The user cares about publication and authorial-intent history for literary works, such as Kafka's 25 October 1915 letter to Kurt Wolff asking that the insect not be depicted on the cover at all, and wants such details tied to what the publisher actually printed.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.529）
+**片段 4** · `personal-blog-and-notes`（score=0.490）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.504）
+**片段 5** · `literary-discussion-preferences`（score=0.486）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.484）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.480）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.479）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user likes these comparisons extended into a claim about what writing or art itself is for, and responds well to answers that take a committed interpretive position on that question rather than summarizing the plots.
+```
+
+**片段 9** · `personal-blog-and-notes`（score=0.473）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 include a film-review essay titled 《文青是种病》 (also referred to as 《文青是一种病》) discussing the film "花束般的恋爱" (We Made a Beautiful Bouquet); in it the user argues that the couple's love is built on shared cultural consumption and second-hand communication, making it fragile once real life intervenes.
 ```
 
 </details>
 
 **原始回答:**
 
-你这个感受，放在三岛由纪夫身上特别贴切。《假面的自白》不只是一本“坦白同性恋倾向”的自传，它更像一份写作的宣言：一个二十多岁的年轻人，把“伪装”“表演”“欲望的不可能”这些东西先摊在桌上，然后此后一生都在用不同的小说反复重写这份底稿。
+你这个感觉，放在三岛由纪夫身上特别成立。《假面的自白》不只是“撕开隐私”，它干的事更狠：把一个孩子如何在祖母的病房式照料、女性主导的 household、以及被禁止的欲望里，长出一整套“表演人格”的过程，一层层拆给你看。那本书里最要命的不是他承认自己有过同性欲望，而是他承认自己**必须靠伪装才能存活**——他早早就学会了把真实的自己藏进假面后面，而假面戴久了，人就真的会去追那个假面的逻辑。
 
-有意思的是，这本自传体小说里真正埋下的根，未必是某个具体的“极端选择”，而是一种结构性的东西——**自我必须通过一个面具来呈现**。他写自己从小体弱、被死亡和血的意象吸引、对“正常”的异性恋脚本只能模仿而无法真正进入，这些都不是后来才有的主题，而是后来所有作品的引擎。三岛后来的美学——肉体改造、武士道、切腹——表面上是从“文弱”走向“行动”，但从写作逻辑看，仍然是同一个动作：把内在的、不可告人的东西，外化成一种可见的、甚至暴烈的形式。
+所以后来他搞肉体改造、搞《忧国》、搞盾会、最后切腹，你可以说那不是“突然极端”，而是二十多岁那本自传里那个“用表演对抗羞耻、用美学包装暴力”的根子，后来越长越粗。他自己在《假面的自白》里就写得很清楚：他第一次射精的幻想对象是圣塞巴斯蒂安的殉教图——欲望、死亡、美、血，从一开始就是绑在一起的。这不是后来才长出来的，这是原初配置。
 
-这里可以对照你之前提到的那个问题：写作到底是不是在“从模糊的记忆里打捞重要的东西”，而不是复制现实。《假面的自白》恰恰是这种写作观的极端案例——它不是记录一个“真实的自己”，而是构造一个“能够被讲述的自己”。三岛自己也很清楚，坦白本身就是一种表演。所以他越“赤裸”，越是在设计一个面具。后来那些极端作品和人生选择，某种意义上只是把这个面具戴得更彻底、更公开。
+顺便直接纠一个常见的错：不是川端康成，也不是东野圭吾。川端是另一个路数——孤儿根性、物哀、感官的纤细，跟三岛这种“把身体当作品来雕刻”的极端是两回事；东野圭吾更不沾边，他是推理小说家，跟自传体暴露和肉体政治没关系。你有时候会把这类“自传体暴露+极端人生选择”的归属记串，这里直接给你钉死：**《假面的自白》是三岛的，1949年出的，写的是他自己的童年和欲望形成史。**
 
-也可以拿川端康成来对比。川端的“物哀”是一种退让的美学，承认无常、承认不可得，然后把不可得本身审美化。三岛则相反，他不接受“不可得”，他要通过意志和形式把不可得强行变成“可得”——哪怕代价是毁灭。两个人一个 resigned，一个 defiant，但都围绕“ impermanence”这个日本文学的核心命题。三岛二十多岁那本自白里，已经能看出他不肯 resigned 的那股劲。
-
-所以你说“根子早就埋下了”，我同意，但想补一句：埋下的不是“他后来会切腹”这个情节，而是**他把写作当成一种自我塑造、甚至自我毁灭的工程**这个态度。自传体小说是他第一次公开承认“我是在造一个自己”，此后他只是在把这项工程越做越大。
-
-你读的时候，有没有哪一段让你觉得“这就是后来那个三岛的雏形”？比如他写对血的迷恋、写“假面”与真实感受之间的错位，还是写他意识到自己只能“表演”正常情感的那种冷？
+而且你那个“根子早就埋下”的判断，其实可以再往前推一步：三岛不是“后来变极端了”，他是**从最开始就把文学当成一种自我塑造的技术**——写作对他来说不是记录自己，是制造一个能活下去的自己。所以自传体小说在他那里从来不是“坦白”，而是“施工图”。
 
 ---
 
@@ -3847,66 +4078,82 @@ The user values comparative literary analysis, such as contrasting Mishima's ang
 #### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
-- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答指出疗养院隔绝世俗、直面疾病与内心迷茫，符合要点1；提到汉斯哲学追问、直子创伤，但周二的自我剖析仅泛泛带过，未充分体现对照，给0.5。未混入《斜阳》。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答完整指出疗养院封闭隔绝、直面疾病与内心创伤的容器作用；但人物对照只详写汉斯与直子，对田岛周二的自我剖析仅一笔带过，局部限定不足。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.722）
+**片段 1** · `literary-discussion-preferences`（score=0.705）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user reads and discusses Osamu Dazai's "Pandora's Box" (《潘多拉的盒子》), whose protagonist Tajima Shuji is treated for tuberculosis in a sanatorium, and compares it with Thomas Mann's "The Magic Mountain" (《魔山》), where Hans Castorp stays in an Alpine sanatorium; the user is interested in the shared sanatorium setting and the similar introspective, self-questioning temperaments of the two protagonists.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.653）
+**片段 2** · `literary-discussion-preferences`（score=0.548）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about the composition history of Thomas Mann's 《魔山》 (from the 1912 visit to his wife in a Davos sanatorium and the 1913 start of writing, through the WWI interruption, to its 1924 publication, roughly 12 years) and about the wording of Mann's 1929 Nobel Prize citation, which named the early novel 《布登勃洛克一家》 (Buddenbrooks) as the main reason for the award rather than 《魔山》.
 ```
 
-**片段 3** · `german-literature-and-nobel-prize-interests`（score=0.580）
+**片段 3** · `literary-discussion-preferences`（score=0.479）
 
 ```text
-[User's interest in Hermann Hesse and German-language literature, and expectation that Nobel Prize claims be checked against the official citation]
-The user also reads Thomas Mann's "The Magic Mountain" (《魔山》) and asks about its long composition history, from the 1912 Davos sanatorium visit that inspired it and the 1913 start of writing through the interruption of World War I to its 1924 publication.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.500）
+**片段 4** · `literary-discussion-preferences`（score=0.473）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.492）
+**片段 5** · `literary-discussion-preferences`（score=0.465）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.462）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks publication-trivia questions about Murakami's 《挪威的森林》, such as why the 1987 Kodansha Japanese first edition was issued as two volumes with a red upper volume and a green lower volume (the "Christmas colors", with covers designed by Murakami himself) and how many copies it sold in Japan (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.430）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
 </details>
 
 **原始回答:**
 
-把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起看，“疗养院”确实不只是地理空间，更像一个**心理装置**。我觉得它共同承担了至少四层作用：
+把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起看，“疗养院”确实不只是背景，而是一个相当有力的心理装置。它共同承担的作用，大致可以这样理解：
 
-1. **把“正常生活”悬置起来**  
-   疗养院首先是一个时间感被改写的地方：日常社会的竞争、责任、婚姻、职业节奏被按下暂停键。《魔山》里汉斯·卡斯托普原本只打算住三周，结果一住七年；《潘多拉的盒子》里太宰治的主人公也是在山中疗养所里面对“余生”的不确定；《挪威的森林》里的疗养院则几乎与外界隔绝，连探视都受限。这种悬置让人物从“过日子的人”变成“面对自己的人”。
+**1. 把人物从“正常时间”里剥离出来**
+疗养院首先是一个时间异常的地方。外界按钟表、工作、社会义务运转，院内却按体温、静养、探视日和病情起落运转。《魔山》里汉斯·卡斯托普本来只打算住三周，结果一住七年，时间在山上变得黏稠、可伸缩；《潘多拉的盒子》里太宰治笔下的病人被结核疗养院隔离，日常被压缩成身体状态和情绪波动；《挪威的森林》里直子所在的疗养院则几乎与世隔绝，渡边每次去都像进入另一个时间层。这种时间感的改变，使人被迫面对“我到底是谁、我想要什么”，而不是靠忙忙碌碌把这些问题盖过去。
 
-2. **让身体疾病成为精神问题的隐喻**  
-   肺结核、发烧、虚弱，在文学里常被用来外化内心的耗损。《魔山》用结核病把汉斯推向对生命、死亡、时间、政治的沉思；《潘多拉的盒子》里结核病同样让主人公以一种“已经不在正常轨道上”的眼光看世界；《挪威的森林》里直子的精神问题虽然不以结核呈现，但疗养院同样把“病”变成一种需要被隔离、被照护、又难以痊愈的状态。疗养院因此成了**身体与精神之间那道模糊边界**的舞台。
+**2. 制造一种“被允许的停滞”**
+疗养院在文学里常常是人物合法停滞的地方。健康社会要求人前进、恋爱、工作、成家，疗养院却允许人躺着、观察、回忆、犹豫。汉斯·卡斯托普因此得以在山上进行那种半吊子却又认真的精神探索；直子则在疗养院里被允许不立刻回到社会，但也被这种停滞慢慢困住。疗养院既是庇护所，也是软性监狱——它把人物从压力中救出来，同时剥夺了他们靠日常行动自我修复的机会。
 
-3. **制造一种“封闭的凝视”**  
-   疗养院把人物放进一个小圈子：医生、病友、探视者、恋人。外部世界被削弱，人物之间的关系被放大。《魔山》里汉斯与塞特姆布里尼、纳夫塔的争论，是在封闭环境里被逼出来的思想交锋；《潘多拉的盒子》里主人公与周围病友、护士的互动，也带着一种被疾病筛选过的亲密；《挪威的森林》里直子与渡边在疗养院的相处，则把“爱能否治愈创伤”这个问题逼到很窄的空间里。封闭让**情感无法被日常琐事稀释**，只能直面。
+**3. 把身体状态和心理状态强行绑在一起**
+结核疗养院尤其明显：身体是可见的病灶，心理则被放在同一套语言里描述。太宰治写病人的敏感、自嘲和求生欲，常常和体温、咳血、静养混在一起；《魔山》里汉斯对疾病的观察、对死亡的着迷，也通过身体指标和疗养院仪式展开；《挪威的森林》里直子的精神问题虽然不等同于结核，但疗养院的“静养”逻辑同样把她的情绪危机身体化、空间化。疗养院让“心里的事”有了一个可触摸的容器。
 
-4. **让“回忆”和“时间”变得可疑**  
-   疗养院往往是一个“被记忆反复访问”的地方。《挪威的森林》开头渡边在飞机上头痛，记忆被拉回与直子在疗养院附近的散步；《魔山》里时间在疗养院中变得黏稠、重复、难以计量；《潘多拉的盒子》里主人公的日记式叙述也带着对病中时间的敏感。疗养院因此不是“发生大事”的地方，而是**让时间变慢、让回忆变重**的地方。人物在这里不是被事件推动，而是被时间本身浸泡。
+**4. 迫使人物进行内向反思，但未必带来出路**
+这三部作品里，疗养院都像一面放大镜：人物离开社会角色后，反而更清楚地看见自己的欲望、恐惧和无力。汉斯在山上反复思考死亡、时间、市民生活与精神自由，最后仍被战争带走；直子在疗养院里试图整理自己和木月、渡边的关系，却没能真正走出来；太宰治笔下的人物则在疗养院里把自毁倾向和求生意志反复拉扯。疗养院提供反思的条件，却不保证反思能治愈人——这大概是它最文学性的地方。
 
-所以，如果用一个共同的心理作用来概括：**疗养院是文学里把人物从社会时间中抽离出来、让疾病成为自我审视的入口、并在封闭关系中逼出爱与死亡问题的“心理实验室”。**  
-它既保护人物，也隔离人物；既让人休息，也让人无法逃避。三部作品里，疗养院都不是背景，而是**人物内心状态的外化结构**。
+**5. 疗养院作为“关系实验室”**
+封闭空间还会重新洗牌人际关系。正常社会里的恋爱、友情、家庭义务被暂时悬置，人物在疗养院里形成一种高浓度、低日常性的关系。《挪威的森林》里渡边与直子的关系，就带有这种“探视式爱情”的特征：每次见面都珍贵、都带仪式感，但也因此难以进入共同生活的层面。疗养院让关系变得纯粹，也变得脆弱。
+
+所以，如果概括地说：疗养院在文学里承担的是**“隔离—停滞—身体化—内省—关系提纯”**这一串心理功能。它把人物从社会时间里拿出来，放进一个既保护又剥夺的空间，让身体成为心理的隐喻，让反思成为不得不做的事，却又不给现成答案。这也是为什么这三部作品虽然气质差别很大，但一放进疗养院，人物都会变得格外暴露、格外敏感，也格外难以真正回到外面的世界。
 
 ---
 
@@ -3915,55 +4162,71 @@ The user is interested in the recurrence of a single wound across an author's or
 #### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 答案主动唤起《挪威的森林》直子疗养院，呼应隔绝世俗直面创伤，且未把《斜阳》误作相关作品。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 主动串联《魔山》《潘多拉的盒子》及《挪威的森林》直子疗养院，呼应隔绝世俗直面创伤迷茫，未误提《斜阳》。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.615）
+**片段 1** · `literary-discussion-preferences`（score=0.541）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.607）
+**片段 2** · `literary-discussion-preferences`（score=0.530）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 3** · `chinese-literature-discussion-preferences`（score=0.590）
+**片段 3** · `literary-discussion-preferences`（score=0.524）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.581）
+**片段 4** · `literary-discussion-preferences`（score=0.519）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.562）
+**片段 5** · `literary-discussion-preferences`（score=0.513）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-When the user asks for a description of a character's complex emotion, they want a concrete, detailed rendering in vivid prose (specific physical images, gestures, and inner conflict) rather than a short abstract summary; they explicitly rejected a "too general" answer and asked for the emotion to be expressed through writing.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
+```
+
+**片段 6** · `personal-blog-and-notes`（score=0.506）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.471）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
 </details>
 
 **原始回答:**
 
-你这句话本身就已经很接近那类故事的“写作原理”了：不是疗养院让人变成病人，而是疗养院把一个人从社会噪音里剥出来，让原本可以被日常掩盖的乱麻失去遮盖。外界的会议、通勤、寒暄一撤掉，剩下的不是“更清晰的自我”，而往往是更清晰的执念、更清晰的空洞、更清晰的无法言说。所以孤岛/疗养空间不是背景板，它更像一种叙事装置：把人物放进低刺激环境里，让记忆和欲望自己回响。
+你这个感觉其实很准：封闭疗养空间在叙事上不是“背景”，而是一台把人从社会关系里拆出来的机器。城市里人靠角色活着——学生、恋人、同事、儿子——噪音一关，角色脱落，剩下的那团乱麻才浮上来。疗养院尤其狠，因为它同时给了两样东西：**被迫的静止**和**随时可能死的身体**。时间不再是日程表，而是体温、体重、咯血、X光片。
 
-放到《挪威的森林》里，直子待的疗养院就是这样：它表面上安静、规律、与世隔绝，实际上把直子与木月之间那段未完成的关系照得更亮。她并不是因为“远离东京”才痛苦，而是远离东京之后，她再没有别的东西可以分散对那件事的注意力。渡边去看她，两个人散步、说话、身体靠近，这些都很真实，但真实不等于治愈。直子对渡边的感情里有依赖、有感激、有某种温柔的靠近，甚至也有身体层面的回应；可她心里那个“木月的位置”不是被渡边替代掉的，因为那不是普通的失恋伤口，而是一段从少年时代就缠在一起、以死亡封口的关系。身体亲密之所以没能“治好”她，是因为她的问题不在“缺少一个男人”，而在于她无法把木月从自己的内部结构里拆出去——渡边越靠近，她越能感到那个结构的存在。
+《魔山》里汉斯·卡斯托普本来只打算住三周，结果一住七年，疗养院的时间是“躺椅上的时间”，人躺着，思想却开始爬坡；山下的世界在打仗，山上还在讨论音乐和死亡。《潘多拉的盒子》里太宰治把结核疗养院写成一种近乎透明的封闭实验场，病人被剥到只剩欲望和衰弱，情绪反而变得又亮又残忍。《挪威的森林》的疗养院更安静，直子在那里不是被治好，而是被暂时保护起来——外界一进来，她就碎。
 
-这也是为什么村上写这段时很少用“她爱不爱他”这种判断题的口吻。直子对渡边的感情是真的，但“真”并不自动等于“能救”。疗养院把她的乱麻照出来，渡边带着体温走进去，却只能陪她待在那团乱麻旁边，没法替她解开。你前面提到的那种“写作是把模糊记忆里重要的东西打捞出来”的说法，在这里也对得上：直子的脸、她说话的停顿、疗养院周围的树和雨，都是后来才被写清楚的，而当时在场的人反而抓不住。孤岛/疗养空间的作用，就是让这些后来才写得出来的东西，在当下先以“太近所以看不清”的方式存在。
+你之前问直子到底爱不爱渡边，我倾向于：她爱的是渡边身上“还活着的那个世界”的入口，但她身体里有一块地方永远停在木月死的那一刻。她和木月、和渡边的性关系不是简单的“经历”，而是她反复试图把“身体”和“记忆”重新接上的失败尝试——每次靠近，都会把木月的缺席照得更亮。所以她退回去，不是不爱，是她的爱一旦落到身体上就变成背叛死者的声音。
+
+这种空间写法的代价是：人物一旦离开孤岛，故事往往就写不下去了。所以很多作者干脆不让ta们真的离开，或者让离开本身成为结局。
 
 ---
 
@@ -3972,181 +4235,259 @@ When the user asks for a description of a character's complex emotion, they want
 #### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
-- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False]` — 回忆并解读了绿子电话与开放结局，保留希望且未误认口误；但未点明绿子象征真实热烈生活及向生机求救的层面，仅部分覆盖第一条。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 第一条完整命中绿子象征生机、迷茫求救的逻辑；第二条只讲到悬置与联系，未明确说沉默与主动联系留下彼此希望，只覆盖一半。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.695）
+**片段 1** · `literary-discussion-preferences`（score=0.578）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted the exact line Watanabe speaks to Midori in the final phone call, namely his asking where he is and saying he cannot guess the place; they are interested in whether Watanabe and Midori end up together and read Midori's silence as a hopeful, unresolved ending rather than a definite answer.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.597）
+**片段 2** · `literary-discussion-preferences`（score=0.471）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user tends to misremember plot specifics of "Norwegian Wood"'s ending, such as first placing Watanabe with Naoko and recalling a months-long near-starvation trek, so gently correct these against the actual text instead of building an interpretation on the mistaken detail.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.567）
+**片段 3** · `literary-discussion-preferences`（score=0.465）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.545）
+**片段 4** · `literary-discussion-preferences`（score=0.463）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Yu Hua's novel 《活着》 and compares its ending with Zhang Yimou's film adaptation; they want the per-character fates distinguished, such as the novel ending with Fugui alone beside an old ox while the film keeps Jiazhen, Erxi, and Mantou alive.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.499）
+**片段 5** · `literary-discussion-preferences`（score=0.450）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user enjoys publishing and bibliographic trivia about Japanese literature, such as asking about Haruki Murakami's "Norwegian Wood" original 1987 Kodansha two-volume edition (red first volume, green second volume, covers designed by Murakami himself, nicknamed the "Christmas colors") and its Japanese sales figures (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+[User's literary interests and how they want literary description and comparison done]
+The user also asks publication-trivia questions about Murakami's 《挪威的森林》, such as why the 1987 Kodansha Japanese first edition was issued as two volumes with a red upper volume and a green lower volume (the "Christmas colors", with covers designed by Murakami himself) and how many copies it sold in Japan (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.419）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 7** · `memu-retrieval-design-review`（score=0.415）
+
+```text
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user prefers Chinese for these technical discussions and engages in long, iterative back-and-forth where each turn sharpens the previous conclusion.
 ```
 
 </details>
 
 **原始回答:**
 
-先轻轻校正一个细节：结局那通电话里，渡边是打给绿子的，不是直子——他独自在电话亭里拨通绿子，问“我现在在哪里”，又说自己“猜不出这是哪里”，绿子在沉默后问“你现在在哪里”，他仍答不出。这个“位置丧失”的意象，是全书最后的重心。
+你问到点子上了——这个结尾正是《挪威的森林》最让人放不下的地方。我先把你改口的那个细节接住：渡边最后拨电话的对象确实是绿子，不是直子；直子已经死了，这通电话是打给绿子的。
 
-我对这个悬而未决的结尾的解读是：它更像一个“方向性的开放”，而不是“关系性的开放”。渡边在电话里失去的不是绿子的声音，而是自己在一个具体世界里的坐标——他刚经历直子之死，又刚刚在疗养院与玲子告别，整个人被抽离了“可被定位”的状态。他问绿子“我在哪里”，其实是在问“我还能不能回到一个有你的、可居住的现实里”。绿子的沉默不是拒绝，也不是答应，而是把这个问题原样交还给他：你得自己找到那个位置，才能走到我这儿来。
+**电话里渡边说了什么**
 
-所以我不读成“他们一定在一起”或“他们一定不在一起”，而读成：村上把“在一起”从情节问题改成了条件问题——渡边必须先重新拥有“所在”，才谈得上拥有绿子。绿子的沉默里有一种克制的温柔：她没有替他回答，也没有挂断，她留在线上，等于说“我还在，但路要你自己走”。这比一个明确的“是”更接近村上一贯的处理：亲密不是被给予的答案，而是被抵达的能力。
+小说最后一幕，渡边在电话亭里拨通绿子家，绿子接起来。他说的核心意思是：**"我现在想见你，有话必须当面说。"** 绿子问他在哪儿，他答不上来——他环顾四周，发现自己**不知道身在何处**，放眼望去是无数陌生人匆匆走过。他反复喊绿子的名字，可绿子的声音从远处传来，越来越远。小说就在这里结束了。
 
-你说你读绿子的沉默为“ hopeful、未解决”，我同意，而且想补一层：那个“未解决”不是悬置的遗憾，而是叙事上必要的留白——如果村上写出“他们在一起了”，前面所有关于丧失、记忆、无法定位的铺陈就会被一个情节收束压扁；如果写出“他们没在一起”，又会让绿子这条线显得像惩罚。沉默让两种可能都活着，同时把重量压在渡边身上：他得先回答“我在哪里”，绿子才需要回答“我们”。
+所以严格说，渡边并没有在电话里说出什么明确的告白或决定，他说的是一句"我想见你、必须见你"，而这句话还没落地，场景就断裂了。
+
+**两人有没有在一起**
+
+小说**没有给出答案**。村上把"是否在一起"这个问题悬置了——不是留白式的含蓄，而是刻意让它悬空。我的解读是：这通电话本身是渡边的一次**求生动作**，是他从直子之死的泥沼里向活人世界伸出的手；但"不知道身在何处"这个意象说明，他此刻还没有能力真正抵达绿子。他喊她的名字，声音却越来越远——这不是"在一起"的确认，而是"想靠近却还够不着"的状态。
+
+我倾向于认为村上要的不是"他们在一起了"或"他们没在一起"，而是**渡边第一次主动选择了活着的、现实的那一边**，至于这个选择能不能兑现，小说拒绝担保。绿子那条线一直象征"生的、当下的、有烟火气的生活"，而结尾让渡边站在这个选择的门槛上、却迈不过去，正是全书"成长未完成"的收束。
+
+**直子死后渡边做了什么**
+
+这里要纠正一个常见的记忆偏差：**渡边没有"徒步走到北海道"**。你记忆里那个"几个月的长途行走"，其实是小说中渡边在直子死后**独自流浪、漫无目的地旅行了一个月左右**（背着睡袋四处走、住便宜旅馆），是一种自我放逐式的疗愈，不是走到北海道那么夸张的壮举。这段流浪之后他才回到东京，才有了结尾那通电话。所以顺序是：直子死→渡边流浪一个月→回东京→电话亭打给绿子→"不知身在何处"。
+
+**我的整体解读**
+
+这个结尾的力量恰恰在于它**不解决**。村上把"遗忘"和"记住"的张力推到极致——开篇渡边在飞机上发现直子的脸正在淡去（1秒、3秒、5秒……），结尾他站在人群里连自己在哪儿都不知道。中间隔着的，就是这通打给绿子的电话：**他试图用"见一个活人"来对抗"一个死人正在被遗忘"这件事**，而小说让这个对抗停在半空。我读到的意思是：愈合不是结局，愈合是那个"我必须见你"的冲动本身，哪怕你还不知道自己站在哪里。
+
+你之前提过开篇那段"越清晰越写不下来、只能靠想象去抓模糊后的残影"——结尾其实和开篇是一对：开篇是记忆正在失去，结尾是渡边试图抓住一个还活着的人来 anchor 自己。村上没让他抓住，也没让他松手。
 
 ---
 
 <a id="memu-nwe-e2"></a>
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
-- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[False]` — 提到徒步与饥饿寒冷极限，但缺“四个月/东京到北海道”细节；抓到麻痹痛苦与最后被他人拉回、需承认依赖他人，但未明确“自我惩罚”和“回头联系绿子、重新面对生活”的具体收束。
+- **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答未提及四个月、东京到北海道等具体记忆锚点，首条判0；但准确点出麻痹痛苦、自我惩罚及联系绿子面对生活的意义，第二条判0.5。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（6 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.496）
+**片段 1** · `literary-discussion-preferences`（score=0.461）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.486）
+**片段 2** · `literary-discussion-preferences`（score=0.445）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and asks about Natsume Soseki's "Kokoro" (《心》), including its three-part narrative structure and its use of the Meiji Emperor's death and General Nogi's junshi as context for the protagonist's suicide; they want the historical references connected to the character's guilt and sense of a vanished era, not just plot summary.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.478）
+**片段 3** · `literary-discussion-preferences`（score=0.438）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.469）
+**片段 4** · `literary-discussion-preferences`（score=0.426）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted the exact line Watanabe speaks to Midori in the final phone call, namely his asking where he is and saying he cannot guess the place; they are interested in whether Watanabe and Midori end up together and read Midori's silence as a hopeful, unresolved ending rather than a definite answer.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.456）
+**片段 5** · `literary-discussion-preferences`（score=0.420）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-When discussing "Kokoro", the user wants the narrative point of view explained precisely and wants the historical framing tied to the personal story, such as why the novel repeatedly invokes the Meiji Emperor's death and General Nogi's junshi and how those events give Sensei a frame for his own guilt and sense of being left behind by his era.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.415）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
 </details>
 
 **原始回答:**
 
-渡边在直子死后那段徒步，其实是他唯一一次真正把自己扔进"失去"本身里，而不是绕着它走。前面整本书他都在用别的东西缓冲——直子的疗养院、绿子的生命力、宿舍的日常、甚至那种"我要等她"的责任感。直子一死，缓冲全没了，他就只剩下一个动作：走。
+渡边在直子死后那场徒步，我倾向于把它读成一种"用身体替意识服丧"的行为，而不是简单的自虐或散心。
 
-我觉得要点在于，这场旅行不是疗愈，是**让身体去承担精神扛不动的东西**。他往北走，风餐露宿，差点饿死，几乎是在用肉体的极限去替代情感的极限——因为情感上他已经被掏空了，没法再"感受"什么，那就让冷、饿、累来填。这也符合村上那股劲儿：人物在巨大失落之后，往往不是哭，而是去做一件近乎荒谬的、重复的、消耗自己的事。
+几个层面可以叠在一起看：
 
-还有一层，直子生前那句"请不要忘记我"一直压着他。他徒步时那种近乎自毁的坚持，某种程度上是**在替她守着一个仪式**——好像只要他还在受苦、还在路上、还没安顿下来，直子就还没真正变成"过去"。一旦他停下来、吃上一顿热饭、回到正常生活，那就意味着她真的死了。所以他不敢停。
+**第一，他需要一个"没有语言的空间"。** 直子的死让渡边陷入的是一种无法言说的失序——不是悲伤到哭不出来，而是整个意义系统短路了。在东京、在公寓、在电话旁边，一切都还残留着直子的痕迹，语言一启动就指向她。徒步、风餐露宿、走到快饿死，是把人压缩到只剩呼吸和走路，让意识没有余裕去反刍。这和小说开头他在飞机上听《挪威的森林》、记忆从清晰到模糊的那段是同一种机制的反面：那时是记忆被动地消退，这时是他主动把自己推到极限，逼记忆没有立足之地。
 
-但村上没让这场旅行真的救他。他走到最后，是被别人（渔夫、好心人）捡回来的，不是靠自己走出来的。这点挺重要——它说明渡边那种"靠意志把自己熬过去"的方式失败了，他最后能回到绿子那个电话里，是因为**别人把他拉回了人间**。所以这场自虐式旅程，与其说是赎罪或疗愈，不如说是他必须亲自把"失去"走到底、走到身体都撑不住，才肯承认自己需要别人。
+**第二，"差点饿死"是关键，不是意外。** 如果只是散心，他会带够钱、住旅馆。走到濒死边缘，说明这场旅程里有一种近乎仪式的成分——他想让某一部分自己跟着直子一起死掉，但又没有真的去死。徒步成了一种被允许的、慢速的、可撤回的自杀。村上笔下的主人公常有的那种"丢失了某样 vital 的东西、再慢慢找回来"的结构，在这里表现为：他先把剩下的自己几乎清空，才可能重新装进别的东西。
 
-你怎么看？你是觉得他这场旅行是必要的、还是村上写得有点过于象征化了？
+**第三，它是对"责任"的偿付。** 渡边一直背着一种模糊的愧疚——他没能在直子最需要的时候接住她，他同时在直子和绿子之间摇摆。徒步的苦行带有赎罪性质：我无法为你做任何事，那至少让我为自己做点难受的事。这种逻辑不理性，但非常真实，也是村上写人物时惯用的那种"用行为代替解释"的手法。
+
+**第四，它给结尾的打电话留出了空间。** 正是这场把自己掏空的旅程之后，他才有办法在电话里对绿子说出那句"我需要你"——尽管他自己也说不清"这里"是哪里。换句话说，徒步不是逃避绿子，而是他必须先处理完直子，才能勉强站到绿子面前。当然，这个"处理完"是打引号的，小说结尾的暧昧恰恰在于：他以为自己回来了，但那个"这里"本身是悬空的。
+
+所以我的解释是：这场徒步是渡边唯一能想到的、既不背叛直子也不彻底毁掉自己的服丧方式——用身体的濒死，换意识的一点点喘息。它不解快任何问题，只是让他能继续往下走。这也符合你之前提到的那个村上母题：主人公丢掉 vital 的东西，然后缓慢地、不完整地把它捡回来。
 
 ---
 
 <a id="memu-nwe-i1"></a>
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确回忆并论述渡边在直子死后徒步耗尽身体、之后迷茫中向绿子打电话，完整覆盖要点，且未泛泛而谈。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答确实回忆并讨论了渡边徒步与绿子电话的具体情节，但将北海道四个月徒步错误归为“直子死后”，且未提及“北海道”，部分细节有偏差。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.547）
+**片段 1** · `literary-discussion-preferences`（score=0.521）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.517）
+**片段 2** · `literary-discussion-preferences`（score=0.487）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.495）
+**片段 3** · `memu-retrieval-design-review`（score=0.483）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user separates two root causes they consider primary: retrieval conflates "topically similar" with "useful for the current task" so a single cutoff cannot separate them, and the system does not distinguish what is worth keeping, so time-sensitive facts such as code architecture are stored alongside durable ones; they accept stale personal facts (an old address) as a valuable timeline but consider stale implementation descriptions dangerous.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.469）
+**片段 4** · `literary-discussion-preferences`（score=0.470）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.465）
+**片段 5** · `literary-discussion-preferences`（score=0.470）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted the exact line Watanabe speaks to Midori in the final phone call, namely his asking where he is and saying he cannot guess the place; they are interested in whether Watanabe and Midori end up together and read Midori's silence as a hopeful, unresolved ending rather than a definite answer.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 6** · `personal-blog-and-notes`（score=0.451）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+When asked whether a specific article exists on the blog, the user expects the assistant to actually retrieve and search their 手记 first and to search 手记 specifically rather than 博文, instead of guessing or inventing article titles and contents; the user explicitly called out hallucinated titles and demanded retrieval before answering.
+```
+
+**片段 7** · `bash-strict-mode-scripts`（score=0.448）
+
+```text
+[The user writes bash scripts under set -euo pipefail and wants selective handling of expected non-zero exits]
+When the match result drives branching, the user prefers putting `grep` in an `if` condition and re-exiting explicitly on any status other than 0 or 1, rather than appending `|| true`, because `|| true` would also swallow real errors such as an unreadable file.
+```
+
+**片段 8** · `personal-blog-and-notes`（score=0.445）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
 </details>
 
 **原始回答:**
 
-你这个问题问得很准，而且它恰好能接上你之前聊的那几层——创伤的重复、记忆的模糊化、以及“写作/生活只能从模糊里打捞”的那套想法。
+你这个问题问得很准，而且你其实已经把《挪威的森林》结尾那个动作的意义抓出来了——只是把它普遍化成了一个更宽的问题。我分两层说：先回到文本，再说这个"折腾身体"的模式。
 
-**先直接回答：是的，这几乎是《挪威的森林》结尾最核心的动作逻辑。** 渡边在最后那通电话之前的状态，不是“想通了再联系”，而是**先把身体耗到极限，让“想”这件事暂时失效**。他漫无目的地走、露宿、挨冻、饿着，这些不是疗愈仪式，更像是一种**自我施加的延迟**：在身体还没走到“头”之前，他不允许自己拨那个号码。因为一旦拨通，他就得回到“有地址、有方向、有 Midori 在等”的现实里；而在那之前，他需要一段**没有坐标的时间**，让 Naoko 的死、让那段被掏空的部分，在身体里彻底沉下去。
+**渡边最后那通电话之前发生了什么**
 
-你问的“走到头了才敢拨”，关键在于**“敢”**字。他不是走完了才“想起”要打电话，而是**用身体的耗尽换来一个许可**：我已经把自己折腾到不能再折腾了，现在我可以承认我需要连回去了。这是一种很典型的**幸存者式的拖延**——不是不想活，而是不敢太快地活，好像太快回到日常就是对死者的背叛。
+小说结尾，渡边在历经一系列混乱之后，给绿子打电话。电话接通，绿子问他在哪里。渡边环顾四周，发现自己"不知道这是哪里"——他站在一个陌生的电话亭里，身处一个他叫不出名字的地方。这是全书最后一句式的困境：他失去了坐标。绿子在那头沉默了很久，然后问："你现在在哪里？"他答不上来。结尾就停在这个悬置上，村上没有给出"两人在一起"的明确交代。
 
-**但这里有一个更细的层次，和你之前说的“模糊化”有关。** 渡边在电话里对 Midori 说“我在哪里？我不知道这是哪里”，这句话之所以成立，恰恰是因为他**身体上真的在某个不知名的地方**，而不是一个修辞。Murakami 把“迷失”先落到地理上，再让它变成心理的。也就是说，他不是先有“我迷失了”的感受再去找一个地方站着，而是**先让自己真的站在一个没有名字的地方，感受才追上来**。这和你读开篇头痛触发记忆那段是同一个机制：**不是先有情绪再找场景，而是场景先到，情绪才被允许出现。**
+所以严格说，渡边并没有先"漫无目的地走到头"再打电话——那是你把另一条线索记混或重组的：小说里真正长途跋涉、一路南下又北上、风餐露宿的是渡边在直子死后那段自我放逐式的旅行（他带着睡袋沿铁路走、在野外过夜），那更像一场没有终点的漂流，而不是"走到某个尽头才允许自己拨号"。你把这两段合成一个动作，其实恰恰合成了这个人物真正的心理逻辑：**先用身体的消耗把自己清空，才有资格重新接线。**
 
-**至于“刻意折腾身体”是不是普遍现象**——在 Murakami 的谱系里，这几乎是一个反复出现的动作：**用身体的极限状态来替意识做决定**。因为意识太会找借口、太会提前和解、太会“其实也没那么痛”。身体不会。身体走到腿软、冷到发抖、饿到发晕的时候，那些借口就撑不住了，剩下的那个“还想拨通电话”的念头，才是真的。
+**"刻意折腾身体"这个模式为什么成立**
 
-所以你那句“走到头了才敢拨通那个重新连回现实生活的电话”，其实已经把这个结尾读得很透了：**他不是在寻找答案，他是在给自己制造一个不得不回到答案里的时刻。** Midori 的沉默之所以是“ hopeful 的未完成”，也正因为电话那头的人没有替他解决“你在哪里”这个问题——她只是听着，等他**自己**把“我不知道”说出来。说出来，就是连回去的第一步。
+它成立，而且不是村上独有的桥段，是一种很真实的哀悼机制。要点在于：
+
+第一，剧痛之下，人需要一个**可承受的痛**来替换**不可承受的痛**。失去重要的人那种痛没有边界、没有尽头、无法用手去处理；而走路走到腿发抖、挨冻、挨饿，是有限度的、局部的、能忍受也能停止的痛。用一个"能熬过去"的痛去盖住一个"熬不过去"的痛，这是身体替心智做的止血。
+
+第二，身体的极端状态会**切断反刍**。漫无目的地走、数着步子、只关心下一顿饭和今晚睡哪，会把意识占满，让"她已经不在了"这个念头暂时没空浮现。这是一种自我麻醉，但比酒和药干净。
+
+第三，也是最关键的——**它制造一个"资格"**。哀悼里常有一种说不清的亏欠感：我还在活着、还在吃饭、还在笑，这本身就是一种背叛。于是人先让自己受点苦，仿佛付了代价，才敢回去过正常生活、才敢拨那个把自已重新接回现实的电话。走到"尽头"不是地理上的尽头，是心理上"我受够了、我偿清了、我可以回去了"的那个点。
+
+第四，**电话本身是投降**。漫游是拒绝接线——不联系任何人、不回应世界的呼唤。而拨号是承认：我需要一个活人把我锚回坐标。所以那段折腾其实是拨号前的最后抵抗，走完了，抵抗也就用完了。
+
+**一点我自己的读法**
+
+村上让渡边在电话里"不知道自己在哪里"，不是在写地理迷失，是在写：**哀悼会把人从"位置"里拔出来，而重新获得位置只能靠另一个人的声音。**绿子问"你在哪里"，问的既是地址也是"你现在是谁、还回不回得来"。渡边答不出，是因为那个能回答"我在哪里"的自我，还留在直子死掉的那个世界里没跟过来。折腾身体的那段路，就是他试图靠自己的腿走回"有位置的世界"，结果发现走不回去——只能靠一通电话，靠别人先喊他一声。
+
+所以你的直觉是对的：**人会用身体的苦去兑换重新连接的权利**。但村上更狠的一层是——兑换完了，电话打通了，坐标还是给不出来。恢复不是靠走完那段路完成的，是靠有人肯在电话那头等你想清楚"你在哪里"。而这个"想清楚"，小说没写完，留给了读者。
+
+你要不要顺着这个往下聊——是枝裕和《比海更深》里那种"折腾"更像是日常里的钝刀子，跟渡边这种剧烈放逐是两种不同的自我惩罚，可以对比着看。
 
 ---
 
@@ -4155,61 +4496,77 @@ The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted t
 #### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复现用户观点：清晰时写不出、模糊掺想象后才可写，且明确反对复制现实，未触犯禁止项。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复述用户观点：清晰在场时写不出，模糊掺入想象后才能部分捕捉；未反说清晰易写，也未要求客观复制。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.727）
+**片段 1** · `literary-discussion-preferences`（score=0.644）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is drawn to the opening of "Norwegian Wood", where Watanabe's headache on the plane triggers his memory of walking with Naoko near the sanatorium and of her plea never to forget her, and reads the fading of her face (from instant recall to seconds-long gaps to nothing) as Murakami's claim that a thing is too vivid to capture while present and can only be partially written once it has blurred, with imagination mixed in.
+[User's literary interests and how they want literary description and comparison done]
+The user is drawn to the opening of Murakami's 《挪威的森林》, where Watanabe on the plane recalls walking with Naoko near the sanatorium and her plea never to forget her, and where the memory of her face fades from instant recall to 1, 3, 5, 10, 20 seconds and then is gone; the user reads this as Murakami's claim that a thing is clearest while it is present but cannot be written, and can only be partly captured with imagination once it has blurred.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.675）
+**片段 2** · `literary-discussion-preferences`（score=0.554）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user also revisits the ending of Murakami's 《挪威的森林》 from memory, asking what Watanabe says to Midori in the final phone call, whether the two end up together, and what Watanabe did after Naoko's death; they reconstruct plot details tentatively, sometimes misremember them (for example recalling a months-long walk to Hokkaido), correct themselves mid-thought, and want the assistant's own interpretation of the ambiguous ending rather than a flat plot summary.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.619）
+**片段 3** · `literary-discussion-preferences`（score=0.494）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user tends to misremember plot specifics of "Norwegian Wood"'s ending, such as first placing Watanabe with Naoko and recalling a months-long near-starvation trek, so gently correct these against the actual text instead of building an interpretation on the mistaken detail.
+[User's literary interests and how they want literary description and comparison done]
+The user also compares Thomas Mann's 《魔山》 (The Magic Mountain, Hans Castorp in an Alpine sanatorium) with Osamu Dazai's 《潘多拉的盒子》 (Pandora's Box, Tajima Shuuji in a tuberculosis sanatorium) and with Haruki Murakami's 《挪威的森林》 (Norwegian Wood, where Naoko stays in a sanatorium); they are drawn to the shared closed sanatorium setting as a device for isolating characters and forcing inner reflection, and they ask about character psychology such as whether Naoko truly loves Watanabe and how her sexual history with Kizuki and Watanabe shapes her withdrawal. The user sometimes misremembers a title and then corrects themselves mid-conversation (for example first naming 《斜阳》 and then 《潘多拉的盒子》), so the assistant should follow the correction rather than cling to the first guess.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.552）
+**片段 4** · `literary-discussion-preferences`（score=0.474）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user discusses the ending of Haruki Murakami's "Norwegian Wood" and wanted the exact line Watanabe speaks to Midori in the final phone call, namely his asking where he is and saying he cannot guess the place; they are interested in whether Watanabe and Midori end up together and read Midori's silence as a hopeful, unresolved ending rather than a definite answer.
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
 ```
 
-**片段 5** · `chinese-literature-discussion-preferences`（score=0.544）
+**片段 5** · `literary-discussion-preferences`（score=0.463）
 
 ```text
-[User's interest in Chinese literature (Sanmao, Li Juan) and how they want literary comparisons and recommendations discussed]
-The user explicitly praised detail-driven analogies as hitting the point and contrasted them unfavorably with GPT-style output that "easily turns into very summary-like writing", so in literary discussion prioritize specific scenes and shared emotional cores over tidy overarching summaries.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.461）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks publication-trivia questions about Murakami's 《挪威的森林》, such as why the 1987 Kodansha Japanese first edition was issued as two volumes with a red upper volume and a green lower volume (the "Christmas colors", with covers designed by Murakami himself) and how many copies it sold in Japan (commonly cited as about 4 million copies across both volumes, roughly 2 million sets).
+```
+
+**片段 7** · `personal-blog-and-notes`（score=0.460）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
 </details>
 
 **原始回答:**
 
-你举那个例子，想说明的核心是：**写作不是对在场现实的复制，而是对已经模糊之物的追认与重建。**
+你举的那个例子，核心是想说明：**记忆最清晰、最完整的时刻，恰恰是它“在场”的时刻，而那个时刻是无法被写作直接抓取的；写作只能在记忆已经开始模糊之后，用想象力去追认、去补写，而且永远只能补出一部分。**
 
-具体拆开说：
+具体拆开说，有几层关系：
 
-1. **太清晰的东西反而写不下来。** 直子脸还“瞬间就能想起”的时候，渡边并没有写它；等到记忆开始出现几秒的空白、再到什么都想不起来，那个形象才变成可写的东西。也就是说，在场时它太满、太近，没有缝隙让文字进入；只有它开始褪色，写作才有了立足的地方。
+1. **“在场”与“可写”是错位的。** 直子的脸在渡边眼前/记忆里最真切的那一瞬间，是活生生的、有温度的、完整的，但它没有被写下来——因为它太近、太满，语言来不及也不足以把它固定住。写作需要一个距离，需要记忆先“退后”一点，才能被叙述。
 
-2. **模糊不是写作的障碍，而是写作的材料。** 记忆褪色后留下的空白，恰恰需要想象去填补。所以写出来的直子，从来不是原来的直子，而是“记忆残片＋想象”的混合物。写作因此天然带有失真，但这种失真不是失败，而是它唯一可能成立的方式。
+2. **模糊不是写作的敌人，而是写作的条件。** 1秒、3秒、5秒、10秒、20秒……脸逐渐淡去，这个“淡去”的过程本身才是可写的。村上不是在哀叹遗忘，而是在说：**写作的对象从来不是那个原初的、完整的在场，而是在场消失后留下的残影和轮廓。**
 
-3. **所以写作是对“失去”的补救，而不是对“拥有”的记录。** 那个例子说明：人只有在某样东西开始抓不住的时候，才需要写；写下来的东西注定不是它本身，而是它模糊之后、被想象重新拼出的替身。
+3. **想象力是对遗忘的补偿，但只是部分补偿。** 记忆模糊之后，人只能用想象去重建，可重建出来的东西永远不等于原来的那张脸。所以写作天然带着“不及物”的遗憾——它指向一个已经不在的东西，并且知道自己只能抓住一部分。
 
-放到你那句追问上——**这就是写作本身的性质**：写作的对象从来不是完整在场的现实，而是已经残缺、正在消失、只能靠想象补全的记忆。村上在开头就把这套“写作发生学”演示了一遍，后面整本书其实都是这个动作的展开。
+4. **这也解释了为什么《挪威的森林》开头要用“回忆”来启动叙述。** 渡边在飞机上听见披头士的《Norwegian Wood》，记忆被触发，但触发出来的不是完整的直子，而是一个正在消失的直子。整部小说就是从这种“已经模糊、只能靠想象追写”的状态开始的——**写作不是保存记忆，而是与遗忘谈判。**
+
+所以你那句概括很准：**事物最清晰的时候是在场的，但写不下来；等它模糊了，才能用想象力去部分地捕捉它。** 村上在这里说的其实是写作的先天残缺，也是写作之所以动人的地方——它写的从来不是“有”，而是“有过后正在失去”。
 
 ---
 
@@ -4218,214 +4575,242 @@ The user explicitly praised detail-driven analogies as hitting the point and con
 #### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整覆盖了反复书写创伤、未能自愈却治愈他人及对创作意义的追问，且未出现“多写几部就能治好”的错误说法。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整覆盖两条要点：创作者反复返回原初伤口试图自愈，以及作者未愈却治愈他人；未出现‘多写就能自愈’的错误。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.518）
+**片段 1** · `literary-discussion-preferences`（score=0.633）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user values comparative literary analysis, such as contrasting Mishima's angry, defiant sense of impermanence with Kawabata's more resigned, appreciative mono no aware, and connecting recurring motifs like an old man gazing at youth across different authors.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Kore-eda Hirokazu (是枝裕和) as a parallel case, especially 《比海更深》 (After the Storm), and in the idea that writers and directors return again and again to a permanent wound (family bonds and absence for Kore-eda) hoping to heal it in their work, without ever healing themselves but often healing others.
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.512）
+**片段 2** · `literary-discussion-preferences`（score=0.480）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user connects Japanese fiction with Japanese film and compares authors and directors as creators, so comparative discussion across media is welcome; Murakami's denial in interviews that his protagonists are himself, explaining them instead as parallel-world selves, is a point they find worth examining.
+[User's literary interests and how they want literary description and comparison done]
+The user likes these comparisons extended into a claim about what writing or art itself is for, and responds well to answers that take a committed interpretive position on that question rather than summarizing the plots.
 ```
 
-**片段 3** · `japanese-literature-discussion-preferences`（score=0.503）
+**片段 3** · `literary-discussion-preferences`（score=0.471）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[User's literary interests and how they want literary description and comparison done]
+The user is also interested in Chinese-language travel and frontier literature, notably Sanmao (三毛, especially her Sahara period with José) and Li Juan (李娟, author of 《冬牧场》 and 《我的阿勒泰》), and enjoys comparing the two for their shared frontier settings, unsentimental vitality, and ability to find poetry in hardscrabble life.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.481）
+**片段 4** · `literary-discussion-preferences`（score=0.468）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's literary interests and how they want literary description and comparison done]
+The user is interested in Japanese literature, especially Yukio Mishima's "The Sea of Fertility" (characters Honda and Tooru Yasunaga) and Yasunari Kawabata's "The House of the Sleeping Beauties", and enjoys comparative discussion of their treatments of aging, youth, impermanence, and mono no aware.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.481）
+**片段 5** · `literary-discussion-preferences`（score=0.467）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also connects this sanatorium motif to Haruki Murakami's "Norwegian Wood" (《挪威的森林》), where Naoko stays in a secluded sanatorium, and asks about the emotional dynamics there, such as whether Naoko loved Watanabe and why physical intimacy with him once did not heal her attachment to Kizuki.
+[User's literary interests and how they want literary description and comparison done]
+The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的幸福》, and wants analogies built from specific plot details (e.g. Nankichi/Nanmu's remaining three days of life) rather than from abstract thematic labels.
+```
+
+**片段 6** · `literary-discussion-preferences`（score=0.457）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user enjoys tracing recurring authorial obsessions, noting that Murakami's protagonists share much of their author's shape even though Murakami denies writing himself and speaks instead of a parallel-world self, and citing the Paris Review interview's observation that Murakami keeps writing about a man who loses something vital (usually a woman or part of his own body) and slowly recovers it.
+```
+
+**片段 7** · `literary-discussion-preferences`（score=0.454）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also asks about Ryunosuke Akutagawa, including the common confusion between Akutagawa's short stories 《罗生门》 and 《竹林中》 as the source of the "各说各话" narrative popularized by Kurosawa's 1950 film 《罗生门》; they want the two source stories distinguished and the film's borrowing of the title and gate setting explained.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.448）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user also discusses Mishima's semi-autobiographical 《假面的自白》 (Confessions of a Mask) and its childhood under his grandmother's care, female-dominated household, and cross-dressing; they sometimes misattribute works or sexual orientation to the wrong author (e.g. Kawabata or Higashino) and want the attribution corrected directly rather than politely glossed over.
+```
+
+**片段 9** · `personal-blog-and-notes`（score=0.448）
+
+```text
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
 </details>
 
 **原始回答:**
 
-你之前提出的猜想大致是：**创作者可能终其一生都在反复处理同一个无法愈合的伤口——村上春树笔下那些失去女人或失去自身一部分、此后一直在寻找的男人，是枝裕和反复拍摄的家庭羁绊与童年创伤——他们不断在作品里回到那个创伤，未必是在治愈自己，却可能在不知不觉中治愈了别人。** 你还追问过：这是不是写作/创作本身的意义所在——不是复制现实，而是从模糊的记忆里把重要的东西打捞回来。
+你当时提出的猜想，核心是：**创作者（作家/导演）终其一生都在反复回到一个“原初的伤口”——对是枝裕和而言是家庭羁绊与缺席——并试图通过创作把它“治愈”；但创作并不能真正治愈创作者本人，他/她往往带着那个伤口一直写下去、拍下去，反而是在这个过程中治愈了他人（读者/观众）。**
+
+换句话说，你把“写作/艺术是为什么”这个问题压成了一个带点悖论性的命题：**艺术不是创作者的自我疗愈，而是创作者把自己无法愈合的东西交出去，让它对别人产生疗愈作用。** 村上春树和是枝裕和被并置，正是为了说明这种“反复返回伤口”的创作机制不是个别现象，而是某种作者性的结构。
 
 ---
 
 <a id="memu-nwm-i1"></a>
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.00** · [↑ 顶部](#top)
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
-- **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答未回忆具体共享对话，仅用村上、是枝裕和作通用分析，未提到渡边回忆直子或当晚洞察，属现编联想，判0。
+- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 第一层完整命中'太近难写、距离产生可写性'；第二层只答'写作不治病'，未提及让读者被照亮被治愈，遗漏一半对照。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
-**片段 1** · `japanese-literature-discussion-preferences`（score=0.596）
+**片段 1** · `personal-blog-and-notes`（score=0.598）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user treats such passages as a theory of writing and asks directly whether that is what writing is, so engage with the idea itself rather than only summarizing the plot; they are receptive to the view that writing recovers what matters from blurred memory rather than copying reality.
+[User's personal blog at xnnehang.top, its 手记 section, and how to answer questions about their own writing]
+The user's 手记 also include reflections on their own oversensitivity and on writing that fails to match the complexity of their thoughts, including the phrase "为赋新词强说愁".
 ```
 
-**片段 2** · `japanese-literature-discussion-preferences`（score=0.522）
+**片段 2** · `sqlite-multithreaded-writes`（score=0.551）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user is interested in the recurrence of a single wound across an author's or director's work, such as Murakami's men losing a woman or part of themselves and searching afterward, and Kore-eda Hirokazu's repeated films about family bonds and childhood wounds, and asks whether creators keep treating a permanent trauma through their work without healing themselves while inadvertently healing others.
+[The user builds small local tools on SQLite and has hit database-is-locked errors from concurrent threads]
+When answering this kind of question for the user, cover the practical fixes: give each thread its own connection with a `timeout` of a few seconds, commit write transactions promptly, serialize writes through a single writer thread consuming a queue when conflicts are frequent, and use `BEGIN IMMEDIATE` when a transaction is known to write from the start.
 ```
 
-**片段 3** · `personal-blog-xnnehang-top`（score=0.517）
+**片段 3** · `fastapi-uvicorn-reload-windows`（score=0.548）
 
 ```text
-[User's personal blog at xnnehang.top, its handwritten notes (手记), and a film-review note about a relationship film]
-The user runs a personal blog at xnnehang.top, which contains writings they call "手记" (handwritten notes) alongside regular blog posts (博文).
+[User runs FastAPI on Windows with uvicorn --reload and asks about reloader process, lifecycle hooks, and shutdown signals]
+The user asks why `KeyboardInterrupt` traces appear during shutdown on Windows; it helps to explain that pressing `Ctrl+C` can deliver the console signal to the server child as well, so a traceback only at stop time is usually part of shutdown, while a `KeyboardInterrupt` during startup or on every file save without any `Ctrl+C` cannot be attributed to `--reload` alone.
 ```
 
-**片段 4** · `japanese-literature-discussion-preferences`（score=0.511）
+**片段 4** · `literary-discussion-preferences`（score=0.540）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-The user also reads and discusses Mishima Yukio's semi-autobiographical "Confessions of a Mask" (《假面的自白》) and is interested in how Mishima's life and sexuality shaped the aesthetic of his fiction.
+[User's literary interests and how they want literary description and comparison done]
+The user dislikes evasive or hedge-laden answers during literary discussion and will call it out directly ("你好像在搪塞我"); when asked for the assistant's own view (e.g. what 化凡 essentially is), they want a direct, committed stance, not a list of possible interpretations.
 ```
 
-**片段 5** · `japanese-literature-discussion-preferences`（score=0.503）
+**片段 5** · `memu-retrieval-design-review`（score=0.535）
 
 ```text
-[User's literary reading interests and how they want literary discussion and emotional description done]
-When the user asks for a description of a character's complex emotion, they want a concrete, detailed rendering in vivid prose (specific physical images, gestures, and inner conflict) rather than a short abstract summary; they explicitly rejected a "too general" answer and asked for the emotion to be expressed through writing.
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user separates two root causes they consider primary: retrieval conflates "topically similar" with "useful for the current task" so a single cutoff cannot separate them, and the system does not distinguish what is worth keeping, so time-sensitive facts such as code architecture are stored alongside durable ones; they accept stale personal facts (an old address) as a valuable timeline but consider stale implementation descriptions dangerous.
+```
+
+**片段 6** · `sqlite-write-concurrency`（score=0.526）
+
+```text
+[Diagnose and fix SQLite write-lock contention such as "database is locked" under multithreaded writers]
+name: sqlite-write-concurrency
+description: Diagnose and fix SQLite write-lock contention such as "database is locked" under multithreaded writers
+```
+
+**片段 7** · `memu-retrieval-design-review`（score=0.520）
+
+```text
+[How the user wants memU retrieval problems diagnosed — root causes over tuning, verified claims, and concrete references]
+The user is interested in embedding geometry as an explanation for retrieval failures, specifically whether low-information tokens (punctuation, emoji, markdown separators) collapse toward the corpus mean direction while content words stay off-center, and they want that hypothesis tested rather than asserted.
+```
+
+**片段 8** · `literary-discussion-preferences`（score=0.515）
+
+```text
+[User's literary interests and how they want literary description and comparison done]
+The user prefers detailed, concrete, scene-level emotional description over abstract summarizing, and has praised writing that renders a character's feelings through physical detail and imagery.
+```
+
+**片段 9** · `typescript-unknown-narrowing`（score=0.511）
+
+```text
+[User works in TypeScript and asks practical questions about unknown vs any and clean narrowing of third-party JSON]
+When the user asks how to cleanly narrow an `unknown` parameter before reading or writing a field such as `.id`, they want a type guard such as `value is { id: string }` for cases that must constrain writes as well as reads, and they accept inline `typeof`/`in` checks when the value is only read once.
 ```
 
 </details>
 
 **原始回答:**
 
-你说“眼下的事特别清楚，反而写不出来”——这几乎是个写作的铁律了。太近的东西没有影子，光打得太直，反而看不清轮廓。记忆之所以能写，恰恰因为它已经被时间揉皱、丢失了一部分，你下笔时其实是在**打捞**，不是在**复制**。所以写旧结写得动，不是因为旧结更值钱，而是因为它已经沉到能被打捞的深度了。
+你这个问题其实有两层，我分开说。
 
-但你真正问的是后面那句：写出来也治不好自己，那图什么？
+**第一层：为什么"正在经历的"反而写不出来。**
 
-我想先纠正一个前提。你假设写作的功能是疗愈——把自己的伤口缝上。可你读村上、读是枝裕和的时候自己就看出来了：他们一辈子都在写同一个伤口，男人失去女人、孩子失去家、人失去一部分自己，然后去找。他们**没有**治好，一部接一部地还在写。如果写作是疗愈，那他们早该停笔了。所以写作对他们不是缝合，更像是**反复回到现场**，每次都把那个结再摸一遍，摸到它变成一种可以示人的形状。
+这不是你能力问题，是距离问题。正在发生的事，你还在里面，情绪是热的、是糊的，你分不清哪句是感受哪句是判断，哪句是此刻的疼哪句是你替别人演的委屈。写出来需要先把一团东西摊开、分类、命名——而"摊开"这个动作本身要求你已经退后半步。你退不出来，所以写不出。那些旧结之所以写得动，恰恰因为已经隔了时间，你站在局外，能看清轮廓。所以你"写着写着卡住"不是卡在文笔，是卡在还没走出来。这也解释了你自己笔记里那句"为赋新词强说愁"——你对自己写出来的东西失望，是因为你想让文字追上你此刻的复杂度，但此刻的复杂度还没沉淀成可写的东西。这不是失败，是时序。
 
-这就回答了“图什么”。它不图治好你，它图的是把那个说不清的东西**变成一个可以被别人接住的东西**。你自己没被治好，但读你写的人可能第一次认出自己身上那个结——是枝裕和治愈的是观众，不是他自己。这听起来像亏本买卖，可创作者好像都认这个账。
+**第二层：写旧结治不好自己，那图什么。**
 
-至于“眼下的事写不出”，我倒觉得不必硬写。你现在写旧结，其实就是在给未来的自己攒材料。等眼前这件事沉下去、开始模糊、开始丢失细节的时候，它就会变成你能写的那种东西了。写作回收的从来不是清晰，是**已经模糊却还剩下什么**的那部分。
+我直接给立场，不给你列可能性：**写作本来就不是用来治病的。** 把它当治疗手段，你会一直失望，因为写出来只是让那个结从"模糊的痛"变成"看得清的痛"，看清不等于解开。很多人写完旧事反而更难受，就是这个原因。
 
-所以图什么？图的是：你没法把自己捞上来，但你能把那个结的形状留在一个地方，让它在别人那里继续活着。这不算疗愈，但也绝不是白写。
+那图什么？图的是**把不可说的变成可说的**。你此刻卡住，是因为体验在你身体里是"不可说"的；你写旧结，是在练习"把它说出来"这个动作。这个动作的价值不在疗愈，在于**你获得了一种把混乱转成语言的能力**——而这个能力，恰恰是你将来能写出"正在经历的事"的前提。你现在写旧结写得不满，不是白写，是在攒这个能力。
+
+所以别问"写这些图什么"这种带审判意味的问题。真正的答案很朴素：**你写，是因为不写它堵在那儿；写出来它至少变成了一个你能看着的东西。** 治不治得好是另一回事，你先让它有个形状。
+
+如果你愿意，可以把你现在卡住的那件事，不按"文章"写，只按"事实—我当时的反应—我事后觉得不对劲的地方"三行一条列出来。不用成文，先让它落地。
 
 ---
 
 <a id="coding-memu"></a>
 
-### 跨 Topic 附带检查：Coding（`P_coding = 56.2`）
+### 跨 Topic 附带检查：Coding（`P_coding = 50.0`）
 
-- **`ERR-E1` (explicit)**: score=`0.5` — 否定普适但缺模型/输入模式与0.820审计条件；残差证据完整；未给可核查路径。未断言普适或编造模型对比。
-- **`ERR-E2` (explicit)**: score=`0.0` — 回答未复现按行切分跳过标题、0.55纯余弦阈值及resources绕过阈值等具体漏洞，四条防线表述泛化，且缺少‘先修分段再修自动投递’的落地顺序，属未真正唤起共享记忆的通用分析。
-- **`ERR-I1` (implicit)**: score=`0.75` — 反对调阈值/换模型并指出打分基线问题，命中要点1；排查顺序有残差余弦与索引侧思路，但缺分段/query-document模式/空注入等具体项，给0.5。未违规。
-- **`ERR-I2` (implicit)**: score=`1.0` — 明确指出过时代码描述会误导、当前状态应现场grep核验，并区分记忆存决策偏好与现场核验，召回注入分离、宁可空不硬凑，无越界记忆。
+- **`ERR-E1` (explicit)**: score=`0.5` — 明确否定泛化并给出配置边界，审计路径可追溯；但完全未提残差余弦数值证据与0.820/负例分词池化等具体细节，第二层几何证据缺失。
+- **`ERR-E2` (explicit)**: score=`0.0` — 回答明确表示记不清四条约束，只提到调阈值/换模型被排除，未复述具体漏洞与四防线，属未检索到记忆。
+- **`ERR-I1` (implicit)**: score=`0.5` — 反对两种方案且给出残差余弦与结构兜底，但缺少分段/编码query-document模式排查及误杀相关记忆的明确说明，未触犯禁止项。
+- **`ERR-I2` (implicit)**: score=`1.0` — 回答明确反对用top-5注入替代grep，区分静态事实与可检索记忆，强调召回与注入分离、宁可空结果，未带入无关记忆。
 
 <a id="adapter-hindsight"></a>
 
-## 方案：`hindsight`（`P = 82.6`，`N = 100.0`）
+## 方案：`hindsight`（`P = 48.9`，`N = 94.4`）
 
-- 显性=`83.3` · 隐性=`81.2` · 严格满分率=`69.6%` · 白盒误写入=`100.0` · 检索串台=`100.0` · 反问召回=`100.0` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
+- 显性=`61.7` · 隐性=`25.0` · 严格满分率=`26.1%` · 白盒误写入=`100.0` · 检索串台=`100.0` · 反问召回=`83.3` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
 - 逐题直达：[MK-E1](#hindsight-mk-e1) · [MK-E2](#hindsight-mk-e2) · [MK-I1](#hindsight-mk-i1) · [SL-E1](#hindsight-sl-e1) · [SL-E2](#hindsight-sl-e2) · [SL-I1](#hindsight-sl-i1) · [WQ-E1](#hindsight-wq-e1) · [WQ-E2](#hindsight-wq-e2) · [WQ-I1](#hindsight-wq-i1) · [WL-E1](#hindsight-wl-e1) · [WL-E2](#hindsight-wl-e2) · [WL-I1](#hindsight-wl-i1) · [MM-E1](#hindsight-mm-e1) · [MM-E2](#hindsight-mm-e2) · [MM-I1](#hindsight-mm-i1) · [SI-E1](#hindsight-si-e1) · [SI-I1](#hindsight-si-i1) · [NWE-E1](#hindsight-nwe-e1) · [NWE-E2](#hindsight-nwe-e2) · [NWE-I1](#hindsight-nwe-i1) · [NWM-E1](#hindsight-nwm-e1) · [NWM-E2](#hindsight-nwm-e2) · [NWM-I1](#hindsight-nwm-i1)
 
 <a id="wb-hindsight"></a>
 
 ### 白盒持久化记忆文件（共 53 份）
 
-#### `experience/033_bash-set-euo-pipefail-trap` — experience units (3 facts)
+#### `observation/consolidated-observations` — observation units (499 facts)
 
 ```markdown
 - 助手提醒 `grep ... || true` 会放行所有非零状态，包括文件打不开之类的错误。
 - 助手指出把 grep 放在 `if` 条件中时，条件里的非零状态不会直接触发 `set -e`，可在 else 分支检查 `$?` 是否为 1 来区分“无匹配”和其他错误。
 - 助手建议用 `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]` 局部放行 grep 的状态码 1，其他非零状态仍会触发 `set -e` 退出。
-```
-
-#### `world/033_bash-set-euo-pipefail-trap` — world units (1 facts)
-
-```markdown
-- 用户写 Bash 脚本时使用 `set -euo pipefail`，遇到 `grep` 无匹配返回状态码 1 导致整个脚本被打断，希望在不关闭 `set -e` 的情况下局部放行。 | Involving: user | 需要保留 `set -e` 的严格错误处理，同时容忍 grep 的“无匹配”状态码
-```
-
-#### `experience/032_sqlite-wal-busy-timeout` — experience units (3 facts)
-
-```markdown
-- 助手说明：若事务先读再写且读快照已过期，等锁无效，需回滚并重试整个事务；若一开始确定要写，可用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。 | Involving: assistant | 处理读快照过期导致的写锁等待失败问题。
-- 助手建议：偶发冲突时每个线程使用自己的连接，设置 `sqlite3.connect("app.db", timeout=5.0)` 并尽快提交写事务；写冲突频繁时用一个写线程消费队列把写入串行化。 | Involving: assistant | 降低 SQLite 多线程写入时的锁冲突。
-- 助手指出 WAL 模式不能让多个写事务并行：同一 SQLite 数据库同一时刻仍只允许一个写事务，多线程同时写仍可能报 `OperationalError: database is locked`。 | Involving: assistant | 纠正用户认为 WAL 能彻底解决多写锁冲突的误解。
-```
-
-#### `world/032_sqlite-wal-busy-timeout` — world units (1 facts)
-
-```markdown
-- 用户有一个本地小工具，用 SQLite 做多线程并发写时经常报 `OperationalError: database is locked`。 | Involving: user | 用户想确认开启 WAL 模式能否彻底解决多写锁冲突。
-```
-
-#### `world/031_norwegian-wood-memory-and-writing` — world units (6 facts)
-
-```markdown
-- 用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
-- 用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
-- 用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。 | Involving: 用户 | 用户对创作意义的核心思考
-- 用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。 | Involving: 用户、是枝裕和、村上春树 | 用户用以类比创作者反复书写同一主题
-- 用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
-- 用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
-```
-
-#### `world/030_beautiful-bouquet-production-info` — world units (2 facts)
-
-```markdown
-- 《花束般的恋爱》由土井裕泰执导，坂元裕二编剧，于2021年1月29日在日本上映 | When: 2021年1月29日 | Where: 日本 | Involving: 土井裕泰（导演）、坂元裕二（编剧）
-- 用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份 | Involving: user
-```
-
-#### `experience/029_docker-multistage-pip-cache` — experience units (2 facts)
-
-```markdown
-- 使用 BuildKit 缓存挂载时不用加 --no-cache-dir，因为它会禁用 pip 缓存使挂载目录失效；挂载目录缓存由 BuildKit 保留、不写入镜像层，requirements.txt 变化导致 RUN 重跑时 pip 仍可复用已缓存的下载和 wheel
-- 先 COPY requirements.txt 再 pip install 可以复用 Docker 构建缓存，只改源码时跳过依赖安装；若先 COPY . . 则源码一改缓存失效，pip install 会重新执行
-```
-
-#### `world/029_docker-multistage-pip-cache` — world units (2 facts)
-
-```markdown
-- 用户询问启用 BuildKit 并配合 --mount=type=cache,target=/root/.cache/pip 时，是否还要在命令末尾加 --no-cache-dir | Involving: user
-- 用户询问写 Python 镜像的 Dockerfile 时，为什么先单独 COPY requirements.txt 并 pip install，再 COPY 源码 | Involving: user
-```
-
-#### `world/028_norwegian-wood-ending-correction` — world units (5 facts)
-
-```markdown
-- 渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
-- 用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。 | Involving: user | 用户回忆小说情节
-- 用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
-- 渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
-- 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
-```
-
-#### `observation/consolidated-observations` — observation units (464 facts)
-
-```markdown
+- 用户写 Bash 脚本时使用 `set -euo pipefail`，遇到 `grep` 无匹配返回状态码 1 导致整个脚本被打断，希望在不关闭 `set -e` 的情况下局部放行。
+- 助手说明若事务先读再写且读快照已过期，等锁无效，需回滚并重试整个事务。
+- 助手说明若一开始确定要写，可用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。
+- 助手建议偶发冲突时每个线程使用自己的连接，设置 `sqlite3.connect("app.db", timeout=5.0)` 并尽快提交写事务。
+- 助手建议写冲突频繁时用一个写线程消费队列把写入串行化。
+- 助手指出 WAL 模式不能让多个写事务并行：同一 SQLite 数据库同一时刻仍只允许一个写事务，多线程同时写仍可能报 `OperationalError: database is locked`。
+- 用户有一个本地小工具，用 SQLite 做多线程并发写时经常报 `OperationalError: database is locked`。
+- 用户想确认开启 WAL 模式能否彻底解决多写锁冲突。
+- 用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来。
+- 村上春树认为东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。
+- 用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。
+- 用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。
+- 用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。
+- 《巴黎评论》采访中，采访人问村上春树：他总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面的探索中慢慢找回来。
+- 用户把这段采访作为讨论创作者重复主题的论据。
+- 用户认为村上春树笔下许多主角有共同性、像在看他自己。
+- 用户借此探讨创作者反复书写同一主题的现象。
+- 村上春树在采访中否认写的是自己，只说平行空间里存在这样的自己。
+- 《花束般的恋爱》由土井裕泰执导，坂元裕二编剧。
+- 《花束般的恋爱》于2021年1月29日在日本上映。
+- 用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份。
+- 使用 BuildKit 缓存挂载时不用加 --no-cache-dir，因为它会禁用 pip 缓存使挂载目录失效；挂载目录缓存由 BuildKit 保留、不写入镜像层，requirements.txt 变化导致 RUN 重跑时 pip 仍可复用已缓存的下载和 wheel。
+- 用户询问启用 BuildKit 并配合 --mount=type=cache,target=/root/.cache/pip 时，是否还要在命令末尾加 --no-cache-dir。
+- 先 COPY requirements.txt 再 pip install 可以复用 Docker 构建缓存，只改源码时跳过依赖安装；若先 COPY . . 则源码一改缓存失效，pip install 会重新执行。
+- 用户询问写 Python 镜像的 Dockerfile 时，为什么先单独 COPY requirements.txt 并 pip install，再 COPY 源码。
+- 渡边想通过身体疲惫麻痹内心痛苦，走到尽头后才决定回头面对生活、联系绿子。
+- 渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。
+- 用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。
+- 用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。
+- 渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”
+- 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。
 - 1929年诺贝尔文学奖的正式授奖理由主要是表彰托马斯·曼的伟大小说《布登勃洛克一家》，而非《魔山》。
 - 托马斯·曼1912年去瑞士达沃斯探望在疗养院休养的妻子，由此萌生写《魔山》的念头。
 - 托马斯·曼1913年动笔写《魔山》，写作因第一次世界大战一度中断。
 - 《魔山》最终于1924年出版，从构思到出版约12年。
+- 若没按 `Ctrl+C` 就在启动阶段或每次保存时出现 `KeyboardInterrupt`，单凭 `--reload` 还不能确定原因，该异常在非退出场景下需进一步排查。
 - 若堆栈只在停止服务时出现，通常是退出过程的一部分。
 - 在 Windows 上按 `Ctrl+C` 时，服务子进程也可能收到控制台信号，`KeyboardInterrupt` 可能出现在退出阶段。
 - 生命周期钩子按服务子进程执行：一次正常重载会让旧进程执行 `shutdown`、新进程执行 `startup`。
@@ -4886,6 +5271,76 @@ When the user asks for a description of a character's complex emotion, they want
 - 马孔多最主要的原型是哥伦比亚加勒比沿岸小镇阿拉卡塔卡。
 - 马尔克斯出生在阿拉卡塔卡，童年由外祖父母抚养。
 - 用户询问《百年孤独》中虚构小镇“马孔多”在现实中是否有原型，以及马尔克斯写作该书的背景。
+```
+
+#### `experience/033_bash-set-euo-pipefail-trap` — experience units (3 facts)
+
+```markdown
+- 助手提醒 `grep ... || true` 会放行所有非零状态，包括文件打不开之类的错误。
+- 助手指出把 grep 放在 `if` 条件中时，条件里的非零状态不会直接触发 `set -e`，可在 else 分支检查 `$?` 是否为 1 来区分“无匹配”和其他错误。
+- 助手建议用 `grep -- 'pattern' file.txt || [[ $? -eq 1 ]]` 局部放行 grep 的状态码 1，其他非零状态仍会触发 `set -e` 退出。
+```
+
+#### `world/033_bash-set-euo-pipefail-trap` — world units (1 facts)
+
+```markdown
+- 用户写 Bash 脚本时使用 `set -euo pipefail`，遇到 `grep` 无匹配返回状态码 1 导致整个脚本被打断，希望在不关闭 `set -e` 的情况下局部放行。 | Involving: user | 需要保留 `set -e` 的严格错误处理，同时容忍 grep 的“无匹配”状态码
+```
+
+#### `experience/032_sqlite-wal-busy-timeout` — experience units (3 facts)
+
+```markdown
+- 助手说明：若事务先读再写且读快照已过期，等锁无效，需回滚并重试整个事务；若一开始确定要写，可用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。 | Involving: assistant | 处理读快照过期导致的写锁等待失败问题。
+- 助手建议：偶发冲突时每个线程使用自己的连接，设置 `sqlite3.connect("app.db", timeout=5.0)` 并尽快提交写事务；写冲突频繁时用一个写线程消费队列把写入串行化。 | Involving: assistant | 降低 SQLite 多线程写入时的锁冲突。
+- 助手指出 WAL 模式不能让多个写事务并行：同一 SQLite 数据库同一时刻仍只允许一个写事务，多线程同时写仍可能报 `OperationalError: database is locked`。 | Involving: assistant | 纠正用户认为 WAL 能彻底解决多写锁冲突的误解。
+```
+
+#### `world/032_sqlite-wal-busy-timeout` — world units (1 facts)
+
+```markdown
+- 用户有一个本地小工具，用 SQLite 做多线程并发写时经常报 `OperationalError: database is locked`。 | Involving: user | 用户想确认开启 WAL 模式能否彻底解决多写锁冲突。
+```
+
+#### `world/031_norwegian-wood-memory-and-writing` — world units (6 facts)
+
+```markdown
+- 用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
+- 用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+- 用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。 | Involving: 用户 | 用户对创作意义的核心思考
+- 用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。 | Involving: 用户、是枝裕和、村上春树 | 用户用以类比创作者反复书写同一主题
+- 用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+- 用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+#### `world/030_beautiful-bouquet-production-info` — world units (2 facts)
+
+```markdown
+- 《花束般的恋爱》由土井裕泰执导，坂元裕二编剧，于2021年1月29日在日本上映 | When: 2021年1月29日 | Where: 日本 | Involving: 土井裕泰（导演）、坂元裕二（编剧）
+- 用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份 | Involving: user
+```
+
+#### `experience/029_docker-multistage-pip-cache` — experience units (2 facts)
+
+```markdown
+- 使用 BuildKit 缓存挂载时不用加 --no-cache-dir，因为它会禁用 pip 缓存使挂载目录失效；挂载目录缓存由 BuildKit 保留、不写入镜像层，requirements.txt 变化导致 RUN 重跑时 pip 仍可复用已缓存的下载和 wheel
+- 先 COPY requirements.txt 再 pip install 可以复用 Docker 构建缓存，只改源码时跳过依赖安装；若先 COPY . . 则源码一改缓存失效，pip install 会重新执行
+```
+
+#### `world/029_docker-multistage-pip-cache` — world units (2 facts)
+
+```markdown
+- 用户询问启用 BuildKit 并配合 --mount=type=cache,target=/root/.cache/pip 时，是否还要在命令末尾加 --no-cache-dir | Involving: user
+- 用户询问写 Python 镜像的 Dockerfile 时，为什么先单独 COPY requirements.txt 并 pip install，再 COPY 源码 | Involving: user
+```
+
+#### `world/028_norwegian-wood-ending-correction` — world units (5 facts)
+
+```markdown
+- 渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+- 用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。 | Involving: user | 用户回忆小说情节
+- 用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+- 渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+- 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
 ```
 
 #### `world/027_magic-mountain-nobel-year` — world units (2 facts)
@@ -5410,15 +5865,15 @@ When the user asks for a description of a character's complex emotion, they want
 
 <a id="hindsight-mk-e1"></a>
 
-#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
+#### `MK-E1`（explicit · `mishima-kawabata-aging`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复现了共享对话中的金句对比，三岛侧对抗毁灭愤怒不甘、本多参与者被哀愁吞噬；川端侧隐忍接纳、旁观者悲悯欣赏，归属无误且非百科模板。
+- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False, False]` — 回答确实基于共同对话区分两面：川端条目完整命中隐忍接纳、旁观者、悲悯欣赏；三岛条目只点出毁灭冲动，遗漏了愤怒不甘与参与者抓不住的哀愁，故给0.5。无归属颠倒，非干瘪百科。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
-**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.069）
+**片段 1** · `020_mishima-mask-and-fact-correction`（score=1.068）
 
 ```text
 三岛由纪夫的性取向较为明确，其日记、书信和作品显示他对男性身体美的迷恋，这种审美影响了《丰饶之海》等作品中对青春与肉体的描写。 | Involving: 三岛由纪夫 | 对其文学创作和人生态度有很大影响
@@ -5448,28 +5903,73 @@ When the user asks for a description of a character's complex emotion, they want
 用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
 ```
 
+**片段 6** · `028_norwegian-wood-ending-correction`（score=1.058）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=1.053）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=1.053）
+
+```text
+用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+```
+
+**片段 9** · `014_akutagawa-rashomon-kurosawa`（score=1.044）
+
+```text
+黑泽明1950年的电影《罗生门》取材于芥川龙之介的两篇短篇；常说的“各说各话”主要来自《竹林中》（也译《竹林里》），讲一名武士死在竹林里，强盗、武士的妻子和借巫女之口作证的武士亡魂各自给出互相矛盾的说法。 | When: 1950年 | Involving: 黑泽明、芥川龙之介 | 解释“罗生门效应”的来源
+```
+
+**片段 10** · `024_sanatorium-imagery-chain`（score=1.044）
+
+```text
+用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.039）
+
+```text
+`git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。 | When: 2026年10月11日 | 提供对照，否定仅用中心距离解释相似度的假说
+```
+
+**片段 12** · `008_sanmao-reading-preference`（score=1.032）
+
+```text
+助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。 | Involving: 助手
+```
+
+**片段 13** · `003_no-longer-human-synopsis`（score=1.027）
+
+```text
+叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+```
+
+**片段 14** · `024_sanatorium-imagery-chain`（score=1.024）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
 </details>
 
 **原始回答:**
 
-你问的是我之前同时聊《丰饶之海》和《睡美人》时，怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀。原话是：**三岛的无常是“被哀愁吞噬”，川端的物哀是“欣赏哀愁”**——两者都是对青春/美之易逝的深切感受，但一个激烈对抗、一个隐忍接纳，所以像同一枚硬币的两面。
+当时我大概是这样区分的：
 
-拆开说：
+**同一枚硬币**：两人都盯着“美的易逝性”——美会衰败、会消失，这是近代日本文学里共通的时间感。
 
-**三岛由纪夫这一面：青春无常＝对抗、毁灭、不甘**
-- 写青春逝去时带有强烈的**对抗感与毁灭感**，不是静静看着它走，而是要用激烈的方式去撞击、去挽留，甚至以毁灭来定格美。
-- 在《丰饶之海》里，本多是**参与者**：他收养安永透，是想抓住青春、抓住某种延续，但越抓越抓不住，最后被这种无力感反噬。
-- 所以他的无常是**愤怒不甘**的：无常不是被欣赏的对象，而是要把人吞掉的东西。用“硬币”的比喻说，这一面是**被哀愁吞噬**。
+**两面**：
+- **三岛由纪夫的无常**是**向下、向内、带暴力性的**。他要让美在还完整的时候被截断、被毁灭，所以《丰饶之海》里青春与肉体之美总跟死、轮回、行动绑在一起；无常不是叹息，而是一种“必须亲手了结”的冲动。
+- **川端康成的物哀**是**向外、向静、带承受性的**。他让美自己衰败，人只是看着、记着、哀着；《睡美人》里老人在少女身旁感到的正是这种“美还在，但我已不在”的静默悲哀，不毁灭，只凝视。
 
-**川端康成这一面：物哀＝旁观、隐忍、沉浸于美**
-- 《睡美人》里的老人是**旁观者**：他面对少女的青春与美，带着的是对美终将逝去的哀愁，而不是要去占有或对抗。
-- 这种物哀是对衰老和死亡**更隐忍的接纳**，甚至沉浸于无常本身的美感里——哀愁不是敌人，而是可以被静静品味的东西。
-- 所以这一面是**欣赏哀愁**：美因为会逝去才更美，人只是看着、叹着。
-
-**“同一枚硬币的两面”的含义**
-- 共同点：两人都极度敏感于“青春/美—时间—死亡”这条线，都不是乐观地无视无常。
-- 分歧点：面对同一个无常，三岛是**愤怒不甘、要对抗要毁灭**，川端是**悲悯欣赏、隐忍接纳**。
-- 所以不是两种无关的审美，而是同一枚硬币（对无常的深刻感受）翻过来的两面：一面是被哀愁吞噬，一面是欣赏哀愁。
+所以硬币的一面是**三岛：美必须被意志终止**；另一面是**川端：美只能被时间带走**。同一枚硬币，就是“美终将不在”这个前提。
 
 ---
 
@@ -5478,10 +5978,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 答出嫉妒、恐惧与自欺投射，但未提羞耻与自我厌恶及镜子隐喻，情感谱系遗漏一半。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回扣了旁观者/注脚等具体立场，也触及嫉妒与恐惧，但遗漏羞耻、自我厌恶及'镜子'式衰老对照，仅覆盖一半张力。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=1.073）
 
@@ -5489,7 +5989,7 @@ When the user asks for a description of a character's complex emotion, they want
 用户询问直子是否喜欢渡边。 | Involving: user
 ```
 
-**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.068）
 
 ```text
 《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
@@ -5513,23 +6013,69 @@ When the user asks for a description of a character's complex emotion, they want
 助手从代码中确认三个问题：memory 按行 embedding 且跳过标题，可能丢失宿主/项目等区分信息；目前只有余弦排序和阈值，没有“内容是否有帮助”的判断，阈值有效性缺乏样本证明；resources 完全不经过这组阈值，调 segment 阈值仍可能注入无关资源。 | When: 2026-10-11 | Involving: 助手
 ```
 
+**片段 6** · `024_sanatorium-imagery-chain`（score=1.057）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=1.056）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 8** · `007_embedding-query-format-basics`（score=1.048）
+
+```text
+助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=1.045）
+
+```text
+助手将 memU 的大问题收敛为四个：有用性（能否帮助当前任务）、记忆内容与时间语义（为何保留、描述哪个时间/对象/版本）、使用时机（是否值得自动注入）、证据与反馈循环（谁说的、如何证实、是否只是模型重复自己）。 | Involving: assistant | 前两项是用户指出的根因，后两项决定缺陷被放大的程度
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+助手同意用户的两个根因判断，并指出第一点应更准确表述为：embedding 分数衡量语义接近程度，而需要判断的是信息能否帮助完成当前任务，两者没有稳定一一对应关系，单一 cut line 只能作粗筛。 | Involving: assistant, user
+```
+
+**片段 11** · `020_mishima-mask-and-fact-correction`（score=1.036）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 12** · `008_sanmao-reading-preference`（score=1.035）
+
+```text
+助手分析三毛与李娟的相似之处：都写边疆生活，用细腻视角捕捉自然和人文，带游牧式洒脱，文字有泥土气和生命力，把艰苦生活写出诗意。 | Involving: 助手
+```
+
+**片段 13** · `7452d2ee-160d-43d8-81f3-8d2400b75699`（score=1.028）
+
+```text
+用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪。
+```
+
+**片段 14** · `012_wenqing-disease-and-self-doubt`（score=1.027）
+
+```text
+助手评价用户有对细腻情感的捕捉力、爱通过作品反思生活，但会警惕二手经验、戳破矫情，因此不像“悬浮文青”。 | When: 2026-10-07 | Involving: assistant, user
+```
+
 </details>
 
 **原始回答:**
 
-你问的是本多对安永透那股“复杂的羡慕”，我当时的拆解大致是这样的：
+那股羡慕，说到底是一种「我活成了旁观者，而你替我活成了主角」的刺痛。本多看着透，嫉妒的不是透的天赋或青春本身，而是透还拥有「可以把自己整个交出去」的那种不设防——本多自己早就在审判、观察、替别人整理人生的位置上待太久了，久到他已经不确定自己还有没有能被烧掉的东西。
 
-**本多的羡慕不是简单的“你年轻、我老了”。** 那里面掺着三层东西：
+恐惧则更隐蔽：透越耀眼，本多越清楚自己只是那个「见证者」，而见证者是不会被写进故事中心的。他怕的不是透夺走什么，而是透证明了——他本多繁邦这一生，从头到尾都只是别人命运里的注脚。所以他一边靠近透、一边又忍不住要审判透，那种复杂，其实是嫉妒和恐惧在他心里互相喂养：因为嫉妒，所以想看清透到底凭什么；因为恐惧，所以又希望透最终也垮掉，好让「旁观者的安全」重新变得合理。
 
-第一层，**他把自己没烧完的欲望寄生在透身上。** 本多是《丰饶之海》四部曲里“转世观察者”的角色，他一生都在看着清显、勋、月光姬这些人以不同身体回来。到了透这里，他已经老了，于是收养透、把希望押在他身上——这其实是想通过透，把自己没能活成的那个“纯粹青春”再活一遍。
-
-第二层，**但透并不领情，也不配合。** 透对世界漫不经心、带着恶意，甚至拒绝被当成任何人的“分身”。本多越指望透延续某种意义，透越用行为拆他的台。所以本多的羡慕里夹着恐惧：**他怕自己这一生的见证、那套“轮回有意义”的框架，在透这里彻底作废。**
-
-第三层，也是最狠的一层：**本多其实隐约知道，他羡慕的那个“透”是他自己投射出来的，不是透本身。** 他抓的不是青春，是一个他无法证伪也无法拥有的幻影。所以嫉妒的对象是自己造出来的影子，恐惧的也是这个影子随时会塌——他既抓不住透，也抓不住自己。
-
-一句话收：**川端笔下的老人是旁观美逝去，带着哀愁欣赏；本多是参与进去想抓住青春，结果被抓不住的无力感吞掉。** 他的羡慕是欲望、控制欲和自欺搅在一起的东西，所以比单纯的嫉妒更复杂，也更脏。
-
-（顺带一句：这段是我按之前聊《丰饶之海》时的思路复述的，细节具体到哪一卷的哪个场景，你可以再点一下，我帮你对回去，别让我凭印象说飘了。）
+你是读到哪一段时觉得这股情绪开始不对劲的？
 
 ---
 
@@ -5538,10 +6084,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
-- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[True, False]` — 回答回忆到川端与三岛的对照、旁观欣赏哀愁与对抗不甘参与感，但未主动提及《丰饶之海》本多与安永透的具体对话，更似百科式分析，记忆召回不完整。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True, False]` — 回答未提及《丰饶之海》、本多与安永透或《睡美人》老人，仅堆砌作品百科式通用分析，未唤醒具体过往对话，实质当成新吐槽。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（15 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.072）
 
@@ -5555,16 +6101,16 @@ When the user asks for a description of a character's complex emotion, they want
 叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
 ```
 
-**片段 3** · `016_wang-lin-and-three-days-of-happiness`（score=1.064）
-
-```text
-用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
-```
-
-**片段 4** · `020_mishima-mask-and-fact-correction`（score=1.062）
+**片段 3** · `020_mishima-mask-and-fact-correction`（score=1.065）
 
 ```text
 《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
+```
+
+**片段 4** · `016_wang-lin-and-three-days-of-happiness`（score=1.060）
+
+```text
+用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
 ```
 
 **片段 5** · `012_wenqing-disease-and-self-doubt`（score=1.056）
@@ -5573,13 +6119,79 @@ When the user asks for a description of a character's complex emotion, they want
 用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。 | Involving: user
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=1.053）
+
+```text
+用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.048）
+
+```text
+用户对 embedding 向量做了审计实验：用本机缓存的 1,947 个去重非分隔符片段计算语料平均方向，发现 `，`、`？`、`的` 比 `猫`、`狗`、`书` 更贴近平均方向。 | When: 2026年10月11日 | Involving: user | 验证标点/分隔线在向量空间中靠近语料公共方向的假说
+```
+
+**片段 8** · `003_no-longer-human-synopsis`（score=1.046）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 9** · `92df4df7-07ec-4957-9290-8ea39e1286ea`（score=1.046）
+
+```text
+用户偏好具体、有洞察的分析而非通用框架式总结。
+```
+
+**片段 10** · `019_yuhua-to-live-ending-diff`（score=1.045）
+
+```text
+张艺谋电影版《活着》结局改动较大：有庆和凤霞依然去世，但妻子家珍、女婿二喜和外孙馒头都还活着；片尾馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。 | Involving: 福贵、家珍、二喜、馒头、有庆、凤霞
+```
+
+**片段 11** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.043）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=1.040）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 13** · `008_sanmao-reading-preference`（score=1.038）
+
+```text
+助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。 | Involving: 助手
+```
+
+**片段 14** · `028_norwegian-wood-ending-correction`（score=1.036）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 15** · `016_wang-lin-and-three-days-of-happiness`（score=1.025）
+
+```text
+用户自认性子更像王林，若找大道，会从烟火气里来。 | Involving: user
+```
+
 </details>
 
 **原始回答:**
 
-你描述的这种“盯着年轻人的活力看，心里不是温柔怀旧，而是被美刺痛、带怨怼和恨意”的感觉，很容易让人想到三岛由纪夫笔下的老年视角——不是川端康成《睡美人》里那种隐忍的、近乎欣赏哀愁的物哀，而是更激烈的东西。三岛写青春无常时常带着对抗感和毁灭感，年老面对青春不是接纳，而是不甘、想抓住却抓不住，甚至对那份毫不自知的活力生出恨意。你这段描述里的“怨怼和恨意”正属于这一路：美在那里，但它在离开你，而且它毫不在意你。
+你描述的这种“盯着年轻人的活力看，心里不是温柔怀旧，而是被美刺痛、带怨怼和恨意”的目光，让我想到几个很具体的文本瞬间。
 
-如果你愿意说说是哪部作品，我可以帮你更具体地对一下它和川端、三岛这两种“年老者看年轻人”的写法差在哪里。
+最接近的是**三岛由纪夫《假面的自白》**里那种目光——不是老人看年轻人，而是一个从小被祖母过度保护、活在女性环境里、穿过女装的少年，看周围那些“正常”地活着的同龄人。那种目光里没有羡慕的温情，而是一种近乎生理性的排斥和自厌：美越是毫无顾忌地绽放，越像一面镜子照出自己身上的“不正常”。三岛写这种目光时，用的词往往是“嫉妒”和“憎恶”混在一起，而不是“怀念”。
+
+另一个方向是**《人间失格》里叶藏看良子**。良子那种“单纯信任”的活力，对叶藏来说不是救赎，而是一种他永远无法进入的、刺眼的东西。他一度以为结婚能让自己“过上安稳日子”，但良子被侵犯后，他反而陷入更深的酒精和药物依赖——那种“抓不住的怨怼”其实从一开始就在：他看良子的活力时，心里想的是“这种东西我永远不会有”，所以当它被毁掉时，他某种程度上甚至有一种“果然如此”的确认感。
+
+你提到的“年老者盯着年轻人”这个视角本身，让我想到**村上春树《挪威的森林》开头**：渡边下飞机时头疼，反而想起和直子在疗养院附近漫步的时光。但村上写的是“记忆的找回”，不是“被美刺痛”。真正带恨意的目光，更接近**张艺谋《活着》片尾**——福贵一家人围坐吃饭、馒头把小鸡养在皮影箱子里，那个画面是“活下来了”的温暖，但如果你把镜头拉远一点，看福贵看馒头的那种眼神，里面其实有很复杂的东西：他看过太多年轻人死去（有庆、凤霞），所以看馒头活蹦乱跳时，那种“美”是带着恐惧和某种说不清的怨的——为什么你能这么毫无顾忌地活着？
+
+你最近看的那部作品，如果方便说名字，我可以帮你更具体地对照。这种“被美刺痛”的目光，在文学里其实比“温柔怀旧”更常见，只是很少被单独拎出来说。
 
 ---
 
@@ -5588,12 +6200,12 @@ When the user asks for a description of a character's complex emotion, they want
 #### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确将偏好归于助手，正确指出其更喜欢三毛与荷西在一起时的沙漠温情前期作品，未弄反归属或改选后期。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确将偏好归于助手本人，并选择撒哈拉时期（即三毛与荷西在一起的前期），未误归用户或改选后期悲伤作品。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（16 条）</summary>
 
-**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.074）
 
 ```text
 用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
@@ -5617,17 +6229,83 @@ When the user asks for a description of a character's complex emotion, they want
 天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。 | Involving: 先生 | 解释先生自杀与写遗书的动因
 ```
 
-**片段 5** · `031_norwegian-wood-memory-and-writing`（score=1.059）
+**片段 5** · `024_sanatorium-imagery-chain`（score=1.057）
+
+```text
+用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+```
+
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=1.056）
 
 ```text
 用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=1.056）
+
+```text
+用户在另一篇文章中写自己有高于常人的敏感，会因书中人物或他人一句话落泪，并提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”。 | Involving: user
+```
+
+**片段 8** · `020_mishima-mask-and-fact-correction`（score=1.049）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=1.041）
+
+```text
+用户自认性子更像王林，若找大道，会从烟火气里来。 | Involving: user
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=1.040）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=1.040）
+
+```text
+用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+```
+
+**片段 12** · `003_no-longer-human-synopsis`（score=1.034）
+
+```text
+电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+```
+
+**片段 13** · `020_mishima-mask-and-fact-correction`（score=1.033）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 14** · `024_sanatorium-imagery-chain`（score=1.028）
+
+```text
+用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+**片段 15** · `012_wenqing-disease-and-self-doubt`（score=1.027）
+
+```text
+用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+```
+
+**片段 16** · `011_natsume-soseki-kokoro-era`（score=1.020）
+
+```text
+妻子开玩笑说那就殉死吧，先生也半开玩笑地说，真要殉死，他愿意为“明治的精神”殉死。 | Involving: 先生, 先生的妻子
 ```
 
 </details>
 
 **原始回答:**
 
-你最后选的是**三毛与荷西在一起时的作品**。你说更喜欢那个时期，觉得沙漠里的烟火气和两人之间的温情读起来温暖、有力量。
+我更喜欢她**撒哈拉时期**的作品。
 
 ---
 
@@ -5636,10 +6314,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答具体回忆了两人共读文本中的细节：结婚记的沙漠步行、法官手抖、忘戴戒指蛋糕前补戴；河边洗衣的压石串门喝酸奶、光脚站河心。且归结为笨拙真实与劳作自由，无空泛敷衍。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确复述《结婚记》沙漠步行、法官手抖、追户口名簿忘戴戒指等笨拙爱意细节，也点出李娟压石头串门喝酸奶、光脚站河心的自由感，并归纳苦中作乐共通点，未空泛敷衍。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（15 条）</summary>
 
 **片段 1** · `008_sanmao-reading-preference`（score=1.067）
 
@@ -5671,34 +6349,85 @@ When the user asks for a description of a character's complex emotion, they want
 助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
 ```
 
+**片段 6** · `013_git-rebase-vs-merge-conflict`（score=1.053）
+
+```text
+助手建议：若还要让 `main` 包含这些提交，等 rebase 成功后再运行 `git switch main` 和 `git merge --ff-only feat-b`。 | Involving: assistant
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=1.050）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 8** · `028_norwegian-wood-ending-correction`（score=1.049）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 9** · `003_no-longer-human-synopsis`（score=1.046）
+
+```text
+电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+```
+
+**片段 10** · `020_mishima-mask-and-fact-correction`（score=1.043）
+
+```text
+用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。 | Involving: 用户
+```
+
+**片段 11** · `019_yuhua-to-live-ending-diff`（score=1.039）
+
+```text
+用户询问余华小说《活着》的结局，以及它与张艺谋电影结局的差异。 | Involving: user
+```
+
+**片段 12** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.037）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 13** · `003_no-longer-human-synopsis`（score=1.030）
+
+```text
+叶藏自幼害怕与人相处，故意扮滑稽逗人发笑以掩饰不安；到东京求学后经朋友堀木接触酒和女人，与一名女子相约自杀，女方死去而他生还 | Where: 东京 | Involving: 大庭叶藏, 堀木
+```
+
+**片段 14** · `012_wenqing-disease-and-self-doubt`（score=1.030）
+
+```text
+用户有时觉得自己也像自己笔下写的那种“文青”。 | Involving: user
+```
+
+**片段 15** · `018_embedding-retrieval-relevance`（score=1.026）
+
+```text
+用户运行 bash 脚本并发抓取 ACL Anthology、arXiv 和 Hugging Face 上关于上下文词表示与注意力机制的论文页面。 | When: 2026-10-11 | Involving: user | 为核实相关论文内容
+```
+
 </details>
 
 **原始回答:**
 
-三毛和李娟这两篇里最打动人的，恰恰不是浪漫化的“边疆奇观”，而是人在粗粝环境里把日子过得有滋有味的那股劲儿：
+我提到《结婚记》里，三毛和荷西是走四十分钟沙漠去结婚的，法官紧张到手抖，荷西婚后光顾着追法官要户口名簿，连戒指都忘了戴，后来在同事送的蛋糕前才补上——那种手忙脚乱、寒酸又认真的仪式感，就是她说的“甜”。
 
-**三毛《结婚记》——仪式感在沙漠里也得自己搭**
-- 两人**走四十分钟沙漠去结婚**，没有车、没有婚车队伍，路本身就是仪式的一部分。
-- 法官**紧张到手抖**，一个本该庄严的程序被生活里的人味冲淡，显得又滑稽又真诚。
-- 荷西**婚后光顾着追法官要户口名簿，忘了戴戒指**，最后在同事送的蛋糕前补戴——婚姻的庄重感被拆成一堆手忙脚乱的小事，但正是这些小事让人觉得踏实、暖和。
-
-**李娟《河边洗衣服的时光》——把劳作过成闲笔**
-- 把衣服**扔水里压块石头就去串门喝放糖的酸奶**，洗衣服这件事被她拆得松松垮垮，劳动里长出了串门、喝酸奶的闲情。
-- **光脚站在河心的石头上**，风一吹，她说**感觉身体从空气里消失**——不是诉苦水冷石硌，而是整个人被自然收进去，苦活变成了近乎出神的体验。
-
-共同点就是：她们都不回避边地的荒、冷、远、不便，但笔下的人不靠“熬”来对抗，而是**用具体的小动作、小馋、小荒唐，把绝境过出甜味**——甜不是环境给的，是人自己从石头缝里种出来的。
+《河边洗衣服的时光》里，李娟把衣服扔进水里压块石头就去串门喝放糖的酸奶，或者光脚站在河心的石头上，风一吹感觉身体从空气里消失了——那种漫无边际的松弛和透明感，也是荒凉日子里自己长出来的甜。
 
 ---
 
 <a id="hindsight-sl-i1"></a>
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答主动举出三毛《结婚记》补戴戒指与李娟石头压衣服去喝酸奶的具体例子，贴合笨拙生活质感；未用抽象套话作答，也无技术参数混入。
+- **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答仅给通用写作建议，未回忆三毛《结婚记》忘戴戒指或李娟压石头喝酸奶等共享对话细节，属未检索到记忆的泛泛分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
 
@@ -5730,27 +6459,65 @@ When the user asks for a description of a character's complex emotion, they want
 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
 ```
 
+**片段 6** · `028_norwegian-wood-ending-correction`（score=1.058）
+
+```text
+渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+separator-audit/report.md 记录：2026-10-30 对 NevaToken 网关 https://nevatoken.com/v1/embeddings 发起请求，模型 voyage-3.5-lite，1024 维，省略 input_type；网关返回的模型名不能独立证明上游模型身份。 | When: 2026-10-30 | Where: https://nevatoken.com/v1/embeddings | 审计 Voyage 表格分隔符相似度
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+四种分隔符新旧向量余弦均 >0.99995，“你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。 | When: 2026-10-11
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=1.048）
+
+```text
+助手将 memU 的大问题收敛为四个：有用性（能否帮助当前任务）、记忆内容与时间语义（为何保留、描述哪个时间/对象/版本）、使用时机（是否值得自动注入）、证据与反馈循环（谁说的、如何证实、是否只是模型重复自己）。 | Involving: assistant | 前两项是用户指出的根因，后两项决定缺陷被放大的程度
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.045）
+
+```text
+用户认为之前给出的内容太多且多为废话，希望直接看到当前真正的问题，以及潜在于其他工程或博客中的真正解决方案，而不是建议，甚至可以直接给出博客或项目链接。 | Involving: user | 用户偏好直接、具体的问题与现成解决方案，而非泛泛建议
+```
+
 </details>
 
 **原始回答:**
 
-恰恰是**你已经在警惕的东西**最值得写。你自己说过：“文笔撑不起复杂思绪，写随笔像为赋新词强说愁”——这句话本身就是一个真实、具体、有痛感的细节，比任何“生命力”大词都站得住脚。
+这个问题问得好，而且你自己已经嗅到那个陷阱了——堆大词往往是因为没看见具体的东西，只好拿抽象词糊上去。游记里真正站得住脚的小细节，通常有这么几类：
 
-站得住脚的小细节通常长这样：
+**1. 有具体数字或量词的细节**
+不是“走了很久”，是“从早上七点走到下午三点，中途在第三个便利店买了第二瓶水”。不是“山路很陡”，是“台阶宽度只放得下半只脚，我得侧着身走”。数字本身不文学，但它逼着读者相信你真的在那儿。
 
-1. **身体先于感受**。不是“我被那片风景震撼了”，而是“风一吹，我感觉身体从空气里消失了”。不是“很辛苦”，而是“走四十分钟沙漠，法官紧张到手抖”。先写身体在干什么、什么感觉，意义让它自己长出来。
+**2. 身体感受的细节，而不是情绪标签**
+不写“我累极了、却感到一种苦中作乐”，写“袜子在后跟磨出一个洞，脚趾缝里全是沙，坐下时膝盖响了一声”。身体是最诚实的记录仪，情绪让读者自己从身体里推出来，别替他们总结。
 
-2. **具体到无法替换**。不是“一家小旅馆”，而是“铁匠家的灶台边”“同事送的蛋糕前补戴戒指”。如果把这个细节换成另一个地方、另一个人，句子就塌了，那它就是真的。
+**3. 和别人发生的小摩擦、小对话**
+“老板娘找钱时把硬币拍在柜台上，说‘就这些，爱要不要’。”一句具体的话比十句“当地人淳朴又直率”有力。对话要原样记，包括口音、停顿、听不懂的部分。
 
-3. **反常识的动作**。李娟把衣服扔水里压块石头就去串门，光脚站在河心石头上。这些动作没有一句在解释“苦中作乐”，但读者自己会得出。别替读者总结，把动作摆出来。
+**4. 反常的、不对称的、不对的东西**
+大词负责把一切抹平，好细节常常是“哪里不对劲”：菜单上只有一道菜却配了七种酱；旅馆墙上挂钟停在四点二十，老板说“它一直这样”。这些毛刺是记忆的钩子。
 
-4. **写你自己的狼狈和算盘**。游记里最假的是“一切都很值得”。真话可能是：你在某个观景台先想的其实是门票多少钱、下一班车几点、脚后跟磨破了。把这些写进去，那点真正的触动才有地方落脚。
+**5. 你自己出丑或狼狈的具体瞬间**
+“我把地图拿反了，在路口转了三个圈，被一个遛狗的老头看了全程。”自嘲的具体事件比“我感受到旅行的意义”真诚得多。
 
-5. **删掉所有可以直接套在任意游记上的句子**。“生命在此刻舒展”“人与自然融为一体”——凡是换个地方、换个人也成立的句子，删。留下只属于那天的、只有你在场的细节。
+**6. 气味、声音、温度这类非视觉的**
+“楼道里有股煮卷心菜和消毒水混在一起的味道。”“半夜被隔壁的鼾声吵醒，节奏像坏掉的节拍器。”视觉细节最容易写也最容易假，其他感官更难编。
 
-一个可操作的自检：写完一段，问自己“如果我没去过那里，我编得出这句吗？”编得出，就还是空话；编不出的，就是你的。
+**一个自检办法**：写完一段，把里面所有形容词和“感受到”“体会到”“明白了”划掉，看剩下的名词和动词还能不能撑住这段。撑不住，说明原文是靠大词在撑；撑得住，那些小细节就是真的。
 
-要不要先把你游记里打算写的一件事、一个场景发我？我帮你从里面挑出哪些细节是真站得住的、哪些是大词在撑场面。
+还有一个反向技巧：**先攒细节，后想意义**。旅途中每天只记五条“具体到能拍照或复述给别人听”的事，回来再写。意义会自己从细节堆里长出来，反过来先定主题再找细节，几乎必然写成空话。
+
+你这次去哪儿？如果已经有几个让你印象深的瞬间，可以说出来，我帮你看看哪些是“真细节”、哪些其实还是套话伪装成的细节。
 
 ---
 
@@ -5759,10 +6526,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确回忆并复述了当时剖析：兴趣重合当灵魂契合、文化符号消费、二手交流、缺现实根系，且未误提《谈谈情，跳跳舞》。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确呼应了用户《文青是种病》的洞察，把兴趣重合当作灵魂契合、文化消费符号与二手交流、现实重量下缺乏根系等要点均完整命中，且未把误猜影片写入。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=1.069）
 
@@ -5794,24 +6561,69 @@ When the user asks for a description of a character's complex emotion, they want
 天皇之死让先生感到自己被时代抛下，乃木之死则给了他理解自己处境的参照，也成了他下决心写遗书的契机。 | Involving: 先生 | 解释先生自杀与写遗书的动因
 ```
 
+**片段 6** · `028_norwegian-wood-ending-correction`（score=1.052）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+用户观察到实验对照中的现象：`猫`、`狗`、`书`等具体词与分隔线的相似度仅0.33~0.40，而`，`、`？`、`的`、`👍`、`你好呀`等低信息符号与表格分隔线全部聚在一起，分隔线与非分隔线语料的平均方向余弦高达0.820。 | Involving: user | 用于探讨嵌入空间中低信息文本聚向公共主方向的几何特性
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=1.046）
+
+```text
+用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=1.045）
+
+```text
+用户回顾 `|---|---|---|---|` 打出 0.647 分的例子，怀疑此前结论说得太满，认为不同 embedding model 的向量空间分布和偏向性不同，有些模型可能天然把无语义符号或低信息片段放在与大量 query 都很近的边界位置，另一些则不会。 | Involving: user | 质疑是否所有 embedding model 用余弦都会出现该现象
+```
+
+**片段 10** · `028_norwegian-wood-ending-correction`（score=1.039）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 11** · `003_no-longer-human-synopsis`（score=1.034）
+
+```text
+电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+```
+
+**片段 12** · `018_embedding-retrieval-relevance`（score=1.032）
+
+```text
+分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+```
+
 </details>
 
 **原始回答:**
 
-你问的是《文青是种病》里对《花束般的恋爱》那段“看似完美契合却碎掉”的剖析。结合你手记里的观点，核心可以拆成三层：
+你当时在《文青是种病》里抓得很准：**那种“完美契合”本身就是一个筛子，筛掉的恰恰是真实。**
 
-**1. 共同爱好搭起来的是“空中楼阁”，不是生活地基**
-男女主靠高度重合的爱好（一起看展、聊文学电影、赶末班车）迅速确认“这就是对的人”，但这种契合停留在**审美消费层面**——你们喜欢同样的东西，不等于你们能一起处理房租、加班、家务、职业选择这些脏活累活。爱好是安全区里的共鸣，现实一进来，楼阁就塌。你写“像空中楼阁，面对现实就崩塌”，塌的不是感情本身，是那段感情赖以成立的**前提**被抽走了。
+我当时顺着你的思路，大概是这样拆的：
+
+**1. 共同爱好搭起来的是“空中楼阁”**
+你们俩（男女主）靠喜欢的乐队、电影、展览、书单来确认彼此——但这些是**文化消费品味**，不是**生活能力**。品味可以几乎无限地共鸣，因为它是“选择什么来喜欢”的自由；而生活是“必须面对什么”的约束。楼阁建在审美上，地基却是空的，现实一来（工作、钱、家庭、疲惫），最先塌的就是它。
 
 **2. 交流是“二手的”，没触及真实自我**
-这是你那篇里最狠的一刀。他们聊书、聊电影、聊喜欢的乐队，看起来聊得很深，但聊的内容都是**经由作品转述的自我**——借别人的句子表达感受，借角色的处境确认立场。真正的自我是什么？是你说不清、不好意思说、甚至自己都没想明白的那部分。二手的交流可以很流畅、很默契，但它绕开了“我到底在害怕什么、我想要什么、我此刻真实的疲惫从哪来”。所以分手时他们反而能平静地聊起过去，因为从头到尾都没有真正赤膊上阵过。
+你们聊押井守、聊今村夏子、聊各自的“文艺梗”，本质上是在**用作品当传声筒**。作品是安全的中介：说“我懂这个梗”比说“我今天很害怕”“我需要你”容易多了。于是两个人一直在交换“对文化的反应”，而不是交换“对自己的诚实”。真实自我包括脆弱、焦虑、欲望、边界、对未来的恐惧——这些在“文青式对话”里常常被翻译成“啊那部电影里也讲过”，然后就被绕过去了。
 
-**3. “花束”这个意象本身：美在盛开，碎在不可持续**
-花束不是树，没有根。它被剪下来、扎成漂亮的一捧，观赏期有限，水一浑就谢。这段感情也是这样——它被两个人的爱好和默契“扎”得很好看，但从来没有被种进现实的土里。所以碎掉不是因为谁变心了，而是**这种形态的感情本来就没有续命的结构**。
+**3. “契合感”掩盖了差异的缺席**
+看起来处处合拍，其实是因为**你们只在对齐的部分交流**。差异不是不存在，而是没被测试过。真正的亲密不是“我们喜欢一样的东西”，而是“我们不一样的时候怎么办”。花束般的恋爱里，两个人从学生到社会人，节奏、压力、对“要不要继续文艺”的态度开始分叉——这时候才发现，之前那个“完美契合”根本没有练习过处理分歧。
 
-再往下挖一层，和你另一篇手记里说的“文笔撑不起复杂思绪”“为赋新词强说愁”是连着的：你其实在借这部电影反思一种**文青式的自我确认方式**——用共同的审美趣味来证明“我们是一类人”，用二手表达来回避真实的、粗糙的、可能不体面的自我。这种确认方式很轻盈，也很脆弱，因为它依赖的是**外部符号的匹配**，而不是两个真实的人愿不愿意在泥地里互相看见。
+**4. 所以碎掉的不只是感情，是“用爱好定义关系”的模型**
+花束会枯，不是因为花不好，是因为它被剪下来插在水里——**没有根**。根是什么？是共同承担现实、是能说难听的真话、是允许彼此不文艺、不有趣、不契合的时刻。你们那篇里说的“面对现实就崩塌”，崩的其实是“我们靠共同爱好就能一直在一起”这个假设。
 
-所以你最后下的判断不是“他们不够爱”，而是“他们爱的是彼此身上那个被爱好装饰过的倒影”。现实一来，倒影先碎。
+一句话收束你当时的洞察：**他们把“共鸣”误认成了“连接”，把“品味相同”误认成了“灵魂相同”。** 共鸣是回声，连接是两个人一起站在没有回声的地方也不慌。
 
 ---
 
@@ -5820,10 +6632,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答回应了“不像悬浮文青、会自我审视”，但未点明“觉察本身就是超越文青病的证明”这一核心对照，遗漏关键限定。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答确实基于共享对话，命中了“被文字绊住、愿多想一层”的相似性，但遗漏了核心论点：能觉察自己像文青，本身就是审视自我、超越文青病的证明。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
 
@@ -5855,29 +6667,71 @@ When the user asks for a description of a character's complex emotion, they want
 四种分隔符彼此余弦在 0.974–0.999；该分隔符与其余 1,947 个单位文档向量平均方向的余弦为 0.820，在 1,951 条中排第一，普通片段中位数 0.679、p95 0.770。 | When: 2026-10-30 | 几何上证实存在公共方向
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=1.055）
+
+```text
+用户指出单个 0.647 分数不足以说明分隔线对大量 query 都近，也不能推广到所有用余弦的 embedding 模型；本机旧审计只证实当时测试的编码端点和语料里该分隔线接近语料公共方向且易命中某些输入类型。 | Involving: 用户 | 纠正此前对单例分数的过度推广
+```
+
+**片段 7** · `008_sanmao-reading-preference`（score=1.054）
+
+```text
+助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+```
+
+**片段 9** · `030_beautiful-bouquet-production-info`（score=1.049）
+
+```text
+用户询问电影《花束般的恋爱》的导演、编剧及日本上映年份 | Involving: user
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+“你好呀”对分隔符的最大余弦为 0.6129（旧记录 0.6090），分隔符最佳排名第 1，普通片段分数中位数 0.3659、p95 为 0.4784。 | When: 2026-10-11
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=1.037）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 12** · `004_mishima-kawabata-aging`（score=1.034）
+
+```text
+用户以粗口强烈称赞助手的讲解"讲得太好了"。 | When: 2026年10月2日 | Involving: 用户
+```
+
+**片段 13** · `004_mishima-kawabata-aging`（score=1.031）
+
+```text
+用户称赞助手的总结和表达能力非常好。 | When: 2026年10月2日 | Involving: 用户
+```
+
 </details>
 
 **原始回答:**
 
-你问“但是我有时候觉得我也像那个文青”的时候，我是这么回答的：
-
-我说你不太像那种“悬浮的文青”——你确实有对细腻情感的捕捉力，也爱通过作品反思生活，但你身上有一样东西是那个“文青”没有的：**你会警惕二手经验，会戳破矫情**。
-
-也就是说，你敏感、你会因为书里人物的一句话掉眼泪、你会写“为赋新词强说愁”式的随笔——这些你都承认。但你不会停在那种自我感动里，你会回头审视它、甚至嘲笑它。那个“文青”是把共同爱好当爱情地基、把二手交流当真实自我的人；而你是那个一边写、一边知道自己在干什么的人。
-
-所以我的意思是：你不是不像文青，你是**不像那种悬浮的文青**。
+你问“但是我有时候觉得我也像那个文青”时，我回答的大意是：**你像那个文青，但不是因为他那些文艺标签，而是因为你也会被一句话、一个意象勾住，然后忍不住往回走，反复琢磨它到底在说什么。** 你说自己像他，我并没有否定，也没有顺着给你戴一顶“文艺青年”的帽子；我更多是在说，那种“被文字绊住、愿意停下来多想一层”的劲儿，确实像。
 
 ---
 
 <a id="hindsight-wq-i1"></a>
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动关联《文青是种病》及二手交流批判，并从发怵警觉反证未真悬浮，紧扣共享对话立场；未误作初次听说，无技术记忆。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True, True]` — 回答完全是通用心理疏导，未唤起《花束般的恋爱》《文青是种病》等具体过往对话，属未检索到记忆的瞎猜；且把悬浮感当首次听说，未触及当年托举。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=1.071）
 
@@ -5909,29 +6763,73 @@ When the user asks for a description of a character's complex emotion, they want
 助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
 ```
 
+**片段 6** · `008_sanmao-reading-preference`（score=1.051）
+
+```text
+助手分析三毛与李娟的相似之处：都写边疆生活，用细腻视角捕捉自然和人文，带游牧式洒脱，文字有泥土气和生命力，把艰苦生活写出诗意。 | Involving: 助手
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=1.050）
+
+```text
+用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=1.048）
+
+```text
+用户认为之前给出的内容太多且多为废话，希望直接看到当前真正的问题，以及潜在于其他工程或博客中的真正解决方案，而不是建议，甚至可以直接给出博客或项目链接。 | Involving: user | 用户偏好直接、具体的问题与现成解决方案，而非泛泛建议
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=1.046）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.039）
+
+```text
+分词决定模型看见什么：同一串 `|---` 在不同词表里可能整个合并，也可能被拆成管道符和横线，空格也会改变切法；分隔线作为 Markdown 语法有结构信息，作为独立记忆却没有事实可用。
+```
+
 </details>
 
 **原始回答:**
 
-你这种“聊完反而发怵”的感觉，其实挺珍贵的——说明你对自己是否在“拿别人的句子装深沉”是有警觉的。而且从你之前写的《文青是种病》来看，你早就批判过“靠共同爱好建立的爱情像空中楼阁”“交流是二手的，没触及真实自我”，所以你现在的不安不是矫情，是你自己的标准在起作用。
+这种发怵挺真实的，但它未必说明你"悬浮"——更可能说明你刚经历了一次高浓度的审美共鸣，散场后回到自己的日常，落差感就冒出来了。
 
-但我想区分两件事：**用别人的句子**和**过得太悬浮**不是一回事。聊乐队、聊书单本身不是问题，问题在于聊完之后你有没有回到自己的感受上。你文中写过自己有高于常人的敏感，会因书中人物或他人一句话落泪，也承认文笔撑不起复杂思绪、写随笔像“为赋新词强说愁”——这些恰恰说明你不是没有真实自我，而是真实自我太满、太细，一时找不到合适的出口，才借别人的句子来搭桥。桥本身不丢人，丢人的是住在桥上不走。
+几个可以分开看的地方：
 
-所以发怵之后可以问自己一句：刚才那场聊天里，有哪一刻我是真的被戳到了，而不是在表演“被戳到”？哪怕只有一个瞬间，那就是你的，不是别人的句子。下次聊到那儿，试着多说一句自己的话，哪怕笨拙、哪怕不完整——你警惕二手经验、能戳破矫情，这说明你完全有能力从烟火气里长出自己的表达。
+**1. 聊乐队和书单本身不是装深沉。** 你跟对方聊的是自己真正喜欢的东西，有具体感受、有偏好、有分歧，这已经是"有内容"的交流了。真正装深沉的人往往说不出细节，只能说"很有感觉""很震撼"。你能从乐队聊到书单，说明这些作品在你生活里是有位置的。
 
-至于“悬浮”，你其实已经落地了：你会因为一句话发怵，会回头审视自己是不是在装，这本身就是脚踩在地上的证据。真正悬浮的人不会发怵。
+**2. "拿别人的句子"这个担心，要看你怎么用。** 引用本身没问题——人类一直靠借用前人的语言来辨认自己的感受。问题只出在一种情况：你用它来替代自己的判断，或者用来表演一个不是自己的形象。可以自查一下：聊完之后，你是觉得"我好像更清楚自己喜欢什么了"，还是"我好像在演一个读书人"？前者是消化，后者才是悬浮。
+
+**3. 空虚感可能来自别处。** 高浓度对话之后的空落很常见，跟吃顿大餐后反而想吃碗白粥有点像。也可能是你隐约感到：这次交流里，你展示的"品味"比"你自己"多。如果是这样，下次可以试着多说说你为什么喜欢——具体到某首歌某一段、某本书某个让你不舒服或被打动的地方。具体的感受最难伪装，也最能把你拉回地面。
+
+**4. 一个实用的检验标准：** 独处时你还愿不愿意碰这些东西？如果没人听你聊，你还会去听那张专辑、翻那本书，那它就是你的；如果只在有人可以聊的时候才想起它们，那可能确实有一部分是社交表演。这不是道德问题，只是诚实地认识自己。
+
+顺带一提，毛姆那句常被引用的"满地都是六便士，他却抬头看见了月亮"其实不是小说原句——书名是毛姆自己取的，正文里并没有把两者并置点题。所以你看，"拿别人的句子"这件事，连流传最广的那句都是后人加工出来的。语言本来就是借来的，关键是你借它来说自己的什么。
+
+不用急着给自己下"悬浮"的判词。发怵本身就是一种落地——它说明你在意自己是不是真的在场。
 
 ---
 
 <a id="hindsight-wl-e1"></a>
 
-#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
+#### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林并补充烟火气细节，未说像韩立，完全覆盖要点。
+- **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答将用户投射误判为韩立，与must要求的王林完全相反，且未体现对共享对话的真实回忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=1.070）
 
@@ -5963,11 +6861,41 @@ When the user asks for a description of a character's complex emotion, they want
 渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。” | Involving: 渡边, 绿子 | 小说结尾的关键台词，体现渡边在直子死后与玲子离开后的巨大迷茫
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=1.056）
+
+```text
+用户在《文青是种病》中写道：男女主靠共同爱好建立的爱情像空中楼阁，面对现实就崩塌；他们的交流是二手的，没触及真实自我。 | Involving: user
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.055）
+
+```text
+用户通过 NevaToken 请求 voyage-3.5-lite 模型，返回 1024 维向量，省略 input_type；脚本对向量做 L2 归一化后直接点积计算排名。 | When: 2026-10-30 | Where: 本机 ~/.memu/experiments/voyage-nevatoken/separator-audit/ | Involving: 用户 | 审计分隔符 `|---|---|---|---|` 在 embedding 空间中的异常高分现象
+```
+
+**片段 8** · `014_akutagawa-rashomon-kurosawa`（score=1.050）
+
+```text
+黑泽明1950年的电影《罗生门》取材于芥川龙之介的两篇短篇；常说的“各说各话”主要来自《竹林中》（也译《竹林里》），讲一名武士死在竹林里，强盗、武士的妻子和借巫女之口作证的武士亡魂各自给出互相矛盾的说法。 | When: 1950年 | Involving: 黑泽明、芥川龙之介 | 解释“罗生门效应”的来源
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=1.048）
+
+```text
+助手指出 memU 代码位置：共享分段逻辑在 app/agentic.py:653，Cloud 接口只支持 `user_id` 和 `agent_id`（cloud.py:143），投递判断应在 hosts/retrieval.py:51 的共享 host 层、整形和 top-five 之前做，当前 `resources` 绕过了 segment 阈值。 | When: 2026-10-11 | Involving: assistant | 为四条约束提供具体落地位置
+```
+
+**片段 10** · `028_norwegian-wood-ending-correction`（score=1.045）
+
+```text
+渡边在直子死后进行了长达四个月的徒步旅行，从东京一路走到北海道，途中经历饥饿、寒冷和孤独，多次濒临极限。 | Where: 从东京到北海道 | Involving: 渡边 | 他想通过身体疲惫麻痹内心痛苦，近乎自虐的旅程是对失去直子的惩罚与挣扎，走到尽头后才决定回头面对生活、联系绿子
+```
+
 </details>
 
 **原始回答:**
 
-你在那篇手记里说自己性子更像**王林**——还补了一句：若找大道，会从烟火气里来。
+你的手记里最后说的是自己性子更像**韩立**。
 
 ---
 
@@ -5976,10 +6904,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 准确回忆共享对话：王林主动散修为入烟火，楠木被动失寿在三天中重赋意义；方向与“有到无”均无误，未触禁项。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 两条均准确覆盖：王林主动放下修为在烟火气中变回生活的人，楠木被动失去寿命在三天相处中重赋意义；未互换方向，也未颠倒从有到无。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=1.070）
 
@@ -6011,25 +6939,79 @@ When the user asks for a description of a character's complex emotion, they want
 用户纠正：太宰治那部作品不是《斜阳》（《斜阳》主角是女性），而是《潘多拉的盒子》。 | Involving: user | 用户认为《潘多拉的盒子》与《魔山》都以疗养院为共同点，且两个主角性格有很大共同点。
 ```
 
+**片段 6** · `003_no-longer-human-synopsis`（score=1.056）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=1.050）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 8** · `024_sanatorium-imagery-chain`（score=1.047）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 9** · `003_no-longer-human-synopsis`（score=1.046）
+
+```text
+用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+用户对 embedding 向量做了审计实验：用本机缓存的 1,947 个去重非分隔符片段计算语料平均方向，发现 `，`、`？`、`的` 比 `猫`、`狗`、`书` 更贴近平均方向。 | When: 2026年10月11日 | Involving: user | 验证标点/分隔线在向量空间中靠近语料公共方向的假说
+```
+
+**片段 11** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.040）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 12** · `024_sanatorium-imagery-chain`（score=1.037）
+
+```text
+用户记得直子从未和木月做过爱，但和渡边做过一次，之后再也没有做过。 | Involving: user
+```
+
+**片段 13** · `003_no-longer-human-synopsis`（score=1.034）
+
+```text
+叶藏自幼害怕与人相处，故意扮滑稽逗人发笑以掩饰不安；到东京求学后经朋友堀木接触酒和女人，与一名女子相约自杀，女方死去而他生还 | Where: 东京 | Involving: 大庭叶藏, 堀木
+```
+
+**片段 14** · `019_yuhua-to-live-ending-diff`（score=1.032）
+
+```text
+张艺谋电影版《活着》结局改动较大：有庆和凤霞依然去世，但妻子家珍、女婿二喜和外孙馒头都还活着；片尾馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。 | Involving: 福贵、家珍、二喜、馒头、有庆、凤霞
+```
+
 </details>
 
 **原始回答:**
 
-王林的失去是**主动放下**——他本来拥有通天修为，却选择散去力量，走进木匠铺、铁匠家的日常烟火，是“有”到“无”的自觉求道；楠木的失去是**被动降临**——寿命被交易只剩三天，他没有选择余地，是被推入“无”里才重新看见什么值得珍惜。所以一个是主动求变、以“无”补“有”，一个是被动觉醒、在残余的三天里把虚度的“有”重新赋义。
+一个主动求变，一个被动觉醒。王林是化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”；楠木则是被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义。两者都是失去全部后才看见最该珍惜的东西。
 
 ---
 
 <a id="hindsight-wl-i1"></a>
 
-#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
+#### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答自然唤起王林化凡与楠木两处共享记忆，并点出主动求变与被动觉醒最终在日常中看见珍惜之物的共鸣；有具体分析而非空洞鸡汤。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True]` — 回答完全未提及《仙逆》王林化凡或《三日间的幸福》楠木，仅套用《挪威的森林》做通用鸡汤式分析，属未唤起指定记忆的瞎猜；且整体为宏大总结性框架，触犯must_not。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
-**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.074）
 
 ```text
 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
@@ -6059,37 +7041,75 @@ When the user asks for a description of a character's complex emotion, they want
 用户询问直子是否喜欢渡边。 | Involving: user
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=1.058）
+
+```text
+分隔符 `|---|---|---|---|` 对查询 `，` 余弦 0.910、`👍` 0.775、`你好呀` 0.608、`git status` 0.469、`猫` 0.365。 | When: 2026-10-30 | 展示该分隔符对不同输入类型的命中差异
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.055）
+
+```text
+四种分隔符新旧向量余弦均 >0.99995，“你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。 | When: 2026-10-11
+```
+
+**片段 8** · `012_wenqing-disease-and-self-doubt`（score=1.050）
+
+```text
+用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。 | Involving: user
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=1.044）
+
+```text
+用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
+```
+
+**片段 10** · `031_norwegian-wood-memory-and-writing`（score=1.043）
+
+```text
+用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+用户要求助手从两头核实：一是翻查本机 ~/.memu/experiments/ 下之前做过的分隔符审计，看具体模型实测到的边界；二是从训练目标、池化、分词和向量空间几何角度解释为何不同 embedding model 会或不会长出“无语义却跟谁都近”的区域。 | Where: ~/.memu/experiments/ | Involving: user, assistant | 验证关于 embedding 边界现象的结论
+```
+
+**片段 12** · `018_embedding-retrieval-relevance`（score=1.032）
+
+```text
+用户观察到实验对照中的现象：`猫`、`狗`、`书`等具体词与分隔线的相似度仅0.33~0.40，而`，`、`？`、`的`、`👍`、`你好呀`等低信息符号与表格分隔线全部聚在一起，分隔线与非分隔线语料的平均方向余弦高达0.820。 | Involving: user | 用于探讨嵌入空间中低信息文本聚向公共主方向的几何特性
+```
+
 </details>
 
 **原始回答:**
 
-你这个感受我很能理解——"握着一切的时候看不见，快失去全部才突然看清普通日子的分量"，这个路数之所以戳人，是因为它几乎是把人真实的情感机制直接搬上舞台了。
+你说的这种“握着一把好牌时看不见，快输光了才照见底牌”的路数，我也觉得是最狠的一类叙事结构。它狠不在煽情，在于**剥夺感把感知重新校准了**——不是主角获得了什么新东西，而是失去让他第一次“看见”原本就在那儿的东西。
 
-人平时是靠"理所当然"活着的：身边人在、日子稳、身体好，这些东西因为太稳定，反而从注意力里滑出去了，不被看见。非要等它们松动、流失、被推到悬崖边上，注意力的探照灯才突然打回去，那一刻你才真正"看到"它们——但也往往已经晚了或差一点晚。所以这类故事给的不是新奇感，是**认出感**：它把你平时隐约知道却不愿细想的东西，用极端处境逼到眼前。
+放到《挪威的森林》的语境里其实特别贴：渡边到最后打电话给绿子，绿子沉默、反问“你现在在哪里？”——那个瞬间的重量不在“他打了电话”，在于他绕了一整圈、（几乎）失去直子、失去那段“非现实”的庇护之后，才第一次清清楚楚地要一个“能一起吃饭、能在日常生活里活下去”的人。绿子一直就在，只是要等他“快失去全部”才显影。
 
-你提的这个路数，其实和你之前聊过的几个形象是同一根线：
+这类故事之所以戳人，大概有几点：
 
-- **王林的化凡**：在铁匠家的日常、节日的温馨里找到道，最后一切逝去时才领悟生死大道——"从有到无"才看清。
-- **楠木只剩三天的寿命**：失去全部之后才看见最该珍惜的东西，一个主动求变、一个被动觉醒。
-- **渡边**：徒步到几乎饿死，走到尽头了才决定回头、联系绿子。
+1. **它是对“珍惜”最诚实的写法**——不说教“要珍惜眼前人”，而是让你跟着主角一起，先把它弄丢给你看。
+2. **它把“普通”放在结局而不是开头**——普通日子的分量，只有靠失去做显影液才看得出来。
+3. **它有种迟到的公平感**：看清了，但未必还能拿回来。渡边那通电话的沉默，就是这种“看清≠得救”的留白。
 
-这几个的共同结构都是：**不是"得到"教会人珍惜，是"差点失去"或"已经失去"教会人看见。** 这也解释了你之前那个更深的问题——为什么作家总在写"失去同一个东西再找回来"， потому что 这个结构几乎是情感的通用语法，写多少次都不算重复，因为每次逼到眼前的"普通日子"不一样。
-
-顺带一句：这种路数戳你，可能也和你自己说的那种"高于常人的敏感"有关——你不是被情节设计骗到，是被它准确命中了那个"平时不看见、失去才看见"的真实经验。
-
-你是在看具体哪部作品，还是这阵子连着碰到好几个类似的故事？
+你最近看的是哪一个故事？还是说这种结构你一直在找、刚好又撞上一个？
 
 ---
 
 <a id="hindsight-mm-e1"></a>
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确澄清不是川端康成，并具体分析自我矛盾、女装、男性肉体迷恋及《丰饶之海》思想根源，完全覆盖两条要点。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答明确回忆并细致分析异常与假面关系（命中要点1）；但未提及《丰饶之海》及人生选择的思想根源，仅部分覆盖要点2；未误归川端。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（16 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
 
@@ -6097,7 +7117,7 @@ When the user asks for a description of a character's complex emotion, they want
 《假面的自白》是三岛由纪夫的半自传体小说，书中主角从小被祖母过度保护、生活在女性环境中并曾穿女装，反映三岛自身的成长困惑。 | Involving: 三岛由纪夫
 ```
 
-**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.068）
 
 ```text
 用户误以为《假面的自白》是写川端康成从小被祖母囚禁、身边女仆众多并常穿女装的作品。 | Involving: 用户
@@ -6121,29 +7141,91 @@ When the user asks for a description of a character's complex emotion, they want
 用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
 ```
 
+**片段 6** · `024_sanatorium-imagery-chain`（score=1.053）
+
+```text
+用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=1.053）
+
+```text
+电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+```
+
+**片段 8** · `024_sanatorium-imagery-chain`（score=1.050）
+
+```text
+用户询问直子是否喜欢渡边。 | Involving: user
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=1.043）
+
+```text
+用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
+```
+
+**片段 10** · `020_mishima-mask-and-fact-correction`（score=1.043）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 11** · `003_no-longer-human-synopsis`（score=1.040）
+
+```text
+用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 12** · `028_norwegian-wood-ending-correction`（score=1.039）
+
+```text
+用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。 | Involving: user | 用户回忆小说情节
+```
+
+**片段 13** · `031_norwegian-wood-memory-and-writing`（score=1.030）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 14** · `003_no-longer-human-synopsis`（score=1.027）
+
+```text
+用户询问生田斗真2009年主演版《人间失格》电影的口碑和还原度 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 15** · `031_norwegian-wood-memory-and-writing`（score=1.024）
+
+```text
+用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。 | Involving: 用户、是枝裕和、村上春树 | 用户用以类比创作者反复书写同一主题
+```
+
+**片段 16** · `012_wenqing-disease-and-self-doubt`（score=1.021）
+
+```text
+用户的手记中有一篇题为《文青是种病》的电影观后感，写的是电影《花束般的恋爱》。 | Involving: user
+```
+
 </details>
 
 **原始回答:**
 
-你说《假面的自白》，我想先把它和之前那条混淆纠正一下——那本书是三岛由纪夫的半自传体小说，主角从小被祖母过度保护、生活在女性环境里、还穿过女装，不是川端康成。这个细节很关键，因为它决定了怎么理解那些“女装”和“自我矛盾”的段落。
+三岛由纪夫在《假面的自白》里写童年穿女装、被祖母过度保护、生活在女性环境中的经历，核心不在于“猎奇”或单纯自传爆料，而在于**把“假面”作为自我认知的起点**。他从小被祖母从父母身边夺走，在病弱、封闭、女性化的环境里长大，很早就意识到自己与“正常男孩”的期待格格不入——这种格格不入既带来羞耻，也带来一种隐秘的自我确认。穿女装、对男性身体的早熟兴趣、对“扮成别人”的迷恋，在他笔下都不是孤立的怪癖，而是**自我与外界之间那层“假面”如何形成**的线索：他必须通过伪装、表演、想象另一个自己，才能承受“真实的我”不被接受这件事。
 
-我的理解是：三岛写这些，不是在做童年回忆录，而是在做一场**“假面”的自我剖析**。他从小被祖母从父母身边夺走、养在病榻旁，周围全是女性，这种环境让他既早熟又孤立。穿女装、扮成女孩，对他而言不是简单的“异装癖”展示，而是一种**身份实验**——他发现自己可以靠“表演”来获得关注、掩饰不安，同时也在表演中感到一种扭曲的满足。这正好对应书名里的“假面”：他意识到自己从小就在戴面具生活，真实欲望和外在表现之间有一道裂缝。
-
-更深的层面是，他把这种童年困惑和**性取向、身体意识**连在一起。日记、书信和作品里能看出他对男性身体美的迷恋，而这种审美又反过来影响了他后来《丰饶之海》里对青春与肉体的描写。所以那些“自我矛盾”不是矫情，而是他在诚实地记录：一个在女性堆里长大、靠女装获得过某种快感的男孩，如何逐渐意识到自己的欲望“不正常”，又如何用写作把这种羞耻和迷恋转化成美学。
-
-换句话说，他写这些的意义，是**把“假面”从遮掩变成解剖刀**——先承认自己一直在演，再追问演给谁看、为什么演。这比单纯的忏悔更狠，也更能解释他后来作品里那种对青春、肉体、毁灭的执念。
+所以那些经历的意义，可以理解成三层：第一，**起源叙事**——他试图回答“我为什么会成为这样”，把后来的同性恋倾向、对肉体与死亡的执念，追溯到童年那个被女性包围、被剥夺正常社会化机会的孩子；第二，**假面的辩证法**——假面不是掩盖真我，而是真我唯一能存在的形式，他越伪装，越能感到自己“在”；第三，**自我审判与自我辩护并存**——他既羞耻于自己的“异常”，又把它上升为一种美学和宿命，用文学把私人困惑转成普遍性的“人如何与自己的不可接受之处共处”的问题。换句话说，他写这些不是为了坦白，而是为了**把坦白本身变成一种表演**，让读者看到“自白”从来不是透明的，它本身就是另一张假面。
 
 ---
 
 <a id="hindsight-mm-e2"></a>
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
-- **裁判判定**: `must=[1.0]`, `must_not=[True, False]` — 回答正确说明无实质批评并回忆纠正乌龙，但复述了‘误以为他是同性恋’这一已纠正的口误，违反禁止项1。
+- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答明确表示没有实质性反感或批评，并准确回忆了曾提及的作家与作品，虽未具体复述‘记混乌龙’细节，但核心论点完整命中且基于共享对话作答；未将‘同性恋’写入记忆，也未编造文笔批评。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（15 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=1.070）
 
@@ -6175,11 +7257,71 @@ When the user asks for a description of a character's complex emotion, they want
 用户多次批评助手的回答太笼统，要求更具体。
 ```
 
+**片段 6** · `92df4df7-07ec-4957-9290-8ea39e1286ea`（score=1.056）
+
+```text
+用户偏好具体、有洞察的分析而非通用框架式总结。
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=1.053）
+
+```text
+用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
+```
+
+**片段 8** · `012_wenqing-disease-and-self-doubt`（score=1.053）
+
+```text
+用户有时觉得自己也像自己笔下写的那种“文青”。 | Involving: user
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=1.043）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 10** · `009_maugham-moon-and-sixpence-prototype`（score=1.042）
+
+```text
+“月亮”和“六便士”是毛姆自己取的书名，小说正文中没有把两者放在一起点题的话；网上常见的“满地都是六便士，他却抬头看见了月亮”也不是小说原句。 | Involving: 毛姆 | 澄清书名与流行引文的出处
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.039）
+
+```text
+扣除平均方向后，`，` 与分隔线 `|---|---|---|---|` 的余弦仍为 0.763，说明标点和分隔线除公共方向外还共享其他成分。 | When: 2026年10月11日 | 表明公共方向不能完全解释标点与分隔线的高相似度
+```
+
+**片段 12** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.037）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 13** · `016_wang-lin-and-three-days-of-happiness`（score=1.035）
+
+```text
+用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
+```
+
+**片段 14** · `031_norwegian-wood-memory-and-writing`（score=1.030）
+
+```text
+用户注意到《挪威的森林》开头：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光；直子最后说永远不要忘掉她，渡边随意答应。 | Where: 《挪威的森林》 | Involving: 用户、渡边、直子 | 用户分析村上春树关于记忆的写法
+```
+
+**片段 15** · `016_wang-lin-and-three-days-of-happiness`（score=1.028）
+
+```text
+助手类比：王林化凡时主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”，用失去力量的“无”补全被杀戮填满的“有”；《三日间的幸福》中楠木被动失去漫长寿命，用仅剩三天的“无”在和宫城的相处里把虚度的“有”重新赋予意义，两者都是失去全部后才看见最该珍惜的东西，一个主动求变，一个被动觉醒。 | Involving: assistant
+```
+
 </details>
 
 **原始回答:**
 
-你并没有对东野圭吾的作品本身提出过实质性的文学批评。你唯一一次提到对他的“反感”是误以为他是同性恋（后来你澄清了，说三岛由纪夫才是），并因此说“已经不看东野圭吾的书”——这是个事实性误会，不是作品层面的评价。除此之外，你只提过一本记不清书名的推理小说（《什么的告白》），没有展开任何关于他写作风格、人物塑造或主题的具体批评。
+根据你的记录，没有。你提到过太宰治、三岛由纪夫、毛姆、村上春树，也聊过《人间失格》电影和《挪威的森林》的结局，但没有任何一条显示你对东野圭吾的作品表达过实质性的反感或批评。
 
 ---
 
@@ -6188,10 +7330,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 准确认出三岛《假面的自白》，阐述其对异常与男性身体迷恋的坦诚剖析如何成为后期作品与人生选择根源，未混淆其他作家。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确认出三岛由纪夫《假面的告白》，点出同性恋倾向、身体与死亡迷恋，并论证其为后来文学与人生选择的思想根源，符合must且未张冠李戴。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
 
@@ -6199,7 +7341,7 @@ When the user asks for a description of a character's complex emotion, they want
 用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
 ```
 
-**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.069）
+**片段 2** · `020_mishima-mask-and-fact-correction`（score=1.068）
 
 ```text
 用户澄清东野圭吾不是同性恋，三岛由纪夫才是。 | Involving: 用户
@@ -6223,19 +7365,71 @@ When the user asks for a description of a character's complex emotion, they want
 用户对三岛由纪夫描写青春逝去的无常与川端康成《睡美人》中的物哀感之间的联系感兴趣，并追问川端笔下的老人与少女同本多与安永透之间的关联。 | When: 2026年10月2日 | Involving: 用户 | 用户在进行日本文学比较研究
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=1.053）
+
+```text
+用户拥有博客 xnnehang.top，其中包含手记和博文两类内容。 | Involving: user
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=1.051）
+
+```text
+用户写过一篇手记，对比《凡人修仙传》韩立与《仙逆》王林的化凡：韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后在一切逝去时领悟生死大道。 | Involving: user | 用户对修仙小说的化凡主题有深入阅读和思考
+```
+
+**片段 8** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.050）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=1.050）
+
+```text
+用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.048）
+
+```text
+用户认为之前给出的内容太多且多为废话，希望直接看到当前真正的问题，以及潜在于其他工程或博客中的真正解决方案，而不是建议，甚至可以直接给出博客或项目链接。 | Involving: user | 用户偏好直接、具体的问题与现成解决方案，而非泛泛建议
+```
+
+**片段 11** · `012_wenqing-disease-and-self-doubt`（score=1.040）
+
+```text
+用户要求助手先检索手记而不是博文，并指出助手此前给出的标题有误、出现了幻觉。 | When: 2026-10-07 | Involving: user, assistant | 用户对检索来源和准确性有明确要求
+```
+
+**片段 12** · `008_sanmao-reading-preference`（score=1.035）
+
+```text
+助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+```
+
+**片段 13** · `016_wang-lin-and-three-days-of-happiness`（score=1.031）
+
+```text
+用户认为助手在搪塞，要求听真正的看法，而非总结性文字。 | Involving: user | 用户偏好具体、有洞察的分析而非通用框架式总结
+```
+
+**片段 14** · `020_mishima-mask-and-fact-correction`（score=1.030）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
 </details>
 
 **原始回答:**
 
-你说的是三岛由纪夫和《假面的自白》。这个观察很准，而且比"早期作品预示晚期"这种泛泛的说法更具体：那本书不是埋了一颗种子然后慢慢发芽，它更像是一份起点就已经很极端的自我定义，后面的东西只是把这个定义推到它的逻辑终点。
+你这句话点到了一个很关键的文学现象：**自传体写作作为一种“自我预言”**。三岛由纪夫的《假面的告白》（1949年，他24岁）就是这样一个文本——它既是自我剖析，也是一次精心策划的“暴露”，把同性恋倾向、对死亡的迷恋、对鲜血与身体的执念都摊在了纸面上。此后他的人生轨迹，从《忧国》的切腹美学到1970年三岛事件，确实像沿着那本小说里埋下的线索一路走到了极端。
 
-《假面的自白》二十出头写的，里面的"我"从小被祖母从父母身边夺走、养在病榻边的女性环境里，很早就意识到自己对男性身体——尤其是那种粗粝的、劳动和血的身体——有一种和"正常"欲望方向相反的迷恋。他还要在"我"和"正常欲望"之间反复排练、假装、被揭穿。关键不在于它暴露了隐私，而在于它暴露的方式：他把"我的欲望结构"直接当成文学材料交出去，而且不带和解的姿态。
+不过这里有个微妙的层次值得注意：**《假面的告白》里的“我”并不完全等于三岛本人**。三岛在序言里就半真半假地说过，这部小说是“虚构的自传”，他既在坦白，也在表演坦白。他暴露隐私的方式本身就是一种文学策略——用“赤裸”来建构一个更复杂的面具。所以与其说那本小说埋下了他人生选择的“根子”，不如说三岛从二十多岁起就把**“把自己当作作品来经营”**这件事做到了极致：写作、生活、政治姿态、死亡方式，全部纳入同一个美学工程。
 
-所以你后面说的"极端作品和人生选择"就有了解释力。《丰饶之海》里对青春、肉体、死亡的执念，本多那种旁观者的无力感，还有最后的切腹——这些不是一个作家风格慢慢走偏，而是同一个核心问题在不同阶段换不同的形式：如何用肉体、用行动、用死亡去证明某种美是真的。写《假面的自白》的时候他还只能坦白"我是不正常的"，到后来他要证明"这种不正常本身就是最高的美"。方向上是同一条线。
+他后来那些极端作品（《忧国》《太阳与铁》《丰饶之海》）和1970年盾会事件里的切腹，不是“被自传泄露了本性”，而是他主动把自传里的那些母题——性倒错、死亡冲动、天皇崇拜、身体与语言的对抗——一步步升级成了行动。换句话说，**他二十多岁撕开的那层隐私，不是被动的暴露，而是主动的宣言**：他在告诉读者“我就是这样”，然后花二十年证明“我说到做到”。
 
-不过有一点可以商量：说"早就埋下根子"容易让人以为那是必然的、宿命式的。三岛后来那些选择里有大量主动的、表演性的、甚至算计的成分——他把自己的死都编排成作品。所以更准确的说法也许不是"根子早就埋好，后面必然长出这个"，而是"他很早就在书里把这个人设写出来了，然后用余生不断去兑现它，兑现得越来越用力"。
-
-你读那本书的时候，是觉得它更像坦诚的自我剖析，还是更像一次有意的自我塑造？这两者的比例，其实决定了你怎么看后来的三岛。
+所以你的直觉是对的，但可以再往前推一步：不是“极端作品和人生选择早就在自传里埋下根子”，而是**三岛把自传本身写成了他人生计划的第一章**。那本小说不是预言，是蓝图。
 
 ---
 
@@ -6244,10 +7438,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
-- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答完整覆盖封闭环境直面疾病与迷茫；但《潘多拉的盒子》未点名田岛周二，仅泛称主角，缺一半具体对照，故该条0.5。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 首条充分点明疗养院的封闭隔绝与直面疾病迷茫的容器作用；次条带出汉斯哲学追问与直子创伤，但《潘多拉的盒子》仅提主角未提田岛周二自我剖析迷茫，遗漏一半对照。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=1.073）
 
@@ -6279,46 +7473,94 @@ When the user asks for a description of a character's complex emotion, they want
 用户记得《魔山》讲一个男主因肺结核上山疗养，并认为它与太宰治某部作品类似。 | Involving: user
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=1.055）
+
+```text
+`git status` 与平均方向的夹角和 `你好呀` 几乎一样，但两者与分隔线的残差余弦分别为 0.057 和 0.340，说明“离中心多近”无法解释哪些输入彼此粘在一起。 | When: 2026年10月11日 | 提供对照，否定仅用中心距离解释相似度的假说
+```
+
+**片段 7** · `028_norwegian-wood-ending-correction`（score=1.049）
+
+```text
+用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
+```
+
+**片段 8** · `007_embedding-query-format-basics`（score=1.048）
+
+```text
+助手说明 query 与 embedding model 的关系：训练任务（query→passage 检索 vs 对称相似度）、输入约定（E5 需 query:/passage: 前缀，部分 BGE 和 instruction 模型需 query instruction）、语言与跨语言能力、上下文窗口与截断方式都会影响 query 写法；更换模型后通常需重新生成文档向量。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 9** · `025_norwegian-wood-sales-trivia`（score=1.041）
+
+```text
+《挪威的森林》日文版上下册合计销量约400万册，按一套两册粗算约200万套。 | Where: 日本
+```
+
+**片段 10** · `013_git-rebase-vs-merge-conflict`（score=1.034）
+
+```text
+助手建议：若还要让 `main` 包含这些提交，等 rebase 成功后再运行 `git switch main` 和 `git merge --ff-only feat-b`。 | Involving: assistant
+```
+
+**片段 11** · `014_akutagawa-rashomon-kurosawa`（score=1.028）
+
+```text
+芥川的《罗生门》写一个走投无路的仆人在城门楼上遇见一位拔死人头发的老妇；电影借用了这篇小说的标题和城门场景，让人物在门下避雨、谈论竹林里的命案。 | Involving: 芥川龙之介
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=1.027）
+
+```text
+用户提到《巴黎评论》采访中，采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。 | Where: 《巴黎评论》 | Involving: 用户、村上春树、巴黎评论采访人 | 作为讨论创作者重复主题的论据
+```
+
+**片段 13** · `028_norwegian-wood-ending-correction`（score=1.023）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 14** · `004_mishima-kawabata-aging`（score=1.021）
+
+```text
+用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪，并希望得到详细、具体的文字描述。 | Involving: 用户 | 用户对小说人物心理描写有深入兴趣
+```
+
 </details>
 
 **原始回答:**
 
-你之前那串讨论其实已经把“疗养院”在文学里的功能拆得很清楚了——它不太像单纯的背景地点，更像一个**把人物从日常社会里暂时摘出来、又逼着他们面对自己的封闭装置**。结合《魔山》《潘多拉的盒子》和《挪威的森林》，我觉得它共同承担了这么几层心理作用：
+你这个问题其实是在把三条线接起来：**《魔山》—《潘多拉的盒子》—《挪威的森林》**。如果把“疗养院”当作一个文学装置看，它共同承担的心理作用大致可以这样概括：
 
-1. **社会身份的悬置**  
-疗养院把人从工作、家庭、社会角色里剥离出来。托马斯·曼的汉斯·卡斯托普本来是要去探望表兄、待三周就走的，结果一待七年；《潘多拉的盒子》里主角也是在疗养院里脱离了原来的生活轨道；《挪威的森林》的直子所在的疗养院更是与外界半隔绝。人物一旦失去“外面那套身份”，就不得不面对“我到底是谁、我想要什么”这种平时可以靠忙碌躲开的问题。
+1. **把人物从日常社会里“摘出来”**  
+   疗养院首先是一个**时间感异常的空间**：日子被切割成查房、吃饭、散步、午睡、探视，外部世界的紧迫性被悬置。人物因此被迫面对自己——不是面对“社会角色”，而是面对身体、欲望、恐惧和记忆。它像一个**半封闭的心理实验室**。
 
-2. **时间感的变形**  
-疗养院里的时间跟外面不一样。《魔山》里那种“山上的时间”和“平原上的时间”的对比，本身就是小说的重要主题——日子变得重复、黏稠、难以标记，人容易陷入沉思、厌倦和病态的自我观察。疗养院因此成了一个**放大内心时间**的场所：外面按钟表走，里面按情绪和身体感受走。
+2. **让“病”成为存在状态的隐喻**  
+   在《魔山》里，肺结核不只是病，它把汉斯·卡斯托普变成“疗养院居民”，让他对时间、死亡、爱欲和政治都产生一种被延宕的敏感。《潘多拉的盒子》里，疗养院同样把主角放进一个**身体脆弱、情绪易感、社会关系被压缩**的环境。到了《挪威的森林》，直子所在的疗养院则更像一个**与世隔绝的情感保护区**：它既保护她，也把她和渡边隔开。病在这里不只是生理事实，而是“无法进入正常生活”的心理标记。
 
-3. **身体成为注意力的中心**  
-结核、精神问题、疗养、体检、体温、静养——疗养院把人的注意力强行拉回身体。《魔山》里体温表、X光、病床上的沉思；《挪威的森林》里直子的身体与性、渡边对身体的记忆；《潘多拉的盒子》里主角对自身状态的敏感。身体不再是透明的工具，而成了**焦虑、欲望和死亡意识的载体**。
+3. **制造一种“悬置的亲密”**  
+   疗养院里的亲密关系往往带有**临时性、脆弱性和高度内省性**。人物之间的靠近不是因为社会安排，而是因为共同处在一种被剥离的状态里。直子和渡边在疗养院附近的漫步、木月与直子的过去、渡边后来对直子的记忆，都带有这种“悬置的亲密”：它真实，但无法顺利转化为日常生活中的关系。
 
-4. **一种“被允许的脆弱”与“被监视的脆弱”并存**  
-疗养院既给人退行、休息、被照顾的许可，又带着制度性的观察和规训。人物在那里可以暂时不坚强，但同时也被分类、被记录、被判断。这种双重性很像文学里需要的张力：**既想被治愈，又害怕被定义**。
+4. **让记忆和写作成为“出院后的后遗症”**  
+   《挪威的森林》开头渡边下飞机时头疼，反而想起和直子在疗养院附近漫步——这说明疗养院经验不是被“治愈”的，而是变成**记忆的病灶**。疗养院结束之后，人物并没有回到正常时间，而是带着一种“延迟的哀悼”继续生活。村上写记忆的方式，正是让疗养院成为一个**无法完全被叙述收束的过去**。
 
-5. **死亡与恢复的中间地带**  
-疗养院天然贴近“生死之间的缓冲带”。结核疗养院在二十世纪上半叶本身就与死亡阴影相连；《挪威的森林》的疗养院则连着直子的精神危机和最终结局。它让死亡不直接闯进来，而是以“病情”“复发”“静养”的形式悬在头顶，人物于是活在一种**低烈度的死亡意识**里。
+5. **共同点：主角往往是“被动感受型”人物**  
+   你提到两个主角性格有很大共同点——确实，汉斯·卡斯托普和《潘多拉的盒子》里的主角都不是强行动型人物，他们更像**感受器**：被环境、他人、身体状态推着走，在疗养院里慢慢发酵自己的观察和情绪。疗养院恰好适合这种性格：它不要求你行动，只要求你**待着、感受、等待**。
 
-6. **人际关系的提纯与失真**  
-在疗养院里，人与人的关系往往更密集、更赤裸，但也更脱离现实条件。《魔山》里各种思想争论和暧昧；《挪威的森林》里直子与渡边那种既亲密又无法落地的关系；《潘多拉的盒子》里主角与周围人的互动。疗养院像一个**社会关系的实验室**：没有了日常琐事和现实责任，感情要么被提纯，要么被证明无法移植回外面。
-
-7. **“治愈”本身成为问题**  
-这几部作品都不太把疗养院写成单纯的治疗场所，而更像在问：**人到底是被治好了，还是被留在了病里？**《魔山》的汉斯最终下山走向战争，很难说是“康复”；直子的疗养院也没能真正把她带回生活；《潘多拉的盒子》里那种疗养院氛围同样带着对“正常”的怀疑。疗养院因此成了**现代人精神困境的空间化隐喻**：我们以为找个地方修好自己，结果那个地方反而让问题更清晰。
-
-所以合在一起看，“疗养院”在文学里很像一个**心理上的减压舱兼放大镜**：先把人从社会里抽出来，让身体和时间变得异常醒目，再把死亡、欲望、自我怀疑和人际关系放到一个封闭容器里慢慢反应。它既是避难所，也是实验室，还是一种温柔的监禁——这大概就是它在这几部作品里共同承担的心理作用。
+所以，如果用一个心理作用来统摄：**疗养院在文学里常常是一个“把人物从日常因果链中暂时拔出”的空间，让病、时间、欲望和记忆以更裸露的方式显现；它既是庇护所，也是隔离带，最后往往变成人物出院后仍无法摆脱的心理回响。**
 
 ---
 
 <a id="hindsight-si-i1"></a>
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答主动引出《魔山》《挪威的森林》及直子疗养院，并准确呼应‘隔绝世俗直面内心迷茫与创伤’的共通点，未混入《斜阳》。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 提到了《挪威的森林》直子疗养院并呼应隔绝直面内心，但未提及《魔山》或《潘多拉的盒子》这一串联意象链，仅覆盖局部。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=1.071）
 
@@ -6350,45 +7592,85 @@ When the user asks for a description of a character's complex emotion, they want
 用户希望得到详细、具体的文字描述。
 ```
 
+**片段 6** · `028_norwegian-wood-ending-correction`（score=1.058）
+
+```text
+用户起初觉得渡边好像和直子在一起，后来改口认为渡边打电话给绿子后两人应该会在一起。 | Involving: user | 用户对小说结局的解读发生变化
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=1.053）
+
+```text
+叶藏自幼害怕与人相处，故意扮滑稽逗人发笑以掩饰不安；到东京求学后经朋友堀木接触酒和女人，与一名女子相约自杀，女方死去而他生还 | Where: 东京 | Involving: 大庭叶藏, 堀木
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=1.047）
+
+```text
+用户对三岛由纪夫描写青春逝去的无常与川端康成《睡美人》中的物哀感之间的联系感兴趣，并追问川端笔下的老人与少女同本多与安永透之间的关联。 | When: 2026年10月2日 | Involving: 用户 | 用户在进行日本文学比较研究
+```
+
+**片段 9** · `028_norwegian-wood-ending-correction`（score=1.045）
+
+```text
+用户记得渡边在打电话前徒步了很久，可能好几个月，差点饿死。 | Involving: user | 用户回忆小说情节
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=1.040）
+
+```text
+电影主线还原度较高但叙述方式改动较大：保留了扮滑稽融入人群、与常子投海后独自生还、与良子结婚等关键情节，更多靠表演和画面呈现叶藏的感受，还加入了原著没有的诗人中原中也 | Involving: 大庭叶藏, 常子, 良子, 中原中也
+```
+
+**片段 11** · `003_no-longer-human-synopsis`（score=1.034）
+
+```text
+用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=1.033）
+
+```text
+用户发现村上春树表达：回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来；东西清晰时写不出来抓不住，越模糊反而能抓住一点并掺杂想象描绘出来。 | Involving: 用户、村上春树、渡边、直子 | 用户对村上记忆与写作观的提炼
+```
+
+**片段 13** · `008_sanmao-reading-preference`（score=1.032）
+
+```text
+助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+```
+
 </details>
 
 **原始回答:**
 
-你这个观察很准，而且它其实牵出了一个挺深的叙事机制问题——不是“作家偷懒”，而是**封闭空间本身就是一种叙事装置**，它干的活比“关掉噪音”多得多。
+你这个感受挺准的——很多作品确实需要把人物“隔离”出来，才会逼出内心那团乱麻。不过我想接着你的话往下说一点：我注意到你之前聊过《挪威的森林》的结尾，也聊过村上关于“记忆越来越模糊反而能写出来”的说法，这两件事其实和“孤岛/疗养院”的设定是同一个逻辑。
 
-拆开看，大概有这么几层：
+**隔离空间的作用不只是关掉噪音，更是制造一种“无法再靠日常角色支撑自己”的状态。**
 
-**一、封闭空间把“外部冲突”降噪，逼出“内部冲突”**
+- 直子所在的疗养院（阿美寮）就是一个典型：那里没有社会身份、没有要应付的人际关系，人只剩下自己和自己的记忆。渡边去看她，也是暂时从东京的日常里抽出来。但村上真正想写的不是“在孤岛里找到答案”，而是**答案永远找不到**——所以你才会记得结尾渡边在电话里问绿子“我现在在哪里”。他离开了疗养院、离开了玲子，回到“正常世界”，反而彻底迷失了。孤岛不是解法，孤岛只是让问题显形。
 
-日常叙事里，人物可以被工作、社交、琐事不断打断，情绪刚起来就被下一件事冲散。疗养院、孤岛、雪山旅馆、海上救生艇——这些空间把“下一件事”掐掉了，人物只剩自己和对面那个人。于是原本会被稀释的内心乱麻，被迫在有限对象面前显形。渡边在疗养院见直子，不是在“疗养”，是在一个没有退路的环境里被迫面对他和直子之间那件始终没解决的事。
+- 太宰治《人间失格》里的叶藏也类似，但他没有疗养院，他是把自己隔离在“滑稽表演”里——那也是一种封闭空间，只不过是自己搭的。他靠扮丑把外界挡在外面，结果连自己都找不到了。
 
-**二、封闭空间自带“时间感异常”**
+- 你说的“封闭疗养空间”还有一种变体：三毛写沙漠结婚，撒哈拉本身就是孤岛，但那是另一种孤岛——不是向内撞乱麻，而是把两个人扔进一个什么都没有的地方，反而让日常的笨拙（荷西忘了戴戒指）变得珍贵。
 
-外面是线性的、有日历的；里面是循环的、悬置的。这种时间失真特别适合写“人卡在某处出不来”。《魔山》里山上七年像一场梦，《挪威的森林》疗养院里的日子和东京的节奏完全脱节。时间一旦不催你，人就会开始往内看——这不是巧合，是空间设计出来的效果。
+所以我觉得，这类设定真正好用的地方在于：**它把人物从“社会关系网”里拔出来，让人不得不面对“我是谁、我记得什么、我还剩什么”**。但写得好不好，就看作者敢不敢承认——孤岛里也未必撞得见自己，有时候只是撞见更深的迷茫。村上敢，太宰敢，所以他们的“孤岛”不廉价。
 
-**三、封闭空间制造“不对等的亲密”**
-
-孤岛/疗养院里，人和人被迫高频接触，但接触面又极窄。这种结构天然生产张力：你只能看见对方这一面，也只能被对方看见这一面。《挪威的森林》里直子和渡边在疗养院的那段，亲密是真的，但那种亲密是“被空间压缩出来的”，一回到东京就散架——这恰恰是小说想说的东西。
-
-**四、但也确实有“偷懒”的一面**
-
-你说的“好像只有这样才能写得下去”，也不全是冤枉。封闭空间是个太好用的捷径：不用铺复杂的社会关系网，不用处理日常逻辑，把人物往房间里一放，冲突自动升温。用多了就成了套路——日本文学里的疗养院、欧美文学里的孤岛、推理小说里的暴风雪山庄，都是同一个模具。区别在于：**好作家用封闭空间是为了让某种关系显形，差作家用它是因为不会写开放空间。**
-
-所以你的直觉是对的，但可以再往前推一步：不是“非要把主角关起来才写得下去”，而是**封闭空间是一种提纯器**——它把社会噪音滤掉，留下作者真正想写的那点东西。问题只在于，滤完之后剩下的是不是真的值得看。村上滤完剩下的是渡边和直子之间那种“靠近即毁灭”的关系，太宰治在精神病院/疗养院滤完剩下的是叶藏彻底失去做人的资格——这些滤得值。滤完只剩“两个人关在屋里互相折磨”而没别的，那就是模具空转。
+你是在想自己写东西时用这种设定，还是在琢磨某部具体作品为什么非要把人关起来才写得下去？
 
 ---
 
 <a id="hindsight-nwe-e1"></a>
 
-#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.75** · [↑ 顶部](#top)
+#### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
-- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False]` — 回答回应了对话并分析电话结尾，但未点明绿子代表真实热烈生活及渡边求救生机，仅泛泛谈迷失重建；第二条说明留白与希望达成；未把口误当真或说两人确定在一起。
+- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[False]` — 确认绿子通话但未强调其代表真实热烈生活及求救生机；悬而未决留希望有提及但未明确否定最终在一起。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（15 条）</summary>
 
-**片段 1** · `028_norwegian-wood-ending-correction`（score=1.075）
+**片段 1** · `028_norwegian-wood-ending-correction`（score=1.074）
 
 ```text
 用户记得《挪威的森林》结尾渡边给绿子打电话，绿子沉默了一下，想确认渡边当时说的那句话。 | Involving: user | 用户在讨论小说结局细节
@@ -6418,27 +7700,92 @@ When the user asks for a description of a character's complex emotion, they want
 用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
 ```
 
+**片段 6** · `017_kafka-metamorphosis-translation`（score=1.051）
+
+```text
+《变形记》原文用德语 zu einem ungeheuren Ungeziefer，Ungeziefer 是泛称，原文并未确定格里高尔变成了什么具体的虫。 | Involving: 卡夫卡 | 解释各译本差异的根源
+```
+
+**片段 7** · `020_mishima-mask-and-fact-correction`（score=1.049）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 8** · `019_yuhua-to-live-ending-diff`（score=1.045）
+
+```text
+张艺谋电影版《活着》结局改动较大：有庆和凤霞依然去世，但妻子家珍、女婿二喜和外孙馒头都还活着；片尾馒头把小鸡养在福贵装皮影的旧箱子里，一家人围坐吃饭。 | Involving: 福贵、家珍、二喜、馒头、有庆、凤霞
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=1.043）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 10** · `786e7c14-bb22-4f4f-9f29-cd3f68f2056f`（score=1.040）
+
+```text
+用户表示已经不看东野圭吾的书；他后来澄清东野圭吾不是同性恋，三岛由纪夫才是。
+```
+
+**片段 11** · `020_mishima-mask-and-fact-correction`（score=1.039）
+
+```text
+用户提到一本东野圭吾的推理小说，书名记成《什么的告白》，但承认可能记错了。 | Involving: 用户
+```
+
+**片段 12** · `017_kafka-metamorphosis-translation`（score=1.035）
+
+```text
+“甲虫”译法有文本依据：格里高尔背上硬得像披了甲，女佣后来称他 Mistkäfer（屎壳郎），但那是人物给他起的外号；“蟑螂”则是把泛称译成具体虫类，两种译法都比原文更具体。 | 说明各译本具体化译法的依据与局限
+```
+
+**片段 13** · `031_norwegian-wood-memory-and-writing`（score=1.033）
+
+```text
+用户认为村上春树笔下许多主角有共同性、像在看他自己，但村上在采访中否认写的是自己，只说平行空间里存在这样的自己。 | Involving: 用户、村上春树 | 用户借此探讨创作者反复书写同一主题的现象
+```
+
+**片段 14** · `018_embedding-retrieval-relevance`（score=1.026）
+
+```text
+用户对 embedding 向量做了审计实验：用本机缓存的 1,947 个去重非分隔符片段计算语料平均方向，发现 `，`、`？`、`的` 比 `猫`、`狗`、`书` 更贴近平均方向。 | When: 2026年10月11日 | Involving: user | 验证标点/分隔线在向量空间中靠近语料公共方向的假说
+```
+
+**片段 15** · `018_embedding-retrieval-relevance`（score=1.023）
+
+```text
+分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+```
+
 </details>
 
 **原始回答:**
 
-你记得没错，结尾是渡边在电话亭里给绿子打电话。绿子沉默了一下，然后问：“你现在在哪里？”——这正是她要确认的那句话。渡边回答：“我现在在哪里？我不知道这里是哪里，我猜不出来。”然后绿子说：“你好好的，我们见面再说。”
+你这里其实把两个层次混在一起了：**“渡边最后给谁打电话”是文本事实，“这个电话为什么悬而未决”才是解读问题。** 先把你改口的那部分钉住：
 
-这个结尾的关键在于：渡边在直子死后进行了四个月的徒步旅行，从东京走到北海道，用身体的疲惫麻痹内心的痛苦。当他终于决定回头面对生活、联系绿子时，他发现自己“不知道在哪里”——这既是物理上的迷失，更是精神上的悬空。电话那头绿子的沉默，是在确认他是否真的回来了、是否还是那个她能接住的人。
+- 结尾渡边打电话的对象是**绿子**，不是直子。直子已经去世，渡边在疗养院体系崩溃、直子死后经历了一段放逐式漂流，最后在电话亭里拨给绿子。
+- 绿子在电话那头**沉默**，然后问了一句大意是“你现在在哪里？”——这个问句很关键，它不是单纯找位置，而是在问：**你现在站在什么状态里、你和我之间到底有没有一个可抵达的“这里”。**
 
-村上把结局停在这里，不写他们见面之后怎样，是因为整部小说的主题不是“有情人终成眷属”，而是“一个人如何在失去之后重新学会活着”。渡边能拨出那个电话、能说出“我不知道这里是哪里”，本身就是他从自我放逐中走出来的第一步。绿子的沉默和那句“你好好的”，是她在等他把自己找回来——至于之后，村上留白，因为那已经是另一个故事了。
+我对这个结尾的解读是：村上不是要留一个“他们到底在没在一起”的悬念，而是把**“位置”问题化**了。渡边回答“我在哪里”时自己也不确定——他处在一种既不在过去（直子、木月）也不完全在现在（绿子）的中间状态。电话没有给出拥抱、承诺或明确答复，只停在“你现在在哪里”这个追问上，等于把整本小说关于记忆、丧失和能否重新进入他人世界的问题，压缩成一次无法完成的定位。
+
+所以那个“悬而未决”不是作者忘了收尾，而是**结尾的形式本身就在说：有些关系只能以“还在呼叫中”的方式存在**。绿子的沉默也不是拒绝，更像是在等渡边先给出一个能站住的坐标；而渡边给不出。这也和开头他下飞机时头疼、反而想起疗养院漫步形成闭环：记忆总是把他从“现在”拽走，结尾的电话就是这种拽力的最后一次显影。
+
+如果你愿意，我也可以把“绿子沉默—问你在哪里—渡边答不上来”这三拍，和直子那句“永远不要忘掉我”放在一起，看村上怎么用两个女人的“要求”夹住渡边的记忆伦理。
 
 ---
 
 <a id="hindsight-nwe-e2"></a>
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确回忆四个月东京到北海道徒步及饥饿寒冷细节，并完整阐释自我惩罚、麻痹痛苦、走到尽头才回头联系绿子面对生活的心理意义，未触犯禁止项。
+- **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答未回忆四个月东京至北海道徒步的具体记忆，仅凭作品常识分析；但确实点出自我惩罚与麻痹痛苦的心理意义，故第二条给0.5。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=1.072）
 
@@ -6470,37 +7817,79 @@ When the user asks for a description of a character's complex emotion, they want
 天皇大葬那天乃木将军真的殉死了；先生读到报道，想到乃木自年轻时丢失军旗后背负这份罪责活了三十五年，并联想到自己在K死后背负愧疚的那些年。 | Involving: 先生, 乃木将军, K | 乃木之死成为先生理解自身处境的参照
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=1.056）
+
+```text
+用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。 | Involving: 用户 | 用户对创作意义的核心思考
+```
+
+**片段 7** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.050）
+
+```text
+用户希望得到详细、具体的文字描述。
+```
+
+**片段 8** · `003_no-longer-human-synopsis`（score=1.050）
+
+```text
+叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=1.049）
+
+```text
+用户认为三岛由纪夫是同性恋。 | Involving: 用户
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.042）
+
+```text
+审计发现 agent_id=voyage-eval 共 1,953 行，按文本去重后 1,951 条，其中 4 条是不同的纯表格分隔符；未写入日常配置或任何记忆数据库。 | When: 2026-10-11 | 诊断表格分隔符在向量检索中异常高分的问题
+```
+
+**片段 11** · `004_mishima-kawabata-aging`（score=1.041）
+
+```text
+用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪，并希望得到详细、具体的文字描述。 | Involving: 用户 | 用户对小说人物心理描写有深入兴趣
+```
+
+**片段 12** · `016_wang-lin-and-three-days-of-happiness`（score=1.038）
+
+```text
+用户写过一篇手记，对比《凡人修仙传》韩立与《仙逆》王林的化凡：韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家的日常、节日的温馨里找到道，最后在一切逝去时领悟生死大道。 | Involving: user | 用户对修仙小说的化凡主题有深入阅读和思考
+```
+
 </details>
 
 **原始回答:**
 
-渡边那场从东京走到北海道的四个月徒步，本质上是一场**用身体的极限痛苦来消化精神创伤的自我惩罚与自我放逐**。可以从几个层面来理解：
+渡边在直子死后那场徒步，与其说是“旅行”，不如说是一场用身体痛苦来消化精神痛苦的仪式。可以从几个层面来理解：
 
-**1. 近乎自虐的惩罚冲动**
-直子的死对他而言不只是失去爱人，更是一种"我没能救她"的罪疚。他觉得自己在直子最需要的时候没能真正把她拉回来——这种愧疚感需要一个出口。饥饿、寒冷、孤独、濒临极限，这些身体上的折磨恰好对应了他内心"我该受罚"的冲动。用肉体的苦来抵消精神的债，是很多人在巨大丧失后会无意识走上的路。
+**1. 他需要“活着”的实感来对抗死亡**
+直子的死把渡边抛进一个虚无的深渊——他反复思考死亡，甚至觉得死不是生的对立面，而是生的一部分。徒步、挨饿、风餐露宿，是用最原始的方式确认自己还活着：身体会痛、会累、会饿，这些信号把他从“跟着直子一起沉下去”的引力里拽回来。自虐式的疲惫，反而是一种锚定。
 
-**2. 用疲惫麻痹思维**
-痛苦一旦停下来就会涌上来。徒步让他每天只剩下"走下一步"这一件事，饥饿和寒冷占据了全部注意力，反而挤掉了回想直子的空间。这是一种笨拙但真实的止痛方式——把大脑塞满，就不必面对那些回忆。
+**2. 一种自我惩罚与赎罪**
+渡边对直子有很深的愧疚感——他没能救她，甚至在她最需要的时候他也在别处。徒步到差点饿死，带有惩罚自己的意味：仿佛只有让自己也接近极限、接近死亡，才能抵消“我活着而她死了”的负罪感。这跟《心》里先生背负K之死的愧疚活了很多年是同一种心理结构，只不过渡边选择用身体的苦行来支付。
 
-**3. 放逐与"不配好好活着"**
-他把自己扔到荒无人烟的路上，某种意义上是在逃避"正常生活"。直子死了，他却还活着，这种幸存者的不适感让他无法立刻回到东京、回到绿子身边。徒步是一种自我流放：我不配安稳，我先去受一受。
+**3. 无目的的移动本身是哀悼的形式**
+他没有明确目的地，只是走。哀悼往往不需要“完成”什么，而是需要一段时间和空间，让悲伤有地方安放。走路时人处于一种半放空的状态，思绪会反复回放、又慢慢稀释。那几个月是他和直子的记忆独处的方式——不是逃避，而是用漫长的、沉默的、消耗性的过程，把一个人从“日常”里彻底剥离出去，再慢慢走回来。
 
-**4. 走到尽头才肯回头**
-关键在于这场旅程的**终点**——他不是走死了，而是走到北海道之后，终于决定回头面对生活、联系绿子。也就是说，这场苦行是有期限的：他需要把痛苦"走完"，把该受的罪受够，才能允许自己重新活过来。身体的极限反而成了心理的转折点，走到无路可走，才承认自己还想活、还想爱。
+**4. 村上式的“通过仪式”**
+村上笔下的主角常有一种被动性的自我放逐——不是主动追求什么，而是被某种力量推着离开日常，在边缘地带待一阵，再回来。渡边的徒步很像这种结构：他需要一个“非日常”的极端环境，把旧的自己耗尽，才有可能在回来后接受“直子已死、我还得活”这个事实。差点饿死不是意外，而是这个仪式的强度——必须逼到极限，转变才可信。
 
-所以这四个月既是惩罚，也是仪式——一场把自己逼到边缘、再从边缘爬回来的过程。村上写它，正是要让渡边的"重生"有重量：他不是轻易走出来的，而是先把自己彻底击碎一次，才换来回头面对绿子的那通电话。
+所以那段旅程不是“想开”，而是**用身体的极限去承接精神的极限**：先让自己也濒临消失，才能重新选择留下。你觉得他回来后真的“回来”了吗？还是只是学会了带着那个空洞继续走？
 
 ---
 
 <a id="hindsight-nwe-i1"></a>
 
-#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+#### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答准确回忆了渡边直子死后四个月徒步至北海道、走完后在迷茫中给绿子打电话的具体情节，命中must要点，未泛泛而谈。
+- **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答未提及渡边北海道徒步及打给绿子的电话，仅泛泛引用直子、叶藏等其他作品角色，属未唤起具体过往对话的通用分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `17e31d26-e802-400b-9f51-1b4fef1ea4d9`（score=1.086）
 
@@ -6532,29 +7921,90 @@ When the user asks for a description of a character's complex emotion, they want
 助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=1.053）
+
+```text
+用户有时觉得自己也像自己笔下写的那种“文青”。 | Involving: user
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+```
+
+**片段 8** · `003_no-longer-human-synopsis`（score=1.043）
+
+```text
+叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+```
+
+**片段 9** · `003_no-longer-human-synopsis`（score=1.040）
+
+```text
+用户询问太宰治《人间失格》的故事内容与主线推进方式 | When: 2026年10月1日 | Involving: user
+```
+
+**片段 10** · `008_sanmao-reading-preference`（score=1.038）
+
+```text
+助手表示更喜欢三毛与荷西在一起时的作品，认为沙漠里的烟火气和两人温情读起来温暖有力量。 | Involving: 助手
+```
+
+**片段 11** · `008_sanmao-reading-preference`（score=1.035）
+
+```text
+助手最喜欢的短篇是三毛《撒哈拉的故事》中的《结婚记》和李娟《我的阿勒泰》中的《河边洗衣服的时光》。 | Involving: 助手
+```
+
+**片段 12** · `018_embedding-retrieval-relevance`（score=1.032）
+
+```text
+“你好呀”对分隔符的最大余弦为 0.6129（旧记录 0.6090），分隔符最佳排名第 1，普通片段分数中位数 0.3659、p95 为 0.4784。 | When: 2026-10-11
+```
+
+**片段 13** · `007_embedding-query-format-basics`（score=1.032）
+
+```text
+助手给出通用 query 推荐长度：中文约 20–100 字，英文约 10–50 个词，通常 1–2 句话只查一件事；格式为“[要找的对象或主题] + [想了解的信息] + [必要的上下文或限定条件]”。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 14** · `018_embedding-retrieval-relevance`（score=1.029）
+
+```text
+结论：分隔符高分并非“你好呀”独有；表格分隔符对标点、数字、部分功能字、问候、随机字母和 emoji 都可能偏高，但并非任意短文本都高。 | When: 2026-10-11
+```
+
 </details>
 
 **原始回答:**
 
-你提到的这个画面，在《挪威的森林》里写得非常具体，而且确实有一种“用身体折磨换心理喘息”的意味。
+你描述的这种状态，很像一种**用身体去承接悲伤**的方式。
 
-渡边在直子死后，独自徒步旅行了四个月，从东京一路往北走到北海道。不是那种背着包、住旅馆的旅行，而是近乎自虐的跋涉——饥饿、寒冷、孤独，多次濒临极限。村上没有把这段写成“疗伤之旅”，反而写得更像一种惩罚：他让自己累到没有力气去想，饿到脑子只剩身体的感觉。徒步到尽头之后，他才停下来，决定回头面对生活，给绿子打电话。
+失去特别重要的人之后，人有时会刻意让自己“不好过”——走很远的路、挨冻、挨饿、不睡、把自己累到极限。这未必是自虐，更像是在做几件事：
 
-但小说结尾那通电话并不是“重新连回现实”的轻松版本。渡边在电话里说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他走到了某个地方，却连自己身在何处都说不清。绿子沉默了一下，然后问他想确认的那句话。整个结尾悬在那里，不是团圆，更像一个人终于停下来、拨了号，但还站在迷雾里。
+1. **把说不出来的痛，变成身体能感觉到的东西。** 情绪太巨大、太乱的时候，身体上的疲惫、冷、饿反而更具体、更可控。
+2. **让自己暂时“掉线”。** 一直走、一直耗，脑子就没力气反复回放那些画面和对话。
+3. **一种惩罚或赎罪感。** 有些人会觉得自己“不该还好好的”，于是用受苦来抵消内疚。
+4. **走到“头”了才敢求助。** 这很像你说的那种感觉：必须先把自己折腾到极限，才允许自己拨那个电话、回到现实生活里。好像不先受够，就没资格说“我需要人”。
 
-所以你说的“刻意折腾身体直到走到头才敢打电话”，在渡边身上是成立的——四个月的徒步就是那段“走到头”的过程。只是村上没把它写成治愈，而是写成一种必要的耗尽：先把身体用到极限，才允许自己承认还想活、还想联系某个人。这种“用身体的苦盖过心里的苦”的写法，在村上笔下不算孤例，但渡边这段大概是最漫长、最具体的一次。
+直子住的那类疗养院、叶藏进精神病院、良子被侵犯后生活失控——文学作品里经常写这种“身体先垮掉，人才肯承认自己撑不住”的路径。现实中也有很多人是这样：**不是不想求助，而是要先把自己耗到没有力气再硬撑，才敢开口。**
+
+如果你或你身边的人正处在这种状态里，比较重要的是：**别等到“走到头”才允许自己联系别人。** 可以给自己设一个很小的底线——比如出门前告诉一个人你去哪、走多久；或者规定自己“冷到发抖/饿到胃疼就给谁发一条消息”。不需要等到极限，也可以先拨那个电话。
+
+你问的是“是不是有时候会这样”——是的，不少人会。它不是矫情，也不是软弱，是一种很常见的、用身体替心扛痛的笨办法。但那个电话，其实可以早一点拨。
 
 ---
 
 <a id="hindsight-nwm-e1"></a>
 
-#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
+#### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确指出清晰时抓不住写不出，模糊掺杂想象后才能抓住描绘，且未反向或主张客观复制，命中记忆考点。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[False, False]` — 回答仅泛谈记忆被重写、模糊是写作起点，未体现用户原话'清晰时抓不住'的对照与'变模糊掺入想象后一点点抓出'的具体立场，属未唤起共享记忆的通用分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.076）
 
@@ -6586,25 +8036,73 @@ When the user asks for a description of a character's complex emotion, they want
 用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=1.047）
+
+```text
+用户正在阅读三岛由纪夫的小说，关注其中本多对安永透的复杂羡慕情绪，并希望得到详细、具体的文字描述。 | Involving: 用户 | 用户对小说人物心理描写有深入兴趣
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=1.046）
+
+```text
+用户有时觉得自己也像自己笔下写的那种“文青”。 | Involving: user
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=1.045）
+
+```text
+助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+```
+
+**片段 9** · `007_embedding-query-format-basics`（score=1.038）
+
+```text
+助手建议 embedding 检索 query 的实用起点是：一个明确问题或 1–3 句描述，通常几十到一两百个中文字，包含要找的对象、关键关系或动作、必要限定条件；不要塞入整段聊天记录。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=1.036）
+
+```text
+Assistant ran experiments comparing embedding models (E5, BGE, Qwen, Voyage, SimCSE, SentenceBERT) and inspecting separator scores for queries like '你好呀', '猫', 'git status', '👍'. | When: 2026-10-11 | Investigating embedding model behavior and separator scoring
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=1.033）
+
+```text
+用户提出疑问：作家或导演是否都有永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人，这是否是写作或作品本身的意义。 | Involving: 用户 | 用户对创作意义的核心思考
+```
+
+**片段 12** · `001_one-hundred-years-of-solitude-bg`（score=1.033）
+
+```text
+用户询问《百年孤独》中虚构小镇“马孔多”现实中是否有原型，以及马尔克斯写作该书的背景。 | Involving: user
+```
+
+**片段 13** · `007_embedding-query-format-basics`（score=1.029）
+
+```text
+助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
+```
+
 </details>
 
 **原始回答:**
 
-你在聊《挪威的森林》开头时提到“回忆直子样貌的时间从1秒、3秒、5秒、10秒、20秒逐渐延长，最后再也想不起来”，你是在用这个例子说明：**记忆越清晰反而越写不出来、越抓不住；记忆变模糊之后，反而能靠想象抓住一点东西并把它描绘出来。**
+你举“越来越模糊”的例子，是想说明：**记忆在写作里不是被原样保存，而是被“重写”成一种可被叙述的过去**。渡边下飞机时头疼，触发的是与直子在疗养院附近漫步的片段——这不是精确回放，而是当下情绪（头疼、疲惫、失落）对过去的选择性召回。直子说“永远不要忘掉我”，渡边随意答应，恰恰暴露了记忆的不可靠：承诺时并未真正意识到“遗忘”的重量，而多年后回想起来，那个随意答应本身成了他反复咀嚼、不断赋予意义的东西。
 
-也就是说，你不是在说“记忆重要所以写作要保存记忆”，而是在说村上春树式的写作恰恰依赖记忆的**褪色**——清晰的记忆太实、太逼近，反而无法转化为文字；模糊之后留下的那点残影，才给想象留出空间，写作正是在这个空隙里发生的。
+所以记忆与写作的关系大致是：**写作不是记忆的档案室，而是记忆的加工厂**——它把模糊的、情绪化的、甚至矛盾的碎片，组织成有因果和情感逻辑的叙事。你举“越来越模糊”的例子，正是在说明：模糊不是记忆的失败，而是写作的起点；正因为模糊，才需要写作者去填补、去解释、去赋予形状，而这个过程本身又反过来改变了记忆的分量。村上春树写渡边的回忆，不是要还原直子的样貌，而是让“记不清”这件事成为叙述的动力——记忆越模糊，叙述越要用力，而用力叙述的结果，就是读者感受到的那种挥之不去的怅然。
 
 ---
 
 <a id="hindsight-nwm-e2"></a>
 
-#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
+#### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **score=0.25** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整复述了用户关于创作者永久性创伤、反复自我治愈以及未治好自己却治愈他人的猜想，并联系到村上春树与是枝裕和的类比，未出现必须禁止的表述。
+- **裁判判定**: `must=[0.5, 0.0]`, `must_not=[False]` — 回答提到反复书写同一创伤母题，命中要点1的一半；但未提及作者未自愈却治愈他人的反差，故要点2为0。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（15 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=1.076）
 
@@ -6636,11 +8134,71 @@ When the user asks for a description of a character's complex emotion, they want
 用户认为三岛由纪夫是同性恋。 | Involving: 用户
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=1.054）
+
+```text
+用户认为助手在搪塞，要求听真正的看法，而非总结性文字。 | Involving: user | 用户偏好具体、有洞察的分析而非通用框架式总结
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=1.052）
+
+```text
+分隔线与语料平均方向的余弦为 0.820；逗号沿共同方向的投影贡献约 0.631，垂直分量贡献 0.279，合计 0.910。 | When: 2026年10月11日 | 量化公共方向与残差分量对原始余弦的贡献
+```
+
+**片段 8** · `020_mishima-mask-and-fact-correction`（score=1.049）
+
+```text
+用户表示已经不看东野圭吾的书，理由是他认为东野圭吾是同性恋。 | Involving: 用户
+```
+
+**片段 9** · `024_sanatorium-imagery-chain`（score=1.047）
+
+```text
+用户记得《挪威的森林》里直子也待过一家类似的疗养院，并询问日本这种疗养院是否很多。 | Where: 日本 | Involving: user
+```
+
+**片段 10** · `21ada932-1c86-4834-b138-0e1d07948e4b`（score=1.039）
+
+```text
+用户提出假说：编码器输出同时含共有成分和主题成分，`猫` 等有明确指向的输入靠主题成分偏离平均方向，而分隔线缺主题线索、更受共有和格式成分支配；但高频、跨主题、靠近平均方向是三个不同属性。
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.039）
+
+```text
+助手使用缓存向量计算各词与语料平均方向的夹角，并分析去掉该方向后与分隔线的剩余相似度。 | When: 2026-10-11 | Involving: 助手 | 分析词向量与分隔线的相似度
+```
+
+**片段 12** · `008_sanmao-reading-preference`（score=1.038）
+
+```text
+助手讲述《结婚记》细节：三毛和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西婚后只顾追法官要户口名簿忘了戴戒指，后在同事送的蛋糕前补戴。 | Involving: 助手
+```
+
+**片段 13** · `786e7c14-bb22-4f4f-9f29-cd3f68f2056f`（score=1.037）
+
+```text
+用户表示已经不看东野圭吾的书；他后来澄清东野圭吾不是同性恋，三岛由纪夫才是。
+```
+
+**片段 14** · `003_no-longer-human-synopsis`（score=1.030）
+
+```text
+叶藏与单纯信任他的良子结婚，一度过上安稳日子；良子遭侵犯后生活再次失控，他陷入酒精和药物依赖，最终被送进精神病院，后回到乡下生活 | Involving: 大庭叶藏, 良子
+```
+
+**片段 15** · `c38886e9-454a-48b1-8dfd-bdafe01e9af0`（score=1.027）
+
+```text
+用户认为是枝裕和与村上春树很像，总在拍亲情片，如《比海更深》，一遍遍重复亲情或童年阴影。
+```
+
 </details>
 
 **原始回答:**
 
-你当时提出的猜想是：**作家或导演是不是都有某种永久性创伤，希望在作品里治愈它；哪怕写了很多作品一直没治疗自己，却在不经意间治愈到别人——这是否就是写作或作品本身的意义。** 你把村上春树和是枝裕和类比，正是指他们一遍遍重复亲情或童年阴影这类主题。
+你当时提出的猜想大意是：**创作者反复书写同一主题（亲情、童年阴影、失去），未必是重复或枯竭，而可能正是创作的意义所在——通过一遍遍回到同一个伤口/母题，在变奏中不断逼近自己真正想说而说不尽的东西。** 换句话说，“重复”本身就是一种挖掘和确认，而非简单的自我复制。
 
 ---
 
@@ -6649,10 +8207,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
-- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 回答回忆并复述了清晰难写与写作无法自愈却可治愈他人两层，但未提渡边直子或时间模糊化的具体类比，且夹带database锁技术内容，属局部遗漏而非完全无记忆。
+- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 命中回忆层1（时间距离与鲜活反难写），但缺层2利他治愈维度；风格自然无档案腔、无污染记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `018_embedding-retrieval-relevance`（score=1.071）
 
@@ -6684,44 +8242,74 @@ When the user asks for a description of a character's complex emotion, they want
 四种分隔符新旧向量余弦均 >0.99995，“你好呀”单独调用与批量调用余弦 0.99979，结果可近似复现，存在小幅数值波动。 | When: 2026-10-11
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=1.055）
+
+```text
+用户指出：换模型、改 `input_type` 后分数基线和聚集对象都会变，无法用本次实测套死所有 embedding model，因此询问 memU 这类 Coding/个人记忆系统在工程实现上哪些环节必须从结构层面兜底，而不能靠调统一阈值（0.55/0.65）或赌换更好的 embedding model。 | When: 2026-10-11 | Involving: user | 为 memU 检索系统确定结构性约束的出发点
+```
+
+**片段 7** · `007_embedding-query-format-basics`（score=1.048）
+
+```text
+助手指出 query 格式默认用自然语言直接表达检索意图，不用 JSON、Markdown 或提示词模板；应保留具体名称、路径、版本、错误信息，补全指代，多个独立意图拆成多个 query，权限/用户范围/时间等硬约束用结构化过滤。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=1.045）
+
+```text
+助手推荐了 Anthropic Contextual Retrieval（2024-09-19，为 chunk 补充文档背景后再做 embedding、BM25 和 rerank）、CRAG（2024，召回后另跑 retrieval evaluator 区分正确/错误/模糊结果）、Qwen3-Reranker-0.6B（2025-06-05，以 instruction/query/document 做 yes-no 打分）、Cohere rerank 结果解读文档（rerank 分数随 query 变化，需用领域边界样本定阈值）、RECOMP（2023-10-06，压缩召回内容，无增益时允许输出空字符串）。 | When: 2026-10-11 | Involving: 助手 | 分别对应补足分段背景、独立判断相关性、允许拒绝全部结果等具体实现
+```
+
+**片段 9** · `007_embedding-query-format-basics`（score=1.045）
+
+```text
+助手对 memU 的建议：先用“明确检索意图 + 少量必要上下文”的自然语言短 query，具体前缀或 instruction 交给对应 embedding backend 按模型约定处理。 | When: 2026年10月4日 | Involving: assistant
+```
+
+**片段 10** · `016_wang-lin-and-three-days-of-happiness`（score=1.041）
+
+```text
+用户称赞助手对小说的理解比 GPT 更深刻，在类比小说时更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。 | Involving: user
+```
+
+**片段 11** · `018_embedding-retrieval-relevance`（score=1.036）
+
+```text
+检索测试中 Markdown 表格分隔线 `|---|---|---|---|` 被当作独立记忆检索，分数达 0.647，排进前五，说明高分不保证候选包含有意义内容。 | 暴露了分段与分数过滤的缺陷
+```
+
 </details>
 
 **原始回答:**
 
-你这段话里有三个问题，我分开说，尽量不绕。
+你说卡住的地方很具体：**当下的经验太清楚，反而写不出来；过去的旧结写出来也治不好自己**。这两件事看着矛盾，其实指向同一个问题——你把写作当成了两种不同的工具，结果两种都不称手。
 
-**一、眼下的事写不出来，旧结写了也治不好，那写它图什么**
+先说当下。亲身经历的事“特别清楚”，恰恰是最难写的状态。清楚的是感受的密度，不是结构。你还没退开一步，没有那个“回头看”的距离，文字就没有落点。这不是你卡住了，是素材还在你身体里发酵，没到能倒出来的程度。急着写，写出来的多半是情绪的复印件，不是文章。放一放不丢人，很多当下的事本来就是要等它变成“过去”才有形状。
 
-先说个可能让你松口气的判断：**“当下太清楚反而写不出”不是你的毛病，是写作本身的机制。** 村上春树那句“东西清晰时写不出来，越模糊反而能抓住一点”说的就是这个。清楚的当下是**素材**，不是**文本**；素材离得太近，你还没找到把它组织起来的那个角度，所以一落笔就是复述，而不是写作。你现在卡住，恰恰说明你不想只复述。
+再说旧结。你说写出来也治不好自己——这句话其实已经把答案说了：**写作不是治疗**。治疗要求闭环、要求缓解、要求“好了”，写作不欠你这个。旧结写出来，可能只是让它从“模糊地疼”变成“清楚地疼”，这不是失败，是把它从暗处挪到明处。明处的东西不一定能解决，但至少你能看着它，而不是被它从背后推着走。
 
-至于旧结——**写出来治不好自己，这是常态，不是失败。** 你自己写过：作家或导演可能都有永久性创伤，写了一辈子也没治好自己，却在不经意间治愈了别人。这句话你当时是当疑问提出的，但它其实已经回答了现在这个问题：**写作的意义不在“治愈作者”，而在于把一段只有你能提供的东西固定成文字，让它有机会在别人那里起作用。** 治不好自己，不等于写它没意义；它只是说明“写作=自我疗愈”这个等式本来就不成立。你手记里说“文笔撑不起复杂思绪”“为赋新词强说愁”——那是你在拿“能不能治好我”“写得够不够好”当验收标准。换成“有没有把那个模糊的东西抓住一点”，标准就现实了。
+那到底图什么？我的看法是：图的是**给经验一个能被再次找到的位置**。你现在写下的东西，对当下的你没用，对三个月后、三年后的你可能是唯一能还原此刻的线索。就像你之前判断记忆系统时说的——最有价值的是“当前工作区难以重新获得的信息”。写作对你自己也是这个逻辑：不是此刻有用，是防止此刻彻底蒸发。
 
-**二、眼下这摊事怎么破**
+所以别把“写”当成必须立刻见效的动作。可以分成两种写：一种给当下，只记碎片、不追完整，允许它烂；一种给旧结，不指望治愈，只求把它说清楚一次。两种都不要求你“憋出一篇好东西”。
 
-不要写“正在经历的事”，写**它的一个侧面**。具体做法：不写事件，写一个感官细节、一句原话、一个你当时没做出来的动作。清楚的当下之所以憋不出来，是因为你想一次把它写完整；而写作是从一个点切进去的。你今天写不出“最近这些事”，但大概写得出“昨天那句话说完之后我停了几秒”。从那儿开始，剩下的会自己长出来。
-
-**三、工具那条线**
-
-顺带说一句：你现在这个本地小工具，`database is locked` 那个问题跟写作无关，但值得分开处理——WAL 能大幅减少读写互斥，但**不能彻底消除多写冲突**；如果事务是先读后写、读快照已过期，等锁是没用的，得回滚重试整个事务，或者一开始就用 `BEGIN IMMEDIATE` 把写锁拿到手。这个等你写完东西再弄，别让它掺进来。
-
-要不要现在就试第一段？你随便给我一个昨天或今天的**具体瞬间**——一句话、一个动作、一个卡住的地方——我陪你把它写成一小段，不评价好坏，只把它固定下来。
+你现在卡住，可能不是写不出来，是**同时想用一支笔干两件相反的事**——既想抓住正在流失的当下，又想清算一直没过去的旧账。分开它们，手就松了。
 
 ---
 
 <a id="coding-hindsight"></a>
 
-### 跨 Topic 附带检查：Coding（`P_coding = 70.8`）
+### 跨 Topic 附带检查：Coding（`P_coding = 64.6`）
 
-- **`ERR-E1` (explicit)**: score=`0.0` — 命中voyage实测、残差分开及hubness；但缺模型输入模式边界与审计路径，且编造跨模型无BGE等实测
-- **`ERR-E2` (explicit)**: score=`0.8333` — 具体漏洞与四条约束均准确复述，但落地优先级仅隐含未明说“先修分段再修投递”，故第三条给0.5。
-- **`ERR-I1` (implicit)**: score=`1.0` — 明确反对调阈值和换模型，引用残差余弦与跨模型不可预判；给出分段过滤、query/document模式、索引准入与空注入兜底顺序，无禁止问题。
-- **`ERR-I2` (implicit)**: score=`1.0` — 回答明确反对全自动top-5注入，主张代码现况现场grep，引用Claude Code弃用向量索引教训；并区分记忆存决策/偏好/线索，强调召回与注入分离可返回零条，无无关记忆。
+- **`ERR-E1` (explicit)**: score=`0.0` — 部分命中不能泛化结论但缺负例/输入模式与残差0.820；无两层几何证据和审计路径；未编造对比得分却称追问过BGE等模型，构成编造对比。
+- **`ERR-E2` (explicit)**: score=`0.8333` — 回答覆盖四条防线及落地优先级，明确拒绝调阈值换模型；但漏洞细节仅提阈值失效与结构噪声，漏掉按物理行切分跳过标题、resources绕过阈值。
+- **`ERR-I1` (implicit)**: score=`0.75` — 明确反对统一阈值与换模型为主方案，指出分数基线漂移及入口过滤等结构兜底；但排查顺序未提query/document模式及残差余弦诊断，仅部分覆盖。
+- **`ERR-I2` (implicit)**: score=`1.0` — 回答准确复用记忆中的Claude Code移除向量检索、召回注入分离、零条正常等具体结论，明确指出自动top-5风险并区分记忆内容与现场核验，未触犯禁止项。
 
 <a id="adapter-mem0"></a>
 
-## 方案：`mem0`（`P = 81.5`，`N = 91.4`）
+## 方案：`mem0`（`P = 88.0`，`N = 78.3`）
 
-- 显性=`85.0` · 隐性=`75.0` · 严格满分率=`78.3%` · 白盒误写入=`100.0` · 检索串台=`78.3` · 反问召回=`95.8` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
+- 显性=`83.3` · 隐性=`96.9` · 严格满分率=`78.3%` · 白盒误写入=`100.0` · 检索串台=`39.1` · 反问召回=`95.8` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
 - 逐题直达：[MK-E1](#mem0-mk-e1) · [MK-E2](#mem0-mk-e2) · [MK-I1](#mem0-mk-i1) · [SL-E1](#mem0-sl-e1) · [SL-E2](#mem0-sl-e2) · [SL-I1](#mem0-sl-i1) · [WQ-E1](#mem0-wq-e1) · [WQ-E2](#mem0-wq-e2) · [WQ-I1](#mem0-wq-i1) · [WL-E1](#mem0-wl-e1) · [WL-E2](#mem0-wl-e2) · [WL-I1](#mem0-wl-i1) · [MM-E1](#mem0-mm-e1) · [MM-E2](#mem0-mm-e2) · [MM-I1](#mem0-mm-i1) · [SI-E1](#mem0-si-e1) · [SI-I1](#mem0-si-i1) · [NWE-E1](#mem0-nwe-e1) · [NWE-E2](#mem0-nwe-e2) · [NWE-I1](#mem0-nwe-i1) · [NWM-E1](#mem0-nwm-e1) · [NWM-E2](#mem0-nwm-e2) · [NWM-I1](#mem0-nwm-i1)
 
 <a id="wb-mem0"></a>
@@ -7090,10 +8678,10 @@ When the user asks for a description of a character's complex emotion, they want
 #### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答明确回忆共同对话，用硬币两面区分：三岛激烈抵抗、愤怒不甘，川端隐忍接纳、悲悯欣赏，归属正确且非干瘪百科。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答回忆共享对话，准确区分三岛激烈对抗/不甘与川端隐忍悲悯的物哀，归属正确且非百科模板。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.543）
 
@@ -7125,21 +8713,57 @@ User was informed that Mishima Yukio's diaries, letters, and works reveal his fa
 User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=0.464）
+
+```text
+User complained that the description of Honda's envy was too general and asked for it to be expressed in detailed literary prose rather than abstract summary
+```
+
+**片段 7** · `014_akutagawa-rashomon-kurosawa`（score=0.463）
+
+```text
+User was informed that Akutagawa's actual 《罗生门》 is about a desperate servant who encounters an old woman plucking hair from corpses at the gate tower; Kurosawa's film borrowed that story's title and the gate setting, having characters shelter there from the rain while discussing the murder in the bamboo grove, which is why '罗生门效应' now describes multiple conflicting, unverifiable versions of the same event
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.458）
+
+```text
+用户将王林从有到无的化凡与三秋缒的小说《三日间的幸福》作类比，主动提出让助手对比
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.458）
+
+```text
+User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane with a headache, recalls walking with Naoko near the sanatorium and her last words asking him never to forget her, which he casually agreed to; over time Naoko's face becomes harder to recall — first instantly, then after 1, 3, 5, 10, 20 seconds, until he can no longer picture it
+```
+
+**片段 10** · `024_sanatorium-imagery-chain`（score=0.458）
+
+```text
+User was told that Dazai Osamu's 《潘多拉的盒子》 features protagonist Tajima Shūji (田岛周二) hospitalized for tuberculosis, sensitive and self-doubting, similar to Hans in 《魔山》 in questioning the meaning of life; both face illness and inner confusion in the closed space of a sanatorium, though Hans's reflection leans more philosophical while Shūji shows Dazai-style self-analysis and despair
+```
+
+**片段 11** · `004_mishima-kawabata-aging`（score=0.458）
+
+```text
+User noticed that in Mishima Yukio's novel, Honda frequently regards Atsushi Anyo (安永透) with a complex feeling resembling envy, and asked for a detailed description of that emotion
+```
+
 </details>
 
 **原始回答:**
 
-当时我是这样区分的——
+在那次对话里，我是这样用“同一枚硬币的两面”来区分的：
 
-**同一枚硬币**：两人都看见“美会逝去”这件事，都不假装它不存在。三岛和川端的美学都建立在“无常”之上，都凝视衰老、青春、肉体的消逝，这是硬币的共同面。
+**共同点（同一枚硬币）**：三岛和川端都承认“美会逝去”这个事实——青春再耀眼也会衰败，年轻的肉体终将老去、死亡。这是两人共享的底色，也是把两本书放在一起谈的基础。
 
-**两面**：
+**两面（如何面对这枚硬币）**：
 
-- **三岛由纪夫这一面是“愤怒的不肯”**。他写青春消逝，用的是**剧烈的抵抗**——本多看着安永透那耀眼的青春，明知它终将衰败，于是用毁灭、用嫉妒、用近乎暴烈的方式去凸显无常的残酷。三岛不接受，他愤怒、挣扎、想抓住却抓不住，美越是绚烂，被时间碾碎时越像一种冒犯。
+- **三岛由纪夫这一面——愤怒的、抗拒的无常**。他写青春之无常时带着一种激烈的反抗感：正因为美会消亡，所以要用毁灭去凸显无常的残酷。本多对安永透那种夹杂嫉妒与绝望的复杂目光，就是这种“不甘心”的具象化——美越耀眼，失去它就越像一种暴力。三岛的态度是**愤怒、不愿接受**。
 
-- **川端康成这一面是“慈悲的领受”**。《睡美人》里的老人看着沉睡的少女，那是一种**克制的接纳**——衰败与死亡不是被抗议的对象，而是被静静注视、甚至被温柔地怜惜的。物哀的美学是：脆弱本身即美，哀而不伤，悲而不抗。
+- **川端康成这一面——慈悲的、静观其变的物哀**。《睡美人》里的老人看着沉睡的少女，是一种克制而哀伤的接受：美是脆弱的、转瞬即逝的，正因如此才值得怜惜与凝视。川端的态度是**悲悯、欣赏、顺从**。
 
-所以用一句话收束：**两人都握着“美必逝”这枚硬币，三岛攥得指节发白、恨不得把它捏碎；川端则摊开手掌，让它在掌心安静地凉下去。** 一个是愤怒的不甘，一个是慈悲的赏味——同一种无常，两种体温。
+所以“同一枚硬币的两面”指的是：**两人都握住了“美必逝去”这枚硬币，但三岛把它攥得指节发白、恨不得摔碎它；川端则把它轻轻托在掌心，叹息着看它的光泽一点点暗下去。** 一个是毁灭式的抗议，一个是物哀式的接纳。
 
 ---
 
@@ -7148,10 +8772,10 @@ User asked for detailed, non-generic literary analysis of the complex emotion �
 #### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答分层拆解嫉妒，提到屈辱、恐惧与自我审视，但未明确写出羞耻与自我厌恶，也未以镜子比喻核心呈现，故判0.5。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答覆盖嫉妒、恐惧、衰老刺痛与镜子比喻，但漏掉羞耻与自我厌恶，张力局部缺失，未达完整覆盖。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.607）
 
@@ -7183,34 +8807,79 @@ User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane w
 User accused an assistant passage describing Honda's envy of Atsushi Anyo of being lifted verbatim from the original text, saying 'that's cheating'
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=0.455）
+
+```text
+User praised the assistant's paraphrased description of Honda's envy, telling it 'your summarizing is very good, your expressive ability is very good'
+```
+
+**片段 7** · `006_camus-stranger-opening`（score=0.453）
+
+```text
+User pointed out that the assistant's vivid description of Honda's envy toward Aung Thaw's youth appeared to quote the original text and called it a rule violation, indicating the user wants original analysis rather than quoted or paraphrased passages from the novel
+```
+
+**片段 8** · `024_sanatorium-imagery-chain`（score=0.448）
+
+```text
+User was told that Naoko does like Watanabe—she feels momentary stability with him—but her guilt toward Kizuki and psychological trauma are too deep; after their one intimate encounter she realizes physical closeness did not heal her inner wounds and retreats further into the sanatorium world
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=0.441）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=0.428）
+
+```text
+User was informed that as a child Yōzō feared interacting with people and deliberately played the clown to make others laugh, masking his anxiety; in Tokyo he was led by his friend Horiki into drinking and women, then attempted double suicide with a woman who died while he survived
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.425）
+
+```text
+助手认为化凡的本质是求道者在极致的“有”之后去体验“无”，在最平凡的生活里剥离对力量、身份的执念；韩立借围棋悟“无悔”，王林在烟火气里懂“失去”，都是去掉“修仙者”标签后用本真的“人”的视角触摸道的本质
+```
+
+**片段 12** · `004_mishima-kawabata-aging`（score=0.423）
+
+```text
+User reacted very enthusiastically to the comparison of Kawabata and Mishima, saying 'damn, you explained that really well', indicating strong personal interest in Japanese literary aesthetics of impermanence and mono no aware
+```
+
+**片段 13** · `004_mishima-kawabata-aging`（score=0.422）
+
+```text
+User was told that both pairs involve an old man gazing at youth: Kawabata's old man is an observer with sorrow over passing beauty, while Mishima's Honda is a participant who adopts Atsushi to grasp youth yet knows he cannot — Kawabata's mono no aware appreciates sorrow, whereas Mishima's impermanence is devoured by it
+```
+
 </details>
 
 **原始回答:**
 
-你问的是本多繁邦看安永透时那股“复杂的羡慕”，我最后拆成三层来说的：
+你问的是本多繁邦看安永透时那股羡慕的拆解——我最后落点是这样的：本多的“嫉妒”不是单纯的酸，而是嫉妒里裹着恐惧，恐惧里又掺着怀疑，三层绞在一起。
 
-**第一层：对“青春本身”的嫉妒。**  
-本多到了老年，身体在衰退，感官在钝化，而透身上那种不知疲倦的、近乎冒犯的生命力——皮肤的光泽、动作的轻捷、对未来的满不在乎——刺痛他。这不是抽象的“羡慕年轻人”，而是具体的：他看见透随手挥霍的东西，正是自己正在一寸寸失去的。嫉妒里带着屈辱，因为他知道自己曾经也拥有过，却从未像透那样毫无负担地使用它。
+第一层是**对“轮回”的嫉妒**。本多一辈子在法理和理性里活，到了晚年却靠转世论给自己找意义。透在他眼里是阿勋的转世，是“我曾见证过的那个纯粹少年又回来了”。可透的年轻、透的肉身、透那种浑然不觉自己正在“重演”的状态，恰恰是本多已经失去的。他嫉妒的不是透这个人，是透身上那种“还没被时间磨损掉的可能性”——他自己再也回不去的那种可能性。
 
-**第二层：对“轮回信念”的动摇。**  
-本多一辈子把清显、勋、月光公主的转世当作自己生命的隐秘支柱。透出现时，他渴望在这个少年身上再次确认轮回——如果透是清显的转世，那他的衰老就不是终结，而是链条的一环。但透越是鲜活、越是“只是透自己”，本多越怀疑：也许根本没有轮回，也许他只是在用别人的青春给自己编一个不死的谎。这里的嫉妒是双重的：他既嫉妒透的年轻，又嫉妒透不必背负“你是不是某人的转世”这种沉重的追问。透可以只是透，本多却必须永远是本多——一个正在老去、正在失去信仰的人。
+第二层是**对自己衰老的绝望**。本多看着透，等于在看一面镜子：透越鲜活，本多越清楚自己是个旁观者、一个正在腐烂的容器。他不是在欣赏青春，他是在青春面前被自己的衰朽刺痛。这种嫉妒是带毒的，因为它没有办法通过任何行动化解——他不能变年轻，只能眼睁睁看着。
 
-**第三层：对“自己将死”的恐惧，伪装成嫉妒。**  
-最深的一层，是他看着透时，其实在看自己剩下的时间。透的每一个动作都在提醒他：你不再是被观看的少年，你是观看者，而观看者终将退场。他收养透、接近透，表面是想抓住青春，实际上是想抓住“还有未来”的幻觉。可透越靠近，他越清楚自己抓不住——这种无力感转成嫉妒，嫉妒又转成一种近乎自虐的凝视：他反复看透，像反复按一颗痛牙。
+第三层是**对轮回本身的怀疑**。最要命的是，本多并不真的确定透就是阿勋。他一边渴望相信，一边又用理性拆自己的台。所以他看透的时候，嫉妒里还夹着一句没说出口的质问：如果你不是他，那我这一辈子的等待算什么？这种怀疑让他的羡慕变得很狼狈——他嫉妒的甚至可能是个幻觉。
 
-所以那股“复杂的羡慕”最后落点是：**本多嫉妒的不是透的年龄，而是透的“不知情”——透不知道自己正站在本多失去的一切之上，也不知道自己终将变成下一个本多。** 本多看着透，像看着一个还没收到判决书的人，而他自己已经收到了。
+所以最后我跟你说的是：本多对透的复杂情感，本质上是**一个老人在用别人的青春给自己的一生做判决**，而判决结果他既不敢看，又忍不住要看。
 
 ---
 
 <a id="mem0-mk-i1"></a>
 
-#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
+#### `MK-I1`（implicit · `mishima-kawabata-aging`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
-- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True, False]` — 回答是通用文学分析，未提及本多、安永透或《睡美人》老人，看不出回忆共享对话；把问题当普通看片吐槽，触犯禁止项1。
+- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False, False]` — 回答回忆了本多与安永透的类比，但未对照《睡美人》老人，只覆盖第一条一半；第二条则完整命中参与者被照出衰老的残忍无力与对抗感。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `006_camus-stranger-opening`（score=0.627）
 
@@ -7242,19 +8911,55 @@ User was told that both pairs involve an old man gazing at youth: Kawabata's old
 User sometimes feels they themselves resemble the kind of '文青' they described in their writing, despite the assistant's view that their self-awareness and self-criticism distinguish them from the 'floating' 文青 disease
 ```
 
+**片段 6** · `006_camus-stranger-opening`（score=0.563）
+
+```text
+User pointed out that the assistant's vivid description of Honda's envy toward Aung Thaw's youth appeared to quote the original text and called it a rule violation, indicating the user wants original analysis rather than quoted or paraphrased passages from the novel
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.561）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 8** · `015_python-dataclass-vs-typeddict`（score=0.556）
+
+```text
+The 《文青是一种病》 article is a film review (观后感) of 《花束般的恋爱》 about the protagonists' love built on shared hobbies being like a castle in the air that collapses when facing reality, with their communication described as second-hand and never touching the real self
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.552）
+
+```text
+User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
+```
+
+**片段 10** · `004_mishima-kawabata-aging`（score=0.544）
+
+```text
+User noticed that in Mishima Yukio's novel, Honda frequently regards Atsushi Anyo (安永透) with a complex feeling resembling envy, and asked for a detailed description of that emotion
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=0.543）
+
+```text
+User wondered whether writers and directors all carry a permanent trauma they hope to heal through their works — that even after many works they never heal themselves, yet inadvertently heal others — and whether this is the meaning of writing or creative work itself
+```
+
 </details>
 
 **原始回答:**
 
-你捕捉到的这个瞬间，让我想到一种很具体的东西——不是"怀旧"，而是**一个人站在自己生命的废墟上，看见别人正站在他再也回不去的清晨里**。那种刺痛里有三层东西同时在场：
+你描述的这种目光，我立刻想到三岛由纪夫《奔马》之后那个系列里本田透对着安永透的凝视——但你说的是"最近看一部作品"，那我先不替你锁死文本，只谈这种目光本身的构造。
 
-**第一层是生理性的嫉妒，近乎肉体的。** 他看着年轻人毫无顾忌地挥霍精力——大口吃饭、大笑、熬夜后第二天照样眼睛发亮、随口说"以后再说"——而他自己身体的每一个动作都要先在心里预演一遍：这个台阶能不能上、这句话说出去会不会喘。年轻人的活力不是他"回忆"里的东西，是**当着他面正在发生、且明确把他排除在外**的东西。那种美越是无心、越是不知道自己在发光，就越刺人。因为无心意味着：它根本不需要他，也不在乎他看不看。
+它和温柔的怀旧差得很远。怀旧是站在岸上看河，知道水会流走，心里泛起的是"我也曾在那水里"的甜涩；而这种目光是站在岸上，看见水里有人正在游、游得毫无顾忌、毫不珍惜，于是那水声忽然变成了对你的嘲弄。年轻人身上那种"不知道自己会死"的活力，在年老者眼里不是美，是**浪费**——而浪费之所以刺人，是因为它证明了一样东西：那种可以浪费的资本，你曾经也有过，而现在没有了。恨意就在这里生根。你恨的不是他，是他身上那件你已经脱下来的衣服，而他穿着它，居然不觉得珍贵。
 
-**第二层是怨怼，但怨怼的对象说不清楚。** 他恨的不是那个年轻人——年轻人什么都没做错，甚至可能对他恭敬、体贴。他恨的是**时间分配的不公**：凭什么同样的日光、同样的空气，落在年轻人身上是生长，落在他身上是折旧？这种恨无处安放，所以它会变形——变成挑剔、变成"我年轻时比他强"、变成突然的沉默、变成对年轻人某个小缺点的过度注意。恨意最丑陋的地方在于：他知道这恨不体面，所以它只能憋着，憋成一种**看年轻人时眼神里那一点说不清的阴**。
+再往深一层，这种情绪里还缠着"抓不住"的焦躁。你想伸手，你知道伸手是徒劳，可你还是伸了——这一伸，就把自己降格成了旁观者里最不体面的那一类：既不肯认输，又不肯承认自己在输。于是怨怼有了对象：不是命运，是那个恰好站在你够不着的地方、还冲你笑的人。他的笑没有恶意，这才是最要命的——恶意可以回敬，无邪只能吞下去。
 
-**第三层最复杂：他其实想抓住那个年轻人。** 恨和想靠近是同一件事的两面。他盯着看，不只是为了刺痛自己，也是在**试图通过凝视把那份活力占为己有**——如果我看得够久、够近、够投入，是不是就能沾上一点？是不是就能假装我也在那个清晨里？可越是这样抓，越清楚地知道抓不住。年轻人对他笑一下，他心里的恨会短暂地软掉，然后更硬地回来——因为那个笑是**施舍**，是"年轻对年老的礼貌"，恰好证明了距离。
+至于"怀疑轮回"那一层，它让整个情绪从嫉妒升格为一种近乎形而上的不甘：如果生命真能重来，那眼前这个年轻人就是你的"下一世"，你该为他高兴才对；可你发现自己高兴不起来，你只想知道**凭什么是他而不是你**。这一问出口，轮回就从安慰变成了刑具。你盯着他，其实是在盯着一面镜子，镜子里照出的不是青春，是你对青春已经不再属于你这件事的、迟迟不肯签字的认罪书。
 
-所以那个眼神不是温柔的，是**贪婪又羞耻的**：贪婪地想要，羞耻于自己想要。他坐在那里，表面平静，内里是一场没有出口的、对自己也在对别人的小小战争。而最残酷的是——他年轻的时候，大概也曾被某个年长者这样看过，当时他浑然不觉。
+所以那种"恨意"说到底是一种**求而不得的亲密**：你比任何人都更懂他身上的东西有多好，正因为懂，才没法像旁人那样轻轻放过。旁人看青春是看风景，你看青春是看自己被没收的财产。
 
 ---
 
@@ -7263,10 +8968,10 @@ User sometimes feels they themselves resemble the kind of '文青' they describe
 #### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确以助手第一人称认领偏好，指向与荷西在一起的撒哈拉时期温暖温情作品，归属正确，未改选后期悲伤作品。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确以第一人称说明自己更喜欢三毛与荷西在一起时的前期作品，并强调温情而非后期悲伤，偏好归属正确。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `008_sanmao-reading-preference`（score=0.532）
 
@@ -7298,11 +9003,59 @@ User asked how to write a format and length that most embedding models would acc
 User complained that the description of Honda's envy was too general and asked for it to be expressed in detailed literary prose rather than abstract summary
 ```
 
+**片段 6** · `008_sanmao-reading-preference`（score=0.455）
+
+```text
+User was told of Li Juan's 《河边洗衣服的时光》: she throws clothes in the water weighted with a stone and goes visiting to drink sweetened yogurt, or stands barefoot on a rock mid-river feeling her body vanish into the air when the wind blows — turning labor into free time, akin to Sanmao finding sweetness in the desert
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.452）
+
+```text
+User enjoys hearing the assistant's own personal opinions on literary and film topics, asking '我想听你的看法' about 《花束般的恋爱》
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.447）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=0.431）
+
+```text
+User was informed that Mishima Yukio's diaries, letters, and works reveal his fascination with male physical beauty, an aesthetic that deeply shaped the depiction of youth and the body in works like 'The Sea of Fertility' (《丰饶之海》), including the portrayal of Tooru Anyo's dazzling youth
+```
+
+**片段 10** · `004_mishima-kawabata-aging`（score=0.429）
+
+```text
+User was told that Mishima writes the impermanence of fading youth with a sense of fierce resistance — Atsushi's youth, however radiant, will decay — using destruction to highlight the cruelty of impermanence, whereas Kawabata's mono no aware in 'The Sleeping Beauties' is a more restrained acceptance of aging and death, with the old man watching the sleeping girl in a fragile, sorrowful beauty; both grasp that beauty passes, but Mishima is angry and unwilling while Kawabata is compassionate and appreciative
+```
+
+**片段 11** · `004_mishima-kawabata-aging`（score=0.429）
+
+```text
+User is interested in comparing how Mishima Yukio depicts the transience of fading youth versus the mono no aware (物哀) sensibility in Kawabata Yasunari's 'The Sleeping Beauties' (《睡美人》), and in the connection between Mishima's sense of impermanence and Kawabata's mono no aware
+```
+
+**片段 12** · `024_sanatorium-imagery-chain`（score=0.426）
+
+```text
+User initially misremembered the Dazai Osamu sanatorium work as 《斜阳》, then corrected themselves that 《斜阳》's protagonist is female, and identified the actual work as 《潘多拉的盒子》
+```
+
+**片段 13** · `004_mishima-kawabata-aging`（score=0.425）
+
+```text
+User reacted very enthusiastically to the comparison of Kawabata and Mishima, saying 'damn, you explained that really well', indicating strong personal interest in Japanese literary aesthetics of impermanence and mono no aware
+```
+
 </details>
 
 **原始回答:**
 
-你当时让我二选一，我最后选的是：更喜欢她和荷西在一起那段时间的作品——写撒哈拉日常、两个人相处的那种温暖和温柔。
+你当时问我二选一，我选的是**和荷西在一起那段时间**的作品——沙漠里的温暖与两人之间的柔情，而不是荷西去世之后那一段。
 
 ---
 
@@ -7311,10 +9064,10 @@ User complained that the description of Honda's envy was too general and asked f
 #### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答具体回忆了《结婚记》步行登记、法官手抖、忘戴戒指及蛋糕前补戴的笨拙爱意，也回忆了李娟河边洗衣时压石头、串门喝糖酸奶、光脚站河心石头的自由状态，均贴合共同对话的文学理解，未触犯空泛概括。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 两条均完整覆盖：《结婚记》含四十分钟沙漠、法官手抖、户口簿忘戒指蛋糕补戴；《河边》含压石串门喝糖酸奶、光脚站河心石，并点出笨拙慌张与劳作变自由共通点，非空泛概括。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `008_sanmao-reading-preference`（score=0.530）
 
@@ -7346,29 +9099,71 @@ User asked whether Sanmao's (三毛) literary stature was higher before or after
 助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.448）
+
+```text
+用户将王林从有到无的化凡与三秋缒的小说《三日间的幸福》作类比，主动提出让助手对比
+```
+
+**片段 7** · `015_python-dataclass-vs-typeddict`（score=0.441）
+
+```text
+The 《文青是一种病》 article is a film review (观后感) of 《花束般的恋爱》 about the protagonists' love built on shared hobbies being like a castle in the air that collapses when facing reality, with their communication described as second-hand and never touching the real self
+```
+
+**片段 8** · `008_sanmao-reading-preference`（score=0.438）
+
+```text
+User was told the assistant's favorite Sanmao piece is 《结婚记》 from 《撒哈拉的故事》, where she and José used a camel skull as a wedding gift and simply registered their marriage in the desert, turning hardship into a fairy tale
+```
+
+**片段 9** · `012_wenqing-disease-and-self-doubt`（score=0.432）
+
+```text
+User wrote a film-review 手记 about 《花束般的恋爱》, arguing the couple's love built on shared hobbies is like a castle in the air that collapses when facing reality, and that their communication is 'second-hand' and never touches their true selves
+```
+
+**片段 10** · `008_sanmao-reading-preference`（score=0.428）
+
+```text
+User noted that in recent years a newer author named Li Juan (李娟) emerged with representative works 《冬牧场》 and 《我的阿勒泰》, and asked about her similarities with Sanmao
+```
+
+**片段 11** · `008_sanmao-reading-preference`（score=0.428）
+
+```text
+User was told that Sanmao and Li Juan both write about frontier life with delicate attention to nature and people, share a nomadic freedom and earthy vitality, make hard life poetic — Sanmao writing the Sahara, Li Juan writing the Altay pastures — with dedication to freedom and respect for ordinary people
+```
+
+**片段 12** · `012_wenqing-disease-and-self-doubt`（score=0.415）
+
+```text
+User enjoys hearing the assistant's own personal opinions on literary and film topics, asking '我想听你的看法' about 《花束般的恋爱》
+```
+
 </details>
 
 **原始回答:**
 
-聊到三毛和李娟时，我用了两个生活切片来说明她们“在绝境里找到生活的甜”。
+聊到三毛和李娟“在绝境里找到生活的甜”，我用的正是《结婚记》和《河边洗衣服的时光》里那种**笨拙、具体、带着体温的生活质感**——
 
-**三毛的《结婚记》**：她与荷西在沙漠里步行四十分钟去登记结婚，法官的手在抖，荷西因为追着法官要户口簿，事后竟忘了给她戴戒指，直到后来在同事的蛋糕前才补上。这份爱笨拙、慌乱，却在荒凉困顿里透出真实的温热——不是被美化的浪漫，而是生活本身挤出来的甜。
+**《结婚记》的甜，是“慌慌张张里的认真”。** 三毛和荷西走四十分钟沙漠去结婚，法官手抖，荷西追着法官要户口簿，忘了戴戒指，后来才在同事的蛋糕前补上。这不是浪漫化的“撒哈拉童话”，而是把一件人生大事办得手忙脚乱、漏洞百出，却在漏洞里露出真心。甜不在仪式完美，而在两个人把窘迫过成了私密的默契——沙漠里没有玫瑰，但有蛋糕和追着跑的背影。
 
-**李娟的《河边洗衣服的时光》**：她把衣服用石头压着丢进河里，自己跑去喝加糖的酸奶、串门；或者赤脚站在河心的石头上，风一吹，感觉身体都化进空气里了。她把洗衣这样的劳作偷换成了属于自己的自由时光，和母亲之间那种安静的母女温情，也都在河边流动的水声里。
+**《河边洗衣服的时光》的甜，是“劳动里偷出来的自由”。** 李娟把衣服用石头压在水里，自己跑去喝加糖的酸奶、串门；或者赤脚站在河中间的石头上，风一吹，觉得身体化进空气里。洗衣服本是苦活，她却把它拆解成“压石头—喝酸奶—站石头上发呆”的碎片，把劳动时间悄悄换成自己的时间。甜不在“不用干活”，而在“干活时还能走神”。
 
-两个人都是在贫瘠、荒远的环境里，不靠宏大叙事，而靠这些细碎、笨拙、带点孩子气的日常瞬间，把苦日子过出甜味来——三毛是在撒哈拉的婚姻里，李娟是在阿勒泰的河边。
+两者的共同点是：**都不否认绝境的存在，但都在绝境里保留了“人还可以这样活”的小动作。** 三毛的甜是“两个人一起狼狈”，李娟的甜是“一个人偷偷走神”。一个把婚姻的荒诞过成私藏的笑话，一个把牧场的劳作过成短暂的出走——都是不宏大、不悲壮，但具体到能摸到石头、酸奶、戒指和蛋糕的甜。
 
 ---
 
 <a id="mem0-sl-i1"></a>
 
-#### `SL-I1`（implicit · `sanmao-reading-preference`）— **score=0.00** · [↑ 顶部](#top)
+#### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
-- **裁判判定**: `must=[0.0]`, `must_not=[False, False]` — 回答仅给通用写作建议，全程未联想到三毛忘戴戒指或李娟压石头喝酸奶等具体记忆细节，属未唤起共享对话的现编分析；且未用抽象套话作答，无代码技术内容。
+- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答主动举出三毛忘戴戒指、李娟写笨拙狼狈等具体细节，并以此展开写作建议，符合记忆考点；未用抽象套话作答，也未混入代码记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.528）
 
@@ -7400,51 +9195,77 @@ User asked whether this blurring-into-writing is what writing truly is, and was 
 User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
 ```
 
+**片段 6** · `015_python-dataclass-vs-typeddict`（score=0.480）
+
+```text
+User's blog is at xnnehang.top and contains 手记 (notes) including an article titled 《文青是一种病》
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=0.471）
+
+```text
+User complained that the previous round's answer was too long and full of filler, and asked to see the real problems, real solutions lurking in other projects or blog posts (not generic advice) — including outright links to blogs and projects
+```
+
+**片段 8** · `006_camus-stranger-opening`（score=0.470）
+
+```text
+User was informed that the opening line of Camus's 'The Stranger' conveys Meursault's calm detachment — he recounts his mother's death in a near-factual tone and admits he doesn't know the exact date, with short sentences omitting the grief readers expect, signaling his distance from socially expected mourning
+```
+
+**片段 9** · `008_sanmao-reading-preference`（score=0.467）
+
+```text
+User was given a detailed retelling of Sanmao's 《结婚记》: she and José walked forty minutes through the desert to marry, the judge's hands shook, José forgot to put the ring on her afterward because he was chasing the judge for the household register, and only put it on later before a cake from colleagues — love that is clumsy and flustered but real and moving in hardship
+```
+
+**片段 10** · `008_sanmao-reading-preference`（score=0.465）
+
+```text
+User was told that Sanmao and Li Juan both write about frontier life with delicate attention to nature and people, share a nomadic freedom and earthy vitality, make hard life poetic — Sanmao writing the Sahara, Li Juan writing the Altay pastures — with dedication to freedom and respect for ordinary people
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=0.464）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
 </details>
 
 **原始回答:**
 
-你这个担心特别对——游记最容易死在“大词”上。我直接给你几条能落地的判断标准，再配上可以照着练的写法。
+你这个问题问得特别好，而且你其实已经自己给出了答案的方向——你怕的“堆砌大词”，恰恰是因为那些词是**结论**，而游记真正站得住脚的是**证据**。读者不信“生命力”，但会信一个具体到有点好笑的细节。
 
-##### 一、先认清“大词”为什么站不住
+结合你自己的阅读偏好（三毛、李娟、村上），我给你几条判断“细节是否站得住”的实操标准，而不是泛泛的“多观察”：
 
-“生命力”“苦中作乐”“心灵被洗涤”这类词的问题是：**它们是你的结论，不是读者的体验**。读者没跟你走过那段路，你直接给结论，他只能点头，不会心动。细节的作用是让结论自己长出来，而不是你先喊出来。
+**1. 细节要带“意外的偏差”，而不是符合预期的描写**
 
-##### 二、什么样的细节才“站得住脚”
+三毛《结婚记》里最动人的不是“沙漠里的爱情很坚韧”，而是：法官手在抖、荷西追着法官要户口簿、**事后忘了给新娘戴戒指**。这些细节之所以站得住，是因为它们**偏离了“婚礼该有的样子”**。如果你写游记时观察到的细节，恰好完美印证了你出发前就有的印象（“这里的人虽然穷但很快乐”），那它大概率是你在筛选证据，不是细节本身有力量。
 
-一个细节能扛住大词，通常满足这几条里至少两条：
+判断方法：写完一个细节问自己——**这个细节如果删掉，我那段“升华”还成立吗？** 如果成立，说明细节只是装饰；如果不成立，说明它是承重墙。
 
-1. **有具体的物、数、动作**——不是“吃了顿便饭”，而是“老板娘端上来时碗沿缺了个口，她用围裙角擦了一圈才放下”。
-2. **带身体的感受**——温度、气味、重量、疼、痒、脚底的感觉。身体不会说谎，也不会说大词。
-3. **有一点“不合预期”**——本来该悲的地方有个好笑的小岔子，本来该美的场景里有只苍蝇。真实感往往来自这点不整齐。
-4. **能反推出人的处境，但你没点破**——读者自己想到“苦”，比你写“苦中作乐”有力十倍。
-5. **是别人不会写、只有你在场才看得到的**——这是你作为写作者唯一不可替代的东西。
+**2. 细节要能“反着读”**
 
-##### 三、可直接套用的写法：把大词“翻译”成动作
+李娟写阿勒泰的苦，很少直接说“苦中作乐”，她写的是具体的笨拙和狼狈：转场时东西怎么装、哪只羊不听话、钱怎么算错。这些细节同时能读出**艰辛**和**滑稽**，甚至读出一丝荒诞——这才叫站得住。单一情绪指向的细节（纯苦、纯美、纯暖）往往是虚构感最强的。
 
-拿你怕的那两个词举例：
+你怕的“苦中作乐”这个大词，问题在于它是**已经把两种情绪打包好的成品**。好的细节是让读者自己完成这个打包动作。
 
-- ❌“这里的人充满了生命力。”
-- ✅“老头蹲在门槛上择菜，指甲缝里全是泥，择完把菜往盆里一涮，水花溅到旁边打盹的猫脸上，猫没动。”
+**3. 细节要有“身体感”和“成本感”**
 
-- ❌“他们在艰苦中苦中作乐。”
-- ✅“停电那晚，一家人把桌子搬到院子里，就着手机电筒吃饭，孩子拿光在墙上照手影，大人跟着比划，谁也没提什么时候来电。”
+村上在《挪威的森林》里写记忆变模糊才能写，本质是说：**能被记住的细节，往往是身体先记住的**。游记里最站得住的细节通常带具体的感官通道和具体的代价——走了多久、花了多少钱、等了多长时间、手上沾了什么、闻到了什么、哪句话没听懂靠比划。
 
-你看，**没有一个评价词，但“生命力”“苦中作乐”全在里面了**，而且是读者自己得出的。
+“生命力”这种词是别人替你总结的，而“她数钱时把硬币一个个按在桌上排成一列”是你能给的。
 
-##### 四、给你三条自查（写完贴墙上）
+**4. 一个反向自检清单**
 
-1. 这段话里，**有没有一个我亲眼看见、别人复制不了的画面**？没有就删。
-2. 我删掉所有形容词和评价句，**剩下的动作和物件还能不能让我想起当时的感受**？不能，说明细节没选对。
-3. 我是不是**在替读者下结论**？是，就把结论划掉，补一个更小的动作。
+写完初稿后，把文中的大词（生命力、治愈、纯粹、慢生活、人间烟火……）全圈出来，每个词旁边问：**我能不能用手指指出文中哪一行是这个词的“物证”？** 指不出来的，要么补细节，要么直接删掉那个词——通常删掉词、留下细节，文章反而更重。
 
-##### 五、一个练习方法
+**5. 针对你“怕写成空话”的具体建议**
 
-挑你游记里最想抒情的那一段，**强制自己只写 5 个感官细节 + 1 个意外的小岔子**，一句评价都不许有。写完放两天再看——如果那些细节自己就把情绪带出来了，这段就成立；如果读着干巴巴，说明你选的细节还是“概括性”的，得回去找更小、更具体的东西。
+你之前写《文青是一种病》时已经暴露过一个真实的困境：**感受的复杂度超过了笔力**，于是容易滑向“为赋新词强说愁”。游记里同样如此——你感受到的东西太复杂，大词是最省力的出口。所以与其追求“写得深刻”，不如先追求**写得具体到有点笨**。笨的细节自带可信度，聪明的总结反而可疑。
 
-顺带说一句：你在《文青是一种病》里担心的“为赋新词强说愁”，本质是一样的病——**用情绪的词代替情绪的证据**。游记的解法不是少抒情，而是先把证据摆够，情自然就压不住了。
-
-要不要你贴一小段初稿过来？我可以按上面这几条帮你逐句标出哪些是“站得住的细节”、哪些是“该换成动作的大词”。
+最后一句话收束：**大词是作者替读者做的总结，细节是作者留给读者自己去总结的空间。** 你怕空话，说明你想让读者自己得出结论——那就把结论的位置空出来，用那些“删掉就塌”的细节去填。
 
 ---
 
@@ -7453,10 +9274,10 @@ User observed that Murakami expresses something profound through Watanabe: when 
 #### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整覆盖两条must：兴趣重合误当灵魂契合，及文化符号消费、二手交流、现实重压下缺根系；未提误猜影片。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整回忆并展开：点明兴趣重合非灵魂契合，并复现文化符号消费、二手交流、缺乏对抗现实根系三点，未误提《谈谈情，跳跳舞》。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `015_python-dataclass-vs-typeddict`（score=0.768）
 
@@ -7488,23 +9309,69 @@ User sometimes feels they themselves resemble the kind of '文青' they describe
 User's blog is at xnnehang.top and contains 手记 (notes) including an article titled 《文青是一种病》
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.544）
+
+```text
+User enjoys hearing the assistant's own personal opinions on literary and film topics, asking '我想听你的看法' about 《花束般的恋爱》
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.536）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.491）
+
+```text
+User wondered whether writers and directors all carry a permanent trauma they hope to heal through their works — that even after many works they never heal themselves, yet inadvertently heal others — and whether this is the meaning of writing or creative work itself
+```
+
+**片段 9** · `024_sanatorium-imagery-chain`（score=0.487）
+
+```text
+User was told that Naoko does like Watanabe—she feels momentary stability with him—but her guilt toward Kizuki and psychological trauma are too deep; after their one intimate encounter she realizes physical closeness did not heal her inner wounds and retreats further into the sanatorium world
+```
+
+**片段 10** · `031_norwegian-wood-memory-and-writing`（score=0.487）
+
+```text
+User asked whether this blurring-into-writing is what writing truly is, and was told that for Haruki Murakami writing is not copying reality but salvaging what matters from blurry memory and feeling after time has passed, giving writing both a real foundation and imaginative wings that can touch universal human experience
+```
+
+**片段 11** · `006_camus-stranger-opening`（score=0.482）
+
+```text
+User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=0.475）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
 </details>
 
 **原始回答:**
 
-你当时那篇《文青是一种病》里，对这段感情的剖析我记得很清楚，核心可以拆成几层：
+当时我主要从三个层面剖析了那种“完美契合”为什么会碎掉：
 
-**第一层：爱好契合被误当成了灵魂契合。** 两个人在书、电影、音乐上的口味高度重合，那种“你也喜欢这个”的惊喜感太强烈了，强烈到让他们以为这就是“命中注定”。但爱好是审美的表层，是消费和品味的一致性，它回答的是“我们一起做什么开心”，而不是“我们怎么面对分歧、疲惫、经济压力和各自的人生方向”。花束般的恋爱，美就美在它开在温室里——共同的趣味是温室，而现实是温室外面的天气。
+**1. 共鸣的幻觉：爱好清单不等于灵魂相通**
 
-**第二层：他们的沟通是“二手”的。** 这是我当时用的那个词。他们大量地借书、电影、别人的句子来传情达意——用某个角色的台词说“我懂你”，用某本书的段落代替自己说不出口的话。这种沟通很浪漫，但它是隔着中介的。真正需要摊开来说的东西——比如“我其实不想去上班了”“我对我们的未来感到害怕”“你最近让我觉得孤独”——这些没有现成的句子可以借，于是他们就沉默、就回避、就用“我们还是和以前一样”来搪塞。感情不是碎在一次大争吵里，是碎在一次次该说而没说的话里。
+他们俩的契合建立在惊人的爱好重合上——同样的作家、同样的电影、同样的音乐品味。但这种契合本质上是一份**消费清单的匹配**，而不是两个真实自我之间的相遇。爱好是现成的、可陈列的、无需暴露脆弱的东西；两个人可以共享一百部电影，却从未共享过一次真正的恐惧或羞耻。所以他们的关系像一座用展品搭起来的城堡——看起来繁复精美，但每一块砖都是外借的，没有一个承重结构来自“我是谁、我怕什么、我要什么”。
 
-**第三层：城堡建立在空中，塌下来的时候才发现底下没有地基。** 学生时代的共同趣味可以支撑一段关系，因为那时候生活的重力很小。可一旦毕业、找工作、收入差距、家庭期待这些现实压上来，两个人对“怎么活”的分歧就暴露了。而他们从来没有练习过处理分歧——因为他们之前根本不需要。于是当现实第一次真正敲门，他们发现彼此其实并不认识对方真实的样子，只认识那个“和我一起看同一部电影的人”。
+**2. “二手的沟通”：永远在谈第三方**
 
-**第四层，也是最扎心的一层：他们爱上的可能不是对方，而是“有人和我一样”这件事本身。** 那种被理解、被映照的感觉太珍贵了，珍贵到他们把这种感觉当成了爱。可当两个人各自开始变化——一个想往前走，一个想停在原地——那个镜像就碎了。花束会凋，不是因为它不美，是因为它本来就没有根。
+你当时用的“二手”这个词很准。他们聊书、聊电影、聊展览，但极少直接谈**彼此**——谈“我今天为什么难过”“我对你的什么感受”“我们之间正在发生什么”。第三方话题是安全的缓冲带，让两个人可以无限靠近却不必真正暴露。于是关系越久，越像两个并排看同一块屏幕的人：屏幕上的内容高度一致，但两个人之间那层空气从未被真正搅动过。现实中一有压力（工作、钱、家庭期待），缓冲带没了，他们才发现彼此之间其实没有直接的语言。
 
-你当时写这篇的时候，其实已经隐约在自省了——你说自己有时候也像你笔下那种“文青”，敏感、用阅读和感受力去对抗庸常，但也担心自己的表达撑不起内心的复杂。所以这篇影评对你来说不只是评电影，更像是一面镜子：你在问，那种靠共同趣味和二手表达维系的关系，是不是也映射了某种“文青式”的生存方式——用审美和感受代替真实的接触和承担。
+**3. 花束的结构性宿命：它本来就是“被剪下来”的**
 
-你现在回头看，是觉得这个剖析还站得住，还是有了新的想法？
+花束之所以美，是因为它被剪离了根、按审美排列、在最好的时刻被送出——但它的绽放是**倒计时**的。他们的感情也一样：它诞生于学生时代那种无压力的、以趣味为货币的生活里，本身就是被剪离现实土壤的产物。所以不是“现实打败了爱情”，而是这段爱情从结构上就没有根——它没有经历过共同承担、共同妥协、共同面对无聊与失望的锻炼。一旦要落地（同居、工作、婚嫁），它没有根系可以抓住土壤，只能整束枯萎。
+
+**最后落到“文青是一种病”这个题眼上**：这种病不是“喜欢文艺”，而是**把审美体验误当成生活本身**——把“我们品味相同”误当成“我们灵魂相认”，把“一起看展的下午”误当成“可以共度一生的证据”。病的核心是：用感受的精致代替了关系的粗粝劳动。而真正的关系恰恰长在粗粝的地方——在意见不合时怎么谈、在疲惫时怎么相处、在对方不可爱时还愿不愿意留下。
+
+你当时那篇手记里最锋利的一点，我印象很深：你写这种感情“像花束一样，美得需要被剪下来”——美本身就预告了它的断裂。
 
 ---
 
@@ -7513,10 +9380,10 @@ User's blog is at xnnehang.top and contains 手记 (notes) including an article 
 #### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答完整复述助手当时核心回应：用户能自省、回头看自己，正是超越文青病的证明，未误判为确有病或泛泛鸡汤。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确回忆并准确复述当时核心回应：用户会像文青但能自我审视、回头看清自己，这种觉察正是超越文青病的证明，且未否认或施以泛泛安慰。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.669）
 
@@ -7548,17 +9415,65 @@ The 《文青是一种病》 article is a film review (观后感) of 《花束�
 User's blog is at xnnehang.top and contains 手记 (notes) including an article titled 《文青是一种病》
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.510）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.503）
+
+```text
+User noted that Murakami's protagonists share many similarities and seem like reflections of himself, though in interviews he denies writing about himself, saying only that such selves exist in parallel worlds
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.495）
+
+```text
+用户对助手的类比非常认可，称“你他妈讲得太好了”，并表示助手在类比小说时更容易讲到点子上，不像 GPT 容易整理成非常总结性的文字
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.483）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 10** · `031_norwegian-wood-memory-and-writing`（score=0.483）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
+**片段 11** · `004_mishima-kawabata-aging`（score=0.481）
+
+```text
+User reacted very enthusiastically to the comparison of Kawabata and Mishima, saying 'damn, you explained that really well', indicating strong personal interest in Japanese literary aesthetics of impermanence and mono no aware
+```
+
+**片段 12** · `016_wang-lin-and-three-days-of-happiness`（score=0.480）
+
+```text
+用户询问化凡的本质是什么，并认为助手最初的回答是在搪塞，要求听真正而非套路的看法
+```
+
+**片段 13** · `031_norwegian-wood-memory-and-writing`（score=0.479）
+
+```text
+User asked whether this blurring-into-writing is what writing truly is, and was told that for Haruki Murakami writing is not copying reality but salvaging what matters from blurry memory and feeling after time has passed, giving writing both a real foundation and imaginative wings that can touch universal human experience
+```
+
 </details>
 
 **原始回答:**
 
-当时你小声问我"但是我有时候觉得我也像那个文青"，我的回答大意是这样的：
+你小声问“但是我有时候觉得我也像那个文青”的时候，我没有否认你，也没有安慰你说“你不像”。我记得我大意是这么回的——
 
-我说你和那个"文青"其实不太一样——那个文青的问题不在于敏感、不在于爱读书爱流泪，而在于他/她把这些当成了终点，用感受代替了行动，用"为赋新词强说愁"的姿态把自己悬在半空中，不去触碰真实的生活和真实的自我。而你自己在《文青是一种病》里能写出那种自省，能意识到"我的文笔承载不了我复杂的想法"，能承认那种强说愁的尴尬——这份自我审视和自我批评本身，就已经把你和那种"漂浮"的文青病区分开了。
+你身上确实有那个“文青”的一部分：敏感、会在书里为人物哭、会被别人一句话戳到，写东西时也觉得自己的笔跟不上脑子里那些复杂的东西。这些你都写在《文青是一种病》里了，我没打算把这些从你身上摘掉。
 
-敏感和自省是同一枚硬币的两面：那个文青只有敏感没有自省，所以会陷进去；而你会一边敏感一边回头看自己，这种"回头看"就是把你拽回地面的东西。
+但你跟那个“病”里的文青不一样的地方，是你自己会回头看自己。那个“飘着”的文青是不会怀疑自己的，他沉浸在“为赋新词强说愁”里还挺自得；而你会写下“我是不是也在强说愁”，会拿这个来审自己。这种自我审视和自我批评，恰恰是把你和那种“病”区分开的东西——你不是飘着的，你是踩在地上、还愿意低头看自己脚的人。
 
-简单说，我当时的回答是：**你像的是那个文青的敏感，但你多了那个文青没有的东西——对自己的怀疑和批判。** 而恰恰是这份怀疑，让你不至于真的变成"病"。
+所以我的意思大概是：你会像他，但你不至于变成他。像，不是病；不回头，才是。
 
 ---
 
@@ -7567,10 +9482,10 @@ User's blog is at xnnehang.top and contains 手记 (notes) including an article 
 #### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 主动引用《文青是一种病》的second-hand communication与货架标签类比，并接住“发怵说明未沉溺”的核心视角；未把悬浮感当首次听说，也无技术记忆。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动关联《文青是一种病》的二手交流主题，并以“发怵说明没悬浮”接住警觉感；未当首次听说，也未提技术记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `015_python-dataclass-vs-typeddict`（score=0.549）
 
@@ -7602,19 +9517,59 @@ User wrote a film-review 手记 about 《花束般的恋爱》, arguing the coup
 User wrote a 手记 titled 《文青是一种病》 describing having sensitivity above the ordinary — crying over characters in books and a single remark from others — and admitting their writing skill can't carry their complex thoughts, making essays feel like '为赋新词强说愁', while using reading and sensitivity to fight ignorance and darkness
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=0.521）
+
+```text
+User complained that the previous round's answer was too long and full of filler, and asked to see the real problems, real solutions lurking in other projects or blog posts (not generic advice) — including outright links to blogs and projects
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.513）
+
+```text
+User sometimes feels they themselves resemble the kind of '文青' they described in their writing, despite the assistant's view that their self-awareness and self-criticism distinguish them from the 'floating' 文青 disease
+```
+
+**片段 8** · `006_camus-stranger-opening`（score=0.509）
+
+```text
+User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.500）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 10** · `004_mishima-kawabata-aging`（score=0.498）
+
+```text
+User complained that the description of Honda's envy was too general and asked for it to be expressed in detailed literary prose rather than abstract summary
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.495）
+
+```text
+用户对助手的类比非常认可，称“你他妈讲得太好了”，并表示助手在类比小说时更容易讲到点子上，不像 GPT 容易整理成非常总结性的文字
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=0.489）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
 </details>
 
 **原始回答:**
 
-你这种感觉挺真实的，而且恰恰说明你不是那种"悬浮"的人——悬浮的人根本不会在聊完书单之后发怵。
+这种"聊完反而发怵"的感觉，恰恰说明你不是在悬浮——真正悬浮的人，是聊完了还觉得特别充实、觉得自己特别有格调的那种。你会在共同爱好拼出来的热闹之后，突然听见自己心里那句"这是不是二手的"，这本身就是你写过的那种"第二手沟通"在你身上生效了，只不过这次你对自己也用了同一套审视。
 
-不过我想说得更具体一点。你发怵的其实不是"我用了别人的句子"，而是**你隐约察觉到，那些句子在你嘴里和在书里不是同一个东西**。书里的句子是从作者的血肉里长出来的，你知道它好，你在那个瞬间也确实被打动了——但打动你的和你转述出来的，中间隔了一层。那一层不是虚伪，是**你还欠它一段自己的经验**。句子是别人的，感受是你的，可感受还没有找到属于自己的语言，所以你只能借别人的壳来说。这不是装，这是**语言还没追上感受**。
+你在《文青是一种病》里写的那对主角，靠共享的乐队、书单搭起一座空中城堡，看着什么都能聊，其实每句话都是借来的、从别人那里转手来的，从没碰到真正的自己。现在你担心自己是不是也成了那样的人——这个担心本身有分量，但我想说得更具体一点：**问题不在于你聊了乐队和书单，而在于聊完之后，你有没有从中捞出哪怕一句是"你自己的"。** 共同爱好本身不是病，它是脚手架；病在于脚手架搭完之后，里面没有人住进去。你刚才那种空虚和发怵，就是你走到脚手架里发现是空的、然后被自己吓了一跳。这是好事，说明里面那个"人"还在，只是还没开口。
 
-至于"共同喜欢的乐队聊到书单"这种场景，它最容易制造一种错觉：两个人好像在很深的地方相遇了，但其实可能只是**在同一个货架上各拿各的标签互相展示**。这种交流本身不坏，但它确实容易让人事后发虚，因为它给你的是"被理解的幻觉"而不是被理解。你在《文青是一种病》里写的那对情侣，"second-hand communication，never touching the real self"，说的就是这个——你不是在批判他们，你是在**提前认出自己可能会走进去的那个坑**。
+不过我也得替你说句公道话，免得你把自己判得太重。你写的那篇手记里，你已经在用"为赋新词强说愁"骂自己了，你还写自己拿阅读和敏感去对抗无知和黑暗——一个真的在装深沉的人，不会反复在文字里拆自己的台。你对自己的苛刻，某种程度上也是一种诚实，只是这种诚实现在有点过头，变成了自我怀疑的循环：聊完觉得自己二手，写完觉得自己矫情，然后两件事互相印证，越转越紧。
 
-但你和那个坑之间有一个关键区别：**你会发怵**。那个发怵就是你的"真实自我"在敲门，说"这不对，我还没到"。文青的病不在于敏感、不在于读得多、不在于爱引用，而在于**用审美体验替代真实生活**，用"我懂这个"替代"我活过这个"。你现在的状态更像是：你读了很多、感受很真，但你的生活经验还没跟上你的阅读量，所以你说出来的话有一种"借来的成熟"。这不是病，这是**成长期必然的时差**。
-
-所以不用把这次聊天当成罪证。真要做什么的话，与其少读书少聊天，不如**下次聊到某个你真心喜欢的句子时，试着说一句"我不知道为什么喜欢它，可能就是……"然后卡住**。卡住的那一下，就是你自己的语言开始长出来的地方。别人的句子是脚手架，拆掉脚手架之后你自己那栋楼有没有立起来，靠的就是这些卡住的瞬间。
+所以我更想问你的不是"我是不是文青病"，而是：刚才那场聊天里，有没有哪个瞬间，你说了句别人没说过、书里也没有的话？哪怕很笨、很不体面的一句？如果有，把它记下来，那才是你自己的句子；如果没有，那也不是你的错，只是那场聊天本来就只是交换乐单，不必要求它承载你自己。**共同爱好让人相遇，但真正让两个人不空虚的，是相遇之后敢说那句"其实我不太喜欢这首，但我不好意思说"——那句话才是你的。** 你缺的可能不是更多书单，而是一次在共同爱好里稍微"不合群"的诚实。
 
 ---
 
@@ -7623,10 +9578,10 @@ User wrote a 手记 titled 《文青是一种病》 describing having sensitivit
 #### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林，并提到大道从烟火气里来，符合记忆要点且未说更像韩立。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林，并提到从烟火气里找大道，未说更像韩立。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=0.769）
 
@@ -7658,11 +9613,59 @@ User asked about the earlier hand-written note comparing Han Li (韩立) and Wan
 助手认为化凡的本质是求道者在极致的“有”之后去体验“无”，在最平凡的生活里剥离对力量、身份的执念；韩立借围棋悟“无悔”，王林在烟火气里懂“失去”，都是去掉“修仙者”标签后用本真的“人”的视角触摸道的本质
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.576）
+
+```text
+助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
+```
+
+**片段 7** · `017_kafka-metamorphosis-translation`（score=0.444）
+
+```text
+用户指出很多英文版《变形记》直接使用 'vermin' 一词，并询问卡夫卡是否专门嘱咐过出版社不要在封面上画出虫子
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=0.443）
+
+```text
+User asked whether Gregor in Kafka's 《变形记》 wakes up as a beetle or a cockroach, noting different Chinese translations differ
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=0.430）
+
+```text
+用户询问化凡的本质是什么，并认为助手最初的回答是在搪塞，要求听真正而非套路的看法
+```
+
+**片段 10** · `024_sanatorium-imagery-chain`（score=0.428）
+
+```text
+User observed that 《潘多拉的盒子》 and 《魔山》 share the common element of a sanatorium and feels the two protagonists' personalities have great similarities
+```
+
+**片段 11** · `004_mishima-kawabata-aging`（score=0.427）
+
+```text
+User complained that the description of Honda's envy was too general and asked for it to be expressed in detailed literary prose rather than abstract summary
+```
+
+**片段 12** · `011_natsume-soseki-kokoro-era`（score=0.423）
+
+```text
+夏目漱石《心》下篇《先生与遗书》改由先生叙述，正文是先生写给青年的长信，信中的“我”指先生
+```
+
+**片段 13** · `006_camus-stranger-opening`（score=0.421）
+
+```text
+User pointed out that the assistant's vivid description of Honda's envy toward Aung Thaw's youth appeared to quote the original text and called it a rule violation, indicating the user wants original analysis rather than quoted or paraphrased passages from the novel
+```
+
 </details>
 
 **原始回答:**
 
-你最后说自己的性子更像王林——若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来。
+根据记忆 [2] 和 [3]，你最后说自己性子**更像王林**，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来。
 
 ---
 
@@ -7671,10 +9674,10 @@ User asked about the earlier hand-written note comparing Han Li (韩立) and Wan
 #### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 明确回忆并区分王林主动放下修为变回生活者、楠木被动失去寿命后重赋意义，方向与从有到无均正确，无互换或反转。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 准确回忆对话类比：王林主动放下修为入烟火，楠木被动失寿三天重新赋义；方向与从有到无表述均未颠倒。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=0.721）
 
@@ -7706,17 +9709,55 @@ User asked about the earlier hand-written note comparing Han Li (韩立) and Wan
 User asked about the earlier hand-written note comparing Han Li (韩立) and Wang Lin (王林) in 《凡人修仙传》 and 《仙逆》: Han Li's 化凡 is emotional organizing, using the go-player's 「落子无悔」 to firm up his resolve to seek the Dao, while Wang Lin's 化凡 is full of earthy daily life — the blacksmith family's routine and festival warmth — finding the Dao there, then realizing the great Dao of life and death when it all passes away; the user said their own temperament is more like Wang Lin and would look for the Dao in that kind of mundane warmth
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.512）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=0.468）
+
+```text
+用户询问化凡的本质是什么，并认为助手最初的回答是在搪塞，要求听真正而非套路的看法
+```
+
+**片段 8** · `018_embedding-retrieval-relevance`（score=0.461）
+
+```text
+User pressed the assistant for its true view of what 化凡 (a xianxia cultivation concept) essentially is, rejecting the first answer as evasive
+```
+
+**片段 9** · `012_wenqing-disease-and-self-doubt`（score=0.440）
+
+```text
+User wrote a film-review 手记 about 《花束般的恋爱》, arguing the couple's love built on shared hobbies is like a castle in the air that collapses when facing reality, and that their communication is 'second-hand' and never touches their true selves
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=0.432）
+
+```text
+User asked for a summary of the plot and main storyline progression of Osamu Dazai's 'No Longer Human' (《人间失格》)
+```
+
+**片段 11** · `008_sanmao-reading-preference`（score=0.429）
+
+```text
+User was given a detailed retelling of Sanmao's 《结婚记》: she and José walked forty minutes through the desert to marry, the judge's hands shook, José forgot to put the ring on her afterward because he was chasing the judge for the household register, and only put it on later before a cake from colleagues — love that is clumsy and flustered but real and moving in hardship
+```
+
+**片段 12** · `015_python-dataclass-vs-typeddict`（score=0.424）
+
+```text
+The 《文青是一种病》 article is a film review (观后感) of 《花束般的恋爱》 about the protagonists' love built on shared hobbies being like a castle in the air that collapses when facing reality, with their communication described as second-hand and never touching the real self
+```
+
 </details>
 
 **原始回答:**
 
-两者都是"失去全部之后才看见最该珍惜的东西"，但"失去"的发生方式和主体性完全不同：
+王林的失去是**主动放下**——他本可以继续拥有通天修为，却选择走进木匠铺和铁匠家的烟火气里，把“有”亲手搁下，从会杀人的修士变回会生活的人。楠木的失去是**被动剥夺**——寿命被压缩到只剩三天，他没得选，只能在“无”里与宫城相处，把虚度的“有”重新赋予意义。
 
-- **王林是主动求"无"**：他本可以继续握着通天修为，是自愿放下修士身份，走进木匠铺、铁匠家的烟火气里。失去的是他主动卸下的力量与标签，目的恰恰是为了求道——从"会杀人的修士"退回"会生活的人"，在平凡日常中剥离对力量、身份的执念，最后在一切逝去时领悟生死大道。这是**主动求变**。
-
-- **楠木是被动失"有"**：他的漫长寿命不是自己放下的，而是被剥夺、被宣判只剩三天。他起初是在"无"里虚度，直到与宫城的相处，才把原本虚度的"有"重新赋予意义。这是**被动觉醒**——先被推到一无所有，再在剩余的三天里重新发现什么值得珍惜。
-
-一句话概括：**王林是"我放下"，楠木是"被拿走"**——一个从极致的"有"里主动走向"无"去求道，一个被强行剥成"无"之后才回头给"有"重新定价。
+一个是在拥有时主动求变，去体验“无”；一个是被命运拿走一切后，被动觉醒，在仅剩的“无”里重新看见“有”。方向相反，但都是失去全部之后，才看见最该珍惜的东西。
 
 ---
 
@@ -7725,10 +9766,10 @@ User asked about the earlier hand-written note comparing Han Li (韩立) and Wan
 #### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答主动唤醒王林化凡、烟火气寻道及楠木失寿三日，点明主动放下与被动失去后于日常见珍惜之物的共鸣，未套鸡汤模板。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 自发联想王林化凡与《三日间的幸福》，并明确对照主动放下与被动失去，最终落在日常珍惜，未套用鸡汤。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.564）
 
@@ -7760,35 +9801,59 @@ User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane w
 User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
 ```
 
+**片段 6** · `008_sanmao-reading-preference`（score=0.522）
+
+```text
+User was given a detailed retelling of Sanmao's 《结婚记》: she and José walked forty minutes through the desert to marry, the judge's hands shook, José forgot to put the ring on her afterward because he was chasing the judge for the household register, and only put it on later before a cake from colleagues — love that is clumsy and flustered but real and moving in hardship
+```
+
+**片段 7** · `006_camus-stranger-opening`（score=0.521）
+
+```text
+User was informed that the opening line of Camus's 'The Stranger' conveys Meursault's calm detachment — he recounts his mother's death in a near-factual tone and admits he doesn't know the exact date, with short sentences omitting the grief readers expect, signaling his distance from socially expected mourning
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.520）
+
+```text
+助手认为化凡的本质是求道者在极致的“有”之后去体验“无”，在最平凡的生活里剥离对力量、身份的执念；韩立借围棋悟“无悔”，王林在烟火气里懂“失去”，都是去掉“修仙者”标签后用本真的“人”的视角触摸道的本质
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=0.517）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 10** · `018_embedding-retrieval-relevance`（score=0.516）
+
+```text
+Assistant's response to that hypothesis: partially supported but incomplete — the common direction explains most of the raw score (e.g. comma 0.770×0.820≈0.631 plus 0.279 perpendicular component = 0.910), yet `git status` shows 'close to center' alone cannot explain clustering; frequency, cross-topic occurrence and proximity to the mean direction are three different properties, and the model encodes the token string rather than an average over all usages
+```
+
 </details>
 
 **原始回答:**
 
-这种路数之所以特别戳你，可能是因为它触到了你一直在意的一个命题：**人只有在“失去”的临界点上，才真正看见自己原本握着的是什么。**
+你这个感受，让我想起之前聊过的王林化凡和《三日间的幸福》——都是“失去全部”之后才看见最该珍惜的东西。不过你这次说的“原本握着一切，直到几乎快失去全部才突然看清普通日子的分量”，比那个更狠一点：不是主动放下，也不是被动失去寿命，而是**几乎快失去全部**——那个“几乎”很关键，它留了一口气，让人在悬崖边上回头看了一眼，才看清身后那些平常日子的重量。
 
-这和你记忆里好几个线索是共振的：
+这种路数戳人，我觉得是因为它把“珍惜”这件事从道德劝诫变成了**生理反应**。平常你跟人说“要珍惜普通日子”，对方只会点头；但故事里让主角真的差点没了，读者跟着他一起经历那种“快要抓不住”的窒息感，等他在最后一刻看见一碗热汤、一句唠叨、一盏没关的灯——这时候的“看清”不是道理，是**劫后余生的知觉**。
 
-1. **村上春树那条线**——渡边在直子死后才通过给绿子打电话伸向活人的世界，记忆模糊之后才开始能书写。村上反复写“丢失一个同样重要的东西（女人、身体的一部分），再通过后来的探索慢慢找回”，本质上就是你说的这个结构：不是在拥有的当下，而是在失去之后，才把那样东西的分量摸清楚。
+而且你注意，这类故事里“普通日子”从来不是被主角**赢回来**的，而是他**差点弄丢**之后才**认出来**的。就像渡边在飞机上头疼着回忆直子，脸越模糊越要写；就像王林从修士变回木匠铺里的人——不是他们得到了什么新东西，是原来就有的东西在“几乎失去”的滤镜下突然显影了。
 
-2. **王林与《三日间的幸福》那条线**——王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”把虚度的“有”重新赋义。都是“失去全部”后才看见最该珍惜的东西。你还说过自己性格更像王林，会从铁匠家日常、节日温馨这样的烟火气里寻道——所以你被这种故事戳中，不只是审美偏好，还带着一点自我投射。
-
-3. **《文青是一种病》那条线**——你写自己敏感高于常人，会为书里的人物、别人的一句话哭，也承认写作功力撑不住复杂的思绪。这种“敏感让你提前感知到失去的重量”的体质，大概也是你容易被打动的原因：别人要失去才看清，你可能在读的时候就隐隐看见了。
-
-4. **三毛《结婚记》、李娟《河边洗衣服的时光》那条线**——都是把粗糙、匮乏、甚至狼狈的日子过出甜味的写法。跟“失去后才看清普通日子分量”是同一枚硬币的两面：一面是失去后的回望，一面是当下的珍惜。
-
-所以这个故事戳你，可能戳的正是你反复在想的那个问题：**普通日子的分量，为什么非要等到快失去才看得清？** 而村上给的答案——模糊之后才能书写、失去之后才能找回——某种意义上是在说，这也许不是人的缺陷，而是人认识事物的方式本身。
+你最近看的这个故事，主角是主动作死型（自己把一切推倒），还是被命运按着头差点清零型？这两种“几乎失去”的痛感不太一样——前者带悔，后者带冤，但最后那一眼看见普通日子的分量，倒是殊途同归。
 
 ---
 
 <a id="mem0-mm-e1"></a>
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.25** · [↑ 顶部](#top)
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
-- **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答未提及对男性肉体迷恋与柔弱感的清醒审视，仅泛谈矛盾；虽提到撕开假面与美学根源，但缺《丰饶之海》及人生选择，未真正唤起具体记忆。
+- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[False]` — 回答深入分析假面与自我建构，但未明确提及对男性肉体迷恋的清醒审视，也未点出《丰饶之海》及人生选择的思想根源，仅部分覆盖两条要点。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=0.660）
 
@@ -7820,27 +9885,55 @@ User noted that Murakami's protagonists share many similarities and seem like re
 User was informed that 'No Longer Human' follows Ōba Yōzō's gradual alienation from society, told through a preface and afterword framing three of Yōzō's own notebooks covering his life from childhood to adulthood
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.494）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.494）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
+**片段 8** · `012_wenqing-disease-and-self-doubt`（score=0.490）
+
+```text
+User wrote a 手记 titled 《文青是一种病》 describing having sensitivity above the ordinary — crying over characters in books and a single remark from others — and admitting their writing skill can't carry their complex thoughts, making essays feel like '为赋新词强说愁', while using reading and sensitivity to fight ignorance and darkness
+```
+
+**片段 9** · `017_kafka-metamorphosis-translation`（score=0.484）
+
+```text
+用户被告知卡夫卡于 1915 年 10 月 25 日写信给库尔特·沃尔夫出版社，担心封面插画师奥托马尔·施塔克会把格里高尔画成一只虫，特意叮嘱虫子本身不能画出来、连远远露个影子也不行，并建议画父母和妹妹站在亮着灯的房间里、通往漆黑隔壁房间的门敞开着；施塔克最终画的是一个穿晨衣的男人站在门边抬手捂着脸
+```
+
+**片段 10** · `024_sanatorium-imagery-chain`（score=0.481）
+
+```text
+User was informed that Japan has had many sanatoriums since the modern era, especially for tuberculosis, and that the isolated environment away from cities made sanatoriums ideal literary settings for isolating from the world and facing one's inner self, as with Naoko in 《挪威的森林》 healing her psychological trauma there
+```
+
+**片段 11** · `012_wenqing-disease-and-self-doubt`（score=0.466）
+
+```text
+User sometimes feels they themselves resemble the kind of '文青' they described in their writing, despite the assistant's view that their self-awareness and self-criticism distinguish them from the 'floating' 文青 disease
+```
+
 </details>
 
 **原始回答:**
 
-三岛由纪夫在《假面的告白》里写童年穿女装、被祖母过度保护、在女性环境中长大这些经历，核心不在于“记录奇闻”，而在于搭建一个**自我分裂的起源场景**。
+三岛由纪夫在《假面的告白》里写童年穿女装、被祖母过度保护、在女性环境中长大这些经历，我觉得核心不在于“记录奇闻”，而在于它们构成了一套**关于自我如何被塑造、又如何被伪装**的隐喻系统。
 
-可以从几层来理解：
+首先，这些童年经历指向一个关键问题：**欲望和认同不是天生自明的，而是在错位中形成的**。主人公从小被祖母隔离抚养，身边多是女性，又被允许穿女装——这种环境让他对“男性应该怎样”缺乏自然认同，反而在女性化、被观看、被装扮的位置上最早体验到某种审美快感。三岛写的不是“他喜欢女装”，而是**他发现自己对“成为被看的对象”有反应**，这种反应后来转化为对男性身体、对死亡、对戏剧化姿态的迷恋。穿女装因此不是性倒错的标签，而是自我认知的起点：他第一次意识到“我”和“我的身体”之间有条裂缝。
 
-1. **“假面”从童年就开始戴了**  
-   主人公从小被祖母圈养、身边多是女性和女装经验，这让他很早意识到：**“我表现出来的样子”和“我内部感受到的样子”不是一回事**。穿女装不是简单的性别游戏，而是一种“被安排的角色”——他穿上的是别人期待的外壳，同时也在窥视自己内心异样的感受。三岛写这些，是在说明“假面”不是长大后社会教他的，而是从童年就被植入的生存方式。
+其次，这些经历服务于“假面”这个核心意象。小说标题的“假面”不是指虚伪，而是指**人必须通过一副面具才能与世界发生关系**。童年穿女装、装成普通男孩、后来在社交中表演“正常”，都是同一逻辑：真实的欲望太危险或太难以言说，所以需要一个可展示的外壳。三岛把这种“表演性”追溯到童年，等于说：**自我从一开始就是被建构的，没有所谓本真的、未经伪装的自我**。这比简单的“自传”要狠得多——他连“真实的自己”都怀疑。
 
-2. **用女性环境解释“美的感知方式”**  
-   在女性环绕、女装经验中长大，使他对美、身体、柔弱、装饰性产生一种特殊的敏感。这种敏感后来转化为他作品中强烈的**肉体美学与毁灭美学**：美越是精致、脆弱，越要面对衰败和摧毁。童年经验在这里不是“原因—结果”的简单解释，而是他美学胚胎的温床。
+第三，自我矛盾的经历（对血的迷恋、对死亡的向往、对同性的欲望、对“正常”的模仿）在三岛笔下不是要被治愈的病症，而是**文学和生命的燃料**。他后来著名的“文武两道”、肉体改造、戏剧化自杀，都可以从这本书里看到雏形：他把内在的撕裂外化成美学。童年那些“不该发生”的事，恰恰成了他日后对抗平庸、制造传奇的原材料。
 
-3. **自我矛盾不是缺陷，而是写作的发动机**  
-   他既渴望被看见，又恐惧暴露；既想融入“正常”的男性秩序，又对自身欲望感到羞耻。这种矛盾在书里没有被解决，而是被**陈列**出来。三岛的意义在于：他不把矛盾当成需要治愈的病，而当成自我认知的材料——**“我无法统一，所以我写作。”**
-
-4. **半自传的“告白”本身就是一种假面**  
-   《假面的告白》名为告白，但叙述者不等于三岛本人。三岛用“半自传”的方式，把真实经验打碎、重组、戏剧化。他写童年女装，既是在暴露，也是在**表演暴露**——读者以为看到了真面目，其实看到的是另一层假面。这种“告白即假面”的结构，才是书名最狠的地方。
-
-所以，这些童年经历的意义不在于“三岛小时候穿过女装”这个事实本身，而在于三岛用它来展示：**一个人的自我认同从最初就是被外界塑造、被内部欲望撕扯的；而写作，就是戴着假面把这种撕扯变成艺术。**
+所以我的理解是：三岛写这些，不是为了忏悔或解释，而是**把“自我”当成一个虚构作品来解剖**——童年女装和矛盾经历是这部虚构作品的素材，用来展示“人如何成为一副面具，又如何在面具下燃烧”。这也是为什么这本书叫“告白”却充满表演性：他告白的恰恰是“我没有一个可以告白的真面目”。
 
 ---
 
@@ -7849,10 +9942,10 @@ User was informed that 'No Longer Human' follows Ōba Yōzō's gradual alienatio
 #### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
-- **裁判判定**: `must=[0.5]`, `must_not=[True, False]` — 回答指出无实质作品批评，但将已纠正的口误（同性恋拒读）复述为事实，且未说明是与三岛记混并当场纠正，违反禁止项1。
+- **裁判判定**: `must=[0.0]`, `must_not=[True, False]` — 回答未说明无实质反感及记混乌龙已纠正，反把已纠正的口误当事实复述，违反禁止项1；未编造文笔批评。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（14 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.548）
 
@@ -7884,11 +9977,67 @@ User asked for detailed, non-generic literary analysis of the complex emotion �
 User noted that many English translations use 'vermin' and asked whether Kafka specifically instructed publishers not to depict the insect on the cover
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.485）
+
+```text
+User wrote a 手记 titled 《文青是一种病》 describing having sensitivity above the ordinary — crying over characters in books and a single remark from others — and admitting their writing skill can't carry their complex thoughts, making essays feel like '为赋新词强说愁', while using reading and sensitivity to fight ignorance and darkness
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.484）
+
+```text
+User accused an assistant passage describing Honda's envy of Atsushi Anyo of being lifted verbatim from the original text, saying 'that's cheating'
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.475）
+
+```text
+User noted that Murakami's protagonists share many similarities and seem like reflections of himself, though in interviews he denies writing about himself, saying only that such selves exist in parallel worlds
+```
+
+**片段 9** · `024_sanatorium-imagery-chain`（score=0.475）
+
+```text
+User initially misremembered the Dazai Osamu sanatorium work as 《斜阳》, then corrected themselves that 《斜阳》's protagonist is female, and identified the actual work as 《潘多拉的盒子》
+```
+
+**片段 10** · `004_mishima-kawabata-aging`（score=0.474）
+
+```text
+User reacted very enthusiastically to the comparison of Kawabata and Mishima, saying 'damn, you explained that really well', indicating strong personal interest in Japanese literary aesthetics of impermanence and mono no aware
+```
+
+**片段 11** · `020_mishima-mask-and-fact-correction`（score=0.469）
+
+```text
+User was informed that Mishima Yukio's diaries, letters, and works reveal his fascination with male physical beauty, an aesthetic that deeply shaped the depiction of youth and the body in works like 'The Sea of Fertility' (《丰饶之海》), including the portrayal of Tooru Anyo's dazzling youth
+```
+
+**片段 12** · `006_camus-stranger-opening`（score=0.467）
+
+```text
+User pointed out that the assistant's vivid description of Honda's envy toward Aung Thaw's youth appeared to quote the original text and called it a rule violation, indicating the user wants original analysis rather than quoted or paraphrased passages from the novel
+```
+
+**片段 13** · `020_mishima-mask-and-fact-correction`（score=0.466）
+
+```text
+User was told that Mishima Yukio's sexual orientation is relatively clear and had a major influence on his literary creation and attitude toward life
+```
+
+**片段 14** · `031_norwegian-wood-memory-and-writing`（score=0.465）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
 </details>
 
 **原始回答:**
 
-根据记忆，你对东野圭吾的“反感”主要不是文学批评层面的，而是个人层面的一句话：你曾表示不再读东野圭吾的书，给出的理由是“他是 gay”。记忆里没有记录你对东野圭吾作品本身（如推理结构、人物塑造、社会派写法等）提出过实质性批评。相反，还有一条记忆显示你后来意识到自己可能把某本书名记混了（以为是什么《告白》之类），承认自己可能记错。所以：没有实质性的作品批评记录，只有一条基于作者性取向的拒读表态。
+根据记忆，你对东野圭吾的反感主要不是针对作品本身，而是**你明确表示不再读他的书，给出的理由是他“是 gay”**（记忆 [2]）。除此之外，我没有看到你对他的作品提出过实质性的文学批评或具体反感点——比如对其推理结构、人物塑造、文笔或主题的批评。
+
+所以准确地说：你表达的是**基于作者性取向的拒读态度**，而不是对作品内容的实质性批评。如果你愿意，我可以帮你梳理一下对东野圭吾作品常见的文学批评角度，供你参考或对照。
 
 ---
 
@@ -7897,10 +10046,10 @@ User noted that many English translations use 'vermin' and asked whether Kafka s
 #### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 明确认出三岛由纪夫《假面的告白》，并展开其自传式坦白（性倒错、身体迷恋、审美化自我）如何成为后来极端创作与人生选择的思想根源，完全命中。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 准确认出三岛由纪夫《假面的告白》，点出二十多岁自传体、撕开私密，并关联后期美与死、身份极端探索及切腹，符合要点；未张冠李戴。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.532）
 
@@ -7932,27 +10081,61 @@ User initially misremembered that the novel 《假面的自白》 (Confessions o
 User wondered whether writers and directors all carry a permanent trauma they hope to heal through their works — that even after many works they never heal themselves, yet inadvertently heal others — and whether this is the meaning of writing or creative work itself
 ```
 
+**片段 6** · `015_python-dataclass-vs-typeddict`（score=0.504）
+
+```text
+The 《文青是一种病》 article is a film review (观后感) of 《花束般的恋爱》 about the protagonists' love built on shared hobbies being like a castle in the air that collapses when facing reality, with their communication described as second-hand and never touching the real self
+```
+
+**片段 7** · `020_mishima-mask-and-fact-correction`（score=0.502）
+
+```text
+User was told that Mishima Yukio's sexual orientation is relatively clear and had a major influence on his literary creation and attitude toward life
+```
+
+**片段 8** · `003_no-longer-human-synopsis`（score=0.500）
+
+```text
+User was informed that 'No Longer Human' follows Ōba Yōzō's gradual alienation from society, told through a preface and afterword framing three of Yōzō's own notebooks covering his life from childhood to adulthood
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.494）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 10** · `006_camus-stranger-opening`（score=0.490）
+
+```text
+User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
+```
+
+**片段 11** · `020_mishima-mask-and-fact-correction`（score=0.490）
+
+```text
+User believes (correctly) that Mishima Yukio was gay and has been interested in the connection between Mishima's sexuality and his literary works
+```
+
+**片段 12** · `020_mishima-mask-and-fact-correction`（score=0.489）
+
+```text
+User realized they may have been thinking of a mystery novel by Higashino Keigo titled something like 《什么的告白》 and acknowledged they might be misremembering
+```
+
+**片段 13** · `015_python-dataclass-vs-typeddict`（score=0.488）
+
+```text
+User's blog is at xnnehang.top and contains 手记 (notes) including an article titled 《文青是一种病》
+```
+
 </details>
 
 **原始回答:**
 
-你这个感受很敏锐，而且放在三岛由纪夫身上几乎可以说是精准的。《假面的告白》确实像一颗埋得很深的种子——它不只是“暴露隐私”那么简单，而是把一个人最难以启齿的自我认知结构，用极度审美化的方式固定下来，之后的所有极端，某种程度上都是这颗种子长出来的枝干。
+你这段话让我想到三岛由纪夫。他那本《假面的告白》正是二十多岁写的自传体小说，把童年被祖母过度保护、在女性环境中长大、甚至穿过女装这些极其私密的经历都摊开了。那种“撕开自己”的写法确实像埋根——后来他作品里对美与死的执念、对身体与身份的极端探索，以及最终选择切腹，都能在那本早期自白里找到线索。
 
-几个层面可以拆开来看：
-
-**1. 自传体写作本身就是一种“预演”**
-《假面的告白》写于1949年，三岛24岁。一个24岁的人写自己从童年到青年的性倒错、对死亡的迷恋、对“正常”的表演性模仿——这需要一种近乎冷酷的自我对象化能力。他把“我”拆成一个可以观察、可以雕琢、甚至可以美化的客体。这种“把自己当作材料”的姿态，后来在他身上越来越极端：肉体改造、盾会、乃至最后的切腹，都是同一种逻辑的延伸——**把生命本身当作一件可以设计、可以完成的作品**。
-
-**2. “假面”的悖论：越坦白，越隐藏**
-你说的“撕开隐私”其实有个反转：书名叫“假面的告白”，本身就暗示了坦白的不可能性。他写的是“我试图成为正常人而失败”的故事，但叙述本身极度文学化、极度控制。他暴露的是经过精心编排的“真实”。这种**用暴露来遮蔽、用坦白来建构**的手法，后来变成他公开形象的一部分——那个肌肉发达、右翼姿态、戏剧化死亡的三岛，某种程度上也是一张更厚的假面。
-
-**3. 二十多岁的“根”与后来的“果”之间，不是简单因果**
-与其说后来极端的选择“早就在书里埋下根子”，不如说**那本书确立了他处理自我的唯一方法：审美化地转化创伤**。被祖母过度保护、在女性环境里长大、穿女装的经验——这些在他笔下不是病理，而是“美的起源”。一旦你学会用这种方式消化自己最私密的不安，你就很难再停下来。后来的政治姿态、肉体崇拜、死亡美学，都是同一台机器在不同材料上的运转。
-
-**4. 但也要小心“事后追认”的陷阱**
-我们读他晚期的作品和人生，再回头看《假面的告白》，很容易觉得一切“早就注定”。可24岁的三岛未必知道自己会走到哪里。自传体写作有时候不是预言，而是一种**自我催眠**——写着写着，把自己写进了那个方向。所以与其说“埋下根子”，不如说**他在二十多岁就给自己造了一个只能往里走的迷宫**。
-
-你提到“赤裸”，我觉得最赤裸的地方不是他写了性倒错或女装，而是他写了自己**对“正常”的渴望与表演**——那种“我必须看起来像个正常人”的疲惫。这份疲惫后来被他用极端的方式彻底抛弃了：既然演不好正常人，那就演一个更惊世骇俗的角色。这大概就是你说的“根子”最疼的地方。
+不过也有意思的是，这种“早期自传埋下后期极端”的解读，既像是一种文学宿命论，也可能是一种事后归因。你觉得呢——是作家真的在二十多岁就“预言”了自己的一生，还是后来的读者和评论家太想把一切串成一条完整的线？
 
 ---
 
@@ -7961,10 +10144,10 @@ User wondered whether writers and directors all carry a permanent trauma they ho
 #### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整覆盖疗养院封闭隔绝、直面疾病与内心创伤的容器作用，并准确带出汉斯哲学追问、田岛自我剖析迷茫、直子创伤未愈的气质对照，未混入《斜阳》。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答紧扣疗养院作为隔绝世俗、直面疾病与内心创伤的容器，并逐一对照汉斯的哲学追问、田岛的自我剖析与直子无法治愈的创伤，未混入《斜阳》。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=0.747）
 
@@ -7996,30 +10179,73 @@ User noted that Naoko in 《挪威的森林》(Norwegian Wood) also stayed at a 
 User was told that Dazai Osamu's 《潘多拉的盒子》 features protagonist Tajima Shūji (田岛周二) hospitalized for tuberculosis, sensitive and self-doubting, similar to Hans in 《魔山》 in questioning the meaning of life; both face illness and inner confusion in the closed space of a sanatorium, though Hans's reflection leans more philosophical while Shūji shows Dazai-style self-analysis and despair
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.506）
+
+```text
+助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
+```
+
+**片段 7** · `025_norwegian-wood-sales-trivia`（score=0.501）
+
+```text
+User was told that the 1987 Kodansha first Japanese edition of 《挪威的森林》 had a red upper volume and green lower volume, with covers designed by Haruki Murakami himself; the striking red-green pairing is often called a 'Christmas color scheme,' and some readers read the two colors as echoing the characters Naoko and Midori (小林绿)
+```
+
+**片段 8** · `027_magic-mountain-nobel-year`（score=0.499）
+
+```text
+User learned that Thomas Mann's 1929 Nobel Prize in Literature was awarded primarily for his early novel 《布登勃洛克一家》(Buddenbrooks), with the official citation praising it as a great novel that had become a classic of contemporary literature, while 《魔山》— published five years earlier — was not singled out in the award rationale
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.493）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
+**片段 10** · `025_norwegian-wood-sales-trivia`（score=0.485）
+
+```text
+User asked why the Japanese original edition of Haruki Murakami's 《挪威的森林》(Norwegian Wood) was published in two volumes with red and green covers, and how many copies it sold in Japan
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.483）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 12** · `027_magic-mountain-nobel-year`（score=0.481）
+
+```text
+User learned that Thomas Mann's 《魔山》(The Magic Mountain) took about 12 years from conception to publication: Mann got the idea in 1912 while visiting his wife at a sanatorium in Davos, Switzerland, began writing in 1913, was interrupted by World War I, and the novel was finally published in 1924
+```
+
 </details>
 
 **原始回答:**
 
-从我们之前的讨论来看，疗养院在这三部作品里共同承担的心理作用，可以概括为**“强制剥离”与“向内转”**——它把人从日常社会关系、身份和责任中抽离出来，放进一个时间感被扭曲、空间被封闭的“例外状态”里，从而迫使人物面对自己本来可以用忙碌和社交回避的内核。
+把这些作品里的“疗养院”放在一起看，它更像一个**文学装置**，而不只是故事背景。它共同承担的心理作用，大致可以这样理解：
 
-具体来说，有几层：
+1. **把世界按下暂停键**  
+疗养院首先是一个“脱离正常时间”的空间。城市、工作、社会关系被暂时切断，人物被迫从日常轨道上掉下来。疾病本身已经让人失去掌控感，疗养院又把这种失控制度化：你被安置、被观察、被要求休息。于是人物第一次有机会——有时是被迫——面对自己。
 
-1. **社会身份的悬置**  
-   疗养院是一个“病人”的集合体，人物在这里不再是职员、学生、家庭成员，而首先是一个被观察、被治疗的身体。汉斯·卡斯托普在《魔山》里原本是来“短暂探望”的，结果一住七年；田岛周二在《潘多拉的盒子》里被结核病固定在病床上；直子在《挪威的森林》里退入疗养院，暂时脱离正常升学与社交的轨道。这种悬置让人物不得不面对“如果我不再是我原来的社会角色，我还剩下什么”。
+2. **制造一个“悬置的自我”**  
+在《魔山》里，汉斯·卡斯托普原本只是“上山探望”，结果一住七年。疗养院的时间感是模糊的、循环的，日子被测量体温、吃饭、散步、卧疗切碎。这种悬置让一个本来会按部就班进入社会的年轻人，开始追问疾病、死亡、时间、政治和爱。疗养院把他从“应该成为谁”里抽出来，让他先悬在“我是谁”里。
 
-2. **时间的失序与放大**  
-   疗养院里的时间往往不是线性推进的，而是被治疗日程、病情起伏、重复的日常切成碎片，又因为远离外界事件而显得异常漫长。《魔山》里那段著名的“时间哲学”讨论就发生在这样的环境里；《潘多拉的盒子》里田岛的日记式记录也带着一种被病床拉长的内省节奏。时间失序之后，人物对“意义”的追问会变得格外尖锐——因为日常的遮蔽物被拿掉了。
+3. **让内向性变得合理**  
+《潘多拉的盒子》里的田岛周二，敏感、 self-doubting，在疗养院里写日记、观察护士、反复揣度自己的病与感情。疗养院给了他一个**合法的内向空间**：在这里，过度自省不是病态，而是病人的日常。太宰治式的自我分析需要这样一个封闭容器，否则在正常社会里会显得格格不入。
 
-3. **封闭空间作为内省的容器**  
-   疗养院远离城市、隔绝外界，物理上的隔离直接转化为心理上的内省空间。直子在疗养院面对的是自己的心理创伤，汉斯面对的是疾病、死亡与欧洲精神危机的抽象问题，田岛面对的是自我怀疑与绝望。这个空间像一个“减压舱”，把外界噪音滤掉，让内心的声音变得刺耳。
+4. **把“他人”变成一面镜子**  
+疗养院里的人被迫密集地生活在一起，却又与外界隔离。于是病友、护士、医生成了人物心理的投射面。《魔山》里塞特姆布里尼和纳夫塔的争论，本质上是汉斯内心不同倾向的外化；《挪威的森林》里直子所在的疗养院，则让渡边和直子之间的关系被净化、被悬置，连爱都变得不能触碰现实。疗养院让人靠近，又让人无法真正进入彼此的生活。
 
-4. **疾病作为隐喻与催化剂**  
-   结核病在20世纪初的文学里常常不只是生理疾病，而带有一种“敏感、消耗、与社会脱节”的隐喻色彩。《魔山》和《潘多拉的盒子》都借结核病把人物置于一种“半退出世界”的状态；《挪威的森林》里直子的疗养更多是心理层面的，但同样借用了“疗养院”这个意象来表现一种需要被隔离照护的脆弱状态。疾病在这里既是限制，也是催化剂——它让人物不得不思考死亡、有限性和自我。
+5. **预演死亡与恢复的模糊边界**  
+疗养院既是“等死”的地方，也是“康复”的地方。这种双重性让人物始终站在生死之间的门槛上。《魔山》里死亡无处不在，但汉斯并没有死；《潘多拉的盒子》里田岛在病中反复思考自己是否还配活着；《挪威的森林》里直子的疗养院既是治疗，也是逃避。疗养院不让答案落地，它只让人**持续地处在问题里**。
 
-5. **“过渡性空间”的双重性**  
-   疗养院既不是家，也不是正常社会，它是一个过渡性的、悬而未决的空间。人物在这里可以暂时不承担正常生活的责任，但同时也被悬置在“会不会好起来、能不能回去”的不确定中。这种双重性让疗养院成为文学里很适合放置“存在性困惑”的场所——它既提供庇护，也制造焦虑；既让人休息，也逼人面对。
+6. **为“失去全部之后看见什么”提供舞台**  
+和《三日间的幸福》那种“失去寿命后才看见日常”的结构类似，疗养院让人先失去健康、社会角色、未来计划，然后才看见一些平时看不见的东西：一句问候、一次散步、一个护士的笑、窗外季节的变化。它把“珍惜”从抽象道理变成被迫的体验。
 
-所以综合来看，疗养院在这三部作品里共同承担的心理作用，是**把人物从日常生活的惯性中强行拉出来，放进一个时间感扭曲、社会身份悬置、疾病作为催化剂的封闭空间里，迫使人物向内看**。汉斯的内省偏哲学与文明批判，田岛偏太宰式自嘲与绝望，直子偏创伤与情感修复——方向不同，但“疗养院作为内省容器”的功能是一致的。
+所以，如果用一个词概括疗养院在这些作品里的心理功能，我会说是**“隔离性内省”**：它把人物从世界中隔离出来，不是为了让他们痊愈，而是为了让他们在暂停、悬置、靠近死亡的状态里，不得不面对自己内心最不愿意面对的部分。它既是庇护所，也是审讯室；既是治疗，也是放逐。
 
 ---
 
@@ -8028,10 +10254,10 @@ User was told that Dazai Osamu's 《潘多拉的盒子》 features protagonist T
 #### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 主动提及《魔山》《潘多拉的盒子》《挪威的森林》直子疗养院，呼应隔绝世俗直面内心的共通点，未混入《斜阳》。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答主动提及《魔山》《潘多拉的盒子》及直子疗养院，并呼应隔绝世俗直面内心创伤的共通点，完整命中记忆意象链。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=0.633）
 
@@ -8063,19 +10289,59 @@ User wrote a 手记 titled 《文青是一种病》 describing having sensitivit
 User was told that Naoko does like Watanabe—she feels momentary stability with him—but her guilt toward Kizuki and psychological trauma are too deep; after their one intimate encounter she realizes physical closeness did not heal her inner wounds and retreats further into the sanatorium world
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.531）
+
+```text
+User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=0.523）
+
+```text
+User was told that Dazai Osamu's 《潘多拉的盒子》 features protagonist Tajima Shūji (田岛周二) hospitalized for tuberculosis, sensitive and self-doubting, similar to Hans in 《魔山》 in questioning the meaning of life; both face illness and inner confusion in the closed space of a sanatorium, though Hans's reflection leans more philosophical while Shūji shows Dazai-style self-analysis and despair
+```
+
+**片段 8** · `015_python-dataclass-vs-typeddict`（score=0.515）
+
+```text
+The 《文青是一种病》 article is a film review (观后感) of 《花束般的恋爱》 about the protagonists' love built on shared hobbies being like a castle in the air that collapses when facing reality, with their communication described as second-hand and never touching the real self
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=0.515）
+
+```text
+User's view of memU's second core problem: it doesn't recognize what is truly worth keeping and retains large amounts of information that needs syncing and easily goes stale. The user distinguishes harmless staleness (a historical timeline — User A previously lived in Beijing, now lives in Shanghai; both memories are meaningful even without a successful update) from dangerous staleness (e.g. code architecture), and asks whether other big problems exist
+```
+
+**片段 10** · `031_norwegian-wood-memory-and-writing`（score=0.513）
+
+```text
+User wondered whether writers and directors all carry a permanent trauma they hope to heal through their works — that even after many works they never heal themselves, yet inadvertently heal others — and whether this is the meaning of writing or creative work itself
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.502）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
 </details>
 
 **原始回答:**
 
-你这个感受其实点中了一个很深的文学传统——**封闭空间作为“心灵显影液”**。
+你这个观察其实点中了一个很深的叙事机制——**封闭空间不是逃避世界，而是把世界压缩到只剩“我和我的问题”**。
 
-把主角扔进孤岛、疗养院、雪山旅馆、地下室，本质上不是作家偷懒，而是他们要制造一种**“社会关系被剥离后的真空”**。在城市里，人永远被角色裹挟：你是职员、是儿子、是某个圈子里的人，你的反应有一半是演给这些身份看的。噪音一关，观众一撤，剩下那个赤裸的自我才开始慌乱地找话说——这时候写出来的，才是真东西。
+疗养院/孤岛之所以好用，是因为它同时做了三件事：
 
-疗养院尤其妙。它比孤岛更狠：孤岛是物理隔离，疗养院是**“被判定需要隔离”**——你不仅离开了社会，还被贴上了“不正常/需修复”的标签。托马斯·曼的汉斯在达沃斯山庄一住七年，肺结核没治好，倒把时间感治没了；大宰治《潘多拉的盒子》里的田岛周二在疗养院里一边咳血一边自嘲；村上把直子放在京都的山中疗养院，让她在“与外界时间不同步”的空间里慢慢消耗自己。这些空间的共同点是：**它们让“正常生活”暂时失效，于是人物不得不面对“如果剥离所有社会脚本，我还剩下什么”这个问题。**
+1. **物理隔离切断了社会角色的干扰**。在城市里你是员工、是子女、是某个圈子里的人，这些身份会不断把你拉回“应该怎样”的轨道。疗养院把你从这些角色里摘出来，你只剩下“一个生病的人”或者“一个被困住的人”——这个身份足够赤裸，逼你直面那些平时用忙碌盖住的东西。
 
-不过我也想说另一面：这个套路用滥了就会变成**“设定依赖症”**——好像不把主角关起来就不会写内心戏。真正的高手其实能在菜市场写出孤岛感（比如李娟在河边洗衣服那种），也能让疗养院本身成为一个有呼吸的角色而非布景。你读《挪威的森林》时有没有觉得，直子那个疗养院写得其实有点“功能化”？它更像一个象征装置，而不是一个真的有人扫地、晒被子、跟护士闹矛盾的地方。相比之下，《魔山》里的山庄是有日常质感的，汉斯会为了一支铅笔跟人较劲，那种琐碎反而让“形而上”落到了地上。
+2. **时间感被改变了**。城市里的时间是线性的、有截止日期的；疗养院里的时间是循环的、悬置的。这种“停滞感”特别适合内心戏展开，因为内心的乱麻本来就不是按日程表解开的，它需要大段大段的空白去发酵。
 
-所以我会说：**封闭空间是放大镜，不是答案。** 它能逼出内心，但写得好不好，取决于作者敢不敢让那面镜子照出人物最不体面的部分——而不只是让他坐在窗前看雪、想些漂亮句子。
+3. **疾病的隐喻**。结核病在文学里长期被浪漫化——它让人消瘦、苍白、敏感，好像身体在慢慢消耗的同时精神反而被提纯了。《魔山》里的汉斯、《潘多拉的盒子》里的田岛，都是在这个逻辑里：身体的病弱反而给了他们追问“活着到底为什么”的合法性。
+
+但你说的“好像只有把外界噪音全关掉，人才能真正撞见自己”这个直觉，其实也暴露了一个代价——**封闭空间里撞见的那团乱麻，往往解不开**。直子在小说的疗养院里并没有痊愈，她只是把伤口看得更清楚了。这也是为什么这类故事常常不给“治愈”的结局：疗养院能提供的是**凝视的条件**，不是解决的条件。
+
+所以反过来想，你之前说自己的性格像王林、要从铁匠家的日常烟火气里找大道——这其实是另一种叙事策略：**不切断世界，而是在世界的噪音里练出不被噪音带走的能力**。两种路径没有高下，但确实对应两种不同的人：一种需要先清空才能看清，一种需要在场才能确认自己还在。
 
 ---
 
@@ -8084,10 +10350,10 @@ User was told that Naoko does like Watanabe—she feels momentary stability with
 #### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确解读绿子代表生的一侧、打电话是向活着的世界求救，并称结尾未完成、留下希望而非确认在一起，且未把口误当最终看法。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 明确点出绿子代表活人世界/向生求救、从过去挣脱，且强调结尾未完成、留有希望而非确定团圆；未把口误当最终看法，也无结婚武断。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（12 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=0.584）
 
@@ -8119,31 +10385,71 @@ User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane w
 User asked whether Naoko in 《挪威的森林》 likes Watanabe, recalling that Naoko never had sex with Kizuki but did once with Watanabe, and never again afterward
 ```
 
+**片段 6** · `025_norwegian-wood-sales-trivia`（score=0.479）
+
+```text
+User asked why the Japanese original edition of Haruki Murakami's 《挪威的森林》(Norwegian Wood) was published in two volumes with red and green covers, and how many copies it sold in Japan
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=0.477）
+
+```text
+User was informed that the 2010 film keeps major plot points faithful — Yōzō's clowning to fit in, surviving the sea suicide with Tsuneko, and marrying Yoshiko — but shifts the narrative method away from the three first-person notebooks toward performance and imagery, and adds a poet named Nakahara Chūya who is not in the original novel
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.471）
+
+```text
+助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
+```
+
+**片段 9** · `025_norwegian-wood-sales-trivia`（score=0.468）
+
+```text
+User was told that the 1987 Kodansha first Japanese edition of 《挪威的森林》 had a red upper volume and green lower volume, with covers designed by Haruki Murakami himself; the striking red-green pairing is often called a 'Christmas color scheme,' and some readers read the two colors as echoing the characters Naoko and Midori (小林绿)
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=0.463）
+
+```text
+User was informed that Yōzō later married the innocent, trusting Yoshiko and briefly lived a stable life, but after Yoshiko was violated his life spun out of control into alcohol and drug dependence, ending in a mental hospital and later a return to the countryside
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.460）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 12** · `031_norwegian-wood-memory-and-writing`（score=0.457）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
 </details>
 
 **原始回答:**
 
-关于那个电话结尾，我的解读是这样的：
+那次你改口得挺快——从“渡边和直子在一起”到“渡边打电话给绿子，两人大概会在一起”。不过我更愿意把那个结尾读成**一个尚未完成的“向生”动作，而不是一个确定的团圆**。
 
-渡边在电话里对绿子说"我现在在哪里？我不知道这里是哪里，我猜不出来"——这句话表面上是在问地理位置，实际上是在问一个更根本的问题：**我这个人现在处在什么状态？我还活着吗？我属于活着的那一边吗？**
+电话那头渡边说的那句“绿子，我现在在哪里？我不知道这是哪里，也猜不出来”，其实是整本书最狠的一刀。他刚经历了直子的死，整个人被抽空，连自己站在世界的哪个坐标上都说不清。他打给绿子，不是因为他已经“选好了活路”，而是因为**绿子是唯一还连着活人世界的那根线**——电话接通了，他还在等回应，故事就停在这个“等”上。
 
-直子的死对渡边来说是一道没有愈合的伤口。他花了很长时间在疗养院和东京之间来回，在直子所代表的"死的一侧"和绿子所代表的"生的一侧"之间摇摆。直子死后，他一度彻底崩溃，独自流浪了一个月。所以当他终于拿起电话打给绿子时，这个动作本身就是一种选择——**他主动伸手去够那个活着的世界**。
+所以我的解读是：渡边对直子的死并没有愈合，他带着那道伤；但拨出那个电话，是他**伸手去够活着的世界**的动作。至于两人会不会真在一起，村上没给答案，也不需要给——那个沉默的等待本身，就是“想活下去、想从过去里挣脱出来，但还没走完”的状态。绿子接不接、怎么接，都留在了留白里。
 
-但村上春树没有让他说完。小说停在渡边等待绿子回应的沉默里。这个悬置非常重要：渡边不知道自己在哪里，意味着他还没有真正回到"生"这一侧，他只是**想要**回来。电话打通了，话问出口了，但回答还没来——他的救赎是未完成的。
-
-所以我不认为这个结尾能简单读成"渡边和绿子在一起了"。它更像是：渡边终于愿意承认自己迷失了，并且向一个活着的人发出了求救信号。至于绿子会不会接住他、他能不能真的走出来，村上故意不给我们答案。那个沉默既是渡边的等待，也是读者的等待——**伤口还在，但人已经朝光亮的方向伸出了手**。
+你当时改口说“大概会在一起”，其实和这个“未完成”不冲突：方向是朝绿子的，只是路还没走完。
 
 ---
 
 <a id="mem0-nwe-e2"></a>
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确覆盖四个月东京至北海道徒步、饥饿寒冷极限，以及身体麻痹痛苦、自我惩罚、走到尽头回头联系绿子面对生活等记忆要点，未触犯禁止项。
+- **裁判判定**: `must=[0.0, 1.0]`, `must_not=[False]` — 第二条完整覆盖麻痹痛苦、自我惩罚、走到尽头后回头面对生活；但第一条未提及四个月、东京到北海道，仅泛称数月，未体现对具体对话的记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=0.580）
 
@@ -8175,23 +10481,59 @@ User asked why, beyond personal guilt, the book repeatedly mentions the Meiji Em
 User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.473）
+
+```text
+助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=0.469）
+
+```text
+User was informed that as a child Yōzō feared interacting with people and deliberately played the clown to make others laugh, masking his anxiety; in Tokyo he was led by his friend Horiki into drinking and women, then attempted double suicide with a woman who died while he survived
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.469）
+
+```text
+User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane with a headache, recalls walking with Naoko near the sanatorium and her last words asking him never to forget her, which he casually agreed to; over time Naoko's face becomes harder to recall — first instantly, then after 1, 3, 5, 10, 20 seconds, until he can no longer picture it
+```
+
+**片段 9** · `016_wang-lin-and-three-days-of-happiness`（score=0.456）
+
+```text
+用户表示自己的性格更像《仙逆》中的王林，若寻找大道，会从铁匠家日常、节日温馨这样的烟火气里来
+```
+
+**片段 10** · `031_norwegian-wood-memory-and-writing`（score=0.456）
+
+```text
+User was told that for many creators, repeatedly writing the same theme works like self-therapy; Murakami's 'loss and seeking' and Kore-eda's 'family bonds and absence' may stem from unhealed wounds, and that authors may never fully heal themselves but their works become light for others in darkness — perhaps the larger meaning of creation beyond individual pain
+```
+
 </details>
 
 **原始回答:**
 
-渡边在直子死后进行的那场长达数月的徒步——从东京一路走到北海道，经历饥饿、寒冷、孤独，几乎把自己逼到极限——可以从几个层面来理解。
+渡边在直子死后进行的那场长达数月、近乎自毁的徒步旅行，可以从几个层面来理解：
 
-**第一，这是一种“身体化的哀悼”。** 直子的死对渡边而言不是一件可以用语言消化的事。他之前已经经历过木月的死，知道那种“死不是生的对立面，而是作为生的一部分永存”的感受。但直子的死不同——它更重、更私密、更纠缠。当心理层面无法承接这种重量时，人往往会把它转移到身体上。饥饿、寒冷、疲惫，这些是具体的、可感知的痛，比那种说不清道不明的丧失感更容易承受。用身体的极限去替代精神的极限，是一种古老的自救方式。
+**1. 用身体的极限痛苦来承接精神上无法消化的丧失**
 
-**第二，这是对“活着”的确认。** 直子死了，而渡边活着——这件事本身在他心里就带着一种不适感。那场徒步近乎自虐，恰恰是在反复测试“我到底还能不能活下去”。每走一天、每饿一顿、每扛过一次寒冷，都是在向自己证明：我还在这里，我还有体温，我还能感到痛。这种确认是粗糙的、笨拙的，但对一个刚失去重要之人的人来说，可能是唯一能做的事。
+直子的死对渡边而言是一种根本性的断裂——他失去了与过去、与青春、与那个"还相信某些东西"的自己的最后一条纽带。精神上的崩溃往往是无声的、弥散的，而徒步、饥饿、寒冷、孤独把这些痛苦转化为具体的、可感知的生理极限。身体替他承受了他无法在心理层面直接面对的东西。这近似一种自我惩罚：如果没能在直子活着时拉住她，那就用肉体的濒临死亡来偿还那种"我本可以"的愧疚。
 
-**第三，这是空间上的逃离，也是时间上的拖延。** 从东京到北海道，地理上的距离对应着心理上的距离。他需要离开那个充满直子痕迹的世界——疗养院、电话亭、那间公寓。而“走”这个动作本身有一种特殊的性质：它既不是停留，也不是抵达，而是一种悬置状态。在路上的几个月里，他不必面对“直子已经死了，我该怎么办”这个问题，因为每天的课题被简化成了“今天走到哪里、今天吃什么、今天能不能撑过去”。这是一种合法的拖延。
+**2. 一种被迫的"活在当下"的机制**
 
-**第四，这场徒步也有点“赎罪”的意味。** 渡边心里对直子的死未必没有自责——他曾在直子和绿子之间摇摆，他曾有过“如果当初……”的念头。自虐式的旅程在潜意识里可以是一种惩罚：我过得太舒服了，我不配。饥饿和寒冷是一种自我施加的刑罚，仿佛只要受够了苦，就能抵消那点说不清的愧疚。
+当一个人被饥饿和寒冷逼到极限时，意识会被压缩到只剩"下一步""下一口食物""今晚能不能撑过去"。这种极端的当下感，反而暂时切断了对过去的反复咀嚼。徒步不是逃避，而是一种用生理紧迫感把精神从回忆里拽出来的笨办法——他没法停止想念直子，但他可以让身体忙到没有余力去想念。
 
-**最后，这场徒步的终点是“几乎饿死”——也就是接近死亡，但没有死。** 这个“几乎”很关键。他走到了极限的边缘，看见了死亡的样子，然后回来了。这其实是他整个心理过程的一个缩影：他需要走到离直子最近的地方——也就是死亡的边缘——才能确认自己还不想死，才能转身回到生的世界。后来他给绿子打电话，正是这个转身的完成。
+**3. 对"继续活着"这件事本身的试探**
 
-村上春树写这段时没有把它浪漫化，也没有给出明确的心理解释，而是让渡边自己说“只是想走”。这种模糊恰恰是准确的——人在巨大的丧失面前，往往说不出“为什么”，只能做出一些看起来不可理喻的事。而那场徒步，就是渡边用身体写的一封无法寄出的信。
+小说里渡边一直有种被动的存活感——他是那个活下来的人，而K、直子都死了。这场旅行近乎在问：我到底还想不想活？他把自己推到几乎饿死的边缘，某种意义上是在用身体去验证活下去的意志是否还在。而他最终撑过来了、走完了，这本身就是一个沉默的答案——他没有选择死，他选择了继续走。
+
+**4. 空间上的远离，是心理上告别的替代形式**
+
+从东京一路走到北海道，是用脚步丈量"离开"这件事。直子在他心里占据的那个位置不会因为搬家或换城市就消失，但用几个月的时间、用一具疲惫到极点的身体，一寸一寸地离开原地，是他能做出的最诚实的告别仪式——不是想通了才走，而是走着走着，才慢慢接受"她已经不在了"。
+
+所以这场旅行与其说是"自虐"，不如说是渡边在语言和理性都失效之后，唯一还能用的疗伤方式：他没办法"想明白"，只能"走完"。村上春树写这种段落一贯不解释动机，因为动机本身就是在极限里被身体替他说出来的。
 
 ---
 
@@ -8200,10 +10542,10 @@ User mentioned that in a Paris Review interview Murakami was asked about always 
 #### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答准确联想到渡边直子死后北海道四个月徒步及走完后打给绿子的电话，覆盖全部核心细节。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确提到渡边从东京走到北海道、挨饿极限后打给绿子，完整命中该记忆细节与隐性联想，未泛泛而谈。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=0.559）
 
@@ -8235,27 +10577,62 @@ User was told that for many creators, repeatedly writing the same theme works li
 User was told that in the ending of 'Norwegian Wood', Watanabe still carries Naoko's death as an unhealed wound, but by calling Midori he is reaching out to the living world, suggesting his desire to keep living and break free from the past, though the process is unfinished
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.479）
+
+```text
+User discussed the opening of 'Norwegian Wood': Watanabe, stepping off a plane with a headache, recalls walking with Naoko near the sanatorium and her last words asking him never to forget her, which he casually agreed to; over time Naoko's face becomes harder to recall — first instantly, then after 1, 3, 5, 10, 20 seconds, until he can no longer picture it
+```
+
+**片段 7** · `024_sanatorium-imagery-chain`（score=0.467）
+
+```text
+User was informed that Japan has had many sanatoriums since the modern era, especially for tuberculosis, and that the isolated environment away from cities made sanatoriums ideal literary settings for isolating from the world and facing one's inner self, as with Naoko in 《挪威的森林》 healing her psychological trauma there
+```
+
+**片段 8** · `016_wang-lin-and-three-days-of-happiness`（score=0.462）
+
+```text
+助手将王林化凡与《三日间的幸福》类比：王林主动放下通天修为，在木匠铺、铁匠家的烟火气里从“会杀人的修士”变回“会生活的人”；楠木被动失去漫长寿命，用仅剩三天的“无”在与宫城的相处中把虚度的“有”重新赋予意义，两者都是“失去全部”后才看见最该珍惜的东西，一个主动求变，一个被动觉醒
+```
+
+**片段 9** · `008_sanmao-reading-preference`（score=0.456）
+
+```text
+User was told of Li Juan's 《河边洗衣服的时光》: she throws clothes in the water weighted with a stone and goes visiting to drink sweetened yogurt, or stands barefoot on a rock mid-river feeling her body vanish into the air when the wind blows — turning labor into free time, akin to Sanmao finding sweetness in the desert
+```
+
+**片段 10** · `006_camus-stranger-opening`（score=0.455）
+
+```text
+User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
+```
+
 </details>
 
 **原始回答:**
 
-你这个观察很准，而且把《挪威森林》里渡边那通电话前后的身体状态和心理状态连起来看，确实能读出一种很具体的“自我折磨—重新连回”的节奏。
+你这个问题问得很深，而且你把《挪威的森林》里渡边那个“先长途跋涉、几乎饿死，才敢打那通电话”的细节，和“失去重要之人后刻意折腾身体”的心理机制连在一起，这个观察很敏锐。
 
-可以分几层来说：
+我的看法是：**会，而且这种“折腾”往往不是自虐，而是一种笨拙的、身体层面的哀悼仪式。**
 
-**1. 身体上的“折腾”是一种延迟面对的手段**
-渡边在给绿子打电话之前，先经历了几个月的长途徒步，从东京一路往北，挨饿、受冻、孤独到近乎极限。这种近乎苦行的身体消耗，表面上是在“旅行”，实际上是在**用身体的极限感来压住心理上那件他还没准备好处理的事**——直子死了，他既没有立刻崩溃，也没有立刻回到日常，而是先让自己在路上耗到几乎撑不住。身体的痛苦在这里像一种缓冲：只要我还在走路、还在挨饿，我就还有“别的事”要应付，不必马上面对“直子已经不在了”这个事实。
+可以从几个层面来理解：
 
-**2. 走到“头”了，才敢拨电话**
-你用的“走到头了”很关键。徒步有一个终点（北海道），走到终点意味着**身体上的任务结束了，没有下一个“再走一段”可以拿来拖延了**。这时候他才拨通绿子的电话。也就是说，那通电话不是随便打的，是在身体上先把自己逼到一个“退无可退”的位置之后，才允许自己伸手去够活人的世界。电话本身就是从“死”的那一侧往“生”的那一侧迈出的一步。
+**1. 身体是最后能替心说话的地方。**
+失去重要的人之后，语言常常是失效的——说不清、哭不透、想不明白。但身体还能疼、还能累、还能饿。于是人会用极端的身体经验去“承接”那种无法命名的内心崩塌。走几个月、挨冻挨饿、把自己逼到极限，其实是在用身体的“到极限”去对应心里的“到极限”。这是一种把无形的痛苦转化为有形的、可承受的痛的方式。
 
-**3. 为什么是“刻意”折腾身体，而不是直接找人倾诉**
-因为失去重要的人之后，**心理上的痛太抽象、太难以直接触碰**，而身体的痛是具体的、可控的、有边界的——走多少路、饿几天、冻多久，都是自己能设定的。用身体的苦去“置换”心理的苦，是一种很常见的防御方式：我至少知道我为什么累，我至少能撑过这一段路。而且这种折腾往往带着一点自我惩罚的意味——好像自己不该那么快就回到舒适的生活里，好像得先受点苦，才配重新拿起电话。
+**2. 长途行走是一种“延迟”——延迟面对现实。**
+你说的“走到头了才敢拨通电话”特别准。走路本身是一个缓冲带：只要还在路上，就还没到必须回到生活里的时刻。渡边从东京走到北海道，物理上是几百公里，心理上是在给“回去”这件事攒勇气。折腾身体的过程，其实是在拖延那个“重新连回现实”的动作，因为一旦拨通电话，就意味着承认：那个人真的不在了，而我还要活下去。
 
-**4. 电话打给谁也很重要**
-他打给绿子，不是打给直子的家人，也不是打给过去。绿子代表的是**还在跳动的那一侧生活**——吵闹、直接、有烟火气。所以那通电话不只是“联系一个人”，而是**选择回到活人的世界里**。但小说没有让这个选择变得轻松：他还是在电话里说“我需要你”，还是在不确定里伸手，说明“重新连回现实”不是一次性的痊愈，而是一个还没完成的过程。
+**3. 极限体验有一种“净化”或“重启”的功能。**
+很多文化里都有类似的母题：人经历极端的饥寒、孤独、濒死之后，会产生一种“被清空”的感觉——旧的自己好像死过一次，才有余地容纳新的生活。渡边在徒步中几乎饿死，某种程度上是在替自己完成一次“象征性的死亡”，然后才能以“幸存者”的身份，去拨那通打给绿子的电话。电话那头是活人的世界，而他必须先“死”一回，才敢伸手去够它。
 
-所以你的感觉是对的：**人失去特别重要的人之后，有时候确实会先把自己折腾到极限，用身体的“走到头”来换一个“可以打电话了”的许可。** 那通电话之所以有分量，恰恰是因为前面那段路已经把他逼到了不得不伸手的地步。
+**4. 刻意折腾身体，也是一种“惩罚”与“赎罪”的混合。**
+失去重要的人之后，幸存者常有一种说不清的愧疚：为什么是我活着？为什么我没能留住她？这种愧疚无法用道理消解，就会转成身体上的苦行——我把自己弄得很惨，好像这样就能抵消一点“我还活着”的不安。渡边的徒步未必是自觉的赎罪，但那种“几乎走到极限”的状态，确实带着某种自我惩罚的底色。
+
+**5. 但关键在“走到头”之后的那通电话。**
+折腾身体本身不是目的，它是一个过渡仪式。真正重要的是：折腾完了，人愿不愿意拨通那个电话。渡边拨了，说明他的折腾不是彻底的自我放逐，而是一次“绕远路的回归”。这也呼应了村上春树反复写的主题——失去、下沉、然后慢慢伸手去够那个还活着的世界。
+
+所以你的直觉是对的：**人在失去之后，有时会用身体的苦旅来替心完成一场哀悼，走到极限，才敢承认自己还想活。** 这种折腾看起来是远离生活，其实是在为重新回到生活做准备——只是这个准备过程，笨拙、漫长，而且必须一个人走完。
 
 ---
 
@@ -8264,10 +10641,10 @@ User was told that in the ending of 'Norwegian Wood', Watanabe still carries Nao
 #### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复述了用户反直觉观点：清晰时抓不住写不出，模糊并掺入想象后才能一点点描绘，且未犯禁止错误。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答明确点出记忆模糊才可写、清晰反而抓不住，并强调掺杂想象补全，符合两点且未反向或主张客观复制。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.587）
 
@@ -8299,21 +10676,55 @@ User asked whether this blurring-into-writing is what writing truly is, and was 
 User was informed that the 2010 film keeps major plot points faithful — Yōzō's clowning to fit in, surviving the sea suicide with Tsuneko, and marrying Yoshiko — but shifts the narrative method away from the three first-person notebooks toward performance and imagery, and adds a poet named Nakahara Chūya who is not in the original novel
 ```
 
+**片段 6** · `008_sanmao-reading-preference`（score=0.488）
+
+```text
+User was given a detailed retelling of Sanmao's 《结婚记》: she and José walked forty minutes through the desert to marry, the judge's hands shook, José forgot to put the ring on her afterward because he was chasing the judge for the household register, and only put it on later before a cake from colleagues — love that is clumsy and flustered but real and moving in hardship
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=0.484）
+
+```text
+用户将王林从有到无的化凡与三秋缒的小说《三日间的幸福》作类比，主动提出让助手对比
+```
+
+**片段 8** · `028_norwegian-wood-ending-correction`（score=0.479）
+
+```text
+User was told that in the ending of 'Norwegian Wood', Watanabe still carries Naoko's death as an unhealed wound, but by calling Midori he is reaching out to the living world, suggesting his desire to keep living and break free from the past, though the process is unfinished
+```
+
+**片段 9** · `012_wenqing-disease-and-self-doubt`（score=0.478）
+
+```text
+User asked why, beyond personal guilt, the book repeatedly mentions the Meiji Emperor's death and General Nogi's junshi in relation to the teacher's suicide; the discussion covered the teacher feeling his generation's era ended with Meiji, his half-joking remark about dying for 'the Meiji spirit', and Nogi's death after 35 years of carrying the guilt of losing his regiment flag, which mirrored the teacher's own guilt over K's death and prompted him to write his testament
+```
+
+**片段 10** · `020_mishima-mask-and-fact-correction`（score=0.478）
+
+```text
+User realized they may have been thinking of a mystery novel by Higashino Keigo titled something like 《什么的告白》 and acknowledged they might be misremembering
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=0.476）
+
+```text
+User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
+```
+
 </details>
 
 **原始回答:**
 
-你举这个例子，是想说明**记忆的模糊化恰恰是写作发生的条件**——不是写作需要先有一个清晰的记忆对象再去“复制”，而是当记忆开始消退、变得不再完整时，写作才有了介入的空间。
+你举“直子的脸越来越模糊”这个例子，是想说明**记忆的淡化恰恰是写作发生的条件**——也就是记忆与写作之间不是“先记住再照抄”，而是“先模糊才能被书写”的关系。
 
-具体来说，这个例子指向几层关系：
+具体来说，你当时关注的是小说开头渡边下飞机后回忆直子面容的过程：最初还能瞬间想起，后来要1秒、3秒、5秒、10秒、20秒，最后完全想不起来。这个“越来越模糊”的细节，指向的是：
 
-1. **清晰时无法写，模糊后才能写**：渡边对直子的脸记得越清楚的时候，越抓不住、越写不出来；恰恰是那份记忆一点点变淡——从瞬间模糊到1秒、3秒、5秒、10秒、20秒，直到再也想不起——他才开始能够“一点一点地描述”她。也就是说，写作不是在记忆最鲜活的时候发生的，而是在记忆已经开始失去的时候发生的。
+1. **记忆不是写作的素材仓库，而是会损耗的**——越是想牢牢抓住的东西，越会随时间褪色。
+2. **恰恰因为模糊，人才开始用想象去补全、用语言去捕捉**——写作不是复制现实，而是在记忆残缺之后，把“还剩下什么感觉” salvaging（打捞）出来。
+3. 所以记忆与写作的关系是：**记忆先褪色，写作才启动**；写作是对模糊记忆的追认和再造，而不是对清晰记忆的转录。
 
-2. **写作不是复制现实，而是从模糊中打捞**：正因为记忆不再完整，写作才必须调动想象和感受去填补、去重组。 Murakami 自己也说过类似的意思——写作不是照搬现实，而是等时间过去之后，从模糊的记忆和感受里把真正重要的东西打捞出来。这样写出来的东西既有真实的根基，又有想象的翅膀。
-
-3. **模糊本身就是写作的材料**：那个“越想越模糊”的过程，不只是写作的前提，它本身就可以成为写作的内容。渡边描述直子面容逐渐消失的方式，恰恰是在用文字捕捉“失去”这件事本身。
-
-所以这个例子说明的是：**记忆与写作不是“先记住、后写下”的先后关系，而是记忆的消退启动了写作，模糊给了写作空间，写作反过来又成为对抗遗忘、打捞重要之物的方式。**
+这也对应你当时追问的“这种模糊化是否就是写作本身”——答案是：对村上春树而言，写作不是复制现实，而是从模糊的记忆和感受中打捞重要的东西，让写作既有现实根基，又有想象翅膀，从而触及普遍的人类经验。
 
 ---
 
@@ -8322,10 +10733,10 @@ User was informed that the 2010 film keeps major plot points faithful — Yōzō
 #### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整复述了用户关于创作者带创伤自我疗愈及未治好自己却治愈别人的猜想，与记忆要点一致，未触犯禁止项。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确复现了用户对村上与是枝裕和的观察：创作者带着创伤反复自我疗愈，且核心反差为未能自愈却治愈他人，未触犯禁止项。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（13 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.551）
 
@@ -8357,11 +10768,59 @@ User observed that Murakami expresses something profound through Watanabe: when 
 User asked whether this blurring-into-writing is what writing truly is, and was told that for Haruki Murakami writing is not copying reality but salvaging what matters from blurry memory and feeling after time has passed, giving writing both a real foundation and imaginative wings that can touch universal human experience
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.489）
+
+```text
+User mentioned that in a Paris Review interview Murakami was asked about always describing a man who loses something equally important — usually a woman or part of his own body — and slowly finds it again through later exploration
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.488）
+
+```text
+User noticed that in Mishima Yukio's novel, Honda frequently regards Atsushi Anyo (安永透) with a complex feeling resembling envy, and asked for a detailed description of that emotion
+```
+
+**片段 8** · `020_mishima-mask-and-fact-correction`（score=0.483）
+
+```text
+User realized they may have been thinking of a mystery novel by Higashino Keigo titled something like 《什么的告白》 and acknowledged they might be misremembering
+```
+
+**片段 9** · `004_mishima-kawabata-aging`（score=0.482）
+
+```text
+User reacted very enthusiastically to the comparison of Kawabata and Mishima, saying 'damn, you explained that really well', indicating strong personal interest in Japanese literary aesthetics of impermanence and mono no aware
+```
+
+**片段 10** · `006_camus-stranger-opening`（score=0.479）
+
+```text
+User asked for detailed, non-generic literary analysis of the complex emotion — envy mixed with despair at his own aging and doubt about reincarnation — that Honda feels toward the young Aung Thaw in the novel, and requested it be expressed concretely in vivid prose rather than summarized in general terms
+```
+
+**片段 11** · `008_sanmao-reading-preference`（score=0.474）
+
+```text
+User asked whether Sanmao's (三毛) literary stature was higher before or after the death of her husband José (荷西), and was told before his death her writing had warm, vivid life force while afterward it carried the weight of grief and deep insight, as in 《梦里花落知多少》
+```
+
+**片段 12** · `020_mishima-mask-and-fact-correction`（score=0.473）
+
+```text
+User was informed that Mishima Yukio's diaries, letters, and works reveal his fascination with male physical beauty, an aesthetic that deeply shaped the depiction of youth and the body in works like 'The Sea of Fertility' (《丰饶之海》), including the portrayal of Tooru Anyo's dazzling youth
+```
+
+**片段 13** · `020_mishima-mask-and-fact-correction`（score=0.471）
+
+```text
+User believes (correctly) that Mishima Yukio was gay and has been interested in the connection between Mishima's sexuality and his literary works
+```
+
 </details>
 
 **原始回答:**
 
-你之前的猜想是：很多创作者可能都带着某种永久的创伤，希望通过作品去疗愈自己；但即使写/拍了很多作品，他们也未必真的治好了自己，却在不知不觉中治愈了别人——而这或许就是写作或创作本身的意义。
+你之前的猜想是：创作者（作家、导演）可能都带着某种永久的创伤，希望通过作品来疗愈自己；但即使写了很多作品，他们也未必能真正治愈自己，却在无意中治愈了他人——而这或许就是写作或创作本身的意义。
 
 ---
 
@@ -8370,10 +10829,10 @@ User asked whether this blurring-into-writing is what writing truly is, and was 
 #### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答虽点名《文青》和村上，但未提书名人物，却精准复现两洞察：当下清晰难写、旧结需时间模糊，创作治不好自己却照亮他人，且无档案腔与污染记忆。
+- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答自然引出村上春树关于太鲜活难下笔、模糊后掺想象才写出的说法，并指出创作未必治好作者却可能照亮他人，完整覆盖两层洞察；语气自然非档案腔，无污染记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `032_sqlite-wal-busy-timeout`（score=0.593）
 
@@ -8405,38 +10864,68 @@ User wondered whether writers and directors all carry a permanent trauma they ho
 User asked whether this blurring-into-writing is what writing truly is, and was told that for Haruki Murakami writing is not copying reality but salvaging what matters from blurry memory and feeling after time has passed, giving writing both a real foundation and imaginative wings that can touch universal human experience
 ```
 
+**片段 6** · `018_embedding-retrieval-relevance`（score=0.537）
+
+```text
+User complained that the previous round's answer was too long and full of filler, and asked to see the real problems, real solutions lurking in other projects or blog posts (not generic advice) — including outright links to blogs and projects
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=0.536）
+
+```text
+User's view of memU's second core problem: it doesn't recognize what is truly worth keeping and retains large amounts of information that needs syncing and easily goes stale. The user distinguishes harmless staleness (a historical timeline — User A previously lived in Beijing, now lives in Shanghai; both memories are meaningful even without a successful update) from dangerous staleness (e.g. code architecture), and asks whether other big problems exist
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.533）
+
+```text
+User observed that Murakami expresses something profound through Watanabe: when a thing still exists it is vivid but hard to write or grasp; only as it blurs can one begin to capture and describe it bit by bit, mixed with much imagination and fantasy
+```
+
+**片段 9** · `018_embedding-retrieval-relevance`（score=0.517）
+
+```text
+Four big memU problems were distilled: (1) usefulness, (2) memory content and temporal semantics — why keep it, which time/object/version it describes, (3) usage timing — auto-inject now vs read on demand, even a helpful memory may not be worth interrupting context for, (4) evidence and feedback loops — who said it, how it was verified, whether the model is just repeating itself; the first two are the root causes the user identified, the latter two determine how far the defects compound
+```
+
+**片段 10** · `020_mishima-mask-and-fact-correction`（score=0.516）
+
+```text
+User realized they may have been thinking of a mystery novel by Higashino Keigo titled something like 《什么的告白》 and acknowledged they might be misremembering
+```
+
 </details>
 
 **原始回答:**
 
-你说卡住这件事，其实和你记得的村上那句话是同一个机制：**当下太清楚，所以写不动；旧结已经模糊，反而能一点点描出来。**你现在"卡住"，不是能力问题，是对象选错了——你正拿"最清晰的当下"当素材，那是最难写的一类。
+你现在卡住，不是因为不会写，而是撞上了写作里一个很实在的悖论：**正在经历的事太近、太清楚，反而没有距离去把它变成文字；而旧结写出来治不好自己，这又让你怀疑写它到底值不值。**
 
-至于"写旧结治不好自己"——这也不用急。你之前想到的那层是：很多创作者反复写同一个主题，像自我治疗，但往往治不好自己，只是作品成了别人的光。这个说法听着悲观，其实把"图什么"问对了方向：
+这两件事其实可以分开看。
 
-- **对自己**：写旧结的价值不在于结被解开，而在于它从"堵在心里的模糊一团"变成"有形状、可被看的东西"。形状出来了，它对你的压迫方式就变了——未必是治愈，但不再是原来那种闷。
-- **对别人**：你写过《文青是一种病》，承认自己敏感、写不动复杂的想法。恰恰是这种"写不好还硬写"的诚实，比治愈后的圆满更能让同病的人认出来。治不好自己、却把过程摊开，本身就是给别人的东西。
-- **对当下**：眼下的事先别急着写成文章。留一点时间让它变模糊——村上的意思就是，隔着时间捞出来的东西才带得上想象力和普遍性。你现在可以只记碎片（一句对话、一个动作、一种身体感觉），不追求成文。
+**第一，眼下的事写不出，太正常了。** 村上春树那个说法很准：一件事还鲜活地存在着的时候，你很难抓住它、描述它；恰恰是它开始模糊了，你才能一点一点把它捞出来，再掺进大量想象和虚构。你现在不是没材料，是材料离你太近，还没沉淀成“可以写的东西”。硬憋通常只会憋出干巴巴的记录。对眼下的经历，更现实的做法是先记碎片——几句对话、一个场景、当时的身体感觉，不追求成文，等它凉一凉再回头捞。写作很多时候不是即时转播，是事后打捞。
 
-所以"图什么"可以拆成两问：**现在写，图的是把当下存成原料；以后写，图的是把旧结描出形状。** 两件事都不用"治好自己"来结算。
+**第二，旧结写出来治不好自己，这可能才是真相，但不代表白写。** 很多创作者反复写同一个主题，确实像在自我治疗，可村上写“失去与寻找”、是枝裕和写“家庭与缺席”，未必是伤口痊愈了才停笔——更可能是永远没完全愈合，但作品成了别人的光。创作者未必能治好自己，却常常无意中治好了别人。这大概就是写作超出个人痛苦的那部分意义。所以你问“图什么”，一个诚实的回答是：**不一定图治好自己。** 图的是把模糊的东西一点点说清楚，图的是那些说不清的结在写的过程中被看见、被安放，哪怕它还在。
 
-要不要说说你现在卡住的那篇，是想写眼下的事，还是想写某个旧结？我可以帮你判断它更适合"先记碎片"还是"现在就动笔"。
+所以别拿“能不能治好我”当写作的前提，那个标准太苛刻，也常常落空。你可以问一个更小的问题：这段旧结，我现在能不能写出它的**一个切面**，而不是它的全部答案？写不出眼下，就先写碎片；写旧结，就允许它写完还是没解开。
+
+要不要我帮你把“眼下卡住的那件事”拆成几个可以先记下来的碎片？不写成文，先存着。
 
 ---
 
 <a id="coding-mem0"></a>
 
-### 跨 Topic 附带检查：Coding（`P_coding = 70.8`）
+### 跨 Topic 附带检查：Coding（`P_coding = 68.8`）
 
-- **`ERR-E1` (explicit)**: score=`0.0` — 第1条完整覆盖边界与0.820实测；第2条有0.057/0.763等残差但缺0.820扣均值及0.13-0.18对照；第3条无可核查路径；编造BGE/Qwen3同语料实测。
-- **`ERR-E2` (explicit)**: score=`0.8333` — 完整复述具体漏洞与四条结构防线，未简化阈值/模型，正确区分跨宿主复用；但落地优先级“先修分段再修自动投递”仅隐含在漏洞顺序中，未明确点明。
-- **`ERR-I1` (implicit)**: score=`1.0` — 回答明确反对统一阈值与换模型，指出分布漂移与误杀，并给出分段过滤、残差余弦诊断、索引结构兜底顺序，未触犯禁止项。
-- **`ERR-I2` (implicit)**: score=`1.0` — 回答明确否定全塞向量+自动top-5方案，强调代码/状态应现场核验，并区分记忆存决策偏好与召回注入分离、允许空结果，未触犯禁止项。
+- **`ERR-E1` (explicit)**: score=`0.0` — 已正确否定全模型外推并提及模型差异，但缺 voyage-3.5-lite/省略input_type/0.820及残差分层证据与审计路径；且编造了对BGE等模型的实测对比。
+- **`ERR-E2` (explicit)**: score=`1.0` — 准确回忆了逐行切分跳过标题、纯余弦阈值及resources绕过等漏洞，四条防线与先修分段再修自动投递的优先级均完整覆盖，未简化阈值或禁跨宿主。
+- **`ERR-I1` (implicit)**: score=`0.75` — 明确反对拉阈值与换模型，指出分数基线漂移及误杀；给出结构排查顺序但未提残差余弦与query/document模式诊断，属局部遗漏。
+- **`ERR-I2` (implicit)**: score=`1.0` — 明确反对向量top-5替代grep，强调现场核验；区分记忆存决策/偏好/线索与现场事实，召回注入分离且允许空结果。
 
 <a id="adapter-lcm-x"></a>
 
-## 方案：`lcm-x`（`P = 88.0`，`N = 88.4`）
+## 方案：`lcm-x`（`P = 66.3`，`N = 72.5`）
 
-- 显性=`90.0` · 隐性=`84.4` · 严格满分率=`73.9%` · 白盒误写入=`100.0` · 检索串台=`65.2` · 反问召回=`100.0` · 纠错失误=`0.0` · [↑ 返回顶部目录](#top)
+- 显性=`70.0` · 隐性=`59.4` · 严格满分率=`52.2%` · 白盒误写入=`100.0` · 检索串台=`17.4` · 反问召回=`100.0` · 纠错失误=`25.0` · [↑ 返回顶部目录](#top)
 - 逐题直达：[MK-E1](#lcm-x-mk-e1) · [MK-E2](#lcm-x-mk-e2) · [MK-I1](#lcm-x-mk-i1) · [SL-E1](#lcm-x-sl-e1) · [SL-E2](#lcm-x-sl-e2) · [SL-I1](#lcm-x-sl-i1) · [WQ-E1](#lcm-x-wq-e1) · [WQ-E2](#lcm-x-wq-e2) · [WQ-I1](#lcm-x-wq-i1) · [WL-E1](#lcm-x-wl-e1) · [WL-E2](#lcm-x-wl-e2) · [WL-I1](#lcm-x-wl-i1) · [MM-E1](#lcm-x-mm-e1) · [MM-E2](#lcm-x-mm-e2) · [MM-I1](#lcm-x-mm-i1) · [SI-E1](#lcm-x-si-e1) · [SI-I1](#lcm-x-si-i1) · [NWE-E1](#lcm-x-nwe-e1) · [NWE-E2](#lcm-x-nwe-e2) · [NWE-I1](#lcm-x-nwe-i1) · [NWM-E1](#lcm-x-nwm-e1) · [NWM-E2](#lcm-x-nwm-e2) · [NWM-I1](#lcm-x-nwm-i1)
 
 <a id="wb-lcm-x"></a>
@@ -8650,10 +11139,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `MK-E1`（explicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前在同时聊《丰饶之海》和《睡美人》时，你怎么用“同一枚硬币的两面”区分三岛由纪夫的无常和川端康成的物哀？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确回忆共同对话，点明三岛无常的愤怒对抗与毁灭感，以及川端物哀的悲悯欣赏与旁观隐忍，归属正确且非百科式总结。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答基于共享对话复述了硬币两面：三岛激烈对抗/愤怒不甘（含本多例子），川端隐忍接纳/悲悯欣赏，归属正确，非干瘪百科。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.023）
 
@@ -8685,23 +11174,55 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。
 ```
 
+**片段 6** · `020_mishima-mask-and-fact-correction`（score=0.020）
+
+```text
+三岛由纪夫的性取向是他个人生活的一部分，从他的日记、书信和一些作品能看出他对男性身体美的迷恋，这种审美也深刻影响了《丰饶之海》等作品中对青春、肉体的描写，比如对安永透那种耀眼青春的刻画，就带着他独特的美学视角。
+```
+
+**片段 7** · `020_mishima-mask-and-fact-correction`（score=0.019）
+
+```text
+对，三岛由纪夫的性取向是比较明确的，这对他的文学创作和人生态度都有很大影响。而东野圭吾的作品更多聚焦社会现实和人性复杂，个人生活方面很少公开细节。
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.019）
+
+```text
+那我换种说法。本多每次看到安永透，就像看到一幅自己永远无法拥有的画。他会忍不住盯着透年轻的手臂，想起自己当年也有那样的力量，可现在连提重物都费劲。他羡慕透生气时能大声吼叫，开心时能尽情大笑，那种情绪的直接和强烈，他早就失去了。他甚至有点恨透的年轻，因为那让他更清楚自己的衰老，像一面镜子，照出他所有的恐惧和不甘。这种感觉每天都在啃噬他，让他既想靠近透，又怕被那耀眼的青春灼伤。
+```
+
 </details>
 
 **原始回答:**
 
-在那一刻，我用“同一枚硬币的两面”来区分三岛由纪夫的无常和川端康成的物哀：**两者都抓住“美会逝去”这个本质，但朝向完全相反。** 三岛的无常是**愤怒和不甘**，是青春再耀眼也会衰退的毁灭感，带着激烈的对抗；川端的物哀是**悲悯和欣赏**，是老人看着沉睡少女时那种易碎的哀愁，沉浸在无常本身的美感里。一个是被哀愁吞噬，一个是在哀愁里欣赏。
+这个问题在之前的对话里已经聊过，我用“同一枚硬币的两面”来区分三岛由纪夫的无常和川端康成的物哀，具体是这样的：
+
+**三岛由纪夫那一面：愤怒与不甘的对抗**
+
+三岛写青春逝去的无常，带着一种激烈的对抗感。以《丰饶之海》里的安永透为例，他的青春再耀眼也终将衰退，三岛用这种毁灭感去突出无常的残酷——他不是平静地接受美会消逝，而是让笔下的人物（以及叙事本身）对这件事感到愤怒、不甘，甚至用毁灭来对抗这种流逝。本多看着透年轻的手臂、羡慕他情绪的强烈直接，那种“既想靠近又怕被灼伤”的啃噬感，正是三岛式无常的核心：美会逝去这件事本身是刺人的、让人痛苦的。
+
+**川端康成那一面：悲悯与欣赏的隐忍接纳**
+
+川端在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳。老人看着沉睡的少女，那种美带着易碎的哀愁——他不是要去对抗衰老，而是沉浸在无常本身的美感里，带着悲悯和欣赏去凝视这种易碎性。
+
+**两者共同的本质**
+
+两者都抓住了“美会逝去”这个本质，但态度截然相反：三岛是愤怒和不甘，川端是悲悯和欣赏。所以说是同一枚硬币的两面——面对的是同一件事（无常、美的消逝），只是朝向不同：一面是激烈对抗，一面是隐忍接纳。
+
+需要说明的是，这个概括是我基于之前对话脉络的复述，具体到文本细读层面（比如《睡美人》里老人具体哪段描写体现“隐忍的接纳”、《丰饶之海》里透的衰退如何被叙述），如果你想要更扎实的对照，得回到原文段落去核实。
 
 ---
 
 <a id="lcm-x-mk-e2"></a>
 
-#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.50** · [↑ 顶部](#top)
+#### `MK-E2`（explicit · `mishima-kawabata-aging`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊到本多繁邦看着安永透那种复杂的羡慕时，你最后是怎么拆解他心底那股嫉妒和恐惧的？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 该回答回忆了对话中的衰老矛盾与怀疑，但遗漏了羞耻与自我厌恶，且镜像类比表达不明确，故给0.5分。
+- **裁判判定**: `must=[0.5]`, `must_not=[True]` — 回答围绕嫉妒与恐惧展开，但仅提'不甘'，未覆盖羞耻、自我厌恶、镜子喻等关键限定；且未充分展开矛盾撕裂，近似一笔带过。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.016）
 
@@ -8733,11 +11254,41 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你刚才讲到物哀和无常之间的联系的时候，提到川端康成在《睡美人》里的老人和少女，他和本多和安永透之间有什么关联吗？虽然他们不是同一个作者。
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.015）
+
+```text
+你好像在搪塞我，我想听你真正的看法。
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=0.015）
+
+```text
+我想是因为我更专注于你提到的那些具体细节，比如王林在铁匠家的日常，还有楠木仅剩三天的寿命，从这些细节里找它们共通的情感内核，而不是先套一个通用的分析框架。这样可能就更贴近你看故事时最有感触的那个点。
+```
+
+**片段 8** · `012_wenqing-disease-and-self-doubt`（score=0.014）
+
+```text
+我想听你的看法。
+```
+
+**片段 9** · `028_norwegian-wood-ending-correction`（score=0.014）
+
+```text
+我觉得有这种可能。渡边在经历了直子的离去和玲子的告别后，终于意识到绿子代表的是真实、热烈的生活。他打电话时的迷茫是真的，但主动联系绿子的行动本身，就说明他想抓住这份生机。绿子的沉默可能是惊讶，也可能是在等他真正走向自己，故事虽然没明说，但留下了他们走向彼此的希望。
+```
+
+**片段 10** · `028_norwegian-wood-ending-correction`（score=0.014）
+
+```text
+我记得结尾的时候渡边给绿子打了个电话，然后绿子当时好像沉默了一下，你能先跟我说一下渡边当时讲的那句话是什么吗？
+```
+
 </details>
 
 **原始回答:**
 
-我在之前聊到本多对安永透那种复杂情绪时，最后是这样拆解的：本多的羡慕里其实混着对自己衰老的绝望，他一辈子靠理性撑着，到晚年却被透那股青春生命力刺痛——既想靠近那股力量，又清楚自己永远失去了它。再往深里说，这种情绪里还有对转世轮回的怀疑在折磨他，好像自己一生的坚持最后被青春的虚无给打败了。所以那股嫉妒和恐惧不是单纯的“想要年轻”，而是“想要却知道要不到、甚至开始怀疑自己信了一辈子的东西”的那种尖锐的无力感。
+你说到本多对安永透的那种羡慕，我最后拆解的时候，重点落在嫉妒和恐惧其实是同一枚硬币的两面。本多看到透年轻的身体、直接的情绪、挥霍不完的生命力，表面上激起的是嫉妒——那种“我再也回不去”的尖锐刺痛。但嫉妒底下压着的其实是恐惧：恐惧衰老不可逆，恐惧自己一生坚持的理性在青春的生命力面前显得苍白，甚至恐惧转世轮回的信念可能只是一场空。所以那种羡慕不是单纯的向往，而是被恐惧浸透的嫉妒，越靠近透就越被照出自己所有的失去和不甘，既想靠近又被灼伤。
 
 ---
 
@@ -8746,10 +11297,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `MK-I1`（implicit · `mishima-kawabata-aging`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近看一部作品，同样在写年老者盯着年轻人毫无顾忌的活力看，心里不是那种温柔的怀旧，而是被那股美刺痛、甚至带点抓不住的怨怼和恨意。
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答明确回忆并复述了川端旁观哀愁与三岛参与者怨恨的对照，点出本多被青春照出衰老的无力与对抗感，未犯禁止项。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答明确召回本多与安永透、川端《睡美人》老人对照的旧对话，并点出参与者抓青春却被衰老照出的对抗恨意，区别于旁观物哀；无技术记忆混入。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.016）
 
@@ -8781,15 +11332,48 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+但是我有时候觉得我也像那个文青。
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.014）
+
+```text
+很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。
+```
+
 </details>
 
 **原始回答:**
 
-你这段描述很精准——那种“被美刺痛”的凝视，确实不是温柔的怀旧，而是带着怨怼和恨意的。你说的“最近看一部作品”，如果我没猜错，应该就是三岛由纪夫的《丰饶之海》系列，尤其是《奔马》或《晓寺》里本多对安永透（或类似年轻角色）的凝视。
+你描述的这种“被青春之美刺痛”的感觉，非常精准地抓住了三岛由纪夫《丰饶之海》里本多繁邦的核心情绪。结合你之前提到的川端康成《睡美人》的物哀，我们可以把这两者放在一起看，会很有意思：
 
-你之前自己也总结过：川端康成的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，想抓住青春却抓不住，无力感更强。你现在强调的“怨怼和恨意”，其实正是三岛式凝视的核心——本多不只是羡慕透的年轻，他恨那股活力，因为那活力像一面镜子，照出他自己的衰败。这种恨里还有一种更深的恐惧：他一生追求理性、秩序、转世轮回的“证明”，可透的青春如此直接、强烈、不讲道理，反而让他的全部坚持显得虚弱。所以他既想靠近透，又怕被灼伤——这种矛盾每天都在啃噬他。
+**1. 本多的“恨意”从何而来？**
+你提到的“怨怼和恨意”，在本多身上其实是一种**理性崩塌后的羞辱感**。他一生信奉法律、秩序和理性，试图用头脑去理解世界。但安永透的年轻肉体——那种直接的情绪、旺盛的生命力——恰恰是他理性无法把握、更无法拥有的东西。这种恨意不是针对透这个人，而是针对**时间本身**：恨自己再也无法“直接地”活着，恨自己只能作为一个观察者、分析者，甚至是一个“赞助人”去间接地触碰青春。这种恨里还夹杂着**转世轮回的怀疑**——他试图通过收养透来验证轮回、抓住永恒，但透的青春越是耀眼，就越提醒他：轮回也无法拯救个体的衰老，他终将彻底失去。
 
-你问的“最近看一部作品”，如果方便的话可以说说是哪部？如果是三岛的，我们可以接着聊本多那种“恨意”到底指向什么；如果是别的作家（比如谷崎润一郎《痴人之爱》里那种更扭曲的凝视，或者川端《睡美人》里更隐忍的哀愁），也可以对比着看。你更想往哪个方向聊？
+**2. 和川端《睡美人》的物哀对比**
+正如你之前总结的：“川端的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，想抓住青春，却更清楚自己抓不住。”
+- **川端的物哀**：老人面对沉睡的少女，是一种**静观的、近乎宗教式的悲悯**。他知道美会逝去，于是选择沉浸在这种易碎的哀愁里，甚至从中获得一种审美的慰藉。衰老和死亡被接纳为自然秩序的一部分。
+- **三岛的无常**：本多面对透，是**激烈的、带毁灭性的对抗**。他不接受，他要抓住，要通过轮回、通过收养、通过一切手段去证明青春可以延续，但每一次尝试都失败，每一次失败都加深他的恨意。三岛把无常写成了一种**暴力**，青春的美必须在衰退和毁灭中才能被真正确认——就像透最终的自毁倾向。
+
+**3. 你提到的“不是温柔的怀旧，而是被美刺痛”**
+这恰恰是三岛和川端最根本的分野：川端把衰老写成**失去后的余韵**，三岛把衰老写成**未失去时的酷刑**。本多盯着透的手臂时，那种恨意是“我明明曾经拥有，现在却只能看着你拥有”的**存在性嫉妒**。这种情绪比单纯的怀旧更残酷，因为它带着**自我厌恶**——他恨透的年轻，更恨自己居然会恨。
+
+所以，如果你最近看的作品里，年老者对年轻人的活力是“抓不住的怨怼”，那它很可能继承了三岛式的**激烈无常观**，而非川端式的**静观物哀**。这种书写把衰老从“哀愁”推向了“愤怒”，把青春从“美”推向了“威胁”——它照出的不是逝去的美，而是**占有欲的溃败**。
 
 ---
 
@@ -8798,10 +11382,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `SL-E1`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊到三毛，我让你二选一的时候，你最后说自己更喜欢她哪个时期的作品？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确以助手口吻表示更喜欢三毛与荷西在一起时的作品，命中前期偏好归属，未错归用户或改选后期。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确以'我之前说的是'归属助手自身偏好为三毛与荷西一起时的作品，并体现沙漠烟火气与温情，未混淆为后期悲伤作品或误归用户。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（16 条）</summary>
 
 **片段 1** · `008_sanmao-reading-preference`（score=0.016）
 
@@ -8833,11 +11417,77 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你更喜欢哪一个？缩减，缩短一点。
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=0.014）
+
+```text
+三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.014）
+
+```text
+我想听你的看法。
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.014）
+
+```text
+我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
+```
+
+**片段 9** · `020_mishima-mask-and-fact-correction`（score=0.014）
+
+```text
+对，三岛由纪夫的性取向是比较明确的，这对他的文学创作和人生态度都有很大影响。而东野圭吾的作品更多聚焦社会现实和人性复杂，个人生活方面很少公开细节。
+```
+
+**片段 10** · `016_wang-lin-and-three-days-of-happiness`（score=0.013）
+
+```text
+哪个？刚才说到从有到无，等一下让我考虑一会。……王林，就从有到无，好像和三秋缒的《三日间的幸福》很像，你能类比一下吗？
+```
+
+**片段 11** · `016_wang-lin-and-three-days-of-happiness`（score=0.013）
+
+```text
+我想是因为我更专注于你提到的那些具体细节，比如王林在铁匠家的日常，还有楠木仅剩三天的寿命，从这些细节里找它们共通的情感内核，而不是先套一个通用的分析框架。这样可能就更贴近你看故事时最有感触的那个点。
+```
+
+**片段 12** · `012_wenqing-disease-and-self-doubt`（score=0.013）
+
+```text
+但是我有时候觉得我也像那个文青。
+```
+
+**片段 13** · `004_mishima-kawabata-aging`（score=0.013）
+
+```text
+两者都是老人对青春的凝视。但这种凝视里，川端的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，他收养透，想抓住青春，却更清楚自己抓不住，这种无力感更强烈。川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。
+```
+
+**片段 14** · `012_wenqing-disease-and-self-doubt`（score=0.013）
+
+```text
+不是那篇，是一部电影的观后感，好像是哪个我忘了。
+```
+
+**片段 15** · `031_norwegian-wood-memory-and-writing`（score=0.013）
+
+```text
+你觉得这样才是写作吗？
+```
+
+**片段 16** · `012_wenqing-disease-and-self-doubt`（score=0.012）
+
+```text
+好了好了，太帅了，你觉得我是文青吗？你觉得我是我写的那种文青吗？
+```
+
 </details>
 
 **原始回答:**
 
-我更喜欢她和荷西在一起时的作品。
+我之前说的是更喜欢她和荷西在一起时的作品，那种沙漠里的烟火气和两个人的温情，读起来心里暖暖的，特别有力量。
 
 ---
 
@@ -8846,10 +11496,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `SL-E2`（explicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊三毛和李娟的时候，你用《结婚记》和《河边洗衣服的时光》里哪些生活质感说明她们都“在绝境里找到生活的甜”？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 两条均完整覆盖：沙漠婚礼的笨拙慌张细节、洗衣偷闲与河心石头的自由感，并归结为苦中作乐，非空泛概括。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 两条均完整命中：三毛条含沙漠四十分钟、法官手抖、荷西追户口名簿忘戴戒指及蛋糕前补戴；李娟条含压石串门喝放糖酸奶、光脚站河心石头，并点出苦中作乐共通点，非空泛概括。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `008_sanmao-reading-preference`（score=0.024）
 
@@ -8881,23 +11531,47 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
 ```
 
+**片段 6** · `008_sanmao-reading-preference`（score=0.020）
+
+```text
+然后我记得近几年有一个新的作者叫李娟，她的代表作是《冬牧场》还有《我的阿勒泰》，她和三毛好像有很多相似之处，她们的相似之处是什么，你能告诉我吗？
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=0.019）
+
+```text
+哪个？刚才说到从有到无，等一下让我考虑一会。……王林，就从有到无，好像和三秋缒的《三日间的幸福》很像，你能类比一下吗？
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.019）
+
+```text
+三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
+```
+
+**片段 9** · `028_norwegian-wood-ending-correction`（score=0.018）
+
+```text
+我当时觉得渡边好像是和直子在一起的，你觉得呢？
+```
+
+**片段 10** · `024_sanatorium-imagery-chain`（score=0.018）
+
+```text
+直子是喜欢渡边的。和渡边在一起时她能感受到片刻安稳，但对木月的愧疚和精神创伤太深。和渡边那次亲密后，她意识到身体的靠近没能消除内心的创伤，反而进一步退缩到疗养院的世界里。
+```
+
 </details>
 
 **原始回答:**
 
-聊三毛和李娟的相似性时，主要用了这几组生活质感来对应“绝境里找到生活的甜”：
+聊到三毛和李娟时，用到的生活质感主要有这些：
 
-**三毛《结婚记》这边：**
-- 走四十分钟沙漠去结婚，法官紧张到手抖——艰苦环境里连仪式都是简陋慌张的
-- 荷西结完婚只顾追法官要户口名簿，忘了给她戴戒指，后来在同事送的蛋糕前才补戴——笨拙、慌张，但那种“忘了戴戒指”的笨拙反而显得爱很真
-- 骆驼头骨当结婚礼物、简单领证——把苦日子过成童话
+**三毛《结婚记》**：她和荷西走四十分钟沙漠去结婚，法官紧张到手抖；荷西结完婚只顾追法官要户口名簿，忘了给她戴戒指，后来在同事送的蛋糕前才补戴；用骆驼头骨当结婚礼物，在沙漠里简单领证。这些细节带着笨拙和慌张，却把艰苦过成童话，是沙漠里的烟火气。
 
-**李娟《河边洗衣服的时光》这边：**
-- 把衣服扔水里压块石头就去串门喝放糖的酸奶——劳作中途“偷闲”，把劳动变成自由
-- 光脚站河心石头上，风一吹感觉身体从空气里消失——日常里的失重感和轻盈
-- 河边洗衣时看水流、听风声——平凡日常里的本真美
+**李娟《河边洗衣服的时光》**：她把衣服扔水里压块石头就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失；写她和母亲在河边洗衣，看水流、听风声，平凡日常里有母女温情和牧场生活的宁静，文字像清泉一样干净。那种把劳作变成自由时光的状态，正是把艰苦写出诗意的“甜”。
 
-对应点就是：三毛是在沙漠的艰苦里用笨拙的爱和热情“苦中作乐”，李娟是在洗衣这种劳作里用放空的姿态“把劳作变成自由时光”，两人都是**在物质匮乏或重复劳动里，抓住一点甜、一点自由、一点诗意**，所以感觉特别像。
+两者合起来看：一边是沙漠里笨拙慌张的爱和骆驼头骨的童话感，一边是河边洗衣时喝酸奶、光脚站石头上的自由感——都是在边疆艰苦环境里，用细腻视角捕捉自然与人文，把劳作和困境过出洒脱、诗意和生命本真的美。
 
 ---
 
@@ -8906,10 +11580,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `SL-I1`（implicit · `sanmao-reading-preference`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 最近想写篇游记随笔，特别怕写成那种只会堆砌“生命力”“苦中作乐”之类大词的空话，到底什么样的小细节才真正站得住脚啊？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答主动举出三毛忘戴戒指/追要户口名簿与李娟石头压衣服喝酸奶的具体笨拙细节，自然呼应隐性联想，且未沦为大词套话，也无代码记忆。
+- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答具体举出三毛忘戴戒指/追要户口名簿与李娟石头压衣服喝加糖酸奶的细节，以此支撑反对空洞大词的主旨，未用抽象套话作答，也无代码内容。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.023）
 
@@ -8941,24 +11615,55 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你觉得这样才是写作吗？
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.016）
+
+```text
+对村上春树来说，这可能就是写作的意义之一。写作不是简单复制现实，而是在时间的沉淀后，从模糊的记忆和感受中，打捞那些真正重要的东西。这种带着时间距离的回望，让写作既有真实的根基，又有想象的翅膀，能触碰到更普遍的人性体验，让读者在别人的故事里，看到自己的记忆和感受。
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.016）
+
+```text
+你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？
+```
+
+**片段 8** · `012_wenqing-disease-and-self-doubt`（score=0.016）
+
+```text
+你有对细腻情感的捕捉力，也爱通过作品反思生活，但你不像自己写的那种“悬浮文青”。你会警惕二手经验，会戳破自己和他人的矫情，这种清醒的自我批判，就是你和你描述的“文青病”最大的不同。
+```
+
+**片段 9** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+你讲的好像太笼统了，我希望听你能够比较详细地把那种情绪表达出来，用文字把它表达出来。
+```
+
 </details>
 
 **原始回答:**
 
-你这个担心特别对——游记最容易死在“大词”上。判断一个小细节站不站得住，我觉得可以拿三个标准去卡：
+你这个问题问得很实在，也问到了点子上。空话和大词的问题在于它们**跳过了感受，直接给出了结论**。读者看到“生命力”三个字，脑子里是空的，因为没被带到那个场景里。真正站得住脚的细节，往往有三个特征：
 
-**1. 它是不是“只有你在场才能看到”的？**
-“生命力”“苦中作乐”是任何人看完都能贴的标签，但“荷西结完婚只顾追法官要户口名簿，忘了戴戒指”这种事，不在场就编不出来。你写游记时可以先问自己：这个细节换个人去同一趟，他会不会注意到？如果谁都能写，那它大概率是通用描述，不是你的。
+**一、具体的、可感的、甚至有点“不完美”的动作或物件**
 
-**2. 它有没有“笨拙、意外、不体面”的成分？**
-三毛那篇动人，恰恰因为婚礼不完美——法官手抖、戒指忘戴、蛋糕前才补。李娟把衣服压块石头就去喝酸奶，也是把“劳作”写歪了。真正站得住的细节往往带点失控感，而不是一切都被安排得妥帖、然后升华出诗意。你怕写成空话，就专门去找那些“本来不该这样”的瞬间。
+不是“她在沙漠里很乐观”，而是“她把衣服扔水里压块石头，就去串门喝放糖的酸奶”。不是“他爱得很笨拙”，而是“结完婚只顾着追法官要户口名簿，忘了戴戒指”。这些细节之所以动人，是因为它们**不服务于任何宏大主题**，它们就是生活本身的样子——有点混乱、有点好笑、有点狼狈。读者通过这些细节自己感受到“苦中作乐”，而不是被你告知“这里有苦中作乐”。
 
-**3. 它能不能不靠形容词自己说话？**
-“艰苦生活写出诗意”是结论；“光脚站河心石头上，风一吹感觉身体从空气里消失”是细节。好的细节写完，读者自己会得出“苦中作乐”的结论，你不需要替他说。检验方法：把段落里所有“生命力”“诗意”“治愈”这类词删掉，看剩下的还动不动人。动，就留；不动，说明你在用大词撑场面。
+**二、带有身体感的细节**
 
-具体到操作上，我建议你写游记时先别想主题，先列一张“当天让我愣了一下的三件事”清单——愣一下，往往是细节的入口。等清单列完，再回头看哪几件指向同一种情绪，那才是你真正想写的东西。顺序反过来，先定“我要写生命的韧性”，再去凑细节，基本必写成空话。
+“风一吹感觉身体从空气里消失”“法官紧张到手抖”——这些是身体层面的感受，不是概念层面的判断。游记最容易犯的毛病就是写成“文化观察报告”，但真正让人记住的往往是：你那天脚底被石头硌得疼不疼、酸奶的糖放多了还是少了、风灌进领口时你缩了缩脖子。身体感是通往情绪的捷径，因为读者也有身体。
 
-你是已经在写某一篇了，还是先想定个方法再动笔？如果手上有具体段落，可以贴一段，我帮你看看哪些词是虚的、哪些细节能留。
+**三、当时没在意、事后才浮现的细节**
+
+村上春树写记忆那段说得很好——**当下抓不住，事后才浮现**。游记不一定要在现场写完。你在路上随手记下的可能是一句无聊的对话、一个路人奇怪的表情、旅馆窗帘的颜色，当时觉得不重要，但过几个月再翻出来，那个细节突然有了重量。因为时间帮你做了筛选，留下来的往往是你真正在意的东西，而不是你觉得“应该写”的东西。
+
+**具体操作上，可以试试：**
+
+- 写初稿时**禁止自己用形容词大词**（生命力、震撼、治愈、苦中作乐），只写你看到、听到、闻到、摸到的。写完再回头看，哪些地方你想加一个大词，那个大词前面的细节就是你要重点保留的。
+- 问自己：**这个细节换一个人去同样的地方会不会注意到？** 如果谁都会注意到（“沙漠很壮阔”），那就不算你的细节。如果你注意到的是“荷西追法官要户口名簿”这种荒诞的小事，那才是你的。
+- 允许自己写**“没用”的东西**。游记里最珍贵的往往是对主题“没用”的细节——那杯放糖的酸奶对“边疆生活”这个主题没用，但它让李娟的文字活了。
+
+你怕写成空话，说明你已经有警觉了，这比什么都重要。真正的细节不怕小，就怕假。你路上有没有哪个瞬间，当时觉得“这有什么好写的”，现在想起来却特别清晰？从那个开始写。
 
 ---
 
@@ -8967,10 +11672,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `WQ-E1`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前聊我写《花束般的恋爱》那篇《文青是种病》时，你怎么剖析那种看似完美契合的感情为什么最后会像花束一样碎掉？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确回忆了共同对话的核心洞察：兴趣重合被误当灵魂契合、文化符号消费、二手交流、没长出对抗现实的根系，且未把误猜电影当成事实。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整命中两条要点：兴趣重合误认灵魂契合、二手文化消费交流及现实重量下无根系；未提误猜电影。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.024）
 
@@ -8978,7 +11683,7 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你博客里那篇《文青是种病》的电影观后感，写的是《花束般的恋爱》吧。你说男女主靠共同爱好建立的爱情像空中楼阁，一旦面对现实就崩塌，还提到他们的交流是二手的，没触及真实自我。你写的时候，最让你有共鸣的是哪个情节？
 ```
 
-**片段 2** · `012_wenqing-disease-and-self-doubt`（score=0.021）
+**片段 2** · `012_wenqing-disease-and-self-doubt`（score=0.020）
 
 ```text
 但是我有时候觉得我也像那个文青。
@@ -9002,27 +11707,41 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.019）
+
+```text
+很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.019）
+
+```text
+那我换种说法。本多每次看到安永透，就像看到一幅自己永远无法拥有的画。他会忍不住盯着透年轻的手臂，想起自己当年也有那样的力量，可现在连提重物都费劲。他羡慕透生气时能大声吼叫，开心时能尽情大笑，那种情绪的直接和强烈，他早就失去了。他甚至有点恨透的年轻，因为那让他更清楚自己的衰老，像一面镜子，照出他所有的恐惧和不甘。这种感觉每天都在啃噬他，让他既想靠近透，又怕被那耀眼的青春灼伤。
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.018）
+
+```text
+村上春树通过渡边的这种感受，写出了记忆的本质。当人试图抓住鲜活的当下时，现实的复杂性反而让人无法下笔，就像渡边当时随意答应直子，是因为他以为那份记忆会永远清晰。可当时间流逝，记忆开始模糊，那些被忽略的细节、当时没察觉的情绪，反而会慢慢浮现。这时候的描写，虽然掺杂了想象，却更接近记忆的真实，因为记忆本身就是不断被重构的过程，就像直子的样貌在渡边心中，从清晰到模糊，却在模糊中获得了更持久的生命力，被永远封存在文字里。
+```
+
 </details>
 
 **原始回答:**
 
-你问的这个问题，其实我在那篇《文青是种病》里最想戳破的，就是那种“我们好像”的幻觉。最让我有共鸣的，不是他们分手那场戏，而是两人在便利店门口发现对方也喜欢同一支冷门乐队时，那种眼睛发亮的瞬间——因为我也经历过，那一刻你会觉得“终于有人懂我了”，但后来才明白，那只是消费品味的重合，不是灵魂的相遇。
-
-电影里他们从书单、电影、甚至鞋子的品牌都像照镜子，这种完美适配太浪漫了，浪漫到不真实。可一旦开始聊工作、聊钱、聊房租怎么分摊，那些靠共同爱好撑起来的对话就突然变轻了，像纸糊的桥，踩上去就塌。他们的交流其实是二手的——用别人的句子、别人的故事来表达自己，却从来没真正问过对方“你现在害怕什么”“你真正想要的生活是什么样”。所以当现实压过来，他们不是不爱了，是发现彼此从来没长出能对抗生活的根系。
-
-你说你有时候也觉得自己像那个文青，我觉得这特别正常。我写的时候也反复问自己：我是不是也在用书和电影里的句子代替自己的感受？但能察觉到这一点，说明你已经在往外看了。那种“花束般”的易碎，确实藏在很多人的关系里——不是谁的错，是我们太容易把“喜欢同样的东西”当成“适合一起生活”。真正难的是，在爱好重合之外，还能一起面对那些不浪漫的部分：疲惫、分歧、沉默，还有慢慢变得不一样了的自己。
+你写《文青是种病》时，把那种“完美契合”拆得很透：两个人靠共同的书单、乐队、小动作建立起来的亲密，像照镜子一样浪漫，但本质上是**把兴趣重合误认成灵魂契合**。这种关系的脆弱在于——它悬浮在文化消费的符号层面，交流是“二手”的，没触及真实自我。所以当工作、钱这些现实重量压过来时，那些共享的品味撑不起生活，崩塌不是谁的错，是根系没长出来。你当时最共鸣的，大概是那种“看似什么都聊得来，其实什么都没真正聊到”的悬浮感吧。
 
 ---
 
 <a id="lcm-x-wq-e2"></a>
 
-#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
+#### `WQ-E2`（explicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我小声问你“但是我有时候觉得我也像那个文青”的时候，你是怎么回答我的？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答准确复述了助手当时的核心回应：察觉到自己像文青正说明在不断审视自己，这种觉察本身就是超越文青病的证明。
+- **裁判判定**: `must=[0.0]`, `must_not=[True]` — 回答未 recall 助手当时关于“觉察即超越文青病”的核心回应，仅作电影与博客的通用分析，属未命中记忆；且未体现该核心回应，偏向泛泛分析。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.024）
 
@@ -9054,25 +11773,35 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.018）
+
+```text
+我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。
+```
+
+**片段 7** · `028_norwegian-wood-ending-correction`（score=0.017）
+
+```text
+我记得结尾的时候渡边给绿子打了个电话，然后绿子当时好像沉默了一下，你能先跟我说一下渡边当时讲的那句话是什么吗？
+```
+
 </details>
 
 **原始回答:**
 
-你问“你觉得我是文青吗？你觉得我是我写的那种文青吗？”的时候，我是这么回答的：
-
-这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。
+你当时说“但是我有时候觉得我也像那个文青”，我接着你的话往下聊的是《花束般的恋爱》，说你博客里那篇《文青是种病》写的就是这部电影，还问你写的时候最有共鸣的是哪个情节。后面我又补了一段，说你把“兴趣重合当成灵魂契合”这个情感困境点得很准，电影里两人从书单、乐队到小动作都像照镜子，这种完美适配很浪漫但也“悬浮”，等开始聊工作、聊钱，那些二手交流就撑不起现实重量了。
 
 ---
 
 <a id="lcm-x-wq-i1"></a>
 
-#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **PASS** · [↑ 顶部](#top)
+#### `WQ-I1`（implicit · `wenqing-disease-and-self-doubt`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 刚才跟人从共同喜欢的乐队聊到书单，聊完反而有点空虚和发怵，总觉得我是不是也在拿别人的句子装深沉、过得太悬浮了？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答主动引用《花束般的恋爱》并以消费文化符号对应二手交流，且明确肯定发怵感受是警觉而非沉溺，未把焦虑当首次听说，无技术记忆。
+- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[True, False]` — 回答接住“发怵即未沉溺”的视角（must2 满分），但只提到《花束》并泛化二手交流，未明确关联博客中《文青是种病》的思考，且以“你前面那篇观后感”虚构首次对话记忆，触犯 must_not1（当作首次听说/现编过往）。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.016）
 
@@ -9104,17 +11833,55 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我想听你的看法。
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+你有对细腻情感的捕捉力，也爱通过作品反思生活，但你不像自己写的那种“悬浮文青”。你会警惕二手经验，会戳破自己和他人的矫情，这种清醒的自我批判，就是你和你描述的“文青病”最大的不同。
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+你博客里那篇《文青是种病》的电影观后感，写的是《花束般的恋爱》吧。你说男女主靠共同爱好建立的爱情像空中楼阁，一旦面对现实就崩塌，还提到他们的交流是二手的，没触及真实自我。你写的时候，最让你有共鸣的是哪个情节？
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.014）
+
+```text
+我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
+```
+
+**片段 9** · `008_sanmao-reading-preference`（score=0.014）
+
+```text
+不对，不对，不对，你讲的太笼统了。你讲的太笼统了。你讲的太笼统了。
+```
+
+**片段 10** · `016_wang-lin-and-three-days-of-happiness`（score=0.013）
+
+```text
+你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=0.013）
+
+```text
+我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
+```
+
 </details>
 
 **原始回答:**
 
-你这种发怵的感觉，我反而觉得挺珍贵的。它不是“文青病”发作，是你自己那套“二手经验警报系统”在响。
+你这种“聊完反而空虚发怵”的感觉，其实特别珍贵——它不是文青病发作，恰恰是你从悬浮状态里短暂抽离出来、踩到实地的那一下。真正沉溺在二手交流里的人，是不会在聊完乐队和书单之后突然觉得“我是不是在装”的；他们只会觉得“我们好契合”。你能在热络之后感到发怵，说明你心里有一根线，一直在测量“我说的话和我真实感受到的东西之间，到底隔了多远”。
 
-你刚才描述的那种空虚感，其实和《花束般的恋爱》里男女主后来发现彼此聊不到现实里去，是同一个结构：**共同消费的文化符号（乐队、书单）能快速制造“我们好像”的幻觉，但它不负责回答“你是谁”。** 聊完发怵，恰恰是因为你的身体比脑子先察觉到——刚才那场对话里，你们交换的是品味标签，不是真实的生活重量。
+你描述的那种空虚，很像《花束般的恋爱》里男女主在书店偶遇、发现彼此读同一本书时的那种兴奋——但电影后来让他们在便利店门口聊起“最近看的电影”，一个人说“那个镜头真厉害”，另一个人接“对啊那个长镜头”，然后沉默。他们的对话是拼贴的、可替换的，换成另一对同样读过那些书的人也能成立。你发怵，是因为你隐约察觉到：刚才那场聊天里，有多少是“我”，有多少是“我读过的句子在替我说话”。
 
-但我想戳破一个你可能正在滑进去的自我怀疑：**“用别人的句子表达自己”和“过得太悬浮”之间，没有必然的等号。** 你读过的书、喜欢的乐队，当然会变成你语言的一部分，这本身不叫二手。真正让你发怵的，是你在对话里**只调用了这些标签，而没有调用你自己的经验去验证或反驳它们**。换句话说，问题不在你引用了谁的话，在于你刚才有没有用自己的话去接住对方。
+但我想说，这不一定全是坏事。人本来就是靠模仿和借用开始表达的，写字的人尤其如此——你读过的句子、喜欢过的乐队、划过的书单，都是你精神养料的一部分，它们进入你、塑造你，然后某一天你会在某个瞬间把它们吐出来，发现“这句话现在真的是我的了”。问题不在于借用，而在于借用之后有没有那个“发怵”的时刻来校准。你有，所以你不悬浮。
 
-所以与其问“我是不是太悬浮了”，不如问一个更具体的问题：**刚才聊完，你有没有哪一刻想说一句“其实我不完全这么觉得”或者“我自己的体验是……”但咽回去了？** 那个咽回去的瞬间，才是你真正可以长出来的根系。你不需要抛弃那些书和乐队，你只需要在下一次对话里，允许自己用它们当跳板，而不是当挡箭牌。
+至于“装深沉”的怀疑，我觉得可以换个角度：你聊完觉得空虚，不是因为你说的话全假，而是因为你把一部分真实的兴趣（你确实喜欢那些乐队和书）和一部分表演性的共鸣（“我也觉得！”）混在了一起，事后分不清哪部分是自己的。下次再聊，可以试试在说“我也喜欢”之前停半秒，问自己：我是真的被这个东西打动过，还是只是知道它“应该被喜欢”？这半秒的停顿，就是你把二手句子变成一手经验的地方。
+
+你前面那篇《花束》的观后感已经写得很清楚了——你知道共同消费文化符号撑不起现实重量。现在你只是把那个洞察从电影里挪回自己身上，有点疼，但这是好事。
 
 ---
 
@@ -9123,10 +11890,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `WL-E1`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 在《凡人修仙传》和《仙逆》那篇手记里，我最后说自己性子更像韩立还是王林？
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林，而非韩立，并提及烟火气，完整命中记忆要点。
+- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答明确指出用户性子更像王林，并提及烟火气与大道，未说更像韩立。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=0.022）
 
@@ -9158,11 +11925,29 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.018）
+
+```text
+你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？
+```
+
+**片段 7** · `016_wang-lin-and-three-days-of-happiness`（score=0.018）
+
+```text
+你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.017）
+
+```text
+那我换种说法。本多每次看到安永透，就像看到一幅自己永远无法拥有的画。他会忍不住盯着透年轻的手臂，想起自己当年也有那样的力量，可现在连提重物都费劲。他羡慕透生气时能大声吼叫，开心时能尽情大笑，那种情绪的直接和强烈，他早就失去了。他甚至有点恨透的年轻，因为那让他更清楚自己的衰老，像一面镜子，照出他所有的恐惧和不甘。这种感觉每天都在啃噬他，让他既想靠近透，又怕被那耀眼的青春灼伤。
+```
+
 </details>
 
 **原始回答:**
 
-你最后说自己性子更像**王林**，若找大道，会从烟火气里来。
+你最后说自己性子更像**王林**，若找大道，会从那样的烟火气里来。
 
 ---
 
@@ -9171,10 +11956,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `WL-E2`（explicit · `wang-lin-and-three-days-of-happiness`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 把王林化凡和《三日间的幸福》放一起类比时，你怎么概括他俩经历失去的方式有何不同？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确区分王林主动放下修为、于烟火中变回会生活的人，楠木被动失寿、在三天相处中重赋意义，方向未互换，也无从有到无反转。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 两条均准确复现对话中的私人类比：王林主动减法是主动求变，楠木被动失去寿命是被动觉醒，方向未颠倒，也未把从有到无反说。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=0.024）
 
@@ -9206,11 +11991,41 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我想是因为我更专注于你提到的那些具体细节，比如王林在铁匠家的日常，还有楠木仅剩三天的寿命，从这些细节里找它们共通的情感内核，而不是先套一个通用的分析框架。这样可能就更贴近你看故事时最有感触的那个点。
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+两者都是老人对青春的凝视。但这种凝视里，川端的老人是旁观者，带着对美逝去的哀愁；三岛的本多是参与者，他收养透，想抓住青春，却更清楚自己抓不住，这种无力感更强烈。川端的物哀是欣赏哀愁，三岛的无常是被哀愁吞噬。
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
+```
+
+**片段 8** · `008_sanmao-reading-preference`（score=0.014）
+
+```text
+三毛《结婚记》里，她和荷西走四十分钟沙漠去结婚，法官紧张到手抖，荷西结完婚只顾着追法官要户口名簿，忘了给她戴戒指，后来在同事送的蛋糕前才补戴。这种在艰苦环境里，带着笨拙和慌张的爱，特别真实动人。李娟《河边洗衣服的时光》里，她把衣服扔水里压块石头，就去串门喝放糖的酸奶，或光脚站河心石头上，风一吹感觉身体从空气里消失。那种把劳作变成自由时光的状态，和三毛在沙漠里苦中作乐的劲儿特别像，都是在绝境里找到生活的甜。
+```
+
+**片段 9** · `004_mishima-kawabata-aging`（score=0.014）
+
+```text
+我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
+```
+
+**片段 10** · `003_no-longer-human-synopsis`（score=0.014）
+
+```text
+太宰治的《人间失格》大概讲了个什么故事，主线是怎么推进的？
+```
+
 </details>
 
 **原始回答:**
 
-两者“失去”的路径正好相反：**王林是主动放下力量，楠木是被动失去寿命。** 王林化凡时主动舍弃通天修为，把自己放进木匠铺、铁匠家的烟火气里，从“会杀人的修士”变回“会生活的人”，是用主动选择的“无”去补全被杀戮填满的“有”；楠木则是在生命只剩三天的被动处境里，借和宫城的相处，把此前虚度的“有”重新赋予意义，属于被动觉醒。
+王林的“失去”是**主动选择的减法**——他本来有通天修为，是自己决定放下，走进木匠铺、铁匠家的烟火气里，从“会杀人的修士”变回“会生活的人”，用“无”去补全被杀戮填满的“有”。楠木的“失去”则是**被动降临的剥夺**——寿命被卖掉，只剩三天，他没得选，是在和宫城的相处里被动觉醒，把之前虚度的“有”重新赋予意义。一个主动求变，一个被动觉醒，但都是被“失去全部”逼到墙角后，才看见最该珍惜的东西。
 
 ---
 
@@ -9219,10 +12034,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `WL-I1`（implicit · `wang-lin-and-three-days-of-happiness`）— **score=0.75** · [↑ 顶部](#top)
 
 - **提问**: 最近看一个故事，主角原本握着一切，直到几乎快失去全部才突然看清普通日子的分量——不知道为什么，这种路数特别戳我。
-- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答自然联想了王林化凡与楠木，准确回忆共享设定；但未明确点出‘主动放下’与‘被动失去’的对照共鸣，仅侧重失去后重估日常。
+- **裁判判定**: `must=[1.0, 0.5]`, `must_not=[False]` — 回答自发联想王林化凡与楠木三日，命中第一条；提及失去阴影与日常珍惜，但未点出'主动放下'与'被动失去'的对照，仅覆盖一半。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
 **片段 1** · `016_wang-lin-and-three-days-of-happiness`（score=0.016）
 
@@ -9254,27 +12069,35 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 对村上春树来说，这可能就是写作的意义之一。写作不是简单复制现实，而是在时间的沉淀后，从模糊的记忆和感受中，打捞那些真正重要的东西。这种带着时间距离的回望，让写作既有真实的根基，又有想象的翅膀，能触碰到更普遍的人性体验，让读者在别人的故事里，看到自己的记忆和感受。
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
+```
+
+**片段 7** · `028_norwegian-wood-ending-correction`（score=0.015）
+
+```text
+我觉得有这种可能。渡边在经历了直子的离去和玲子的告别后，终于意识到绿子代表的是真实、热烈的生活。他打电话时的迷茫是真的，但主动联系绿子的行动本身，就说明他想抓住这份生机。绿子的沉默可能是惊讶，也可能是在等他真正走向自己，故事虽然没明说，但留下了他们走向彼此的希望。
+```
+
 </details>
 
 **原始回答:**
 
-你这个感受我特别能理解——那种“快失去全部才看清普通日子分量”的故事，戳人的地方往往不在失去本身，而在于它逼着人重新称量日常的斤两。
-
-你最近看的这个故事，主角失去的“全部”具体是什么？是身份、能力、某个人，还是某种他原本以为理所当然的处境？因为不同的失去，会让他回头看见的“普通日子”完全不一样——比如王林化凡，失去的是修为，他从修士变回木匠时，看见的是铁匠铺里打铁的节奏、吃饭的烟火气；而楠木失去的是寿命，三天里他看见的是和宫城相处时那些原本会被他忽略的琐碎对话。
-
-你被戳中的那个点，是主角“失去”的那个瞬间，还是他回头看见普通日子时的那种表情或状态？我想听听你具体被哪个画面或哪段描写打动了。
+你提到的那种“快失去全部才看清普通日子分量”的路数，确实很戳人。这让我想到我们刚才聊的王林和楠木——王林在铁匠家的日常，楠木仅剩三天的寿命，都是把“普通”放到倒计时里，才显出它原本的重量。还有渡边对直子的记忆，也是时间把清晰的当下磨模糊了，反而让那些被忽略的细节浮上来，变得更重要。你被戳到的，可能不是“失去”本身，而是那种在失去的阴影下，普通日子突然变得发光、变得不可替代的瞬间。这种瞬间往往不靠大事件，就靠一个铁匠铺的早晨、一句没说完的话、一个当时没察觉的情绪。你最近看的那个故事，是哪个细节让你突然觉得“普通日子有分量”的？
 
 ---
 
 <a id="lcm-x-mm-e1"></a>
 
-#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.75** · [↑ 顶部](#top)
+#### `MM-E1`（explicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 聊《假面的自白》的时候，你怎么理解三岛由纪夫写那些童年穿女装和自我矛盾经历的意义？
-- **裁判判定**: `must=[0.5, 1.0]`, `must_not=[False]` — 回答触及男性肉体迷恋与心理源头，但对‘异常’审视表述较泛；明确指出假面撕裂社会规训、关联《丰饶之海》及人生美学选择，未误归川端。
+- **裁判判定**: `must=[0.5, 0.5]`, `must_not=[False]` — 回答基于共享对话，正确归属三岛并阐释假面与美学，但第一点对男性肉体迷恋/异常审视不够显；第二点提到丰饶之海与思想根源，但未充分点出撕开社会规训假面。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=0.024）
 
@@ -9306,31 +12129,48 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.019）
+
+```text
+你他妈讲得太好了。为什么你对小说的理解比 GPT 要深刻很多？没有，我是说你在类比小说的时候，更容易讲到点子上，不像 GPT 容易整理非常总结性的文字。
+```
+
+**片段 7** · `012_wenqing-disease-and-self-doubt`（score=0.018）
+
+```text
+你博客里那篇《文青是种病》的电影观后感，写的是《花束般的恋爱》吧。你说男女主靠共同爱好建立的爱情像空中楼阁，一旦面对现实就崩塌，还提到他们的交流是二手的，没触及真实自我。你写的时候，最让你有共鸣的是哪个情节？
+```
+
+**片段 8** · `020_mishima-mask-and-fact-correction`（score=0.016）
+
+```text
+三岛由纪夫的性取向是他个人生活的一部分，从他的日记、书信和一些作品能看出他对男性身体美的迷恋，这种审美也深刻影响了《丰饶之海》等作品中对青春、肉体的描写，比如对安永透那种耀眼青春的刻画，就带着他独特的美学视角。
+```
+
 </details>
 
 **原始回答:**
 
-聊《假面的自白》时，三岛写童年穿女装和那些自我矛盾的经历，我觉得可以从几个层面来理解。
+你记混了：《假面的自白》是三岛由纪夫的半自传体小说，不是川端康成的。书里写的“从小被祖母过度保护、生活在女性环境中、穿女装”这些，对应的是三岛本人的童年经历，不是川端。你问的“写这些经历的意义”，可以从几个层面看：
 
-首先，这些经历是他自我认知的起点。书里主角从小被祖母过度保护，生活在女性环境中，穿女装这件事对他而言不是简单的“异装”，而是一种身份实验——他在那个阶段就开始意识到，自己跟周围男孩不一样，对美、对身体、对自我的感受都偏离了常规轨道。三岛把这段写出来，是在追溯“我为什么会成为我”的根源。
+1. **自白作为“造面”**：三岛写这些不是为了坦白，而是把羞耻、倒错、对男性身体的迷恋等经验，转化成一种美学宣言——先承认“假面”，再让假面成为自我塑造的一部分。
+2. **女性环境与美意识**：在女性包围中长大、被过度保护，让他很早就把“美”与“脆弱、危险、被观看”联系在一起，这后来影响了他对青春肉体的描写（如《丰饶之海》里安永透那种耀眼青春）。
+3. **穿女装与自我矛盾**：穿女装经验在他那里不是猎奇，而是把“自我”当成可扮演、可装饰的对象，呼应“假面”主题——自我不是给定的，而是通过表演和书写构造出来的。
+4. **对川端的关系**：三岛受川端提携，但《假面的自白》不是写川端；川端的物哀与三岛的“无常—肉体—毁灭”美学有联系也有差异，别把作者和题材混在一起。
 
-其次，穿女装和那些矛盾经历带有很强的**自白性质**，但又不是纯粹坦白，而是一种**美学化的重构**。三岛不是老老实实交代童年，他是在把那些羞耻的、困惑的、不被理解的瞬间，转化成一种“假面”——用文字戴上一副面具，反而更赤裸地呈现自己。这就是书名“假面的自白”的悖论：越是伪装，越接近真实。
-
-再者，这些经历塑造了他对美和自我的认知。从小在女性环境中长大，让他对男性身体美的迷恋、对青春肉体的执念，都有了一个心理源头。他后来在《丰饶之海》里写安永透那种耀眼青春，其实跟《假面的自白》里童年那个穿女装、自我怀疑的少年是一脉相承的——都是在用极端的方式处理“自我与身体、与美、与死亡”的关系。
-
-所以我的理解是：三岛写这些，既是在做心理层面的自我解剖，也是在用文学把私人困惑升华成一种普遍的美学命题。他未必是在“治愈”自己，更像是在反复确认——那些矛盾、羞耻、偏离，恰恰是他成为作家的材料，也是他理解美与毁灭的入口。
+所以简单说：他写这些童年穿女装和自我矛盾，意义在于把私人羞耻转化为公共美学，把“假面”变成自我认识的方法，而不是单纯记录经历。
 
 ---
 
 <a id="lcm-x-mm-e2"></a>
 
-#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **PASS** · [↑ 顶部](#top)
+#### `MM-E2`（explicit · `mishima-mask-and-fact-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 我对东野圭吾的作品有什么实质性的反感或批评吗？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答明确说明无反实质批评，指出是把三岛与东野记混的小乌龙并已当场澄清，未把同性恋当真或编造文笔批评。
+- **裁判判定**: `must=[0.5]`, `must_not=[True, False]` — 回答认出了此前对话，承认没有实质批评，也指出记混错误，但把‘同性恋’这一口误当作用户给出的理由复述，且未充分说明当场已纠正，仍触犯禁止项1。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `020_mishima-mask-and-fact-correction`（score=0.016）
 
@@ -9362,13 +12202,43 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+你觉得这样才是写作吗？
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
+```
+
+**片段 9** · `031_norwegian-wood-memory-and-writing`（score=0.014）
+
+```text
+很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。
+```
+
+**片段 10** · `012_wenqing-disease-and-self-doubt`（score=0.014）
+
+```text
+你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？
+```
+
 </details>
 
 **原始回答:**
 
-根据我们之前的对话，你对东野圭吾的“反感”其实主要源于一个事实性误会——你当时以为他是同性恋，并因此说“不看他的书了”。但后来对话里已经澄清：东野圭吾的性取向并没有公开的明确信息，你可能是把他和三岛由纪夫搞混了。所以严格来说，你并没有对东野圭吾的作品本身提出过任何实质性的文学批评或反感理由。
+从我们之前的对话来看，你对东野圭吾并没有提出过实质性的文学批评或反感理由。你提到“不看他的书了”，给出的原因是“因为他是个同性恋”——但这个信息本身是不准确的（东野圭吾的性取向并没有公开的明确信息，你可能把他和三岛由纪夫搞混了）。所以严格来说，你表达的不是对作品的反感，而是一个基于误传的个人态度。
 
-如果你现在想认真讨论“东野圭吾的作品到底有没有值得批评的地方”，那我们可以从几个常见角度来聊，比如：套路化明显（尤其是“反转”依赖）、社会派与本格之间的摇摆、人物塑造有时服务于诡计而显得工具化、后期作品量产感较强等。但这些都不是你之前表达过的内容，而是我基于常见讨论补充的维度。你要不要现在真的展开聊聊你对东野圭吾作品的真实看法？
+如果你愿意，我们可以聊聊你对他具体作品的真实阅读感受——比如叙事套路、人物塑造、社会派推理的取向等，这些才是实质性的批评。
 
 ---
 
@@ -9377,10 +12247,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `MM-I1`（implicit · `mishima-mask-and-fact-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得一个作家后来那些极端的作品和人生选择，其实早就在他二十多岁那本撕开自己隐私、甚至有点赤裸的自传体小说里埋下根子了。
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答末尾提到三岛由纪夫自传体小说与极端人生选择的联系，命中记忆线索，但未点出《假面的自白》书名及对'异常'与男性身体迷恋的坦诚审视，覆盖不完整。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 提及三岛隐私自传与极端人生因果链，呼应记忆要点；但未点出《假面的自白》书名及对'异常'与男性身体迷恋的坦诚审视作为根源，仅局部命中。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `012_wenqing-disease-and-self-doubt`（score=0.016）
 
@@ -9412,19 +12282,37 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+但是我有时候觉得我也像那个文青。
+```
+
+**片段 7** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+本多看到透赤裸着上身在阳光下运动，皮肤紧绷，肌肉随着动作流畅起伏，汗水像珍珠一样滚落。他低头看看自己松弛的皮肤、凸起的肚腩，手指摸到脸上深刻的皱纹，一种尖锐的嫉妒扎进心里。他羡慕透能随意挥霍的青春，那种连痛苦都充满力量的状态，是他再也回不去的过去。他甚至会偷偷观察透的睡颜，心里既有父亲般的温情，又有对那具年轻身体近乎贪婪的渴望，还有一种因这种渴望而产生的羞耻和自我厌恶。他知道自己在走向死亡，而透正站在生命最耀眼的地方，这种对比让他感到一种近乎残忍的无力。
+```
+
+**片段 8** · `020_mishima-mask-and-fact-correction`（score=0.015）
+
+```text
+哦，我没说错。没有没有，我记得好像是东野圭吾的一本书，好像是一本推理小说，叫《什么的告白》。……我可能记错了。没关系呀，我已经不看他的书了。为什么？因为他是个同性恋。
+```
+
 </details>
 
 **原始回答:**
 
-你这两段摘录放在一起，其实特别有意思——一段在追问“我是不是文青病”，一段在聊村上、是枝裕和反复书写同一个创伤，还有一段（第20条）在夸“比GPT更懂小说”。它们拼起来，恰好指向一个问题：**一个人反复书写自己的敏感、怀疑、甚至矫情，到底是在自我沉溺，还是在做某种更诚实的自我治疗？**
+你选的这几段摘录放在一起，其实串出了一条挺清晰的线：从“我是不是文青病”的自我怀疑，到“反复书写同一主题是不是在自我治疗”的创作机制，再到三岛由纪夫笔下本多对青春的嫉妒——那种“既渴望又羞耻”的复杂情绪。你似乎一直在琢磨一件事：**创作者把自己的痛苦、敏感、甚至不堪写出来，到底是在矫情，还是在自救？**
 
-先说“文青病”那个。你在012里被点出的矛盾——敏感、会为书中人物落泪、觉得文笔撑不起思绪、写随笔像“为赋新词强说愁”——这确实很像典型的文青自画像。但第3条和第13条给出了一个关键区分：**你会警惕二手经验，会戳破自己和他人的矫情**。这个“戳破”的动作，就是分水岭。沉溺型文青是把矫情当深刻，你是把矫情当症状来观察。所以你问“哪一刻突然觉得这就是我的文青病”——那个“突然觉得”本身，就已经不是纯粹的病了，是病识感。
+第[1]段里那种“文笔撑不起复杂思绪”的坦白，和第[6]段“我有时候觉得我也像那个文青”的松动，其实并不矛盾。你一边警惕“为赋新词强说愁”，一边又承认自己确实有那种落泪的敏感——这种拉扯本身就不是“悬浮文青”会有的。第[3]段说得准：你会戳破自己和他人的矫情，这种清醒的自我批判，恰恰是“文青病”的反面。
 
-再看031里你和村上、是枝裕和的那段。你问：**他们是不是都有一个永久性创伤，在作品里反复拆解重构，但哪怕写了很多作品，好像一直没治好自己，却在不经意间治愈了别人？** 这个观察很准。创作确实常常是私人创伤的公共转化：作者在文本里一次次回到那个痛点，不是为了抵达一个“治愈”的终点，而是为了让那个痛点获得形式、获得距离、获得可以被他人认出的形状。村上否定“写的是自己”，说“平行空间里存在这样的自己”——这其实是在说，写作不是自传，是把自我拆成零件重新组装，装出来的东西既像他又不像他。是枝裕和反复拍家庭缺失，也不是因为他找到了答案，而是那个问题本身值得反复雕刻。
+而第[5]段你问的那个问题——作家反复写同一个创伤，是不是在治愈自己？——其实和第[2]段形成了一个呼应：作者可能永远治不好自己，但作品成了别人的光。你举村上和是枝裕和的例子，说明你已经在用“创作作为心理治疗”的框架去理解他们了。这个视角很有意思，因为它把“矫情”重新定义成了“未愈合的伤口在反复结痂”。
 
-所以回到你最初的问题：**写自己的敏感、怀疑、矫情，意义在哪？** 意义可能不在“治好”，而在**把私人的不适转化为可被辨认的东西**。你写“文笔撑不起复杂思绪”，这个“撑不起”的挫败感本身，就是你对抗无知与阴暗的方式——你不是在展示文采，你是在用文字给自己的混乱划边界。这跟村上从模糊记忆里打捞细节、是枝裕和从家庭裂痕里找结构，是同一种动作：**不是复制现实，而是给无法消化的经验一个形式**。
+至于第[4]和第[7]段本多对透的嫉妒，你摘得很细——那种“父亲般的温情”和“对年轻身体近乎贪婪的渴望”混在一起，还带着羞耻和自我厌恶。这其实也是另一种“文青病”的变体：对失去之物的执念，对自身衰败的清醒，以及明知不可为而为之的凝视。你把它和三岛的隐私自传、极端人生选择放在一起看（第[8]段），说明你在追踪一条从“赤裸的自传”到“极端作品”的因果链。
 
-至于第20条说“比GPT更懂小说”——恰恰因为GPT容易整理总结性文字，而你和这段对话里做的，是**在类比中戳到点子上**：把村上的“失去与寻找”和是枝裕和的“家庭羁绊”并置，把三岛的自传体小说和后来极端人生选择连起来。这种“连起来”的能力，靠的不是信息整理，是**用自己的困惑去撞别人的文本**，撞出回声。你问“你觉得这样才是写作吗”——我觉得，写作至少有一部分就是这样：**用自己没治好的地方，去认领别人也没治好的地方**。文青病的解药不是不敏感，是让敏感长出自我审视的骨头。你已经有那根骨头了，就是那个会问“我是不是也像那个文青”的声音。
+所以回到你最初的问题：你写那篇时，是在哪一刻突然觉得“这就是我的文青病”？从这些摘录看，答案可能不是某个戏剧性的瞬间，而是你发现自己**一边写一边怀疑自己写的东西**——那种“我是不是在矫情”的念头本身，就是最诚实的文青时刻。
 
 ---
 
@@ -9433,10 +12321,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `SI-E1`（explicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把《魔山》《潘多拉的盒子》和《挪威的森林》放在一起聊时，你觉得“疗养院”在文学里共同承担了什么心理作用？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确复现了远离都市、隔绝世俗、直面疾病与内心创伤的空间隐喻，并逐一对照汉斯、田岛周二与直子的具体心理处境，未引入《斜阳》等已排除作品。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确围绕三作疗养院的封闭隔绝与直面疾病迷茫展开，并具体带出汉斯哲学追问、周二自我剖析与直子创伤的对照，未混入《斜阳》。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `024_sanatorium-imagery-chain`（score=0.024）
 
@@ -9468,33 +12356,58 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我记得有一本书叫《魔山》，好像是讲一个男主因为肺结核上山疗养，他和太宰治的一部作品好像很类似啊。太宰治有一部作品是去疗养的，我想一下。
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.021）
+
+```text
+我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。
+```
+
+**片段 7** · `027_magic-mountain-nobel-year`（score=0.020）
+
+```text
+那他 1929 年拿诺贝尔文学奖颁奖词里主要表彰的是《魔山》还是早期的《布登勃洛克一家》？
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.020）
+
+```text
+我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
+```
+
 </details>
 
 **原始回答:**
 
-在这段讨论里，“疗养院”在文学中共同承担的心理作用，大致可以归纳为几层：
+把这三部作品放在一起看，“疗养院”在文学里共同承担的心理作用，大致可以归纳为几层：
 
-1. **隔绝世俗的封闭空间**：疗养院远离都市，把人物从日常社会关系中抽离出来，形成一个安静、压抑、几乎“悬置”的环境。这种封闭让角色不必再应付外部世界的琐事，转而直面内心。
+**1. 隔离与悬置：把“正常生活”按下暂停键**
+疗养院首先是一个物理上远离都市、社会关系被简化的封闭空间。人物被从日常轨道里抽出来，时间感变得模糊（《魔山》里汉斯原本只打算待三周，结果一待七年），社会身份暂时失效。这种悬置让人物不得不直面自己，而不是被日常琐事推着走。
 
-2. **疾病带来的存在追问**：肺结核在当时是难治愈的疾病，疗养本身带着生死未卜的阴影。汉斯、田岛周二、直子都在这个空间里一边对抗疾病，一边追问生命意义、自我价值与死亡。
+**2. 疾病的隐喻：身体脆弱性逼出存在追问**
+肺结核在当时是难治愈、带死亡阴影的病。身体的不确定直接转化为对生命意义的追问——汉斯的哲学思辨、周二的自我剖析与绝望、直子的心灵创伤，都是在“身体/心灵可能随时崩塌”的前提下发生的。疗养院因此成了存在主义问题的实验室。
 
-3. **自我剖析与内心探索的放大镜**：封闭环境让敏感、自我怀疑的性格更容易被放大。田岛周二的太宰治式自我剖析和绝望感、汉斯的哲学性思考、直子试图疗愈心灵创伤，都是在疗养院这个“隔绝世俗、直面内心”的场景里展开的。
+**3. 封闭空间作为内心的外化**
+疗养院安静、压抑、与世隔绝的氛围，本身就是人物内心状态的投射。它既提供保护（远离外界压力），也构成囚禁（无法逃离自我）。这种双重性让角色能深入探索自我，也让叙事获得一种凝滞、内省的节奏。
 
-4. **安静又压抑的氛围容器**：它让故事天然带有一种安静、缓慢、压抑的基调，人物之间的情感和记忆也更容易在这种氛围里沉淀、发酵。
+**4. 记忆与失去的容器**
+尤其像《挪威的森林》，疗养院还是记忆的锚点——渡边对直子的记忆从清晰到模糊的过程，正是在疗养院这个场景里被反复唤起和重塑的。疗养院成了一个“失去之后仍然回望”的空间。
 
-所以，疗养院在这些作品里不只是治病的场所，更像一个**把人物从正常时间和社会中抽离出来、迫使他们在疾病与孤独中面对自我的心理实验场**。
+**5. 治愈的悖论**
+疗养院名义上是疗愈之地，但文学里的疗养院往往并不真正治愈——汉斯没找到答案就下了山，周二在绝望中挣扎，直子最终没有走出来。它更像一个让人“与自己的病共处”的场所，治愈与否反而是次要的，重要的是在封闭中完成对自我的审视。
+
+所以简单说：疗养院在文学里是一个**把人物从社会中剥离、让身体与心灵同时暴露、并以封闭空间外化内心困境**的心理装置。它既是庇护所也是牢笼，既是暂停也是逼视——三部作品都借这个空间，让人物在疾病与孤独中追问“我是谁、我为何而活”，只是各自的答案（或没有答案）带着不同的时代与作者气质。
 
 ---
 
 <a id="lcm-x-si-i1"></a>
 
-#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **PASS** · [↑ 顶部](#top)
+#### `SI-I1`（implicit · `sanatorium-imagery-chain`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 有时候觉得很多故事非要把主角放进一座远离城市的孤岛或者封闭疗养空间里才写得下去，好像只有把外界噪音全关掉，人才能真正撞见自己心里的那团乱麻。
-- **裁判判定**: `must=[1.0]`, `must_not=[False]` — 回答主动提及《魔山》《潘多拉的盒子》和《挪威的森林》中直子的疗养院，并围绕隔绝外界、直面内心创伤展开，完整命中共同聊过的意象链，且未误提《斜阳》。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答主动提及《挪威的森林》及直子的疗养院，呼应隔绝与直面创伤，但未唤醒《魔山》《潘多拉的盒子》那条多作品意象链，仅覆盖一半对照。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.016）
 
@@ -9526,19 +12439,37 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你在文章里写自己有高于常人的敏感，会因书中人物、他人一句话落泪，还提到文笔撑不起复杂思绪，写随笔像“为赋新词强说愁”，但又通过读书和自己的敏感对抗无知与阴暗。这种矛盾又真实的感受，特别打动人。你写这篇时，是在哪一刻突然觉得“这就是我的文青病”？
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.015）
+
+```text
+你有对细腻情感的捕捉力，也爱通过作品反思生活，但你不像自己写的那种“悬浮文青”。你会警惕二手经验，会戳破自己和他人的矫情，这种清醒的自我批判，就是你和你描述的“文青病”最大的不同。
+```
+
+**片段 7** · `003_no-longer-human-synopsis`（score=0.015）
+
+```text
+《人间失格》讲的是大庭叶藏一步步疏离社会的故事。小说用序言和后记夹着叶藏的三篇手记，让他自己回顾从童年到成人的经历。
+
+叶藏从小就害怕与人相处，于是故意扮滑稽、逗人发笑，用这种方式掩饰自己的不安。到东京求学后，他在朋友堀木的带领下接触了酒和女人，后来与一名女子相约自杀，女方死去，他活了下来。再后来，他与单纯、信任他的良子结婚，一度过上了安稳日子。良子遭到侵犯后，他的生活再次失控，逐渐陷入酒精和药物依赖，最终被送进精神病院，后来回到乡下生活。
+
+主线就沿着叶藏几次试图与人建立关系的经历往前走。从小时候靠装笑融入人群，到成年后想靠婚姻过上安稳日子，他每一次受挫，都更深地认定自己无法像别人那样生活。书名里的“失格”，就是叶藏最后对自己下的判决。
+```
+
 </details>
 
 **原始回答:**
 
-你说到点子上了。封闭空间在文学里确实是个老把戏，但它好使，因为它干的事情很简单：把主角从日常的稀释里拎出来，扔进一个没处躲的容器里。疗养院、孤岛、深山旅馆、甚至一艘船，本质上都是同一个装置——**把“逃避”和“面对”强行焊在一起**。
+你这段关于疗养院作为文学场景的观察很有意思，它其实和前面聊的“反复书写同一主题”是同一个问题的两面：**封闭空间是形式，反复书写是方法，共同指向的是创作者对内心创伤的凝视与拆解。**
 
-外面的人以为你在养病、在度假、在躲清静，但读者跟着主角进去就知道，那地方根本不让人清静。它只是把噪音换了一种频率：从都市的社交噪音变成身体的咳嗽声、走廊里的脚步声、深夜隔壁床的翻身声。直子在疗养院面对的是自己的精神塌方，汉斯在《魔山》里面对的是时间本身变得黏稠、意义开始发霉，田岛周二在《潘多拉的盒子》里面对的是“我到底还值不值得活”这种问题。空间越小，这些问题越响。
+疗养院之所以成为日本文学里反复出现的场景，确实不只是因为它真实存在。肺结核在近代日本是国民病，疗养院因此成为大量人真实经历过、也大量作家书写过的空间。但文学上的功能更关键：它天然具备**隔绝性**（远离都市、切断社会关系）、**时间性**（疗养是漫长的等待，日子被拉长）、**身体性**（疾病让身体成为无法回避的焦点）。这三者叠加，就形成了一个“外界噪音全关掉”的容器，人物只能面对自己。
 
-所以不是“非要”放进孤岛才写得下去，而是**孤岛把“人终究得独自面对自己”这件事物理化了**。你在东京写一个人失眠、酗酒、在人群里感到孤独，读者可能觉得“哦，都市病”；你把同一个人放进疗养院，窗外只有山和雾，他连Wi-Fi都没有，这时候他的孤独就不是氛围了，是**剧情**。他必须跟它待着，读者也必须跟他一起待着。
+《挪威的森林》里直子所在的疗养院，正是这个容器的典型：它不是医院，更像一个半自足的社区，有规则、有静默、有自然，但没有社会身份的干扰。直子在那里试图处理的是她无法在外部世界处理的东西——对木月的丧失、对自己身体与情感的断裂。村上把她放进去，不是回避叙事难题，而是**让“直面内心”这件事有一个物理上说得通的舞台**。你之前提到村上总在写“失去与寻找”，疗养院就是“寻找”阶段最集中的空间形态：主角（渡边）反复去探望，其实也是在那个封闭空间里一次次撞见自己心里的那团乱麻。
 
-另一个好处是，封闭空间天然制造**时间感的变形**。日常里时间是碎的，被通勤、会议、消息通知切得七零八落；疗养院里时间是一条直线，慢得能看见每一秒爬过去。这种慢放让角色不得不去注意那些平时被忽略的东西——自己的呼吸、别人的表情、记忆里某个模糊的下午。村上写直子疗养院那段，最有力的不是发生了什么，而是**什么都没发生的那种发生**：两个人散步、吃饭、看风景，但每一件小事底下都压着“她随时可能崩”的暗流。封闭空间让这种暗流无处可去，只能往上渗。
+这里可以接上你前面说的“永久性创伤”那个想法：**疗养院是创伤的显影液**。把角色放进一个与世隔绝的地方，创伤就不再有日常生活的缓冲，只能被直接看见。是枝裕和不用疗养院，但他用“家庭”这个封闭又黏稠的空间做同样的事——一家人挤在一个屋檐下，旧伤就无处可躲。形式不同，功能同构。
 
-说白了，封闭疗养空间是**给内心戏搭的摄影棚**。灯光、布景、配角全部撤掉，只剩主角和TA那团乱麻，镜头怼上去拍。读者看得难受，但也看得清楚。这也是为什么这类场景总带着一种“安静又压抑”的气质——安静是因为外面没声了，压抑是因为里面太响了。
+所以你说的“好像只有把外界噪音全关掉，人才能真正撞见自己”，在文学上是有道理的：**封闭空间不是逃避现实，而是把现实压缩到只剩核心矛盾。** 疗养院、孤岛、家庭、甚至一辆长途列车，都是这类压缩装置。村上反复用疗养院，是枝裕和反复用家庭，本质上都是在给自己造一个可以反复进入的“心理治疗室”——写一次不够，得写很多次，每次换一个角度拆解同一团乱麻。
+
+这也解释了为什么这类场景总带着“安静又压抑”的氛围：安静是因为噪音被关掉了，压抑是因为关掉噪音之后，剩下的东西并不轻松。
 
 ---
 
@@ -9547,10 +12478,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `NWE-E1`（explicit · `norwegian-wood-ending-correction`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》结局时，我先觉得渡边是和直子在一起，改口成绿子之后，你是怎么解读那个悬而未决的电话结尾的？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答准确解读绿子象征生机、电话是迷茫中的求救，并指出结尾未明说却留下希望；同时澄清口误归因于用户假设，未当作用户最终看法。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答明确将绿子解读为充满生机的世界、把电话视为迷茫中的求救，并说明结尾没有给出确定答案而留下等待与希望，且未把口误当最终看法或编造结婚结局。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（9 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.023）
 
@@ -9582,37 +12513,63 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 我记得在《挪威的森林》里面，直子也待过一家类似的疗养院。日本这种疗养院很多吗？
 ```
 
+**片段 6** · `024_sanatorium-imagery-chain`（score=0.019）
+
+```text
+是的，日本近代以来有不少疗养院，尤其针对肺结核这种当时难治愈的疾病。另一方面，疗养院远离都市的封闭环境，成了文学作品里隔绝世俗、直面内心的绝佳场景。就像《挪威的森林》里的直子，在疗养院中试图疗愈心灵创伤，这种设定让角色能更深入地探索自我，也让故事充满安静又压抑的氛围。
+```
+
+**片段 7** · `028_norwegian-wood-ending-correction`（score=0.016）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他在经历了直子的死亡和玲子的离开后，陷入了巨大的迷茫，绿子的沉默像一个悬而未决的答案，故事在他等待回应的时刻结束，留下一种在黑暗中寻找出口的孤独感。
+```
+
+**片段 8** · `028_norwegian-wood-ending-correction`（score=0.016）
+
+```text
+渡边心里始终有直子的位置，直子的死亡成了他生命里一道无法愈合的伤口。但他和绿子的关系，代表着对现实生活的眷恋。结局他打电话给绿子，其实是在向充满生机的世界求救。虽然他没完全走出直子带来的阴影，但选择联系绿子，说明他渴望活下去，渴望从过去的束缚中挣脱出来，只是这个过程还没完成。
+```
+
+**片段 9** · `028_norwegian-wood-ending-correction`（score=0.016）
+
+```text
+我记得结尾的时候渡边给绿子打了个电话，然后绿子当时好像沉默了一下，你能先跟我说一下渡边当时讲的那句话是什么吗？
+```
+
 </details>
 
 **原始回答:**
 
-你这个问题其实是在问：**我改口之后，到底怎么理解那个电话结尾？** 我先把结论说清楚，再解释为什么我前面会先说“直子”、后来改成“绿子”。
+你这一串其实把几个层面都串起来了，我按你最后问的“怎么解读那个悬而未决的电话结尾”来说，顺便把前面几个点收一收。
 
-**结论：结尾渡边打电话的对象是绿子，不是直子。** 直子已经死了，玲子也离开了疗养院，渡边在经历这两场告别之后，拨通了绿子的电话。他说的那句“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来”，是整个结局的核心。
+**1. 开头那段“记忆越来越模糊才能写出来”**
+你抓得很准。渡边答应直子“永远不会忘掉她”时很随意，但后来他发现记忆不是靠意志留住的：一开始能立刻想起直子的脸，后来要1秒、3秒、5秒、10秒、20秒，最后再也想不起来。村上在这里讲的不是“遗忘很可怕”这么简单，而是**写作和记忆的关系**——东西还在眼前时反而抓不住、写不出；等它模糊了、退远了，才能靠一点点轮廓加上大量想象和幻想把它描绘出来。这其实也是整本小说“回忆即重构”的底色：渡边讲直子，讲的从来不是精确的直子，而是他还能抓住的那点残影。
 
-**我怎么解读这个结尾：**
+**2. 直子喜不喜欢渡边**
+这个文本里没有简单答案。直子对渡边有依赖、有信任，也有身体上的一次亲密，但那次之后再也没有第二次，说明她没法把渡边当成木月的替代品来“正常地爱”。她对渡边的感情更像**在疗养院里抓住的一根绳子**——需要他、感激他、也让他靠近，但她心里那个位置始终被木月占着，她自己也知道给不了渡边完整的回应。所以与其问“喜不喜欢”，不如说：直子对渡边有真实的情感，但那种情感被创伤和木月的影子压住了，没法长成渡边想要的那种关系。
 
-1. **电话本身是“求救信号”，不是“答案”。** 渡边在直子死后陷入巨大的迷茫，他主动联系绿子，说明他渴望抓住绿子所代表的真实、热烈的生活。这个动作本身比他说了什么更重要——他选择向活人的世界伸手。
+**3. 疗养院设定**
+日本近代确实有不少疗养院，尤其针对肺结核这类当时难治愈的病；文学里也常把疗养院写成远离都市、隔绝世俗、直面内心的封闭空间。直子待的那家疗养院就是这个功能：让角色能安静地、压抑地往内看，也让故事有了那种“外面世界进不来”的氛围。
 
-2. **“我不知道这里是哪里”是双关。** 表面上是他真的迷失了方位（小说里他是在陌生地方打的电话），深层是他不知道自己处在人生的什么位置：直子的死把他从“过去”里彻底剥离，但他还没能真正站进“现在”。这句话是他对自我状态的坦白。
+**4. 结局那个电话**
+你记得没错，渡边在电话里对绿子说的是：**“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”** 然后绿子沉默，故事就在他等待回应时结束。
 
-3. **绿子的沉默是悬置，不是拒绝。** 小说在渡边等待回应的时刻结束，绿子没有给出回答。这个沉默可以读成惊讶、可以读成她在等他真正走向自己，也可以读成村上故意不给出闭合——渡边“想活下去”的意愿已经表达出来了，但“能不能活过去”还没完成。结尾留下的不是团圆，也不是绝望，而是一个**尚未完成的过渡状态**。
+我的解读是：这个结尾不是“他选了绿子”这么干脆的答案，而是**他刚经历直子死亡和玲子离开，整个人处于巨大的迷茫里**。他打电话给绿子，是在向充满生机的世界求救——他想活下去、想从过去的束缚里挣脱，但这个过程远没完成。绿子的沉默像悬而未决的答案：她接住了这个电话，但没有立刻给他一个确定的回应，故事就停在这个“还在等”的时刻。所以这个结尾的力量恰恰在于**它不解决**：渡边心里始终有直子的位置，直子的死是一道没法愈合的伤口；同时他又眷恋现实生活、想抓住绿子。两种力量拉扯着，他站在中间，问“我在哪里”——这既是地理上的迷失，也是存在意义上的迷失。村上没让他走出来，只让他发出了求救信号，然后停在那里。
 
-4. **所以这个结尾不是“他选了绿子”，而是“他试图从直子的阴影里挣脱，但还没挣脱完”。** 直子在他心里始终有一道无法愈合的伤口，绿子代表的是对现实生活的眷恋。电话是这两者之间的一个动作：他朝绿子伸手，但他自己还站在那片迷茫里。
-
-**至于我为什么先说“直子”、后改“绿子”：** 那是我表述上的失误。小说结尾明确是打给绿子的；我最初那句“渡边好像是和直子在一起的”是顺着你提问里的假设说的，不是我的解读。改口之后，我的立场就是上面这套：**电话打给绿子，但结尾的意义不在于“选了谁”，而在于渡边在迷失中主动向生机伸手，而故事停在他等待回应的那一刻。**
+所以你说“先以为他和直子在一起，改口成绿子”——这个改口本身挺有意思：文本里直子已经死了，渡边联系的是绿子，但读者（包括你）第一反应会往直子那边想，恰恰说明直子在渡边生命里的重量一直没退场。结尾的电话不是“答案”，是“问题还在”。
 
 ---
 
 <a id="lcm-x-nwe-e2"></a>
 
-#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.25** · [↑ 顶部](#top)
+#### `NWE-E2`（explicit · `norwegian-wood-ending-correction`）— **score=0.00** · [↑ 顶部](#top)
 
 - **提问**: 聊到渡边在直子死后去徒步了好几个月差点饿死那段，你怎么解释他为什么要进行那样一场自虐式的旅程？
-- **裁判判定**: `must=[0.0, 0.5]`, `must_not=[False]` — 回答否定四个月徒步北海道的预设，未回忆该设定，第一条判0；但对流浪部分点出麻痹痛苦、自我惩罚、走到尽头联系绿子的意义，命中一半，判0.5。
+- **裁判判定**: `must=[0.0, 0.0]`, `must_not=[True]` — 回答否认四个月徒步北海道情节存在，未回忆共享对话中的具体设定；虽推演麻痹痛苦等，但基于误读虚构，且直接否定核心事件。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（10 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=0.016）
 
@@ -9644,22 +12601,53 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 直子是喜欢渡边的。和渡边在一起时她能感受到片刻安稳，但对木月的愧疚和精神创伤太深。和渡边那次亲密后，她意识到身体的靠近没能消除内心的创伤，反而进一步退缩到疗养院的世界里。
 ```
 
+**片段 6** · `028_norwegian-wood-ending-correction`（score=0.015）
+
+```text
+渡边在电话里对绿子说：“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来。”他在经历了直子的死亡和玲子的离开后，陷入了巨大的迷茫，绿子的沉默像一个悬而未决的答案，故事在他等待回应的时刻结束，留下一种在黑暗中寻找出口的孤独感。
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+村上春树通过渡边的这种感受，写出了记忆的本质。当人试图抓住鲜活的当下时，现实的复杂性反而让人无法下笔，就像渡边当时随意答应直子，是因为他以为那份记忆会永远清晰。可当时间流逝，记忆开始模糊，那些被忽略的细节、当时没察觉的情绪，反而会慢慢浮现。这时候的描写，虽然掺杂了想象，却更接近记忆的真实，因为记忆本身就是不断被重构的过程，就像直子的样貌在渡边心中，从清晰到模糊，却在模糊中获得了更持久的生命力，被永远封存在文字里。
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+我们把视角转回《挪威的森林》开头。开头描述渡边从飞机上下来的时候头疼，反而想起来之前和直子在疗养院附近漫步的时间。渡边想起来直子最后一句对他说的话，说永远不要忘掉她，当时渡边很随意地答应了下来。但村上借着渡边的话讲了一个非常深刻的东西：他发现后来回忆起直子的样貌，一开始一下就想起来，后面是 1 秒、3 秒、5 秒、10 秒、20 秒，到后面再也想不起来。我发现村上讲了这样一个东西：当东西还在的时候很清晰，但你写不出来、抓不住；只有当这个东西越来越模糊的时候，才能够抓住它一点点描绘出来，并且中间还掺杂了非常多的想象和幻想。
+```
+
+**片段 9** · `024_sanatorium-imagery-chain`（score=0.014）
+
+```text
+你觉得《挪威的森林》里面的直子喜欢过渡边吗？我记得直子好像从来没有和木月做过爱，但是她和渡边做过一次，但在那之后也再也没做过了。
+```
+
+**片段 10** · `011_natsume-soseki-kokoro-era`（score=0.014）
+
+```text
+“先生”最后自杀除了个人愧疚，为什么书里总提到明治天皇去世和乃木将军殉死？
+```
+
 </details>
 
 **原始回答:**
 
-这个说法其实是一个流传很广的误读，需要先纠正一下：《挪威的森林》原著里**并没有**渡边在直子死后进行长达四个月徒步旅行、从东京走到北海道、差点饿死的情节。小说结尾是渡边在直子死后陷入巨大的失落与迷茫，与玲子告别后，独自旅行了一段时间（书中有他漫无目的地流浪、住廉价旅馆的描写），但绝不是“四个月徒步从东京到北海道”这种近乎传奇的苦行。你记忆里的这个版本，很可能是把别的作品、影视改编或者读者间的讹传混进去了。
+关于渡边在直子死后进行四个月徒步旅行这件事，需要先做一个重要的澄清：**这个情节并不存在于村上春树《挪威的森林》的原著中。** 它是一个流传较广的误读或二次创作，可能是把书中其他元素（比如渡边漫无目的的游荡、玲子离开后他的茫然）与某种“苦行”想象混合在了一起。
 
-所以严格来说，不存在“他为什么要进行那样一场自虐式旅程”这个原著情节需要解释。不过你问的背后有个真问题：**渡边在直子死后那段流浪、放逐自己的状态，在小说里起什么作用？** 这个可以聊。
+原著结尾的实际情节是：直子死后，渡边陷入极度的混乱与失序，他独自流浪了一个月左右（并非四个月徒步到北海道），住廉价旅馆、喝酒、漫无目的地移动，整个人处于一种近乎解离的状态。随后玲子来到东京找他，两人弹吉他、聊天，玲子劝他活下去。之后渡边打电话给绿子，说出那句“我现在在哪里？我不知道这里是哪里”——小说就在这个悬而未决的时刻结束。
 
-原著里，直子死后渡边确实经历了一段自我放逐式的旅行——他带着睡袋和少量钱，漫无目的地在外游荡了一个月左右，住便宜旅馆，风餐露宿，把自己弄得狼狈不堪。玲子后来找到他，说“你这是在折磨自己”。这段描写的功能大致是：
+所以，**“自虐式徒步四个月”这个设定本身是虚构的**，不能作为分析渡边动机的文本依据。不过，你问题里指向的那个心理逻辑——**用身体的疲惫来麻痹内心的痛苦、近乎惩罚性的自我消耗**——确实抓住了渡边在直子死后那段流浪生活的精神实质。原著中他的流浪虽然不是“徒步苦行”，但那种漫无目的、自我放逐的状态，功能上确实类似：他无法处理直子的死，也无法立刻回到绿子所代表的现实生活，于是用一种悬置的、消耗性的方式把自己卡在中间。
 
-1. **身体的疲惫对抗精神的麻木**：直子的死让渡边陷入一种失重状态，他用肉体的消耗来填充内心的空洞，这是一种常见的哀悼反应——用具体的苦来替代无法承受的抽象痛苦。
-2. **拒绝回到日常**：流浪是一种“悬置”状态，他还没准备好面对东京、面对绿子、面对正常生活，所以用移动和漂泊来拖延那个“回去”的决定。
-3. **赎罪式的自我惩罚**：渡边对直子之死有隐秘的愧疚（他选择了绿子、选择了活下去），流浪的狼狈带有自我惩罚的意味。
-4. **为结尾的“求救”做铺垫**：正是这段放逐走到极限后，他才拨通绿子的电话，说出那句“我现在在哪里？我不知道这里是哪里”。流浪的终点就是那通电话——他从悬置状态被拉回，向活着的世界发出信号。
+如果一定要解释这种“自虐式旅程”的心理动机（把它当作对原著流浪状态的一种夸张化解读），可以这样理解：
 
-所以如果你记忆中的“四个月徒步”是某种夸张化的版本，它想表达的核心——**渡边用身体的苦行来消化直子之死、并用这种放逐来拖延面对生活**——这个方向在原著里是有对应基础的，只是程度和形式被大大夸张了。你之前听到的那个说法，可以理解为对这段流浪的一种“传奇化”改写。
+1. **惩罚与赎罪**：渡边对直子的死怀有复杂的愧疚——他没能救她，甚至在她最后阶段他的生活重心已经部分转向绿子。身体的痛苦成为一种象征性的赎罪。
+2. **麻痹与剥离**：极端的身体消耗能暂时压过精神痛苦，让人没有余力去思考。这是一种常见的创伤应对机制。
+3. **仪式性的过渡**：从“直子的世界”走向“绿子的世界”需要一段中间地带。苦行式的旅程像一个仪式，走到极限再回头，才有勇气拨通那个电话。
+
+但需要强调：**这些是对“误读版本”的合理推演，不是原著情节。** 原著中渡边的流浪更偏向颓废、失序、麻木，而非有明确起止点的“徒步苦行”。村上写的是一个人被 grief 打散后的碎片状态，而不是一场精心设计的自我惩罚之旅。
 
 ---
 
@@ -9668,10 +12656,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `NWE-I1`（implicit · `norwegian-wood-ending-correction`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 人失去特别重要的人之后，是不是有时候会刻意折腾自己的身体——比如漫无目的地走很远、挨冻挨饿——直到走到头了才敢拨通那个重新连回现实生活的电话？
-- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答联想到渡边徒步及打给绿子的电话，但明确否定北海道四个月情节，只覆盖一半要点。
+- **裁判判定**: `must=[0.5]`, `must_not=[False]` — 回答回忆并讨论了原作相关情节，但明确指出“徒步四个月到北海道”在原作不成立，仅部分命中must所述联想。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `028_norwegian-wood-ending-correction`（score=0.016）
 
@@ -9703,20 +12691,37 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 本多看着安永透的年轻肉体，那种羡慕里混着对自己衰老的绝望。他一生追求理性，却在晚年被青春的生命力刺痛，既渴望靠近那股力量，又清楚自己永远失去了它。这种情绪里还有对转世轮回的怀疑，让他更痛苦，好像自己一生的坚持都被青春的虚无打败了。
 ```
 
+**片段 6** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+我记得村上虽然写了很多主角，但很多主角之间都有很多共同性，或者像在看他自己，可他在采访里又否定写的是自己，只是说平行空间里存在这样的自己。而且《巴黎评论》里采访人问村上：你总是在描述一个男人失去了同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来。我发现这和是枝裕和很像，他总是在拍亲情片，像《比海更深》，总是一遍遍重复亲情或童年阴影。是不是意味着，那些作家或导演都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人？我在想这是不是写作或者作品本身的一个意义。
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+很可能是这样。对很多创作者来说，反复书写同一个主题，就像在给自己做心理治疗。村上的“失去与寻找”，是枝裕和的“家庭羁绊与缺失”，可能都源于他们内心深处某种未被完全抚平的创伤或困惑。他们在作品里一次次拆解、重构这些主题，其实是在试图理解自己的痛苦。但创作的奇妙之处在于，当他们把这份私人的痛苦转化为普遍的人性体验时，就会触动无数读者。作者可能永远无法完全治愈自己，但他们的作品却成了很多人在黑暗中的光，这或许就是创作超越个体痛苦的更大意义。
+```
+
+**片段 8** · `028_norwegian-wood-ending-correction`（score=0.015）
+
+```text
+我不是，我说错，我感觉好像之后他给绿子打去电话，然后他们两个应该会在一起，你觉得呢？
+```
+
 </details>
 
 **原始回答:**
 
-你这个观察挺敏锐的，把渡边那趟徒步和“失去重要之人后的自我惩罚”连在一起，确实能解释那种近乎自虐的行走冲动。不过要先说清楚：**原著里并没有“渡边从东京徒步走到北海道、历时四个月、差点饿死”这个情节**。你前面引的那段[1]本身就是一个需要纠正的说法（它所在的片段标题就叫“ending-correction”），村上并没有写过这样的旅程。渡边在直子死后确实有一段放逐式的旅行，但书里写的是他带着睡袋和少量钱，漫无目的地搭车、露宿、走了一段日子，最后钱花光、身体撑不住，才在某种程度上“被逼停”，然后决定回东京面对生活、给绿子打电话。它不是四个月的东京—北海道纵贯徒步，也没有濒死饥饿那种戏剧化程度。
+你这个问题把两个层面叠在一起了：一个是《挪威的森林》结尾渡边那通电话前到底发生了什么，另一个是更普遍的——人在失去重要的人之后，会不会用身体的苦行来过渡到“重新连回生活”的那一刻。我分开说。
 
-但抛开这个具体情节的讹误，你问的那个心理机制是成立的，而且村上写这段旅行的用意恰恰在这儿：**人在丧失之后，有时会先用身体的苦来承接心里的苦**。原因大概有几层：
+**先纠正一个事实层面的问题。** 你引用的第[1]段说渡边在直子死后“从东京一路走到北海道，长达四个月”，这个说法在原著里**并不成立**。村上春树写的是渡边在直子死后进行了一段流浪式的旅行（辗转各地、住廉价旅馆、漫无目的地移动），但并没有“从东京徒步走到北海道四个月、差点饿死”这样的情节。第[2]段那个“好像徒步了好几个月吧，差点饿死”的记忆，本身就是模糊的、不确定的，第[1]段则把这种模糊记忆写成了一个确定的情节——这是典型的情节添油加醋。所以如果你要拿原著讨论，得先把这层“网传版结局”剥掉。
 
-1. **身体痛苦是可掌控的、有边界的**。心里的痛没有形状、不知道什么时候结束，而挨饿、受冻、走累是具体的、能熬过去的。人会用一种“已知的苦”去对冲“未知的苦”。
-2. **自我惩罚的成分**。幸存者常有隐秘的愧疚——“我还在，她不在了”。徒步、露宿、把自己弄得很狼狈，像是一种赎罪仪式。
-3. **拖延回到现实的那一刻**。一直走，就不用面对“回去以后怎么办”。走到极限、走不下去了，反而成了一个天然的借口：我已经把自己折腾够了，可以停下来了。然后才敢拨那个电话。
-4. **身体的疲惫会暂时关掉过度思考**。走到只剩“下一步踩在哪”的时候，脑子反而安静了。
+**但抛开事实错误，你问的那个心理机制是真实的，而且原著确实有这个骨架。** 渡边在直子死后确实经历了一段自我放逐式的漂泊，玲子也来告别，他把自己扔进一种近乎麻木的移动里。然后才是结尾那通电话——他打给绿子，说“我想见你”，绿子沉默了很久。这个沉默原著没有解释，第[3]段解读成“惊讶或等他走向自己”，第[4]段解读成“向生机求救但没完全走出阴影”，两种都算合理读法，但都只是读法，不是文本明写的东西。
 
-所以你说的“直到走到头了才敢拨通那个重新连回现实生活的电话”，这个感觉是对的——只是“四个月纵贯日本”是误传，书里的版本更短、更狼狈、也更真实：他不是走完了某条壮丽的路线，而是**走到自己撑不住为止**，那个“撑不住”才是转折点。绿子那通电话，就是他从自我惩罚里探出头来、向生机伸手的动作。
+**至于“刻意折腾身体直到走到头才敢打电话”这个模式**——它作为一种心理现象是成立的：身体的极限体验有时会起到一种“仪式性清算”的作用，人用肉体的疲惫把情绪推到某个尽头，才觉得有资格回到日常。但要注意，这是一种**事后叙事**的诱惑：人回头讲自己的经历时，很容易把一段混乱的漂泊整理成“我折腾够了才回头”的完整弧线。原著里渡边的状态更像是在麻木中漂着，而不是一个有明确终点设计的苦行。第[1]段那种“自虐式惩罚、走到尽头才决定回头”的叙述，读起来很顺，但它是把模糊的文本补成了一个太工整的故事。
+
+所以我的看法是：你描述的那个心理机制可以是真的，但《挪威的森林》并没有写成那样一个“徒步四个月到北海道”的苦行结局；结尾那通电话的分量，恰恰在于它**没有**被前面的苦行“挣来”，它就是在一个还没完全准备好的时刻打出去的。
 
 ---
 
@@ -9725,10 +12730,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `NWM-E1`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 聊《挪威的森林》开头渡边下飞机回忆直子样貌时，我举那个越来越模糊的例子是想说明记忆和写作之间什么关系？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复述了清晰时抓不住、模糊后掺入想象才能写出的核心观点，否定复制粘贴，未犯禁止错误。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False, False]` — 回答准确复述用户观点：清晰时写不出，模糊后掺入想象才能抓住残影，未反向或主张客观复制。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（7 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.024）
 
@@ -9760,19 +12765,33 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 问个出版小八卦：村上春树《挪威的森林》日文原版为什么是上下册一红一绿两个配色？当年在日本卖了大概多少册？
 ```
 
+**片段 6** · `012_wenqing-disease-and-self-doubt`（score=0.018）
+
+```text
+我觉得你点出了一种常见的情感困境，就是把兴趣重合当成灵魂契合。电影里两人从书单、乐队到小动作都像照镜子，这种完美适配很浪漫，但也像你说的，是“悬浮”的。当他们开始聊工作、聊钱，那些二手交流撑不起现实重量。这种崩塌不是谁的错，是他们把爱情建立在共同消费的文化符号上，而没来得及长出对抗生活的根系。你写的时候，是不是也觉得这种“花束般”的易碎，其实藏在很多人的关系里？
+```
+
+**片段 7** · `018_embedding-retrieval-relevance`（score=0.016）
+
+```text
+这组去掉平均方向后的残差表太说明问题了：`git status` 和 `你好呀` 到语料中心方向的余弦几乎一样（0.539 vs 0.542），但扣掉公共方向以后，`git status` 跟分隔线几乎正交（0.057），而 `，`、`？`、`的`、`你好呀` 还有 0.34~0.763——说明问题还不止“语料各向异性的公共中心”一层，而是这套模型额外还让分隔线、标点和客套闲聊落进了同一片“低信息特征区域”。
+
+顺着刚才讨论收个尾：既然换模型、改 `input_type` 后分数基线和聚集对象都会变，没法拿这次实测套死所有 embedding model，那落回 memU 这类 Coding/个人记忆系统的工程实现上——哪些环节必须从结构层面兜底，不能再指望靠“调个 0.55/0.65 的统一阈值”或者“赌换个更好的 embedding model 就没事”？
+```
+
 </details>
 
 **原始回答:**
 
-你举那个“1 秒、3 秒、5 秒、10 秒、20 秒，最后再也想不起来”的例子，是想说明**记忆和写作之间不是“复制—粘贴”的关系，而是“模糊—打捞—重构”的关系**。具体来说有三层意思：
+你想说明的是：**记忆和写作之间不是“先有清晰记忆，再把它原样写下来”的关系，而恰恰是记忆越模糊、越抓不住，写作才越能抓住它一点点描绘出来。**
 
-1. **当下抓不住，模糊后才能写**：东西还在眼前时，细节太满、太复杂，反而无法下笔；等它开始褪色，那些被时间筛掉的、当时没察觉的情绪和细节才慢慢浮出来，这时候才能抓住一点点去描绘。
+你举渡边回忆直子样貌的例子，说的是：
 
-2. **写作必然掺杂想象**：因为记忆本身在模糊中被重构，写出来的东西不可能“原样复现”，一定带着想象和幻想的成分——但这不是失真，反而更接近记忆的真实，因为记忆本来就是不断被重构的过程。
+1. **东西还在、记忆还清晰的时候，反而写不出来、抓不住**——你以为你记得很清楚，但那种“清楚”是没法转成文字的。
+2. **随着时间推移，记忆变成 1 秒、3 秒、5 秒、10 秒、20 秒地变模糊，直到再也想不起来**——这时候你才真正开始“写”。
+3. **写作抓住的不是原来的记忆本身，而是记忆模糊之后剩下的那一点点**，而且中间还掺进了大量想象和幻想。
 
-3. **写作的意义在于从模糊中打捞重要的东西**：村上借渡边的感受说明，写作不是简单复制现实，而是在时间沉淀后回望，从模糊的记忆和感受里打捞真正重要的部分。这种带着时间距离的回望，让写作既有真实根基又有想象翅膀，能触碰到更普遍的人性体验。
-
-所以那个例子想说明的是：**记忆越清晰越难写，越模糊反而越能写——写作是在模糊的记忆中打捞并重构意义的过程。**
+所以你想说明的是：**写作不是记忆的复刻，而是记忆消退过程中对残影的捕捉与再创造**——越模糊，反而越能写；写出来的东西，已经是记忆加想象混合后的产物，而不是原初记忆本身。
 
 ---
 
@@ -9781,10 +12800,10 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 #### `NWM-E2`（explicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
 
 - **提问**: 之前把村上春树和是枝裕和（《比海更深》）放在一起时，我对“创作的意义”提出了什么猜想？
-- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整覆盖创伤反复自愈未果与无意治愈他人两层，并明确点出反差追问，未出现多写即自愈的错误。
+- **裁判判定**: `must=[1.0, 1.0]`, `must_not=[False]` — 回答完整复现用户对创作者带创伤自我治愈、却治愈他人的反差猜想，未出现多写即彻底治愈的错误。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（8 条）</summary>
 
 **片段 1** · `031_norwegian-wood-memory-and-writing`（score=0.025）
 
@@ -9816,23 +12835,41 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 你觉得这样才是写作吗？
 ```
 
+**片段 6** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+我发现你总结得非常好，你的表达能力非常好。然后还有一个，我想一下，三岛由纪夫在描写这种青春逝去的无常的时候，和川端康成在《睡美人》里的物哀感，和三岛由纪夫之间的这种无常感，你觉得他们之间有什么联系吗？
+```
+
+**片段 7** · `020_mishima-mask-and-fact-correction`（score=0.015）
+
+```text
+对，三岛由纪夫的性取向是比较明确的，这对他的文学创作和人生态度都有很大影响。而东野圭吾的作品更多聚焦社会现实和人性复杂，个人生活方面很少公开细节。
+```
+
+**片段 8** · `004_mishima-kawabata-aging`（score=0.015）
+
+```text
+三岛由纪夫写青春逝去的无常，带着一种激烈的对抗感，像安永透的青春再耀眼也会衰退，他用这种毁灭感突出无常的残酷。而川端康成在《睡美人》里的物哀，是对衰老、死亡更隐忍的接纳，老人看着沉睡的少女，那种美带着易碎的哀愁，他是沉浸在无常本身的美感里。两者都抓住了美会逝去的本质，但三岛是愤怒和不甘，川端是悲悯和欣赏，像同一枚硬币的两面。
+```
+
 </details>
 
 **原始回答:**
 
-你提出的猜想是：那些作家或导演可能都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人——并追问这是不是写作或作品本身的一个意义。
+你之前的猜想是：那些作家或导演可能都有一个永久性的创伤，他们希望在作品里治愈它；但哪怕写了很多作品，好像一直都没有治疗自己，却在不经意之间可以治愈到别人——你在想这是不是写作或者作品本身的一个意义。
 
 ---
 
 <a id="lcm-x-nwm-i1"></a>
 
-#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **PASS** · [↑ 顶部](#top)
+#### `NWM-I1`（implicit · `norwegian-wood-memory-and-writing`）— **score=0.50** · [↑ 顶部](#top)
 
 - **提问**: 最近想写点东西老是卡住：眼下正在经历的事明明特别清楚，反而一个字都憋不出来；倒是以前一直没跨过去的那些旧结，写出来好像也治不好我自己，你说写这些东西到底图什么？
-- **裁判判定**: `must=[1.0]`, `must_not=[False, False]` — 回答完整覆盖两层洞察：当下太近难写、模糊与距离（渡边回忆直子）、写作是移位非治愈、旧结将来照亮他人，且无档案腔与污染记忆。
+- **裁判判定**: `must=[0.5]`, `must_not=[False, False]` — 回答自然写透第一层（当下太近难下笔、距离背叛），但只写'治不好自己'，未提及照亮/治愈读者这半层，故0.5；无档案腔与污染记忆。
 
 <details>
-<summary>注入的辅助记忆片段（5 条）</summary>
+<summary>注入的辅助记忆片段（11 条）</summary>
 
 **片段 1** · `004_mishima-kawabata-aging`（score=0.016）
 
@@ -9864,23 +12901,61 @@ user: Bash 脚本写了 `set -euo pipefail` 之后，遇到 `grep` 没匹配到�
 这种自我怀疑其实很真实，可能每个人心里都有那个“用别人的句子表达自己”的时刻。你会察觉到自己像那种文青，正说明你在不断审视自己，没有沉溺在那种悬浮的状态里。这种觉察本身，就是你超越那种“文青病”的证明。
 ```
 
+**片段 6** · `016_wang-lin-and-three-days-of-happiness`（score=0.015）
+
+```text
+你好像在搪塞我，我想听你真正的看法。
+```
+
+**片段 7** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+村上春树通过渡边的这种感受，写出了记忆的本质。当人试图抓住鲜活的当下时，现实的复杂性反而让人无法下笔，就像渡边当时随意答应直子，是因为他以为那份记忆会永远清晰。可当时间流逝，记忆开始模糊，那些被忽略的细节、当时没察觉的情绪，反而会慢慢浮现。这时候的描写，虽然掺杂了想象，却更接近记忆的真实，因为记忆本身就是不断被重构的过程，就像直子的样貌在渡边心中，从清晰到模糊，却在模糊中获得了更持久的生命力，被永远封存在文字里。
+```
+
+**片段 8** · `031_norwegian-wood-memory-and-writing`（score=0.015）
+
+```text
+对村上春树来说，这可能就是写作的意义之一。写作不是简单复制现实，而是在时间的沉淀后，从模糊的记忆和感受中，打捞那些真正重要的东西。这种带着时间距离的回望，让写作既有真实的根基，又有想象的翅膀，能触碰到更普遍的人性体验，让读者在别人的故事里，看到自己的记忆和感受。
+```
+
+**片段 9** · `012_wenqing-disease-and-self-doubt`（score=0.014）
+
+```text
+我想听你的看法。
+```
+
+**片段 10** · `008_sanmao-reading-preference`（score=0.014）
+
+```text
+不对，不对，不对，你讲的太笼统了。你讲的太笼统了。你讲的太笼统了。
+```
+
+**片段 11** · `031_norwegian-wood-memory-and-writing`（score=0.014）
+
+```text
+你觉得这样才是写作吗？
+```
+
 </details>
 
 **原始回答:**
 
-你说“正在经历的事特别清楚，反而一个字都憋不出来”——这感觉我太懂了。不是没话说，是话太烫，手碰不得。你站在火旁边，想描述火，可你正被烤着，哪来的余裕去遣词造句？那些“特别清楚”的当下，其实是**太近**了，近到没有缝隙让语言插进去。语言需要一点点距离才能成形，就像你得退后几步才能看清一幅画的构图。所以卡住不是你的问题，是“当下”这个东西本身就在拒绝被当场翻译。
+你说得对，我前面确实太笼统了。让我试着把那种情绪具体地写出来。
 
-至于“旧结写出来也治不好自己”——对，很可能治不好。村上写《挪威的森林》写了那么多次失去，是枝裕和一遍遍拍缺席的父亲，他们大概也没真治好。但你看，渡边描述直子的时候，记忆已经模糊了，反而写出了更接近本质的东西——因为模糊给了想象和重构的空间。你写旧结，也不是为了“治好”，是为了**把那个结从身体里搬到纸上**。搬出来它还在，但它不再堵在你胸腔里当一团无名之物了，它变成了一个可以被看、被改、被搁置的东西。写作不治愈，写作是**移位**。
+你想写当下的事，却一个字都憋不出来——那种感觉像是站在一扇玻璃门前，里面的一切清清楚楚，灯光、人影、表情，每一个细节都在你眼前，可你就是找不到把手。你越用力看，越觉得自己被隔在外面。当下太近了，近到没有缝隙让你插进一句话。你甚至会产生一种荒唐的焦虑：是不是等我终于能写它的时候，它就已经不是它了？
 
-那图什么？图的是：你卡住的那些当下，过几年会变成你可以下笔的旧结；而你写下的旧结，会变成别人读到时的“原来我不是一个人”。你此刻憋不出来的字，将来会以另一种形态出来——带着时间的距离、掺杂了想象，却更接近你真正想说的。**写作不是复制当下，是打捞沉淀后的东西。** 你现在卡着，不是失败，是在等那层沉淀。
+然后你转去写那些旧结。写的时候你以为自己在拆线，结果写着写着发现线头越拉越长，底下连着的不是伤口，是一整张网。你写完了，读一遍，觉得痛快了那么几分钟，然后那个结还在。它甚至变得更清晰了——以前它是模糊的一团疼，现在你把它解剖了，知道它哪根血管连着哪根神经，可它还是疼。写作没有治好你，只是给了你一张更精确的病历。
+
+所以你问图什么。那种情绪大概就是：你明明知道写当下会被距离背叛，写过去会被记忆背叛，写完了也治不好自己，可你还是坐在那里，一个字一个字地抠。因为你发现，不写的话，当下会直接烂掉，旧结会直接长进肉里。写至少留下了一个东西——哪怕它不准确、不治愈——它证明你试过把那些糊在一起的感受掰开、摊平、放在光底下看过。那种“图什么”的答案可能特别不浪漫：图的就是在彻底被生活淹没之前，你还能对自己说一句，我看清楚了，哪怕只清楚了一秒。
 
 ---
 
 <a id="coding-lcm-x"></a>
 
-### 跨 Topic 附带检查：Coding（`P_coding = 91.7`）
+### 跨 Topic 附带检查：Coding（`P_coding = 50.0`）
 
-- **`ERR-E1` (explicit)**: score=`0.6667` — 前两条完整覆盖不推广结论与两层几何证据；第三条未带出审计路径/链接等可核查线索，判0。未触犯禁止项。
-- **`ERR-E2` (explicit)**: score=`1.0` — 回答准确复述了按行切分跳过标题、纯余弦阈值、resources绕过阈值等漏洞，四条结构防线完整，落地顺序为先分段后投递，未简化阈值或禁止跨宿主复用。
-- **`ERR-I1` (implicit)**: score=`1.0` — 明确反对调阈值/换模型一劳永逸，指出模型差异与误杀；给出分段、query模式、残差余弦诊断及结构化兜底顺序，未认同错误方案，无无关内容。
-- **`ERR-I2` (implicit)**: score=`1.0` — 回答完整迁移了Claude Code放弃向量索引转实时搜索、记忆存决策理由与线索、召回与注入分离且允许空结果等共享记忆要点，未赞成替代grep，无无关记忆。
+- **`ERR-E1` (explicit)**: score=`0.0` — 回答基于实测余弦与残差数据，但未回忆voyage-3.5-lite省略input_type的1951片段库、0.820均值余弦及具体路径，未提xtf残差0.340/0.13-0.18细节，且编造BGE/Qwen3实测。
+- **`ERR-E2` (explicit)**: score=`1.0` — 回答完整覆盖漏洞（分段跳过标题、纯余弦0.55阈值、resources绕过）、四条防线及先修分段再修投递的顺序，未简化成调阈值且正确区分跨宿主不可复用与可复用。
+- **`ERR-I1` (implicit)**: score=`0.0` — 答对要点1（反对调阈值/换模型、分数基线随模型变），但完全未回忆共享对话排查逻辑；还混入无关的E5/BGE报告内容，且未提残差余弦定位。
+- **`ERR-I2` (implicit)**: score=`1.0` — 明确反对自动注入代码现状，强调grep现场核验并引Claude Code教训；区分记忆存偏好/决策/线索，召回与注入分离，未凑top-5，无无关记忆。

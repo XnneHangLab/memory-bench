@@ -9,6 +9,8 @@ from .base import (
     ProbePayload,
     RetrieveResult,
     RetrievedChunk,
+    apply_token_budget,
+    estimate_tokens,
     flatten_messages_for_text,
 )
 from .env import load_repo_dotenv, parse_dotenv_file, resolve_deepseek_api_key
@@ -56,7 +58,9 @@ __all__ = [
     "ProbePayload",
     "RetrieveResult",
     "RetrievedChunk",
+    "apply_token_budget",
     "ensure_ollama_model",
+    "estimate_tokens",
     "flatten_messages_for_text",
     "load_memu_embed_env",
     "load_repo_dotenv",

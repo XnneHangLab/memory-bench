@@ -3,9 +3,29 @@
 from __future__ import annotations
 
 import json
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
+
+
+def estimate_tokens(text: str) -> int:
+    """Zero-dependency bilingual token estimator calibrated against DeepSeek's tokenizer.
+
+    Empirical calibration on Chinese literary dialogue + English extracted summaries:
+    - CJK characters: ~0.65 tokens/char (bigram/word merging)
+    - ASCII words: max(1.0, len/4.8) tokens/word
+    - Digits: ~(len+1)//2 tokens
+    - Punctuation / underscore / newline boundaries: ~0.55 tokens/symbol
+    """
+    if not text:
+        return 0
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
+    alpha = re.findall(r"[A-Za-z]+", text)
+    digits = re.findall(r"[0-9]+", text)
+    punct_ws = len(re.findall(r"[^\w\s]", text)) + text.count("_") + text.count("\n")
+    ascii_tok = sum(max(1.0, len(w) / 4.8) for w in alpha) + sum((len(d) + 1) // 2 for d in digits)
+    return max(1, int(round(cjk * 0.65 + ascii_tok + punct_ws * 0.55)))
 
 
 def flatten_messages_for_text(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
@@ -76,6 +96,35 @@ class RetrieveResult:
             header = f"[{idx}]" + (f" ({' | '.join(meta_bits)})" if meta_bits else "")
             lines.append(f"{header}\n{ch.text}")
         return "\n\n".join(lines)
+
+
+def apply_token_budget(result: RetrieveResult, max_tokens: int) -> tuple[RetrieveResult, dict[str, int]]:
+    """Trim ranked chunks so rendered context stays within `max_tokens` (keeps at least top-1 if non-empty)."""
+    raw_count = len(result.chunks)
+    if not result.chunks or max_tokens <= 0:
+        est = estimate_tokens(result.render_context_block()) if result.chunks else 0
+        return result, {
+            "raw_chunks": raw_count,
+            "kept_chunks": raw_count,
+            "estimated_tokens": est,
+        }
+
+    kept: list[RetrievedChunk] = []
+    used_tokens = 0
+    for ch in result.chunks:
+        cand = RetrieveResult(chunks=[*kept, ch], latency_ms=result.latency_ms, raw=result.raw)
+        tok = estimate_tokens(cand.render_context_block())
+        if kept and tok > max_tokens:
+            break
+        kept.append(ch)
+        used_tokens = tok
+
+    trimmed = RetrieveResult(chunks=kept, latency_ms=result.latency_ms, raw=result.raw)
+    return trimmed, {
+        "raw_chunks": raw_count,
+        "kept_chunks": len(kept),
+        "estimated_tokens": used_tokens,
+    }
 
 
 @dataclass
