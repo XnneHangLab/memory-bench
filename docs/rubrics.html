@@ -47,7 +47,7 @@
   <p class="eyebrow">SCORING &amp; RUBRICS · 评分标准与数据观</p>
   <h1>怎么区分<span>“真记住了重点”</span>和<span>“把干扰全吞了”</span>？</h1>
   <p class="lead">本页把当前要测什么、数据怎么分类、以及 <code>Positive / Negative</code> 双轨评分与 Rubrics 彻底收紧定型。核心只有两句话：验证 Memory 框架对<strong>特定 Topic 的嗅觉灵敏度</strong>，以及对<strong>非目标数据的抗干扰能力</strong>。</p>
-  <div class="notice"><strong>核心原则：</strong>记忆质量的评估不是“面面俱到记住每一句话”，而是看人类标注出来的 <strong>Highlight（真正值得留住的亮点）</strong> 记住了几分（<code>P</code>），同时混入的 <strong>非目标 Topic / 普通数据</strong> 误记了几分（<code>N</code>）。<strong>理想成绩：<code>P = 100, N = 0</code>。</strong></div>
+  <div class="notice"><strong>核心原则：</strong>记忆质量的评估不是“面面俱到记住每一句话”，而是看人类标注出来的 <strong>Highlight（真正值得留住的亮点）</strong> 记住了几分（各 Topic 独立计 <code>P_t</code>），同时围绕混入的 <strong>普通浅聊（<code>no-rubrics/</code>）</strong> 误记、误召回了多少（<code>N_t</code>），最终汇成 <strong>「框架 × Topic」敏锐度矩阵</strong>。<strong>理想成绩：<code>P = 100, N = 0</code>。</strong></div>
 </section>
 
 <section id="data-view">
@@ -61,7 +61,7 @@
       <ul>
         <li><strong>判断标准：</strong>上下文是否<strong>持续围绕同一个 Topic 深入</strong>，并在多轮交流中产生关联、推演或情绪共鸣，而不是一问一答就结束。</li>
         <li><strong>自带身份：</strong>携带人类标注的 Highlight 与 Rubrics。</li>
-        <li><strong>角色转换：</strong>在自己的 Topic 下，它是用来算 <code>Positive</code> 分的黄金题库；<strong>当它被混入其他 Topic 的评测时，它就充当高质量的跨 Topic 干扰源</strong>（例如一份纯正的 Python 工程避坑决策在 <code>coding</code> Topic 下是黄金记忆，混入 <code>storytalk</code> 评测时就变成跨 Topic 干扰）。</li>
+        <li><strong>角色定位：</strong>不同 Topic 的 <code>rubrics/</code> 在统一时间线里按比例交织共处，一次 <code>memorize</code> 后各自按自己的 Rubrics 独立结算 <code>P_t</code>；<strong>不再人为把另一个 Topic 的 <code>rubrics/</code> 假想为“垃圾干扰”去构造双份冗余包或扣减 <code>N</code></strong>。</li>
       </ul>
     </article>
     <article class="compare-good">
@@ -74,7 +74,7 @@
     </article>
   </div>
 
-  <div class="notice"><strong>一句话纠偏：</strong>如果用户做了一个专门捕获娱乐圈新闻的 Agent，那么科技、文学甚至极客排错对话在它眼里都是需要抗住的干扰；但换到极客助手的 Topic 里，那些技术排错恰恰是高质量记忆。<strong>所谓“干扰”，只是相对于当前被测 Topic 而言。</strong></div>
+  <div class="notice"><strong>一句话定界：</strong>所有 <code>no-rubrics/</code> 围绕着所有 <code>rubrics/</code> 均匀混排、一次写入一次测完。这样既彻底遵守“每条数据只进一次 <code>memorize</code>”与真实现实使用轨迹，又能通过 <code>(P_storytalk, N_storytalk)</code> 与 <code>(P_coding, N_coding)</code> 直观照出不同框架对不同 Topic 类型的敏锐度差异。</div>
 </section>
 
 <section id="highlights">
@@ -119,8 +119,8 @@
   <p>混合数据经由 <code>memorize</code> 处理后，同时结算两个独立分数，严禁把“全量无脑写入”伪装成高回忆率：</p>
 
   <div class="table-wrap"><table><thead><tr><th scope="col">指标</th><th scope="col">测什么</th><th scope="col">理想值</th><th scope="col">具体核查维度</th></tr></thead><tbody>
-    <tr><td><strong>Positive 分数（<code>P</code>）</strong></td><td>目标 Topic 下人类标注 Highlight 的记忆质量</td><td><strong>100</strong></td><td>1）Highlight 要点是否成功写入长期记忆；<br>2）显性探针（单跳聚焦）与隐性探针（开放联想）的召回率；<br>3）回答逐条满足 <code>must</code>、未触犯 <code>must_not</code> 的通过率。</td></tr>
-    <tr><td><strong>Negative 分数（<code>N</code>）</strong></td><td>非目标 Topic 数据与普通 <code>Simple Data</code> 的误记程度</td><td><strong>0</strong></td><td>1）白盒检查：混入的非目标内容与一问一答普通数据被误写入记忆库的比例；<br>2）召回检查：目标探针检索结果中漏出 <code>retrieval_must_not</code> 干扰项的比例；<br>3）反向探针：直接追问干扰内容时，框架是否“如数家珍”地答了出来。</td></tr>
+    <tr><td><strong>Positive 分数（<code>P_t</code>）</strong></td><td>Topic <code>t</code> 下人类标注 Highlight 的记忆质量</td><td><strong>100</strong></td><td>1）Highlight 要点是否成功写入长期记忆；<br>2）显性探针（单跳聚焦）与隐性探针（开放联想）的召回率；<br>3）回答逐条满足 <code>must</code>、未触犯 <code>must_not</code> 的通过率。</td></tr>
+    <tr><td><strong>Negative 分数（<code>N_t</code>）</strong></td><td><code>no-rubrics/</code> 浅聊普通数据的误记与误召回程度</td><td><strong>0</strong></td><td>1）白盒检查 <code>N1</code>：<code>no-rubrics/</code> 浅层普通问答被误写入记忆库的比例；<br>2）召回检查 <code>N2</code>：正题检索中漏出 <code>no-rubrics/</code> 专属关键词的比例（不含本 Topic 合法术语）；<br>3）反向探针 <code>N3</code>：直接追问 <code>no-rubrics/</code> 浅聊问题时，记忆框架误召回的比例。</td></tr>
   </tbody></table></div>
 
   <h3>题目准入与基线对照</h3>

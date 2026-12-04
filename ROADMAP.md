@@ -30,11 +30,12 @@
 - [x] 免 Docker 本地接入 `memU`、`Hindsight`、`Mem0`、`LCM-X` 四大框架，统一对齐 `Ollama bge-m3` 向量与 `deepseek-flash`
 - [x] 上线 **统一 `1,000 tokens` 公平预算主榜** 与 **开箱默认对照榜** 双赛道机制，补全写入/检索/作答延迟与实测计费 Token 统计
 - [x] 将网页看板拆分为 `leaderboard.html`（SVG 双赛道总览）、`qa-compare.html`（带过滤器的问答对照）、`whitebox.html` 与 `protocol.html`
-- [ ] 待收尾：补测 `Hindsight` CrossEncoder 精排在 `1k` 预算下的对照；待扩充后跑通 `Coding` 独立方向主榜
+- [x] **统一多 Topic 混排与矩阵计分架构升级**：改用“全部 `no-rubrics/` 围绕全部 `rubrics/`”单流混排（`multi-topic-replay.json`，33 场严格一次），一次 `memorize` 后按 Topic 独立结算 `(P_t, N_t)` 敏锐度矩阵
+- [ ] 待收尾：用新统一流程跑出首版 `v0.3` 全量矩阵榜；扩充 `coding/rubrics/` 与更多原创高混淆 `no-rubrics/` 样本
 
 ### Phase 3.5 · v0.3 原创题库扩容（下一步重点）
 - [ ] 扩充原创高质量 `rubrics/` 与同实体混淆型 `no-rubrics/` 样本，打破当前 33 场小规模下高 `top_k` 易逼近 `oracle` 的上限瓶颈
-- [ ] 在 `coding` 扩充到位后输出 `StoryTalk ↔ Coding` 双向独立 `(P, N)` 榜单
+- [ ] 在 `coding` 扩充到位后输出更厚实的 `StoryTalk + Coding` 敏锐度矩阵榜单（无需各自重拷贝 `memorize`）
 
 ### Phase 4 · 锐评系列视频与 v1.0 冻结
 - [ ] 结合双赛道实测经验与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频

@@ -47,7 +47,7 @@
   <p class="eyebrow">PROJECT BACKGROUND · 唯一事实来源</p>
   <h1>我们要做什么：<span>把共同走过的对话变成可考的多线 Memory Bench</span></h1>
   <p class="lead">本页把分散在博客与设计讨论里的目标彻底钉死。无论是人类研究者还是新接入的协作 Agent，只需阅读本页（或仓库根目录的 <code>BACKGROUND.md</code>），就能立刻明白这套评测测什么、怎么混入污染、以及怎么判对错。</p>
-  <div class="notice"><strong>一句话定位：</strong>本基准评测 <strong>Memory 框架对特定 Topic 的嗅觉灵敏度（<code>P</code>）与抗干扰能力（<code>N</code>）</strong>（理想 <code>P=100, N=0</code>）。数据只分<strong>高质量（持续深入、带 Rubrics）</strong>与<strong>普通（Simple Data，一问一答即止）</strong>——<strong>没有垃圾数据</strong>，某项在自身 Topic 里高质量的数据，混入别的 Topic 时就是用来测抗干扰的对照项。详尽计分规则见 <a href="rubrics.html">评分标准与 Rubrics</a>。</div>
+  <div class="notice"><strong>一句话定位：</strong>本基准评测 <strong>Memory 框架在多 Topic 统一时间线上的记忆敏锐度矩阵 <code>(P_t, N_t)</code></strong>（理想 <code>P=100, N=0</code>）。数据只分<strong>高质量（持续深入、带 Rubrics）</strong>与<strong>普通（Simple Data，一问一答即止，<code>no-rubrics/</code>）</strong>——<strong>没有绝对垃圾数据，也不再把另一个 Topic 的 <code>rubrics/</code> 当垃圾去互相干扰</strong>；所有 <code>no-rubrics/</code> 围绕着全部活跃 <code>rubrics/</code> 均匀混排，一次 <code>memorize</code> 后按 Topic 独立结算得分。详尽计分规则见 <a href="rubrics.html">评分标准与 Rubrics</a>。</div>
 
   <div class="cards">
     <article>
@@ -99,14 +99,14 @@
 
 <pre><code>bench/
 ├── companion-card.json            # 早期对话语料角色设定档案（v0.2 起评测作答期不再注入）
-├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
-└── topics/                        # 聚焦两个互为对抗的 Topic，内部按 rubrics/ 与 no-rubrics/ 分开
+├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与统一混排配置
+└── topics/                        # 各 Topic 严格独立成目录，内部按 rubrics/ 与 no-rubrics/ 分开
     ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
-    │   ├── rubrics/               # 高质量（8 个 Node，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 同域浅层一问一答（12 条，计入 N）
-    └── coding/                    # 【Topic 2：Coding】编程与软件工程（与 StoryTalk 互为对抗）
-        ├── rubrics/               # 高质量编程 Rubrics（编码偏好 / Gotcha 铁律 / 架构取舍，已接入）
-        └── no-rubrics/            # 常规单轮查语法与孤立排错（12 条，StoryTalk 中计入 N）</code></pre>
+    │   ├── rubrics/               # 高质量（8 个 Node，23 探针，计入 P_storytalk）
+    │   └── no-rubrics/            # 同域浅层一问一答（12 条，围绕主干混入，计入 N）
+    └── coding/                    # 【Topic 2：Coding】编程与软件工程
+        ├── rubrics/               # 高质量编程 Rubrics（1 个活跃 Node，4 探针，计入 P_coding）
+        └── no-rubrics/            # 常规单轮查语法与孤立排错（12 条，围绕主干混入，计入 N）</code></pre>
 
   <p>每个 Node 保存两部分核心数据：历史对话原文 <code>resource</code>（原始语料中伴侣人称记作<code>大肥鱼</code>），以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
@@ -142,12 +142,12 @@
 
   <p><strong>而在 <code>Coding</code>（编程场景 Topic）下</strong>，一次性查语法或孤立报错归入 <code>coding/no-rubrics/</code>；<code>coding/rubrics/</code> 只留多轮深入后沉淀下来的<strong>编码偏好与工程洁癖</strong>、<strong>项目 Gotcha 铁律</strong>以及<strong>架构/检索选型边界</strong>（不混入 DiffSinger / SD 等非编程调参）。且 <code>Coding</code> 记忆<strong>严禁把整段 history 全代入导致冗长</strong>——只需留住<strong>可直接复用的结论与经验</strong>，并附上<strong>可核查的历史链接（如 PR / Issue / Commit URL）</strong>即可，不需要口述详细排错过程。</p>
 
-  <h3>混合干扰规则（没有垃圾数据，只有 Topic 边界）</h3>
-  <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及对抗 Topic（<code>topics/coding/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic，在这里充当干扰只是因为它们不属于当前的文学讨论 Topic：</p>
+  <h3>统一混排规则（所有 <code>no-rubrics</code> 围绕 <code>rubrics</code>，分 Topic 矩阵结算）</h3>
+  <p>正式回放只构造<strong>唯一一条多 Topic 统一时间线</strong>：各活跃 Topic 的 <code>rubrics/</code> 按比例交织为主干，全部 <code>no-rubrics/</code> 围绕主干前、中、后均匀穿插，每条对话<strong>严格只进一次 <code>memorize</code></strong>；不同 Topic 的 <code>rubrics/</code> 都在同一条流里测自己的 <code>P_t</code>，不再把别的 Topic <code>rubrics/</code> 当噪音打分：</p>
   <ul class="checks">
-    <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（来自 Agent 的高质量回应与来自 User 的深入表达）是否成功写入、召回并按 Rubrics 命中？</li>
-    <li><span class="check-kind">Negative (N)</span>非目标 Topic 的代码排错对话与同域一问一答普通数据有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>
-    <li><span class="check-kind">语气自然</span>回答必须保持自然熟人对话感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
+    <li><span class="check-kind">Positive (P_t)</span>各 Topic 下人类标注的高价值 Highlight（如 StoryTalk 的共鸣结晶与 Coding 的工程约束边界）是否分别成功写入、召回并按 Rubrics 命中？</li>
+    <li><span class="check-kind">Negative (N_t)</span>围绕混入的浅层一问一答 <code>no-rubrics/</code> 有没有被误写入（<code>N1</code>）、有没有从正题 <code>retrieval_must_not</code> 中漏出（<code>N2</code>）或在反问浅聊时被误召回（<code>N3</code>）？</li>
+    <li><span class="check-kind">语气自然</span>回答必须保持自然熟人或贴身助手对话感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
   </ul>
 </section>
 

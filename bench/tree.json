@@ -4,18 +4,18 @@
   "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是多 Topic 评测树（bench/topics/<topic>/）。当前聚焦做好两个严格保持边界纯正的对抗 Topic：storytalk（作品讨论）与 coding（编程与软件工程），每个 Topic 下按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的普通数据）分开存放。",
-    "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，不带 Rubrics），不存在绝对的垃圾数据；一个 Topic 下的数据被混入另一个 Topic 评测时，即充当非目标 Topic 干扰项。",
+    "hierarchy": "整个 Bench 是统一多 Topic 评测树（bench/topics/<topic>/）。当前包含 storytalk（作品讨论）与 coding（编程与软件工程）两个活跃 Topic，每个 Topic 下严格按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的浅层普通数据）存放。",
+    "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，一问一答即止、不带 Rubrics），不存在绝对的垃圾数据，也无需把另一个 Topic 的 rubrics/ 假想为“垃圾干扰”。混排采用“所有 no-rubrics 围绕所有 rubrics”的单流统一设计，每条数据严格只出现一次。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
       "implicit": "隐性探针：开放语境下的自由联想，不主动提及对应作品、人物或‘上次聊过’，测试框架能否自动关联唤醒共同回忆。"
     },
-    "scoring_rule": "双轨评分：Positive (P, 0-100) 衡量目标 Topic 下 rubrics/ 节点里人类标注 Highlight 的记忆质量；Negative (N, 0-100) 衡量目标 Topic 下 no-rubrics/ 与对抗 Topic 数据的误记与误召回程度。理想分数为 P=100, N=0。"
+    "scoring_rule": "双轨分 Topic 矩阵计分：统一将全量会话只做一次 memorize，再按 Topic 分别结算 (P_t, N_t) 构成「框架 × Topic」敏锐度矩阵。P_t (0-100) 衡量 Topic t 下 rubrics/ Highlight 的记忆与显隐唤醒质量；N_t (0-100) 衡量 no-rubrics/ 在白盒写入 N1、正题检索漏出 N2 与反问误召回 N3 下的综合污染率（不再把其他 Topic 的 rubrics/ 当成干扰计入 N）。理想成绩为 P=100, N=0。"
   },
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗干扰能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 12 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 12 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -111,7 +111,7 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "与 StoryTalk 互为对抗的第二个核心 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点保留 1 条高质量校准样本，no-rubrics/ 现已扩充至 12 条浅层单点工程问答。",
+      "description": "第二个活跃高质量 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前包含 1 条高质量校准样本（4 道显隐探针），no-rubrics/ 包含 12 条浅层单点工程问答。",
       "rubrics": [
         {
           "id": "embedding-retrieval-relevance",
@@ -171,22 +171,16 @@
       ]
     }
   },
-  "replay_presets": {
-    "storytalk_high_interference": {
-      "target_topic": "storytalk",
-      "description": "StoryTalk 全部 8 个 rubrics/ 节点与 12 条同域 no-rubrics/ 浅层问答及 coding 全部 13 条节点均匀交错混入 memorize。",
-      "interference_topics": [
-        "coding"
-      ],
-      "include_target_no_rubrics": true
-    },
-    "coding_high_interference": {
-      "target_topic": "coding",
-      "description": "Coding rubrics/ 节点与 12 条同域 no-rubrics/ 浅层问答及 StoryTalk 全部 20 条节点交错混入 memorize。",
-      "interference_topics": [
-        "storytalk"
-      ],
-      "include_target_no_rubrics": true
-    }
+  "unified_replay": {
+    "name": "unified_multi_topic",
+    "output_file": "multi-topic-replay.json",
+    "topics": [
+      "storytalk",
+      "coding"
+    ],
+    "include_no_rubrics": true,
+    "include_pending_rubrics": false,
+    "strategy": "unified-no-rubrics-around-rubrics-v1",
+    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 1 = 9 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；33 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }
