@@ -608,9 +608,10 @@ class DirectLLMExecutor:
         track_rule_lines = []
         if "memory" in enabled:
             track_rule_lines.append(
-                "- `memory` track: mine durable, reusable facts about the user, their literary/technical standpoints, "
-                "stated personal preferences, analogical insights, and explicit corrections (e.g., mistaking X for Y and correcting it). "
-                "Do NOT create memories for shallow one-off Q&A trivia or generic facts. Do nothing (no-op) if a session records nothing durable worth keeping."
+                "- `memory` track: mine what happened in each session into durable, reusable user memory — "
+                "small markdown files that record stable facts about the user, their projects, and how they like to work. "
+                "Do nothing (no-op) if a session records nothing durable worth keeping (it just followed known preferences, "
+                "or is too task-specific to reuse). Do not invent a memory to justify the run."
             )
         if include_skill:
             track_rule_lines.append(

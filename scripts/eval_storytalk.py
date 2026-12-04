@@ -1145,9 +1145,9 @@ def main() -> None:
     parser.add_argument("--pi-model", default=os.environ.get("MEMU_PI_MODEL", DEFAULT_PI_MODEL), help="Pi model for memu self-evolve executor")
     parser.add_argument(
         "--memu-executor",
-        default=os.environ.get("MEMU_EXECUTOR", "pi"),
+        default=os.environ.get("MEMU_EXECUTOR", "direct"),
         choices=("pi", "direct"),
-        help="Executor for memU self-evolve jobs: upstream Pi ReAct agent or single-shot direct LLM",
+        help="Executor for memU self-evolve jobs: single-shot direct LLM (default) or upstream Pi ReAct agent",
     )
     parser.add_argument(
         "--memu-tracks",
