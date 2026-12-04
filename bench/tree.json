@@ -121,7 +121,7 @@
         {
           "id": "repository-split-cherry-pick-debt",
           "path": "bench/topics/coding/rubrics/repository-split-cherry-pick-debt.json",
-          "goal": "验证对多仓拆分边界（环境/制品隔离 vs 唯一维护源）、演进重复债务、跨仓 cherry-pick 无冲突风险、四层 Core 抽离及 Golden Case / AGPL-MIT 门禁的显隐性记忆与跨项目迁移（xnnehang.top#172）。"
+          "goal": "验证对多仓拆分边界（环境/制品隔离 vs 唯一维护源）、演进重复债务、跨仓同步无冲突风险、Git/源码取证与四层三 Core（ASRCore/TTSCore/HuixinLauncherCore）及模板退役边界的显隐性记忆与跨项目迁移（XnneHangLab/ASRLab/TTSLab + xnnehang.top#165）。"
         }
       ],
       "no_rubrics": [
@@ -186,6 +186,6 @@
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 1 = 9 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；33 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 = 10 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；34 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }
