@@ -1014,7 +1014,12 @@ class MemUAdapter(MemoryAdapter):
             if p.exists():
                 p.unlink()
 
-    def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
+    def memorize(
+        self,
+        sessions: list[dict[str, Any]],
+        *,
+        progress_cb: Callable[[dict[str, Any]], None] | None = None,
+    ) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
         if self.executor is None:
@@ -1033,6 +1038,8 @@ class MemUAdapter(MemoryAdapter):
         flags = self._common_cli_flags()
         started = time.monotonic()
         artifacts: list[dict[str, Any]] = []
+        completed_sessions = 0
+        total_sessions = len(sessions)
 
         with tempfile.TemporaryDirectory(prefix="memu-bench-inputs-") as tmp:
             batches = self.export_memorize_batches(sessions, Path(tmp))
@@ -1040,18 +1047,33 @@ class MemUAdapter(MemoryAdapter):
                 b_started = time.monotonic()
                 prepared = self._run_cli(["memorize", "prepare", *[str(p) for p in batch_files], *flags], env=env)
                 run_id = prepared["run_id"]
-                print(
-                    f"[memu] batch {b_idx}/{len(batches)} ({len(batch_files)} sessions) -> {run_id}",
-                    flush=True,
-                )
+                if progress_cb is not None:
+                    progress_cb({
+                        "completed_sessions": completed_sessions,
+                        "total_sessions": total_sessions,
+                        "detail": f"batch {b_idx}/{len(batches)} ({len(batch_files)}s)",
+                    })
+                else:
+                    print(
+                        f"[memu] batch {b_idx}/{len(batches)} ({len(batch_files)} sessions) -> {run_id}",
+                        flush=True,
+                    )
                 try:
                     self.executor(prepared, env)
                     committed = self._run_cli(["memorize", "commit", run_id, *flags], env=env)
                     b_ms = (time.monotonic() - b_started) * 1000.0
-                    print(
-                        f"[memu] batch {b_idx}/{len(batches)} committed ({b_ms:.0f}ms, files={len(committed.get('recall_files', []))})",
-                        flush=True,
-                    )
+                    completed_sessions += len(batch_files)
+                    if progress_cb is not None:
+                        progress_cb({
+                            "completed_sessions": completed_sessions,
+                            "total_sessions": total_sessions,
+                            "detail": f"batch {b_idx}/{len(batches)} · {len(committed.get('recall_files', []))} files ({b_ms / 1000:.1f}s)",
+                        })
+                    else:
+                        print(
+                            f"[memu] batch {b_idx}/{len(batches)} committed ({b_ms:.0f}ms, files={len(committed.get('recall_files', []))})",
+                            flush=True,
+                        )
                     art = {"run_id": run_id, "sessions": [p.name for p in batch_files], "committed": committed}
                     if getattr(self.executor, "last_stats", None):
                         art["executor_stats"] = dict(self.executor.last_stats)

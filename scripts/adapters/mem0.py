@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -321,7 +322,12 @@ class Mem0Adapter(MemoryAdapter):
     def prepare_memorize_payload(self, session: dict[str, Any]) -> dict[str, Any]:
         return session_to_mem0_item(session)
 
-    def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
+    def memorize(
+        self,
+        sessions: list[dict[str, Any]],
+        *,
+        progress_cb: Callable[[dict[str, Any]], None] | None = None,
+    ) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
         if self.config.fresh_db:
@@ -345,10 +351,17 @@ class Mem0Adapter(MemoryAdapter):
             )
             s_ms = (time.monotonic() - s_t0) * 1000.0
             results = (res or {}).get("results") or []
-            print(
-                f"[mem0] session {idx}/{total} ({item['document_id']}) -> +{len(results)} memories ({s_ms:.0f}ms)",
-                flush=True,
-            )
+            if progress_cb is not None:
+                progress_cb({
+                    "completed_sessions": idx,
+                    "total_sessions": total,
+                    "detail": f"{item['document_id'][:22]} (+{len(results)})",
+                })
+            else:
+                print(
+                    f"[mem0] session {idx}/{total} ({item['document_id']}) -> +{len(results)} memories ({s_ms:.0f}ms)",
+                    flush=True,
+                )
             artifacts.append({
                 "session": idx,
                 "document_id": item["document_id"],
