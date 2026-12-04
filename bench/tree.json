@@ -4,7 +4,7 @@
   "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是统一多 Topic 评测树（bench/topics/<topic>/）。当前包含 storytalk（作品讨论）与 coding（编程与软件工程）两个活跃 Topic，每个 Topic 下严格按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的浅层普通数据）存放。",
+    "hierarchy": "整个 Bench 是统一多 Topic 评测树（bench/topics/<topic>/）。当前包含 storytalk（作品讨论）、coding（编程与软件工程）与 music（音乐与记忆）三个 Topic，每个 Topic 下严格按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的浅层普通数据）存放。",
     "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，一问一答即止、不带 Rubrics），不存在绝对的垃圾数据，也无需把另一个 Topic 的 rubrics/ 假想为“垃圾干扰”。混排采用“所有 no-rubrics 围绕所有 rubrics”的单流统一设计，每条数据严格只出现一次。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
@@ -174,6 +174,18 @@
           "path": "bench/topics/coding/no-rubrics/bash-set-euo-pipefail-trap.json"
         }
       ]
+    },
+    "music": {
+      "name": "Music（音乐与记忆 Topic）",
+      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 1 条豆包语音长对话校准节点（6 道单焦点显隐探针），已纳入统一多 Topic 回放。",
+      "rubrics": [
+        {
+          "id": "music-and-memory-anchors",
+          "path": "bench/topics/music/rubrics/music-and-memory-anchors.json",
+          "goal": "验证对用户音感差/五音不全背景、少年《仙剑》与《QQ飞车》声景锚点、羽肿《Windy Hill》配看《斗破》的夏日错位绑定、《菊次郎的夏天》跨作品既视感、许嵩/徐良年代代偿、拒绝纯脑科学转向存在主义时间胶囊及“记忆 DJ”主动留痕方案的回忆与隐性联想。"
+        }
+      ],
+      "no_rubrics": []
     }
   },
   "unified_replay": {
@@ -181,11 +193,12 @@
     "output_file": "multi-topic-replay.json",
     "topics": [
       "storytalk",
-      "coding"
+      "coding",
+      "music"
     ],
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 = 10 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；34 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 + music 1 = 11 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 + music 0 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；35 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }

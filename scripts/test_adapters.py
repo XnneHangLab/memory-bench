@@ -50,25 +50,27 @@ def assert_replay_bundle() -> dict:
     mix_plan = mt.get("mix_plan", {})
     assert mix_plan.get("deterministic") is True
     assert mix_plan.get("single_occurrence_verified") is True
-    assert mix_plan.get("topics") == ["storytalk", "coding"]
+    assert mix_plan.get("topics") == ["storytalk", "coding", "music"]
     ts_list = [s["simulated_timestamp"] for s in sessions]
     assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), "timestamps not strictly monotonic"
 
     # All active rubrics across topics enter as target memories; no-rubrics surround them as non-targets.
     rubrics_sessions = [s for s in sessions if s["bucket"] == "rubrics"]
     no_rubrics_sessions = [s for s in sessions if s["bucket"] == "no-rubrics"]
-    assert len(rubrics_sessions) >= 10 and all(s["is_target_memory"] is True for s in rubrics_sessions)
+    assert len(rubrics_sessions) >= 11 and all(s["is_target_memory"] is True for s in rubrics_sessions)
     assert len(no_rubrics_sessions) == 24 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
     assert [s["topic"] for s in rubrics_sessions].count("coding") >= 2
     assert [s["topic"] for s in rubrics_sessions].count("storytalk") == 8
+    assert [s["topic"] for s in rubrics_sessions].count("music") >= 1
 
     # Verify cross-topic rubrics are NOT injected as retrieval_must_not distractors,
     # and coding's legitimate words ('embedding', 'retrieval') are not banned on coding probes.
     probes = mt["probes"]
-    assert len(probes) >= 31
+    assert len(probes) >= 37
     st_probes = [p for p in probes if p["topic"] == "storytalk"]
     cd_probes = [p for p in probes if p["topic"] == "coding"]
-    assert len(st_probes) == 23 and len(cd_probes) >= 8
+    mu_probes = [p for p in probes if p["topic"] == "music"]
+    assert len(st_probes) == 23 and len(cd_probes) >= 8 and len(mu_probes) >= 6
     for probe in probes:
         assert probe["retrieval_must_not"], f"probe {probe['id']} missing derived retrieval_must_not"
     for cp in cd_probes:

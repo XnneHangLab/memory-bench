@@ -67,6 +67,7 @@ CORRECTION_PROBE_IDS = ("MM-E2", "NWE-E1", "WQ-E1", "SI-E1")
 CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "storytalk": CORRECTION_PROBE_IDS,
     "coding": (),
+    "music": (),
 }
 
 
@@ -1069,7 +1070,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         )
 
     if matrix_topics:
-        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
+        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding', 'music': 'Music'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
         lines.extend([
             "",
             "## 框架 × Topic 敏锐度矩阵（一次 `memorize`，分 Topic 结算）",
