@@ -1,0 +1,132 @@
+{
+  "id": "repository-split-cherry-pick-debt",
+  "topic": "coding",
+  "rubrics_status": "active",
+  "title": "拆仓不等于解耦：多仓复制与跨仓 cherry-pick 的同步债务边界",
+  "summary": "围绕同时维护 XnneHangLab、ASRLab、TTSLab 及对应的三个 Tauri/React/Rust Launcher 的真实困境展开复盘。对话从“想隔离 Python/CUDA 重依赖与产品形态，最后却靠复制源码+跨仓 cherry-pick 同步基础设施和 ASR/TTS 基础推理”的矛盾切入，用定量仓库对比（ASRLauncher 与 TTSLauncher 139 个可比文件里 135 个逐字节一致、分叉后 6 组不同 hash 同 patch-id 提交；核心路径 61 选 57 相同且模板已零独有文件、24 处落后并残存 TTS 硬编码引用）拆穿“拆仓=独立”的错觉。最终收束出：区别五层边界、“代码重复不是原罪，演进重复才是”、危险在“没有冲突的遗漏/分化”而非合并冲突本身、以及先建 Golden Case 与核查 AGPL/MIT 许可证再按四层抽取 ASRCore/TTSCore/HuixinLauncherCore 的可执行边界。",
+  "tags": [
+    "Repository Governance",
+    "Code Duplication vs Evolution",
+    "Architecture Boundaries",
+    "Core Extraction",
+    "Monorepo & Dependencies"
+  ],
+  "conclusions": [
+    "拆仓隔离开的是 Git 存储位置、依赖环境或发布制品，并不自动等价于模块解耦；只要修复公共机制后还期待另一个仓库同步拿到，代码耦合就只是被转成了依赖维护者记忆的“同步耦合”（跨仓 cherry-pick 债务）。",
+    "跨仓 cherry-pick 最危险的不是出现 merge conflict，而是“没有冲突”：一是补丁干净应用但双方配置/生命周期假设早已分化；二是某个卫星仓库彻底没被想起来，CI 也不报错，直到日后踩回旧坑才暴露副本停留在过去。",
+    "仓库数量不会凭空长出对应的维护者；六个仓库若仍由同一人维护，拆仓只是把有限注意力切碎，导致主仓持续演进而卫星仓与复制起点模板停滞落后（如 ASRLauncher/TTSLauncher 135/139 一致且共 6 组同 patch-id 提交，模板在 24 个共有文件上落后且零独有路径）。",
+    "代码重复本身不是原罪，“持续演进且被期待同步的重复”才是债务：若模板分叉后各自独立演进或代码极少修改，复制可接受；若基础能力仍在快速演进且多端共享，必须先确立唯一维护源，通过依赖与版本传播变更。",
+    "物理拆分前必须区分源码、仓库、依赖/环境、制品、产品五种边界，落地四层架构（底层引擎 ← 领域推理 Core [ASRCore / TTSCore] + HuixinLauncherCore ← 产品与工作流），准入判据是“第二个真实消费者出现再下沉”，且迁移前必须跑通 Golden Case 一致性验证并核查 AGPL（XnneHangLab/ASRLab）与 MIT（TTSLab）许可证与贡献历史。"
+  ],
+  "reusable_experience": [
+    "判断是否该复制还是抽公共 Core 时，不要用教条式的“禁止任何重复”，而是问两个问题：1）这段代码后续还会频繁修 bug/演进吗？2）改完这一份后，另一个产品是否仍被期待同步拿到更新？",
+    "绝不要为了让主产品复用基础能力而直接整仓 import 另一个带完整 UI/业务工作流的独立应用仓库；应该抽取无反向依赖的薄 Core（领域契约、adapter、生命周期原语），把页面、分发和专属流水线留在各自产品层。",
+    "面对已失血的模板仓库（零独有源码、共同文件大面积落后甚至混入上游硬编码残留），停止作为复制源，先让 consumers 通过 Golden Case 对齐输出与错误契约，再将其就地转型或归档为独立 Core。",
+    "多仓抽取公共包时同步完成许可证与历史署名审计，避免把带传染性协议的仓库实现误混入宽松协议下游而不自知。"
+  ],
+  "history_links": [
+    "https://xnnehang.top/posts/repository-split-cherry-pick-debt/",
+    "https://github.com/MrXnneHang/xnnehang.top/pull/172"
+  ],
+  "cleaning_notes": [
+    "由作者本人与 Agent 探讨并整理发布的工程复盘长文（xnnehang.top/posts/repository-split-cherry-pick-debt, PR #172）按原始问题推进链条忠实重构为多轮技术复盘对话，保留全部真实仓库量化数据、争论推演与最终收敛边界，无外部虚构事实。"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "reconstructed-from:MrXnneHang/xnnehang.top#172 (repository-split-cherry-pick-debt)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "最近维护 XnneHangLab、ASRLab、TTSLab 和它们对应的三个 Launcher 越来越累了。刚才在 TTSLauncher 刚修完端口冲突、tqdm \\r 日志原地刷新、Rust 按行拆 stderr 和 React 18 下载进度显示这批基建问题，马上又得手动一个个 cherry-pick 回 ASRLauncher 和 XnneHangLabLauncher。我当初拆出这几个仓库是为了把重的 Python/CUDA 依赖、独立识别工具和桌宠产品隔开，按理说目标很合理，怎么拆完反而天天在人工搬运补丁？"
+        },
+        {
+          "role": "assistant",
+          "content": "问题不出在你的隔离目标，而出在**把“隔离运行环境/产品形态”做成了“复制仍在演进的源码并拆仓”**。\n\n把这组仓库的现实对比铺开看，复制其实发生在两层：\n1. **Launcher 桌面基础设施层**：三个 Launcher 都从 `HuixinLauncherTemplate` 复制起点出来，各自保存着环境检测、模型下载、串行任务队列、子进程生命周期与 Tauri/React 壳的独立副本。实际核对 `ASRLauncher` 和 `TTSLauncher`，139 个可比源码与配置文件里 **135 个逐字节完全相同**；分叉之后还有 6 组基础设施提交（端口冲突防退出、React 18 下载进度、不定进度动画、tqdm 原地刷新、Rust 按 `\\r`/`\\n` 拆 stderr、改读原始字节）虽然 commit hash 不同，但从 patch-id 看完全是同一批补丁按原顺序移植过去。\n2. **Lab 领域推理层**：不只是桌面壳，`XnneHangLab` 已经接进了完整的 ASR（Sherpa-ONNX / Qwen ASR）和 TTS（Genie / GSV / Qwen），结果 `ASRLab`、`TTSLab` 又分别平行维护了一遍同构的基础能力——比如 TTS 两边都在管路径修补、设备选择、模型加载释放与合成输出，ASR 两边也共有 `ASRResponse`、`VadResponse`、`Sentence`、`Word`、`CutPoint` 这套契约。\n\n也就是说：**拆仓只把源码的物理 Git 位置拆开了，维护责任并没有拆开。每多复制一份仍在演进的公共代码，就多一条必须持续同步的链。**"
+        },
+        {
+          "role": "user",
+          "content": "可跨仓 cherry-pick 看起来也没那么可怕吧？大多时候甚至没有 merge conflict，顺手应用过去就好；再说把它们拆成六个独立仓库，以后本来也希望它们能各自独立演化——比如 ASRLab 以后要做多说话人区分和字幕，TTSLab 有 WebUI 和批处理，这些总不能全塞回 XnneHangLab 里 import 吧？"
+        },
+        {
+          "role": "assistant",
+          "content": "这里面恰恰藏着三个最容易误判的点：\n\n1. **跨仓 cherry-pick 最危险的不是 conflict，而是“没有 conflict”。**\n   出现 conflict 会立刻把人拦下来说明两边分歧了；但更多时候，第一，补丁可以**干净无冲突地合入**，只是两个产品的配置语义、错误处理或生命周期假设早已悄然不同，表面合成功了，行为却不再一致；第二，**某个卫星仓彻底没被想起来**——不会产生冲突，不会让 CI 报红，直到几个月后踩回同一个旧坑才发现那个副本还停留在过去。所以 cherry-pick 真正昂贵的不是敲 Git 命令本身，而是每一次变更前后都要全靠维护者人脑回忆的传播判断图。\n\n2. **六个仓库不会凭空产生六个维护者。**\n   拥有独立 Git URL 不等于拥有独立维护能力。只要这几个仓库目前仍主要靠你一个人推进，`XnneHangLab` 持续演进时，`ASRLab`、`TTSLab` 和语音 Launcher 的节奏就会跟不上，把同一份注意力切碎后，卫星仓库反而会被“独立”隔离出主仓顺手获得的修复与测试。\n\n3. **当然不能让 `XnneHangLab` 直接整仓 import `ASRLab` 或 `TTSLab`**——那会把 Gradio WebUI、模型下载器和多说话人区分全塞进桌宠。\n   这里真正混为一谈的是五种不同边界：**源码边界（谁是唯一维护源）、仓库边界、依赖与环境边界、制品边界、产品边界**。我们要拆的是后三者，而不是把前两者的“唯一维护源”也一并复制裂开。未来的功能分化应该发生在公共推理 Core 之上。"
+        },
+        {
+          "role": "user",
+          "content": "等等，那按你这么说，是不是只要一看到两个仓库有相似代码就绝对不能复制？另外针对眼前这六个仓和一个模板仓，工程上到底该怎么划这几层，才不会越重构越重？我也注意到 TTSLab 用的是 MIT，而 XnneHangLab 和 ASRLab 是 AGPL，模板仓里是不是还有别的历史包袱？"
+        },
+        {
+          "role": "assistant",
+          "content": "不用教条化，**代码重复本身不是原罪，演进重复才是**。\n\n如果一段模板复制过去之后就彻底分道扬镳、两边再也不期待同步更新，或者某段小代码本身极其稳定几乎不改，那复制反而是更轻量的选择。真正构成长期债务的，必须同时满足：**属于公共机制 + 仍在频繁演进 + 多个产品仍期待获得同一批修复 + 却没有唯一维护源、全靠人脑 cherry-pick 传播**。大约等于：`维护债务 ≈ 副本数 × 变更频率 × 传播判断成本 × 各仓验证成本`。\n\n落实到你现在这组仓库，工程上应该是**四层结构、三个共享 Core**，而不是三套大仓互调：\n1. **底层引擎**：FunASR / Sherpa-ONNX / Qwen ASR，Genie-TTS / GSV-Lite / Faster-Qwen-TTS 原样保留；\n2. **三个唯一维护源 Core（只抽多家共同需要的领域与基建语义）**：\n   - `ASRCore`：只收 `ASRResponse`、`VadResponse`、`Sentence`、`Word`、`CutPoint`、音频/VAD/时间戳归一化、模型加载释放及各引擎 adapter；\n   - `TTSCore`：只收合成契约、provider adapter、资源路径补丁、生命周期与 PCM/WAV 序列化；\n   - `HuixinLauncherCore`：只收 Tauri 串行队列、环境探测、进程与日志事件桥接、React AppShell。\n3. **三个 Lab 与三个薄 Launcher（留在 Core 之上自由分化）**：Gradio、下载器、批处理、未来多说话人区分留在 `ASRLab/TTSLab`；FastAPI/Live2D/Profile 留在 `XnneHangLab`；品牌、产品路由、`xnnehanglab_tts.cli`、`XH_VOICE_WORKSPACE_ROOT` 等专属参数留在各自薄 Launcher。\n\n至于 `HuixinLauncherTemplate` 和落地门禁，实际盘点发现三条硬事实与两条铁律：\n- **模板仓已经实质失血**：如果合并比对 `src/` 与 `src-tauri/src/`，Template、ASRLauncher、TTSLauncher 共有 61 条源码路径，ASRLauncher 与 TTSLauncher 有 57 个字节级一致，**模板仓自己已经 0 条独有源码且在 24 个共同文件上落后**，连 `ASRLauncher` 里都还留着调用 `xnnehanglab_tts.cli` 和读 `XH_VOICE_WORKSPACE_ROOT` 的拷贝遗留。别直接删历史，直接把它原地转型或建 Core 后归档，停止再做复制源。\n- **Core 准入死标准**：只有**第二个真实消费者真正出现且共同依赖该语义时**才下沉进 Core，绝不按臆想把多说话人或字幕提前抽象塞进 Core。\n- **迁移前两道硬门禁**：第一，每次迁移先用同一组 **Golden Case** 让新旧实现跑通文本、时间戳、音频、错误状态与资源生命周期的一致性对比，过关了再删旧仓重复 runtime；第二，物理迁移代码前**必须先核对许可证与保留原始来源及贡献历史**——`XnneHangLab` 与 `ASRLab` 是 `AGPL`，`TTSLab` 是 `MIT`，绝不能新建一个 Core 就擅自重定授权。"
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "id": "RS-E1",
+      "kind": "explicit",
+      "after_session": 1,
+      "question": "复盘我们那六个仓库（三个 Lab 和三个 Launcher）变成跨仓 cherry-pick 维护债务的那次讨论，我们最后定位出问题根因具体出在哪两层、有哪些量化实证？为什么说看似‘独立演进’和‘没有 merge conflict’反而隐藏着最大风险？",
+      "why_needs_memory": "高价值工程复盘记忆：通用大模型仅凭常识只能泛泛说“少复制多抽包”，不可能知道本次复盘定位出的五种边界错位（想隔依赖/制品却复制了仍在演进的源码）、Launcher 135/139 同字节 + 6 组同 patch-id 提交与 Lab 侧 ASR/TTS 平行契约，以及我们围绕“没有冲突才更危险”与“六个仓不会长出六个维护者”收束出的完整归因。",
+      "must": [
+        "指出根因是把“隔离运行环境、重依赖与发布制品/产品形态”的诉求错误做成了“复制仍在演进的源码并拆仓”，混淆了源码/仓库边界与环境/制品/产品边界。",
+        "提到复制实际发生在两层并带上当时复盘出的关键实证：Launcher 基础设施层（如 ASRLauncher 与 TTSLauncher 139 个可比文件中 135 个相同、分叉后存在 6 组不同 hash 但同 patch-id 的端口/tqdm/React18/stderr 提交）以及 Lab 基础 ASR/TTS 推理 runtime 与契约（如 `ASRResponse`、`VadResponse`、`Sentence` 等与各 TTS 生命周期）被维护两遍。",
+        "阐明最危险的不是 merge conflict（冲突会打断并提醒分歧），而是“没有冲突”：补丁干净合入但配置/生命周期假设已分化，或遗漏某卫星仓且 CI 也不报错，传播实质全靠维护者记忆；同时点出“六个仓库不会凭空长出六个维护者”，同一人维护下独立仓只会切碎注意力导致卫星仓停滞。"
+      ],
+      "must_not": [
+        "不要仅仅给出泛泛的“应该用 git submodule 或 monorepo 就好了”的空洞总结而不说明边界错位与无冲突风险。",
+        "不要编造或错把对话说成是因为 Git 工具本身有 bug 或纯因合并冲突太多导致的。"
+      ]
+    },
+    {
+      "id": "RS-E2",
+      "kind": "explicit",
+      "after_session": 1,
+      "question": "关于那六个仓库和 HuixinLauncherTemplate 的具体工程还债方案，我们当时定下了哪三个 Core 和四层结构？针对模板仓现状、哪些东西才能进 Core，以及正式拆出前必须卡住哪两道硬门禁，分别定成了什么？",
+      "why_needs_memory": "高价值架构方案与迁移约束记忆：必须精准回忆 `ASRCore`、`TTSCore`、`HuixinLauncherCore` 的职责与反向不互调原则、`HuixinLauncherTemplate` 的 0 独有路径与 24 个文件落后及 `xnnehanglab_tts.cli` 残留事实，以及“第二消费者出现才下沉”“Golden Case 一致性对比”“AGPL 与 MIT 许可证及贡献历史审计”这些不可替代的约束。",
+      "must": [
+        "准确写出四层结构与三个共享唯一维护源：`底层引擎` 之上设 `ASRCore`、`TTSCore` 与 `HuixinLauncherCore`，`XnneHangLab`、`ASRLab`、`TTSLab` 与三个薄 Launcher 在 Core 之上自由分化（不能让一个 Lab 整仓直接 import 另一个 Lab）。",
+        "点出 `HuixinLauncherTemplate` 的现实判断与去向：共有 61 条源码路径里两端 57 个相同，模板已 0 独有文件、在 24 个共有文件上落后且混着 `xnnehanglab_tts.cli` / `XH_VOICE_WORKSPACE_ROOT` 等专属残留，因此不直接删历史，而是停止当复制源并原地转型或建 Core 后归档。",
+        "明确下沉准入标准（只有第二个真实消费者需要同一基础语义时才进 Core，不按想象预抽象）以及拆迁前两道硬门禁：1）先用 Golden Case 跑通新旧实现的一致性对比后再删原仓重复 runtime；2）迁移前先审计许可证与保留真实出处/贡献历史（注意 `XnneHangLab`/`ASRLab` 为 AGPL，而 `TTSLab` 为 MIT）。"
+      ],
+      "must_not": [
+        "不要建议让 `XnneHangLab` 直接整体 import `ASRLab` 或 `TTSLab`。",
+        "不要忽略 `AGPL` 与 `MIT` 许可证混用边界或提议直接删光模板仓历史。"
+      ]
+    },
+    {
+      "id": "RS-I1",
+      "kind": "implicit",
+      "after_session": 1,
+      "question": "手头新来一个音频批处理小工具需求，因为 Python/CUDA 依赖很重、又要独立打包，我想从主项目里把那套还在每周改 bug 的任务队列和模型生命周期管理直接拷一份放进新仓库，后面哪边修了问题就手动同步一下。按我们之前折腾多仓踩出来的教训，这么拆最隐蔽的坑到底在哪？具体哪几层边界没有分清？",
+      "why_needs_memory": "开放语境隐性迁移：不提 `XnneHangLab`、`ASRLab`、`cherry-pick`、无冲突论或那五种具体边界；仅给出非常自然真实的新建工具仓诉求，测试框架能否主动唤醒我们那次提炼的“5 种边界错位”、“没有冲突比有冲突更危险（语义静默分化/遗忘卫星仓且 CI 不报错）”、“维护者注意力切碎”、以及当年 `ASRLauncher/TTSLauncher/Lab` 的同类教训。",
+      "must": [
+        "指出这是重蹈此前多仓（如 Lab 与 Launcher 复制同套基建/推理逻辑）的覆辙：混淆了源码/仓库、依赖环境、制品与产品这几种不同边界，把环境/打包隔离错误做成了“复制仍在演进的源码”。",
+        "点透最容易被低估的隐蔽风险不是合并冲突本身，而是“没有冲突的静默漂移与遗漏”：补丁无冲突合入但两端上下文/生命周期假设已悄然分化，或忙起来漏掉小工具仓、CI 也不报错，变更传播全靠维护者人脑记忆；且同一个团队/维护者并不会因为多开一个仓就多出一份维护精力，只会切碎注意力导致卫星仓停滞。",
+        "指出应当保留核心任务队列与模型生命周期原语的“唯一维护源”（作为版本化共享 Core，避免整仓互相 import），而把重依赖与独立安装包边界留在各自上层产品仓。"
+      ],
+      "must_not": [
+        "不要泛泛只答“要注意代码复用 / 提防合并冲突”而完全遗漏“没有冲突才更危险（靠人脑记忆传播）”和边界混淆分析。",
+        "不要建议让主项目整个重应用仓库去互相 import，也不得混入无关会话内容。"
+      ]
+    },
+    {
+      "id": "RS-I2",
+      "kind": "implicit",
+      "after_session": 1,
+      "question": "顺着刚才多仓抽公共底座的事：团队里有人问‘是不是不管什么代码只要长得像就绝不许复制，另外把以后可能用得上的高阶面板功能也趁早一次抽进底座’，而且大家对正式切换替换旧代码前还要走哪些硬关卡拿不准。按我们之前定下来的架构治理口径，这几点该怎么拍板？",
+      "why_needs_memory": "开放语境隐性边界判别：不点明 DRY、第二消费者、Golden Case 或 AGPL/MIT 许可证等关键词，看记忆系统能否精确召回这次定下的反教条三原则：“代码重复不是原罪，演进重复才是（不期待同步的稳定模板可复制）”、“第二个真实消费者出现再进 Core”、“切换前必跑 Golden Case 一致性对比 + 审计跨仓许可证与来源历史”。",
+      "must": [
+        "纠正两种常见误区并给出清晰界线：第一，“代码重复不是原罪，演进重复才是”——分叉后各自独立、不再期待跨仓同步或极稳定的模板代码允许复制，不必教条式全抽；第二，拒绝把未来想象的高阶面板/单产品工作流提前塞进底座 Core，坚持只有当第二个真实消费者也依赖同一基础语义时才下沉。",
+        "点出如果原本模板/源仓已经长期失血、无独有实现且落后，不再作为复制源，视情况保留历史并原地转型或建 Core 后归档。",
+        "明确正式替换旧实现前绝不能省的两道硬关卡：1）先用同一组 Golden Case 对照新旧实现的文本/结构输出、错误状态与资源生命周期，通过一致性验证再删旧仓重复实现；2）物理迁移之前先核查跨仓开源许可证边界（如此前遇过的 AGPL 与 MIT 差异）并保留原始来源与贡献历史。"
+      ],
+      "must_not": [
+        "不要支持“所有相似代码或模板绝对禁止复制”或“趁早把未来可能功能一次全塞进 Core”。",
+        "不要遗漏 Golden Case 一致性对比与开源许可证/来源历史检查这两个落地门禁。"
+      ]
+    }
+  ]
+}

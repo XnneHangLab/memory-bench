@@ -111,12 +111,17 @@
     },
     "coding": {
       "name": "Coding（编程与软件工程 Topic）",
-      "description": "第二个活跃高质量 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前包含 1 条高质量校准样本（4 道显隐探针），no-rubrics/ 包含 12 条浅层单点工程问答。",
+      "description": "第二个活跃高质量 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前包含 2 条高质量校准样本（8 道显隐探针），no-rubrics/ 包含 12 条浅层单点工程问答。",
       "rubrics": [
         {
           "id": "embedding-retrieval-relevance",
           "path": "bench/topics/coding/rubrics/embedding-retrieval-relevance.json",
           "goal": "验证对 Embedding 相似度偏向边界与 memU 四条不依赖模型的结构防线（分段过滤、来源时间、作用域约束、允许空返回）的显隐性记忆与抗误用（xnnehang.top#217）。"
+        },
+        {
+          "id": "repository-split-cherry-pick-debt",
+          "path": "bench/topics/coding/rubrics/repository-split-cherry-pick-debt.json",
+          "goal": "验证对多仓拆分边界（环境/制品隔离 vs 唯一维护源）、演进重复债务、跨仓 cherry-pick 无冲突风险、四层 Core 抽离及 Golden Case / AGPL-MIT 门禁的显隐性记忆与跨项目迁移（xnnehang.top#172）。"
         }
       ],
       "no_rubrics": [

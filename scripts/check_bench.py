@@ -1457,6 +1457,10 @@ _QA_DISPLAY_ORDER = (
     "ERR-E2",
     "ERR-I1",
     "ERR-I2",
+    "RS-E1",
+    "RS-E2",
+    "RS-I1",
+    "RS-I2",
 )
 _QA_DISPLAY_RANK = {pid: idx for idx, pid in enumerate(_QA_DISPLAY_ORDER)}
 
