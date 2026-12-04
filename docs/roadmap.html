@@ -118,7 +118,7 @@
   <h2>下一阶段具体推进清单（Phase 3 收尾 → v0.3）</h2>
   <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在必须做</th><th scope="col">验收标准</th></tr></thead><tbody>
     <tr><td><strong>1. 扩充原创 <code>rubrics/</code> 与硬干扰数据（<code>v0.3</code>）</strong></td><td>当前 33 场混排规模偏小，高 <code>top_k</code> 或 <code>4k</code> 大窗靠广度覆盖即可接近 <code>oracle</code>；扩充真实原创对话体量与同书/同实体旧观念混淆项才是拉开抗污染差距的正道。</td><td>新增原创节点均通过盲测准入并严守单次出现约束，显性拉开全量吞噪与精准记忆框架的 <code>P/N</code> 差距。</td></tr>
-    <tr><td><strong>2. 跑通 <code>Coding</code> 独立方向 <code>(P, N)</code> 主榜</strong></td><td>目前仅在 StoryTalk 评测末尾附带 4 道 Coding 平衡检查；扩充 <code>coding/rubrics/</code> 后才能真正兑现 <code>StoryTalk ↔ Coding</code> 双向互测。</td><td><code>bench/results/v0.3/</code> 下同时产出 StoryTalk 与 Coding 两份完整双赛道榜单。</td></tr>
+    <tr><td><strong>2. 扩充 Coding 探针并跑分 Topic 矩阵</strong></td><td>统一回放已支持用同一份记忆库对 StoryTalk 和 Coding 分别计分。Coding 目前有 4 道探针，需要扩充以减少单题波动。</td><td><code>bench/results/v0.3/</code> 归档包含 StoryTalk 与 Coding 的多 Topic 评测报告，榜单显示各自的 <code>P / N</code>。</td></tr>
     <tr><td><strong>3. 补测 <code>Hindsight</code> CrossEncoder 精排对照</strong></td><td>当前免 PyTorch 轻量化环境采用 <code>rrf</code> 重排，<code>1k</code> 主榜下 Top-15 排序吃亏明显；补一组轻量 ONNX / API CrossEncoder 对照即可还原本框架在预算限制下的完整上限。</td><td>在同库同 <code>1k</code> 预算下保留 <code>rrf</code> 与 <code>CrossEncoder</code> 两组可复现对比记录。</td></tr>
   </tbody></table></div>
 </section>

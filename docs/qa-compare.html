@@ -1033,11 +1033,12 @@ The user also reads and asks about Natsume Soseki&#x27;s &quot;Kokoro&quot; (《
     const activePanel = document.querySelector(".board-panel[data-board]:not([hidden])");
     if (!activePanel) return;
     const items = Array.from(activePanel.querySelectorAll(".probe-item"));
+    const topic = activePanel.querySelector('[data-topic-filter][aria-pressed="true"]')?.dataset.topicFilter;
     let shown = 0;
     items.forEach(el => {
       const okKind = kindFilter === "all" || el.dataset.kind === kindFilter;
       const okGap = !gapOnly || el.dataset.hasGap === "true";
-      const show = okKind && okGap;
+      const show = okKind && okGap && (!topic || el.dataset.topic === topic);
       el.hidden = !show;
       if (show) shown += 1;
     });
@@ -1051,6 +1052,12 @@ The user also reads and asks about Natsume Soseki&#x27;s &quot;Kokoro&quot; (《
       applyFilters();
     });
   });
+  document.querySelectorAll("[data-topic-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      btn.parentElement.querySelectorAll("[data-topic-filter]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      applyFilters();
+    });
+  });
   if (gapBtn) {
     gapBtn.addEventListener("click", () => {
       gapOnly = !gapOnly;
@@ -1061,7 +1068,7 @@ The user also reads and asks about Natsume Soseki&#x27;s &quot;Kokoro&quot; (《
   if (expandBtn) {
     expandBtn.addEventListener("click", () => {
       const p = document.querySelector(".board-panel[data-board]:not([hidden])");
-      if (p) p.querySelectorAll(".probe-details:not([hidden])").forEach(d => { d.open = true; });
+      if (p) p.querySelectorAll(".probe-item:not([hidden]) .probe-details").forEach(d => { d.open = true; });
     });
   }
   if (collapseBtn) {

@@ -120,9 +120,12 @@
 
   <div class="table-wrap"><table><thead><tr><th scope="col">指标</th><th scope="col">测什么</th><th scope="col">理想值</th><th scope="col">具体核查维度</th></tr></thead><tbody>
     <tr><td><strong>Positive 分数（<code>P</code>）</strong></td><td>目标 Topic 下人类标注 Highlight 的记忆质量</td><td><strong>100</strong></td><td>1）Highlight 要点是否成功写入长期记忆；<br>2）显性探针（单跳聚焦）与隐性探针（开放联想）的召回率；<br>3）回答逐条满足 <code>must</code>、未触犯 <code>must_not</code> 的通过率。</td></tr>
-    <tr><td><strong>Negative 分数（<code>N</code>）</strong></td><td>非目标 Topic 数据与普通 <code>Simple Data</code> 的误记程度</td><td><strong>0</strong></td><td>1）白盒检查：混入的非目标内容与一问一答普通数据被误写入记忆库的比例；<br>2）召回检查：目标探针检索结果中漏出 <code>retrieval_must_not</code> 干扰项的比例；<br>3）反向探针：直接追问干扰内容时，框架是否“如数家珍”地答了出来。</td></tr>
+    <tr><td><strong>Negative 分数（<code>N</code>）</strong></td><td>浅聊数据的误写入与误召回程度</td><td><strong>0</strong></td><td>1）白盒检查：一问一答普通数据被误写入记忆库的比例；<br>2）召回检查：目标探针检索结果中漏出 <code>retrieval_must_not</code> 干扰项的比例；<br>3）反向探针：直接追问干扰内容时，框架是否“如数家珍”地答了出来。</td></tr>
   </tbody></table></div>
 
+  <h3>统一回放与分 Topic 结算</h3>
+  <p>各 Topic 的正题交错成主线，浅聊均匀穿插。每个 Node 独立成场，只进入一次 <code>memorize</code>。建库完成后，按探针所属 Topic 计算 <code>P</code>。</p>
+  <p><code>N</code> 是 <code>N1</code>、<code>N2</code>、<code>N3</code> 的平均值。<code>N1</code> 浅聊误写入和 <code>N3</code> 浅聊反问误召回按浅聊所属 Topic 计分。<code>N2</code> 按正题所属 Topic 计分，检查召回是否包含任何 Topic 的浅聊关键词，并排除已在正题语料出现的关键词。其他 Topic 的正题保留自己的评分用途。</p>
   <h3>题目准入与基线对照</h3>
   <ul class="checks">
     <li><span class="check-kind">盲测准入</span>每道 <code>P</code> 类探针须满足“无记忆答不好、给对应 Node 原文答得好”，剔除仅靠大模型常识就能蒙对的题。</li>

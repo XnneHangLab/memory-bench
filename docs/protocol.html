@@ -94,18 +94,21 @@
       <p>每个题库 Node 对应独立会话，自带按天单调递增的模拟时间戳（目标文学讨论模拟晚间，跨界编程模拟白天）。每条数据在整条时间线上<strong>严格只出现一次</strong>。</p>
     </article>
     <article>
-      <h4>2. 两类干扰池 1:1 交替生成干扰流</h4>
-      <p><strong>Pool A</strong> 为目标 Topic 下的 <code>no-rubrics/</code> 同域浅聊；<strong>Pool B</strong> 为对抗 Topic 的日常工程对话（少量跨题高价值 Node 居中嵌入）。两者严格按 <code>1:1</code> 交替轮转。</p>
+      <h4>2. 各 Topic 的正题交错成主线</h4>
+      <p>各 Topic 的已定 <code>rubrics/</code> 按比例交错，保留每个 Topic 内部顺序。v0.2 历史榜沿用当时归档的混排。</p>
     </article>
     <article>
-      <h4>3. 干扰流均匀穿插进正题前、中、后</h4>
-      <p>将干扰流均匀切分并穿插到每场目标正题 <code>rubrics/</code> 会话前、中、后空档，正题内部连续探讨保持完整连续。</p>
+      <h4>3. 浅聊均匀穿插进正题前、中、后</h4>
+      <p>各 Topic 的 <code>no-rubrics/</code> 交错后均匀填入正题周围。每个框架使用这条历史建库一次，再按 Topic 结算 <code>P</code> 与 <code>N</code>。</p>
     </article>
     <article>
       <h4>4. 统一输入，各自应对</h4>
       <p>真实记忆框架需要自行过滤、沉淀并精确召回；<code>full-history</code> 不作任何筛选直接全部塞进上下文。完整 33 场调度记录见 <a href="whitebox.html">白盒记忆与 Mix 调度页 →</a></p>
     </article>
   </div>
+  <pre><code>python scripts/check_bench.py --build-replay
+python scripts/eval_storytalk.py --adapters no-memory full-history oracle memu hindsight mem0 lcm-x</code></pre>
+  <p>报告写入 <code>bench/generated/runs/multi_topic/</code>。归档到 <code>bench/results/&lt;版本&gt;/</code> 后，<code>python scripts/check_bench.py --render</code> 会更新榜单与逐题对照。</p>
 </section>
 
 <div class="pager">

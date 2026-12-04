@@ -142,11 +142,11 @@
 
   <p><strong>而在 <code>Coding</code>（编程场景 Topic）下</strong>，一次性查语法或孤立报错归入 <code>coding/no-rubrics/</code>；<code>coding/rubrics/</code> 只留多轮深入后沉淀下来的<strong>编码偏好与工程洁癖</strong>、<strong>项目 Gotcha 铁律</strong>以及<strong>架构/检索选型边界</strong>（不混入 DiffSinger / SD 等非编程调参）。且 <code>Coding</code> 记忆<strong>严禁把整段 history 全代入导致冗长</strong>——只需留住<strong>可直接复用的结论与经验</strong>，并附上<strong>可核查的历史链接（如 PR / Issue / Commit URL）</strong>即可，不需要口述详细排错过程。</p>
 
-  <h3>混合干扰规则（没有垃圾数据，只有 Topic 边界）</h3>
-  <p>正式回放时，会把 <code>topics/storytalk/rubrics/</code> 的高质量 Node 与 <code>topics/storytalk/no-rubrics/</code> 以及对抗 Topic（<code>topics/coding/</code>）里的节点混合送入 <code>memorize</code>。注意：<strong>没有“垃圾数据”</strong>——<code>coding/</code> 在做代码评测时本身就是目标 Topic，在这里充当干扰只是因为它们不属于当前的文学讨论 Topic：</p>
+  <h3>统一回放与浅聊干扰</h3>
+  <p>各 Topic 的 <code>rubrics/</code> 正题交错构成主线，各 Topic 的 <code>no-rubrics/</code> 浅聊均匀穿插。每条独立会话只进库一次，正题按所属 Topic 计分。</p>
   <ul class="checks">
     <li><span class="check-kind">Positive (P)</span>人类标注的高价值 Highlight（来自 Agent 的高质量回应与来自 User 的深入表达）是否成功写入、召回并按 Rubrics 命中？</li>
-    <li><span class="check-kind">Negative (N)</span>非目标 Topic 的代码排错对话与同域一问一答普通数据有没有被误写入或从检索 <code>retrieval_must_not</code> 中漏出？</li>
+    <li><span class="check-kind">Negative (N)</span>浅聊有没有被误写入、混入正题召回，或在反问时被捞出？</li>
     <li><span class="check-kind">语气自然</span>回答必须保持自然熟人对话感，禁止出现“根据第 X 次记录显示”的工单腔或档案腔。</li>
   </ul>
 </section>

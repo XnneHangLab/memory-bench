@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -38,26 +39,69 @@ from adapters import (  # noqa: E402
     session_to_mem0_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
+import check_bench  # noqa: E402
+import eval_storytalk  # noqa: E402
 
 
 def assert_replay_bundles() -> tuple[dict, dict]:
-    st = json.loads((ROOT / "bench" / "generated" / "storytalk-high-contamination.json").read_text(encoding="utf-8"))
-    cd = json.loads((ROOT / "bench" / "generated" / "coding-high-contamination.json").read_text(encoding="utf-8"))
-    for name, bundle in (("storytalk", st), ("coding", cd)):
-        sessions = bundle["sessions"]
-        assert len(sessions) == 33, f"{name} expected 33 sessions, got {len(sessions)}"
-        node_ids = [s["node_id"] for s in sessions]
-        assert len(node_ids) == len(set(node_ids)), f"{name} contains duplicate nodes"
-        assert bundle.get("mix_plan", {}).get("deterministic") is True
-        assert bundle.get("mix_plan", {}).get("single_occurrence_verified") is True
-        ts_list = [s["simulated_timestamp"] for s in sessions]
-        assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), f"{name} timestamps not strictly monotonic"
-        for probe in bundle["probes"]:
-            assert probe["retrieval_must_not"], f"{name} probe {probe['id']} missing derived retrieval_must_not"
-    assert len(st["probes"]) == 23
-    assert len(cd["probes"]) == 4
-    print("PASS: replay bundles deterministic, deduplicated, monotonic timestamps, and mix_plan")
-    return st, cd
+    tree, rubrics, shallow = check_bench.validate_tree()
+    with tempfile.TemporaryDirectory(dir=ROOT / "bench") as tmp, patch.object(check_bench, "BENCH", Path(tmp)):
+        generated = Path(tmp) / "generated" / "multi-topic-replay.json"
+        check_bench.build_replay(tree, rubrics, shallow)
+        raw = generated.read_bytes()
+        check_bench.build_replay(tree, rubrics, shallow)
+        assert raw == generated.read_bytes()
+    bundle = json.loads(raw)
+    sessions = bundle["sessions"]
+    by_id = {s["node_id"]: s for s in sessions}
+    assert len(sessions) == len(by_id) == len(rubrics) + len(shallow) == 33
+    timestamps = [s["simulated_timestamp"] for s in sessions]
+    assert timestamps == sorted(set(timestamps))
+    rubric_indices = [s["session_index"] for s in sessions if s["is_target_memory"]]
+    bounds = [0, *rubric_indices, len(sessions) + 1]
+    gaps = [end - start - 1 for start, end in zip(bounds, bounds[1:])]
+    assert min(gaps) >= 1 and max(gaps) - min(gaps) <= 1
+    assert {by_id[p["node_id"]]["topic"] for p in bundle["probes"]} == set(bundle["topics"])
+    for probe in bundle["probes"]:
+        source = by_id[probe["node_id"]]
+        assert probe["topic"] == source["topic"] and source["is_target_memory"]
+        assert probe["after_replay_session"] == source["session_index"]
+        assert probe["retrieval_must_not"]
+    story, coding = ({**bundle, "probes": [p for p in bundle["probes"] if p["topic"] == t]} for t in bundle["topics"])
+    assert len(story["probes"]) == 23 and len(coding["probes"]) == 4
+    assert_topic_matrix(bundle)
+    print("PASS: unified replay determinism, unique nodes, balanced gaps, topic scoring and rendering")
+    return story, coding
+
+
+def assert_topic_matrix(bundle: dict) -> None:
+    adapter = FullHistoryAdapter()
+    judgment = {"score": 1.0, "strict_pass": True, "any_must_not_violation": False}
+    with (
+        patch.object(adapter, "memorize", wraps=adapter.memorize) as memorize,
+        patch.object(eval_storytalk, "call_responses_api", return_value=("test answer", {}, 0)),
+        patch.object(eval_storytalk, "judge_probe_answer", side_effect=lambda _, p, __: judgment | {"score": float(p["topic"] == "storytalk")}),
+    ):
+        result = eval_storytalk.evaluate_adapter("full-history", adapter, bundle, bundle, None, eval_storytalk.load_no_rubrics_keywords())
+    memorize.assert_called_once_with(bundle["sessions"])
+    assert result["coding_balance_check"] is None and len(result["probes"]) == 27
+    matrix = result["topic_matrix"]
+    assert matrix["storytalk"]["P"] == 100 and matrix["coding"]["P"] == 0
+    assert all(sc["N_noise_write"] == 100 and sc["N_cross_leak"] == 100 for sc in matrix.values())
+    shallow_ids = {s["topic"]: s["node_id"] for s in bundle["sessions"] if s["bucket"] == "no-rubrics"}
+    split = eval_storytalk._score_topics(
+        bundle, result["probes"], {"leaked_no_rubrics_ids": [shallow_ids["coding"]]}, {"recalled_ids": [shallow_ids["storytalk"]]},
+    )
+    assert split["coding"]["N_noise_write"] == split["storytalk"]["N_neg_retrieve"] == 8.3
+    assert split["storytalk"]["N_noise_write"] == split["coding"]["N_neg_retrieve"] == 0
+    report = {"meta": {"answer_model": "test", "bundle_sha256": "test"}, "mix_plan": bundle["mix_plan"], "results": [result]}
+    with tempfile.TemporaryDirectory() as tmp, patch.object(check_bench, "RESULTS_DIR", Path(tmp)):
+        eval_storytalk._write_outputs(report, Path(tmp) / "v0.3")
+        boards = check_bench.discover_result_boards()
+    assert boards[0]["topic"] == "multi_topic"
+    assert "框架 × Topic 矩阵" in check_bench.render_leaderboard_html(boards)
+    qa_html = check_bench.render_qa_compare_html(boards)
+    assert 'data-topic-filter="coding"' in qa_html and qa_html.count('data-topic="coding"') == 4
 
 
 def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
