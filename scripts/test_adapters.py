@@ -501,19 +501,66 @@ def assert_progress_and_overlay() -> None:
                 assert im.mode == "RGBA" and im.width >= 48 and im.height >= 32
         done_im = bo.render_overlay_frame({"status": "done", "overall_pct": 100.0, "elapsed_s": 120.0}, bo.OverlayConfig(style="cat"))
         assert len(bo._pil_rgba_to_premultiplied_bgra(done_im)) == done_im.width * done_im.height * 4
-        print("PASS: EvalProgressTracker + Catime-style Pillow overlay rendering & config checks")
+
+        # Verify auto-hide visibility state machine (idle vs active vs dismissed vs stale)
+        import time as _time
+
+        now_ts = _time.time()
+        assert bo.should_auto_hide_show(None, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "waiting", "updated_at": now_ts}, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 1.0, "pid": 99, "updated_at": now_ts}, now_ts=now_ts) is True
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 1.0, "pid": 99, "updated_at": now_ts - 900}, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "done", "started_at": 1.0, "pid": 99, "updated_at": now_ts}, dismissed_key=(1.0, 99), now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 2.0, "pid": 100, "updated_at": now_ts}, dismissed_key=(1.0, 99), now_ts=now_ts) is True
+        assert bo.should_auto_hide_show(None, force_preview=True, now_ts=now_ts) is True
+        print("PASS: EvalProgressTracker + Catime-style Pillow overlay rendering, auto-hide & config checks")
     except ImportError as exc:
         print(f"PASS: EvalProgressTracker checks (Pillow not installed in current Python: {exc})")
 
 
 def main() -> None:
-    mt = assert_replay_bundle()
-    assert_baselines_and_probe_payloads(mt)
-    assert_memu_adapter(mt)
-    assert_hindsight_adapter_and_dotenv(mt)
-    assert_mem0_adapter(mt)
-    assert_lcmx_adapter(mt)
-    assert_progress_and_overlay()
+    import os as _os
+    import time as _time
+    from eval_progress import DEFAULT_PROGRESS_FILE, EvalProgressTracker, read_progress_snapshot  # noqa: E402
+
+    existing = read_progress_snapshot(DEFAULT_PROGRESS_FILE)
+    can_emit = not (
+        existing
+        and existing.get("status") == "running"
+        and int(existing.get("pid") or 0) != _os.getpid()
+        and (_time.time() - float(existing.get("updated_at") or 0.0)) < 120.0
+    )
+    tracker = (
+        EvalProgressTracker(["test-pipeline"], progress_file=DEFAULT_PROGRESS_FILE, run_title="Adapter Tests", enable_tqdm=False)
+        if can_emit
+        else None
+    )
+    steps = [
+        ("assert_replay_bundle", lambda: assert_replay_bundle()),
+        ("baselines_payloads", lambda mt: assert_baselines_and_probe_payloads(mt)),
+        ("memu_adapter", lambda mt: assert_memu_adapter(mt)),
+        ("hindsight_dotenv", lambda mt: assert_hindsight_adapter_and_dotenv(mt)),
+        ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
+        ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
+        ("progress_overlay", lambda _mt: assert_progress_and_overlay()),
+    ]
+    if tracker is not None:
+        tracker.begin_adapter(0, "test-pipeline")
+        tracker.begin_stage("probes", len(steps), detail="test_adapters")
+    try:
+        mt = steps[0][1]()
+        if tracker is not None:
+            tracker.update_stage(1, detail=steps[0][0])
+        for idx, (label, fn) in enumerate(steps[1:], start=2):
+            fn(mt)
+            if tracker is not None:
+                tracker.update_stage(idx, detail=label)
+        if tracker is not None:
+            tracker.close(status="done", summary="7/7 suites PASS")
+    except BaseException as exc:
+        if tracker is not None:
+            tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
     print("ALL ADAPTER TESTS PASSED")
 
 

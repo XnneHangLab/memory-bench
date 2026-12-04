@@ -1032,7 +1032,9 @@ def _is_windows_pid_alive(pid: int | None) -> bool:
 
     h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
     if not h:
-        return False
+        err = int(ctypes.windll.kernel32.GetLastError())
+        # ERROR_ACCESS_DENIED (5): process exists in another token/sandbox boundary -> treat as alive
+        return err == 5
     try:
         code = wintypes.DWORD(0)
         if not kernel32.GetExitCodeProcess(h, ctypes.byref(code)):
@@ -1040,6 +1042,79 @@ def _is_windows_pid_alive(pid: int | None) -> bool:
         return code.value == STILL_ACTIVE
     finally:
         kernel32.CloseHandle(h)
+
+
+_STARTUP_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_STARTUP_VAL_NAME = "MemoryBenchOverlay"
+
+
+def _startup_command(watch_file: Path, config_path: Path) -> str:
+    repo_root = Path(__file__).resolve().parents[1]
+    pyw = repo_root / ".venv" / "Scripts" / "pythonw.exe"
+    exe = pyw if pyw.is_file() else Path(sys.executable)
+    script = Path(__file__).resolve()
+    return f'"{exe}" "{script}" --auto-hide --watch "{watch_file}" --config "{config_path}"'
+
+
+def is_startup_enabled() -> bool:
+    if os.name != "nt":
+        return False
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _STARTUP_REG_PATH, 0, winreg.KEY_READ) as key:
+            winreg.QueryValueEx(key, _STARTUP_VAL_NAME)
+            return True
+    except OSError:
+        return False
+
+
+def set_startup_enabled(enabled: bool, *, watch_file: Path = DEFAULT_PROGRESS_FILE, config_path: Path = DEFAULT_CONFIG_PATH) -> bool:
+    if os.name != "nt":
+        return False
+    import winreg
+
+    if enabled:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _STARTUP_REG_PATH) as key:
+            winreg.SetValueEx(key, _STARTUP_VAL_NAME, 0, winreg.REG_SZ, _startup_command(watch_file, config_path))
+        return True
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _STARTUP_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, _STARTUP_VAL_NAME)
+    except FileNotFoundError:
+        pass
+    return False
+
+
+def should_auto_hide_show(
+    snap: dict[str, Any] | None,
+    *,
+    dismissed_key: Any = None,
+    force_preview: bool = False,
+    now_ts: float | None = None,
+    stale_after_s: float = 1800.0,
+) -> bool:
+    """Decide whether `--auto-hide` resident overlay should be visible right now."""
+    if force_preview:
+        return True
+    if not snap:
+        return False
+    status = str(snap.get("status") or "")
+    if status == "waiting" or not status:
+        return False
+    updated = float(snap.get("updated_at") or 0.0)
+    now = time.time() if now_ts is None else now_ts
+    # Ignore stale leftovers from a previous day when just booting idle
+    if status == "running" and updated > 0 and (now - updated) > 600.0:
+        return False
+    if status in ("done", "failed", "interrupted") and updated > 0 and (now - updated) > stale_after_s:
+        return False
+    run_key = (snap.get("started_at"), snap.get("pid"))
+    if status in ("done", "failed", "interrupted") and dismissed_key == run_key:
+        return False
+    if status == "running" and dismissed_key == ("running", snap.get("started_at"), snap.get("pid")):
+        return False
+    return status in ("running", "done", "failed", "interrupted")
 
 
 def run_windows_overlay(
@@ -1051,6 +1126,7 @@ def run_windows_overlay(
     config_path: Path,
     gif_path: Path | None,
     duration_s: float | None = None,
+    auto_hide: bool = False,
 ) -> None:
     """Create native Win32 Per-Pixel Alpha topmost overlay with tray, menu, drag, zoom & hotkey."""
     if os.name != "nt":
@@ -1083,6 +1159,7 @@ def run_windows_overlay(
     SWP_NOMOVE = 0x0002
     SWP_NOACTIVATE = 0x0010
     SWP_FRAMECHANGED = 0x0020
+    SW_HIDE = 0
     SW_SHOWNOACTIVATE = 4
 
     WM_DESTROY = 0x0002
@@ -1275,6 +1352,10 @@ def run_windows_overlay(
         "last_state": None,
         "last_topmost_poke": 0.0,
         "last_tray_tip": "",
+        "visible": not auto_hide,
+        "dismissed_key": None,
+        "force_preview": False,
+        "timer_ms": 500 if auto_hide else 80,
     }
 
     def get_work_area() -> tuple[int, int, int, int]:
@@ -1317,6 +1398,13 @@ def run_windows_overlay(
             snap = dict(snap)
             snap["status"] = "interrupted"
             snap["error"] = "进程已意外终止"
+        elif snap.get("status") == "running":
+            # Secondary heartbeat staleness guard across sandboxes (60s without any heartbeat = stalled/dead)
+            upd = float(snap.get("updated_at") or 0.0)
+            if upd > 0 and (time.time() - upd) > 90.0:
+                snap = dict(snap)
+                snap["status"] = "interrupted"
+                snap["error"] = "心跳超时 (进程可能已退出)"
         return snap
 
     def blit_frame(hwnd: wintypes.HWND, img: Image.Image) -> None:
@@ -1354,10 +1442,28 @@ def run_windows_overlay(
             gdi32.DeleteDC(mem_dc)
             user32.ReleaseDC(None, screen_dc)
 
+    def _sync_visibility(hwnd: wintypes.HWND, should_show: bool) -> None:
+        desired_timer = 80 if should_show else 500
+        if desired_timer != runtime["timer_ms"]:
+            runtime["timer_ms"] = desired_timer
+            user32.SetTimer(hwnd, 1, desired_timer, None)
+        if should_show and not runtime["visible"]:
+            runtime["visible"] = True
+            user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+            user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+        elif not should_show and runtime["visible"]:
+            runtime["visible"] = False
+            user32.ShowWindow(hwnd, SW_HIDE)
+
     def repaint(hwnd: wintypes.HWND) -> None:
         st = poll_state()
         runtime["last_state"] = st
         status = st.get("status", "")
+        if status == "running":
+            # A brand-new run clears any old idle dismissal
+            cur_run = ("running", st.get("started_at"), st.get("pid"))
+            if runtime["dismissed_key"] != cur_run and isinstance(runtime["dismissed_key"], tuple) and len(runtime["dismissed_key"]) == 2:
+                runtime["dismissed_key"] = None
         if status == "done" and not runtime["done_chime_played"]:
             runtime["done_chime_played"] = True
             if config.sound_on_done:
@@ -1369,6 +1475,18 @@ def run_windows_overlay(
                     pass
         elif status == "running":
             runtime["done_chime_played"] = False
+
+        if auto_hide:
+            show_now = should_auto_hide_show(
+                st,
+                dismissed_key=runtime["dismissed_key"],
+                force_preview=bool(runtime["force_preview"]),
+            )
+            if not show_now:
+                _sync_visibility(hwnd, False)
+                update_tray_tooltip(hwnd, "Memory Bench Watcher (待命中 · 检测到运行自动弹出)")
+                return
+            _sync_visibility(hwnd, True)
 
         img = render_overlay_frame(
             st,
@@ -1457,14 +1575,30 @@ def run_windows_overlay(
         user32.AppendMenuW(menu, MF_STRING | (MF_CHECKED if config.sound_on_done else 0), cid_snd, "完成提示音")
         actions[cid_snd] = ("toggle_sound", None)
 
+        cid_boot = cmd_id
+        cmd_id += 1
+        user32.AppendMenuW(menu, MF_STRING | (MF_CHECKED if is_startup_enabled() else 0), cid_boot, "开机自动静默监听 (Startup)")
+        actions[cid_boot] = ("toggle_startup", None)
+
         cid_rst = cmd_id
         cmd_id += 1
         user32.AppendMenuW(menu, MF_STRING, cid_rst, "重置到右下角")
         actions[cid_rst] = ("reset_pos", None)
 
+        if auto_hide:
+            cid_prev = cmd_id
+            cmd_id += 1
+            user32.AppendMenuW(menu, MF_STRING | (MF_CHECKED if runtime["force_preview"] else 0), cid_prev, "空闲时预览浮窗")
+            actions[cid_prev] = ("toggle_preview", None)
+
+            cid_hide = cmd_id
+            cmd_id += 1
+            user32.AppendMenuW(menu, MF_STRING, cid_hide, "隐藏到托盘 (等待下次任务)")
+            actions[cid_hide] = ("hide_to_tray", None)
+
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
         cid_quit = cmd_id
-        user32.AppendMenuW(menu, MF_STRING, cid_quit, "关闭浮窗")
+        user32.AppendMenuW(menu, MF_STRING, cid_quit, "退出浮窗监听" if auto_hide else "关闭浮窗")
         actions[cid_quit] = ("quit", None)
 
         pt = wintypes.POINT()
@@ -1490,6 +1624,17 @@ def run_windows_overlay(
                 apply_click_through(hwnd)
             elif act == "toggle_sound":
                 config.sound_on_done = not config.sound_on_done
+            elif act == "toggle_startup":
+                set_startup_enabled(not is_startup_enabled(), watch_file=watch_file or DEFAULT_PROGRESS_FILE, config_path=config_path)
+            elif act == "toggle_preview":
+                runtime["force_preview"] = not runtime["force_preview"]
+            elif act == "hide_to_tray":
+                runtime["force_preview"] = False
+                st_cur = runtime.get("last_state") or {}
+                if st_cur.get("status") == "running":
+                    runtime["dismissed_key"] = ("running", st_cur.get("started_at"), st_cur.get("pid"))
+                elif st_cur.get("status") in ("done", "failed", "interrupted"):
+                    runtime["dismissed_key"] = (st_cur.get("started_at"), st_cur.get("pid"))
             elif act == "reset_pos":
                 config.x = None
                 config.y = None
@@ -1549,7 +1694,12 @@ def run_windows_overlay(
         if msg == WM_LBUTTONDBLCLK:
             st = runtime.get("last_state") or {}
             if st.get("status") in ("done", "failed", "interrupted"):
-                user32.PostQuitMessage(0)
+                if auto_hide:
+                    runtime["force_preview"] = False
+                    runtime["dismissed_key"] = (st.get("started_at"), st.get("pid"))
+                    repaint(hwnd)
+                else:
+                    user32.PostQuitMessage(0)
             else:
                 config.layout = LAYOUTS[(LAYOUTS.index(config.layout) + 1) % len(LAYOUTS)]
                 config.save(config_path)
@@ -1626,9 +1776,15 @@ def run_windows_overlay(
     # Global Hotkey Alt+Shift+B
     user32.RegisterHotKey(hwnd, HOTKEY_CLICK_THROUGH, MOD_ALT | MOD_SHIFT, ord("B"))
 
+    if auto_hide:
+        init_st = poll_state()
+        if init_st.get("status") in ("done", "failed", "interrupted"):
+            runtime["dismissed_key"] = (init_st.get("started_at"), init_st.get("pid"))
+
     repaint(hwnd)
-    user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
-    user32.SetTimer(hwnd, 1, 80, None)  # ~12.5 FPS smooth low-CPU animation loop
+    if not auto_hide or runtime["visible"]:
+        user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+    user32.SetTimer(hwnd, 1, runtime["timer_ms"], None)  # 80ms active animation / 500ms silent idle poll
 
     msg_struct = wintypes.MSG()
     try:
@@ -1654,12 +1810,47 @@ def main() -> None:
     parser.add_argument("--click-through", action="store_true", help="Start with mouse click-through lock enabled")
     parser.add_argument("--gif", type=Path, default=None, help="Optional custom GIF/WebP sprite for cat mode")
     parser.add_argument("--duration", type=float, default=None, help="Optional auto-close duration in seconds")
+    parser.add_argument("--auto-hide", action="store_true", help="Resident silent tray mode: hide when idle and auto-pop whenever a run starts")
+    parser.add_argument("--detach", action="store_true", help="Spawn background pythonw.exe process and exit terminal immediately")
+    parser.add_argument("--install-startup", action="store_true", help="Register silent --auto-hide tray watcher to launch on Windows login")
+    parser.add_argument("--uninstall-startup", action="store_true", help="Remove Windows login startup registration")
     parser.add_argument("--preview-grid", type=Path, default=None, help="Render all styles x themes preview PNG and exit")
     args = parser.parse_args()
+
+    if args.install_startup:
+        set_startup_enabled(True, watch_file=args.watch, config_path=args.config)
+        print(f"STARTUP_INSTALLED: {_startup_command(args.watch, args.config)}")
+        if not args.auto_hide and not args.demo and not args.detach:
+            return
+    if args.uninstall_startup:
+        set_startup_enabled(False)
+        print("STARTUP_UNINSTALLED")
+        return
 
     if args.preview_grid is not None:
         out = render_preview_grid(args.preview_grid)
         print(f"RENDERED_PREVIEW: {out}")
+        return
+
+    if args.detach and os.name == "nt":
+        import subprocess
+
+        repo_root = Path(__file__).resolve().parents[1]
+        pyw = repo_root / ".venv" / "Scripts" / "pythonw.exe"
+        exe = str(pyw if pyw.is_file() else Path(sys.executable))
+        child_args = [exe, str(Path(__file__).resolve())]
+        for a in sys.argv[1:]:
+            if a not in ("--detach", "--install-startup"):
+                child_args.append(a)
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        proc = subprocess.Popen(
+            child_args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+        )
+        print(f"DETACHED_OVERLAY_PID: {proc.pid}")
         return
 
     cfg = OverlayConfig.load(args.config)
@@ -1685,6 +1876,7 @@ def main() -> None:
         config_path=args.config,
         gif_path=args.gif,
         duration_s=args.duration,
+        auto_hide=args.auto_hide,
     )
 
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -130,6 +132,9 @@ class EvalProgressTracker:
     _stage_bar_total: int = 0
     _last_emit_mono: float = 0.0
     _stage_durations: dict[tuple[str, str], float] = field(default_factory=dict)
+    _hb_stop: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
+    _hb_thread: threading.Thread | None = field(default=None, init=False, repr=False)
+    _emit_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self._adapter_weights = [
@@ -149,6 +154,15 @@ class EvalProgressTracker:
                 bar_format="{desc}: {percentage:5.1f}%|{bar}| [{elapsed}<{remaining}] {postfix}",
             )
         self.emit(force=True)
+        if self.progress_file is not None:
+            self._hb_thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
+            self._hb_thread.start()
+
+    def _heartbeat_loop(self) -> None:
+        while not self._hb_stop.wait(2.5):
+            if self.status != "running":
+                break
+            self.emit(force=True)
 
     def log(self, msg: str) -> None:
         if self._stage_bar is not None or self._overall_bar is not None:
@@ -336,46 +350,51 @@ class EvalProgressTracker:
         }
 
     def emit(self, *, force: bool = False, summary: str = "", error: str = "") -> None:
-        now = time.monotonic()
-        if not force and (now - self._last_emit_mono) < 0.25:
-            return
-        self._last_emit_mono = now
+        with self._emit_lock:
+            now = time.monotonic()
+            if not force and (now - self._last_emit_mono) < 0.25:
+                return
+            self._last_emit_mono = now
 
-        pct = self.overall_progress()
-        if self._overall_bar is not None:
-            target = min(100, int(round(pct * 100.0)))
-            if target > self._overall_bar.n:
-                self._overall_bar.update(target - self._overall_bar.n)
-            postfix = f"{self.current_adapter} · {STAGE_LABELS.get(self.current_stage, self.current_stage)}"
-            if self.current_total > 1:
-                postfix += f" {self.current_step}/{self.current_total}"
-            self._overall_bar.set_postfix_str(postfix[:48], refresh=True)
+            pct = self.overall_progress()
+            if self._overall_bar is not None:
+                target = min(100, int(round(pct * 100.0)))
+                if target > self._overall_bar.n:
+                    self._overall_bar.update(target - self._overall_bar.n)
+                postfix = f"{self.current_adapter} · {STAGE_LABELS.get(self.current_stage, self.current_stage)}"
+                if self.current_total > 1:
+                    postfix += f" {self.current_step}/{self.current_total}"
+                self._overall_bar.set_postfix_str(postfix[:48], refresh=True)
 
-        if self.progress_file is not None:
-            try:
-                write_progress_snapshot(self.progress_file, self.build_payload(summary=summary, error=error))
-            except OSError:
-                pass
+            if self.progress_file is not None:
+                try:
+                    write_progress_snapshot(self.progress_file, self.build_payload(summary=summary, error=error))
+                except OSError:
+                    pass
 
     def close(self, *, status: str = "done", summary: str = "", error: str = "") -> None:
-        self.status = status
-        if status == "done":
-            self.current_stage = "done"
-            self.stage_completed_fraction = 1.0
-        self._close_stage_bar()
-        if self._overall_bar is not None:
-            try:
-                if status == "done" and self._overall_bar.n < 100:
-                    self._overall_bar.update(100 - self._overall_bar.n)
-                self._overall_bar.close()
-            except Exception:
-                pass
-            self._overall_bar = None
-        if self.progress_file is not None:
-            try:
-                write_progress_snapshot(self.progress_file, self.build_payload(summary=summary, error=error))
-            except OSError:
-                pass
+        self._hb_stop.set()
+        if self._hb_thread is not None and self._hb_thread.is_alive():
+            self._hb_thread.join(timeout=1.0)
+        with self._emit_lock:
+            self.status = status
+            if status == "done":
+                self.current_stage = "done"
+                self.stage_completed_fraction = 1.0
+            self._close_stage_bar()
+            if self._overall_bar is not None:
+                try:
+                    if status == "done" and self._overall_bar.n < 100:
+                        self._overall_bar.update(100 - self._overall_bar.n)
+                    self._overall_bar.close()
+                except Exception:
+                    pass
+                self._overall_bar = None
+            if self.progress_file is not None:
+                try:
+                    write_progress_snapshot(self.progress_file, self.build_payload(summary=summary, error=error))
+                except OSError:
+                    pass
 
 
 def launch_overlay_process(
@@ -408,4 +427,97 @@ def launch_overlay_process(
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=creationflags,
+    )
+
+
+def run_wrapped_command(
+    cmd: list[str],
+    *,
+    title: str = "Task Pipeline",
+    stage_label: str = "执行中",
+    progress_file: Path = DEFAULT_PROGRESS_FILE,
+    expected_seconds: float | None = None,
+) -> int:
+    """Execute any shell/Python command while emitting live heartbeats to `progress_file`."""
+    tracker = EvalProgressTracker(
+        [title],
+        progress_file=progress_file,
+        run_title=title,
+        enable_tqdm=False,
+    )
+    tracker.begin_adapter(0, title)
+    total_units = max(1, int(expected_seconds)) if expected_seconds else 100
+    tracker.begin_stage("probes", total_units, detail=stage_label)
+    t0 = time.monotonic()
+    stop_evt = threading.Event()
+
+    def _tick() -> None:
+        while not stop_evt.wait(1.0):
+            elapsed = time.monotonic() - t0
+            if expected_seconds and expected_seconds > 0:
+                step = min(total_units - 1, int(elapsed))
+            else:
+                # Asymptotic smooth progress indicator up to 92% when total time unknown
+                step = min(92, int(round(92.0 * (1.0 - math.exp(-elapsed / 45.0)))))
+            tracker.update_stage(step, detail=stage_label)
+
+    import math
+
+    t_thread = threading.Thread(target=_tick, daemon=True)
+    t_thread.start()
+    try:
+        res = subprocess.run(cmd)
+        stop_evt.set()
+        t_thread.join(timeout=1.0)
+        if res.returncode == 0:
+            tracker.close(status="done", summary=f"{title} 通过")
+        else:
+            tracker.close(status="failed", error=f"exit code {res.returncode}")
+        return int(res.returncode)
+    except KeyboardInterrupt:
+        stop_evt.set()
+        tracker.close(status="interrupted", error="Interrupted by user")
+        return 130
+    except BaseException as exc:
+        stop_evt.set()
+        tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+
+if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Progress telemetry helper / generic command wrapper for bench_overlay.")
+    ap.add_argument("--progress-file", type=Path, default=DEFAULT_PROGRESS_FILE)
+    ap.add_argument("--title", default="Task Pipeline")
+    ap.add_argument("--stage", default="执行中")
+    ap.add_argument("--expected-seconds", type=float, default=None)
+    ap.add_argument("--pulse", type=float, default=None, help="Emit a N-second simulated progress pulse to wake overlay")
+    ap.add_argument("cmd", nargs=argparse.REMAINDER, help="Command after `--` when wrapping external tools")
+    ns = ap.parse_args()
+
+    if ns.pulse is not None:
+        dur = max(1.0, float(ns.pulse))
+        tr = EvalProgressTracker(["pulse"], progress_file=ns.progress_file, enable_tqdm=False)
+        tr.begin_adapter(0, "demo-pulse")
+        tr.begin_stage("probes", 20, detail="跨桌面自动弹窗演示")
+        for i in range(1, 21):
+            time.sleep(dur / 20.0)
+            tr.update_stage(i, detail=f"step {i}/20")
+        tr.close(status="done", summary="联动成功!")
+        raise SystemExit(0)
+
+    wrapped = list(ns.cmd)
+    if wrapped and wrapped[0] == "--":
+        wrapped = wrapped[1:]
+    if not wrapped:
+        ap.error("Provide --pulse SECONDS or `-- <command...>`")
+    raise SystemExit(
+        run_wrapped_command(
+            wrapped,
+            title=ns.title,
+            stage_label=ns.stage,
+            progress_file=ns.progress_file,
+            expected_seconds=ns.expected_seconds,
+        )
     )
