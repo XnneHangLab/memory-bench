@@ -453,6 +453,59 @@ def assert_lcmx_adapter(mt: dict) -> None:
             print("PASS: offline LcmXAdapter checks (C:\\lab\\lcm-x repo not present)")
 
 
+def assert_progress_and_overlay() -> None:
+    from eval_progress import EvalProgressTracker, read_progress_snapshot  # noqa: E402
+
+    with tempfile.TemporaryDirectory(prefix="eval-progress-test-") as tmp:
+        tmp_dir = Path(tmp)
+        pfile = tmp_dir / "progress.json"
+        tracker = EvalProgressTracker(
+            ["no-memory", "memu"],
+            progress_file=pfile,
+            enable_tqdm=False,
+        )
+        tracker.begin_adapter(0, "no-memory")
+        tracker.begin_stage("probes", 10, detail="baseline")
+        tracker.update_stage(5, detail="ST-E1 PASS")
+        snap = read_progress_snapshot(pfile)
+        assert snap is not None and snap["adapter"] == "no-memory" and snap["current"] == 5 and snap["total"] == 10
+        tracker.finish_stage()
+        tracker.begin_adapter(1, "memu")
+        cb = tracker.build_memorize_callback(34)
+        tracker.begin_stage("memorize", 34)
+        cb({"completed_sessions": 17, "total_sessions": 34, "detail": "batch 6/12"})
+        snap2 = read_progress_snapshot(pfile)
+        assert snap2 is not None and snap2["adapter"] == "memu" and snap2["current"] == 17 and snap2["overall_pct"] > snap["overall_pct"]
+        tracker.close(status="done", summary="memu:P=67.4")
+        snap_done = read_progress_snapshot(pfile)
+        assert snap_done is not None and snap_done["status"] == "done" and snap_done["overall_pct"] == 100.0
+
+    # Pillow-backed overlay rendering & config roundtrip
+    try:
+        import bench_overlay as bo  # noqa: E402
+
+        with tempfile.TemporaryDirectory(prefix="overlay-cfg-test-") as tmp:
+            cpath = Path(tmp) / "overlay.json"
+            cfg = bo.OverlayConfig(style="hourglass", layout="compact", theme="matcha", scale=1.25, click_through=True)
+            cfg.save(cpath)
+            loaded = bo.OverlayConfig.load(cpath)
+            assert (loaded.style, loaded.layout, loaded.theme, loaded.click_through) == ("hourglass", "compact", "matcha", True)
+
+        for style in bo.STYLES:
+            for layout in bo.LAYOUTS:
+                im = bo.render_overlay_frame(
+                    {"status": "running", "adapter": "memu", "stage": "probes", "current": 10, "total": 33, "overall_pct": 48.0, "eta_s": 90.0},
+                    bo.OverlayConfig(style=style, layout=layout, theme="cyber_dark", scale=1.0),
+                    anim_t=0.5,
+                )
+                assert im.mode == "RGBA" and im.width >= 48 and im.height >= 32
+        done_im = bo.render_overlay_frame({"status": "done", "overall_pct": 100.0, "elapsed_s": 120.0}, bo.OverlayConfig(style="cat"))
+        assert len(bo._pil_rgba_to_premultiplied_bgra(done_im)) == done_im.width * done_im.height * 4
+        print("PASS: EvalProgressTracker + Catime-style Pillow overlay rendering & config checks")
+    except ImportError as exc:
+        print(f"PASS: EvalProgressTracker checks (Pillow not installed in current Python: {exc})")
+
+
 def main() -> None:
     mt = assert_replay_bundle()
     assert_baselines_and_probe_payloads(mt)
@@ -460,6 +513,7 @@ def main() -> None:
     assert_hindsight_adapter_and_dotenv(mt)
     assert_mem0_adapter(mt)
     assert_lcmx_adapter(mt)
+    assert_progress_and_overlay()
     print("ALL ADAPTER TESTS PASSED")
 
 

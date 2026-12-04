@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -371,7 +372,12 @@ class HindsightAdapter(MemoryAdapter):
     def prepare_memorize_payload(self, session: dict[str, Any]) -> dict[str, Any]:
         return session_to_hindsight_item(session)
 
-    def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
+    def memorize(
+        self,
+        sessions: list[dict[str, Any]],
+        *,
+        progress_cb: Callable[[dict[str, Any]], None] | None = None,
+    ) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
         if self.config.fresh_db:
@@ -385,6 +391,8 @@ class HindsightAdapter(MemoryAdapter):
         batches = [items[i : i + self.config.batch_size] for i in range(0, len(items), self.config.batch_size)]
         started = time.monotonic()
         artifacts: list[dict[str, Any]] = []
+        completed_sessions = 0
+        total_sessions = len(sessions)
 
         for idx, batch in enumerate(batches, start=1):
             b_t0 = time.monotonic()
@@ -394,10 +402,18 @@ class HindsightAdapter(MemoryAdapter):
                 {"items": batch, "async": False},
             )
             b_ms = (time.monotonic() - b_t0) * 1000.0
-            print(
-                f"[hindsight] batch {idx}/{len(batches)} ({len(batch)} sessions) retained ({b_ms:.0f}ms)",
-                flush=True,
-            )
+            completed_sessions += len(batch)
+            if progress_cb is not None:
+                progress_cb({
+                    "completed_sessions": completed_sessions,
+                    "total_sessions": total_sessions,
+                    "detail": f"batch {idx}/{len(batches)} ({b_ms / 1000:.1f}s)",
+                })
+            else:
+                print(
+                    f"[hindsight] batch {idx}/{len(batches)} ({len(batch)} sessions) retained ({b_ms:.0f}ms)",
+                    flush=True,
+                )
             artifacts.append({
                 "batch": idx,
                 "document_ids": [it["document_id"] for it in batch],
@@ -406,6 +422,12 @@ class HindsightAdapter(MemoryAdapter):
             })
 
         if self.config.consolidate_after_memorize:
+            if progress_cb is not None:
+                progress_cb({
+                    "completed_sessions": completed_sessions,
+                    "total_sessions": total_sessions,
+                    "detail": "consolidating graph",
+                })
             self._wait_bank_operations()
             cons = self._http_json("POST", f"/v1/default/banks/{bank_q}/consolidate", {})
             op_id = cons.get("operation_id")

@@ -1,0 +1,13 @@
+[project]
+name = "memory-bench"
+version = "0.3.0"
+description = "Companion Memory Benchmark for evaluating memory frameworks on Topic Smell (P vs N)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=10.0.0",
+    "tqdm>=4.66.0",
+]
+
+[tool.uv]
+package = false

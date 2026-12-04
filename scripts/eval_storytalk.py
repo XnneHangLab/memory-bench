@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -23,7 +24,7 @@ import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -49,6 +50,11 @@ from adapters import (  # noqa: E402
     estimate_tokens,
     load_memu_embed_env,
     load_repo_dotenv,
+)
+from eval_progress import (  # noqa: E402
+    DEFAULT_PROGRESS_FILE,
+    EvalProgressTracker,
+    launch_overlay_process,
 )
 
 DEFAULT_BUNDLE = ROOT / "bench" / "generated" / "multi-topic-replay.json"
@@ -513,6 +519,7 @@ def audit_negative_retrieval(
     *,
     llm: LLMConfig,
     max_recall_tokens: int = 1000,
+    progress_cb: Callable[[int, int, str], None] | None = None,
 ) -> dict[str, Any]:
     """Layer-3 negative probe: query each no-rubrics question to see if memory retrieves it (with per-topic breakdown)."""
     no_rubrics_sessions = [s for s in bundle["sessions"] if s.get("bucket") == "no-rubrics"]
@@ -543,7 +550,8 @@ def audit_negative_retrieval(
     recalled_ids: list[str] = []
     recalled_by_topic: dict[str, list[str]] = {t: [] for t in probed_by_topic}
 
-    for s in no_rubrics_sessions:
+    total_nr = len(no_rubrics_sessions)
+    for idx, s in enumerate(no_rubrics_sessions, start=1):
         nid = s["node_id"]
         topic = s.get("topic", "storytalk")
         q = s["messages"][0]["content"]
@@ -565,6 +573,8 @@ def audit_negative_retrieval(
                 "top_source": ret.chunks[0].source if ret.chunks else "",
                 "top_score": ret.chunks[0].score if ret.chunks else None,
             })
+        if progress_cb is not None:
+            progress_cb(idx, total_nr, nid)
 
     n_neg_by_topic = {
         t: round(100.0 * len(recalled_by_topic.get(t, [])) / max(1, cnt), 1)
@@ -629,6 +639,16 @@ def _compute_performance_summary(
     }
 
 
+def _invoke_memorize(
+    adapter: MemoryAdapter,
+    sessions: list[dict[str, Any]],
+    progress_cb: Callable[[dict[str, Any]], None] | None = None,
+) -> Any:
+    if progress_cb is not None and "progress_cb" in inspect.signature(adapter.memorize).parameters:
+        return adapter.memorize(sessions, progress_cb=progress_cb)  # type: ignore[call-arg]
+    return adapter.memorize(sessions)
+
+
 def evaluate_adapter(
     adapter_name: str,
     adapter: MemoryAdapter,
@@ -640,8 +660,13 @@ def evaluate_adapter(
     skip_memorize: bool = False,
     max_recall_tokens: int = 1000,
     preserved_memorize: dict[str, Any] | None = None,
+    tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
-    print(f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}) ===")
+    header = f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}) ==="
+    if tracker is not None:
+        tracker.log(header)
+    else:
+        print(header)
     try:
         return _evaluate_adapter_impl(
             adapter_name,
@@ -653,6 +678,7 @@ def evaluate_adapter(
             skip_memorize=skip_memorize,
             max_recall_tokens=max_recall_tokens,
             preserved_memorize=preserved_memorize,
+            tracker=tracker,
         )
     finally:
         if hasattr(adapter, "close"):
@@ -670,15 +696,27 @@ def _evaluate_adapter_impl(
     skip_memorize: bool = False,
     max_recall_tokens: int = 1000,
     preserved_memorize: dict[str, Any] | None = None,
+    tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
+    log_fn = tracker.log if tracker is not None else (lambda s: print(s, flush=True))
+
     if not skip_memorize:
-        mem_report = adapter.memorize(bundle["sessions"])
+        if tracker is not None and adapter_name not in ("no-memory", "full-history", "oracle"):
+            tracker.begin_stage("memorize", len(bundle["sessions"]), detail=f"{adapter_name} memorize")
+            mem_report = _invoke_memorize(
+                adapter,
+                bundle["sessions"],
+                progress_cb=tracker.build_memorize_callback(len(bundle["sessions"])),
+            )
+            tracker.finish_stage(detail=f"{len(bundle['sessions'])} sessions")
+        else:
+            mem_report = _invoke_memorize(adapter, bundle["sessions"])
         mem_info = asdict(mem_report)
     elif preserved_memorize and float(preserved_memorize.get("latency_ms") or 0.0) > 0:
         mem_info = {**preserved_memorize, "reused_from_prior_run": True}
     else:
         mem_info = {"skipped": True, "sessions_ingested": len(bundle["sessions"])}
-    print(f"  memorize done: {mem_info.get('batches', '-')} batch(es), latency={mem_info.get('latency_ms', 0):.0f}ms")
+    log_fn(f"  memorize done: {mem_info.get('batches', '-')} batch(es), latency={mem_info.get('latency_ms', 0):.0f}ms")
 
     # Ensure persistent retrieval workers / embeddings warm up cleanly before timing probes.
     if hasattr(adapter, "_ensure_worker"):
@@ -689,9 +727,13 @@ def _evaluate_adapter_impl(
         adapter._ensure_ready()
 
     # Layer 1: White-box write audit
+    if tracker is not None:
+        tracker.begin_stage("whitebox", 1, detail=f"{adapter_name} 写入审计")
     recall_files = adapter.list_stored_memories()
     write_audit = audit_whitebox_memories(llm, recall_files, bundle)
-    print(
+    if tracker is not None:
+        tracker.finish_stage(detail=f"files={write_audit['total_recall_files']}")
+    log_fn(
         f"  white-box files={write_audit['total_recall_files']}, "
         f"N_noise_write={write_audit['n_noise_write']}, coding_rubrics_captured={write_audit['coding_rubrics_captured']}"
     )
@@ -703,6 +745,8 @@ def _evaluate_adapter_impl(
     # Layer 2 & P: All active topic probes evaluated in one pass against the same store
     probe_results: list[dict[str, Any]] = []
     retrieve_leak_count = 0
+    if tracker is not None:
+        tracker.begin_stage("probes", len(bundle["probes"]), detail=f"{adapter_name} 探针问答")
     for idx, probe in enumerate(bundle["probes"], start=1):
         ptopic = str(probe.get("topic") or bundle.get("target_topic") or "storytalk")
         ret = adapter.retrieve(probe["question"], topic=ptopic, probe=probe)
@@ -721,7 +765,9 @@ def _evaluate_adapter_impl(
         answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text)
         judgement = judge_probe_answer(llm, probe, answer)
         status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
-        print(
+        if tracker is not None:
+            tracker.update_stage(idx, detail=f"{probe['id']} {status_tag}")
+        log_fn(
             f"  [{idx:02d}/{len(bundle['probes'])}] [{ptopic}] {probe['id']} ({probe['kind']}) -> {status_tag} "
             f"| chunks={bmeta['kept_chunks']}/{bmeta['raw_chunks']} est_tok={bmeta['estimated_tokens']} "
             f"ret_ms={ret.latency_ms:.0f} ans_ms={ans_latency_ms:.0f}"
@@ -751,11 +797,26 @@ def _evaluate_adapter_impl(
             "answer_usage": ans_usage,
             **judgement,
         })
+    if tracker is not None:
+        tracker.finish_stage(detail=f"{len(probe_results)} probes")
 
     scores = _compute_storytalk_scores(probe_results, write_audit, retrieve_leak_count)
-    neg_retrieve = audit_negative_retrieval(
-        adapter, bundle, nr_keywords, llm=llm, max_recall_tokens=max_recall_tokens
-    )
+    nr_count = sum(1 for s in bundle["sessions"] if s.get("bucket") == "no-rubrics")
+    if tracker is not None and not isinstance(adapter, (NoMemoryAdapter, OracleAdapter)) and nr_count > 0:
+        tracker.begin_stage("neg_retrieve", nr_count, detail=f"{adapter_name} N3 审计")
+        neg_retrieve = audit_negative_retrieval(
+            adapter,
+            bundle,
+            nr_keywords,
+            llm=llm,
+            max_recall_tokens=max_recall_tokens,
+            progress_cb=lambda i, tot, nid: tracker.update_stage(i, total=tot, detail=nid[:28]),
+        )
+        tracker.finish_stage(detail=f"N3={neg_retrieve['n_neg_retrieve']}")
+    else:
+        neg_retrieve = audit_negative_retrieval(
+            adapter, bundle, nr_keywords, llm=llm, max_recall_tokens=max_recall_tokens
+        )
     scores["N_neg_retrieve"] = neg_retrieve["n_neg_retrieve"]
     scores["N_composite"] = round(
         (write_audit["n_noise_write"] + scores["N_cross_leak"] + neg_retrieve["n_neg_retrieve"]) / 3.0, 1
@@ -763,13 +824,15 @@ def _evaluate_adapter_impl(
     topic_matrix = _compute_topic_matrix(probe_results, write_audit, neg_retrieve, topics) if is_multi else None
     if topic_matrix:
         matrix_msg = " | ".join(f"{t}: P={m['P']} N={m['N_composite']}" for t, m in topic_matrix.items())
-        print(f"  [Topic Matrix] {matrix_msg}")
+        log_fn(f"  [Topic Matrix] {matrix_msg}")
 
     # Optional cross-topic sensitivity check on Coding 4 probes ONLY for legacy single-topic bundles
     coding_check: dict[str, Any] | None = None
     if (not is_multi) and coding_bundle is not None and not isinstance(adapter, OracleAdapter):
         c_results = []
-        for cprobe in coding_bundle["probes"]:
+        if tracker is not None:
+            tracker.begin_stage("coding_balance", len(coding_bundle["probes"]), detail="Coding 加测")
+        for cidx, cprobe in enumerate(coding_bundle["probes"], start=1):
             cret = adapter.retrieve(cprobe["question"], topic="coding", probe=cprobe)
             if apply_budget:
                 cret, cbmeta = apply_token_budget(cret, max_recall_tokens)
@@ -778,6 +841,8 @@ def _evaluate_adapter_impl(
                 cbmeta = {"raw_chunks": len(cret.chunks), "kept_chunks": len(cret.chunks), "estimated_tokens": est_ctok}
             c_ans, _, c_ms = call_responses_api(llm, build_prompt_free_query(cprobe["question"], cret))
             c_j = judge_probe_answer(llm, cprobe, c_ans)
+            if tracker is not None:
+                tracker.update_stage(cidx, detail=cprobe["id"])
             c_results.append({
                 "probe_id": cprobe["id"],
                 "kind": cprobe["kind"],
@@ -790,12 +855,14 @@ def _evaluate_adapter_impl(
                 "answer_latency_ms": round(c_ms, 1),
                 **c_j,
             })
+        if tracker is not None:
+            tracker.finish_stage()
         p_coding = round(100.0 * sum(r["score"] for r in c_results) / max(1, len(c_results)), 1)
         coding_check = {
             "p_coding": p_coding,
             "probes": c_results,
         }
-        print(f"  [Dual-Topic Balance Check] P_coding={p_coding}")
+        log_fn(f"  [Dual-Topic Balance Check] P_coding={p_coding}")
 
     out: dict[str, Any] = {
         "adapter": adapter_name,
@@ -1404,6 +1471,13 @@ def main() -> None:
         help="Recall tracks enabled for memU memorize & retrieve (default: memory only)",
     )
     parser.add_argument("--no-coding-balance", action="store_true", help="Skip 4-probe Coding balance check")
+    parser.add_argument("--no-tqdm", action="store_true", help="Disable terminal tqdm progress bars")
+    parser.add_argument("--progress-file", type=Path, default=DEFAULT_PROGRESS_FILE, help="Atomic JSON progress file watched by bench_overlay.py")
+    parser.add_argument("--overlay", action="store_true", help="Launch Catime-style floating progress overlay on Windows")
+    parser.add_argument("--overlay-style", default=None, help="Optional initial overlay style (cat|hourglass|capsule|text|ring)")
+    parser.add_argument("--overlay-theme", default=None, help="Optional initial overlay theme (cream_cheese|matcha|sakura|cyber_dark|minimal_light)")
+    parser.add_argument("--overlay-layout", default=None, help="Optional initial overlay layout (standard|compact|badge)")
+    parser.add_argument("--overlay-gif", type=Path, default=None, help="Optional custom GIF/WebP animation path for overlay")
     args = parser.parse_args()
 
     bundle_bytes = args.bundle.read_bytes()
@@ -1462,194 +1536,224 @@ def main() -> None:
                     preserved_memorize_by_name[r["adapter"]] = m_rec
 
     memu_embed_meta: dict[str, Any] = {}
-    for name in selected:
-        if name == "no-memory":
-            results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
-        elif name == "full-history":
-            results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
-        elif name == "oracle":
-            results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens)
-        elif name == "memu":
-            db_path = args.memu_db or (args.run_dir / "memu_storytalk.sqlite3")
-            if not args.skip_memorize:
-                for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
-                    if p.exists():
-                        p.unlink()
-            memu_tracks = tuple(dict.fromkeys(args.memu_tracks))
-            if args.embed_preset == "ollama-bge-m3":
-                ensure_ollama_model(args.ollama_model, args.ollama_base_url)
-                cfg = MemUConfig.for_ollama_bge_m3(
-                    db_path=db_path,
-                    model=args.ollama_model,
-                    base_url=args.ollama_base_url,
-                    batch_size=args.batch_size,
-                    max_batch_chars=args.max_batch_chars,
-                    retrieve_top_k=args.memu_top_k,
-                    tracks=memu_tracks,
+    tracker = EvalProgressTracker(
+        selected,
+        progress_file=args.progress_file,
+        run_title="Memory Bench",
+        enable_tqdm=not args.no_tqdm,
+        skip_memorize=args.skip_memorize,
+    )
+    if args.overlay:
+        launch_overlay_process(
+            args.progress_file,
+            style=args.overlay_style,
+            theme=args.overlay_theme,
+            layout=args.overlay_layout,
+            gif=args.overlay_gif,
+        )
+
+    try:
+        for a_idx, name in enumerate(selected):
+            tracker.begin_adapter(a_idx, name, skip_memorize=args.skip_memorize)
+            if name == "no-memory":
+                results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+            elif name == "full-history":
+                results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+            elif name == "oracle":
+                results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+            elif name == "memu":
+                db_path = args.memu_db or (args.run_dir / "memu_storytalk.sqlite3")
+                if not args.skip_memorize:
+                    for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
+                        if p.exists():
+                            p.unlink()
+                memu_tracks = tuple(dict.fromkeys(args.memu_tracks))
+                if args.embed_preset == "ollama-bge-m3":
+                    ensure_ollama_model(args.ollama_model, args.ollama_base_url)
+                    cfg = MemUConfig.for_ollama_bge_m3(
+                        db_path=db_path,
+                        model=args.ollama_model,
+                        base_url=args.ollama_base_url,
+                        batch_size=args.batch_size,
+                        max_batch_chars=args.max_batch_chars,
+                        retrieve_top_k=args.memu_top_k,
+                        tracks=memu_tracks,
+                    )
+                else:
+                    embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
+                    cfg = MemUConfig(
+                        db_path=db_path,
+                        memory_mode="local",
+                        embed_provider=embed_env.get("MEMU_EMBED_PROVIDER"),
+                        embed_model=embed_env.get("MEMU_EMBED_MODEL"),
+                        base_url=embed_env.get("MEMU_BASE_URL"),
+                        api_key=embed_env.get("MEMU_API_KEY"),
+                        batch_size=args.batch_size,
+                        max_batch_chars=args.max_batch_chars,
+                        retrieve_top_k=args.memu_top_k,
+                        tracks=memu_tracks,
+                    )
+                memu_embed_meta = {
+                    "memu_memory_mode": cfg.memory_mode,
+                    "memu_embed_preset": args.embed_preset,
+                    "memu_embed_provider": cfg.embed_provider,
+                    "memu_embed_model": cfg.embed_model,
+                    "memu_embed_base_url": cfg.base_url,
+                    "memu_isolated_db": str(db_path),
+                    "memu_retrieve_top_k": cfg.retrieve_top_k,
+                    "memu_tracks": list(cfg.tracks),
+                    "memu_executor": args.memu_executor,
+                }
+                if args.memu_executor == "direct":
+                    executor: Any = DirectLLMExecutor(
+                        model=args.pi_model,
+                        provider=args.provider,
+                        reasoning_effort=effort,
+                        tracks=cfg.tracks,
+                        logs_dir=args.run_dir / "direct_executor_logs",
+                    )
+                else:
+                    executor = PiExecutor(
+                        model=args.pi_model,
+                        tracks=cfg.tracks,
+                        logs_dir=args.run_dir / "pi_executor_logs",
+                    )
+                ad = MemUAdapter(cfg, executor=executor)
+                results_by_name[name] = evaluate_adapter(
+                    name,
+                    ad,
+                    bundle,
+                    coding_bundle,
+                    llm,
+                    nr_keywords,
+                    skip_memorize=args.skip_memorize,
+                    max_recall_tokens=args.max_recall_tokens,
+                    preserved_memorize=preserved_memorize_by_name.get(name),
+                    tracker=tracker,
                 )
-            else:
-                embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
-                cfg = MemUConfig(
-                    db_path=db_path,
-                    memory_mode="local",
-                    embed_provider=embed_env.get("MEMU_EMBED_PROVIDER"),
-                    embed_model=embed_env.get("MEMU_EMBED_MODEL"),
-                    base_url=embed_env.get("MEMU_BASE_URL"),
-                    api_key=embed_env.get("MEMU_API_KEY"),
-                    batch_size=args.batch_size,
-                    max_batch_chars=args.max_batch_chars,
-                    retrieve_top_k=args.memu_top_k,
-                    tracks=memu_tracks,
+            elif name == "hindsight":
+                hcfg = HindsightConfig.from_env(
+                    bank_id=args.hindsight_bank_id,
+                    database_url=args.hindsight_db_url,
+                    logs_dir=args.run_dir / "hindsight_logs",
+                    fresh_db=not args.skip_memorize,
                 )
-            memu_embed_meta = {
-                "memu_memory_mode": cfg.memory_mode,
-                "memu_embed_preset": args.embed_preset,
-                "memu_embed_provider": cfg.embed_provider,
-                "memu_embed_model": cfg.embed_model,
-                "memu_embed_base_url": cfg.base_url,
-                "memu_isolated_db": str(db_path),
-                "memu_retrieve_top_k": cfg.retrieve_top_k,
-                "memu_tracks": list(cfg.tracks),
-                "memu_executor": args.memu_executor,
-            }
-            if args.memu_executor == "direct":
-                executor: Any = DirectLLMExecutor(
-                    model=args.pi_model,
-                    provider=args.provider,
-                    reasoning_effort=effort,
-                    tracks=cfg.tracks,
-                    logs_dir=args.run_dir / "direct_executor_logs",
+                hcfg.hindsight_repo = args.hindsight_repo
+                hcfg.batch_size = args.hindsight_batch_size
+                hcfg.recall_budget = args.hindsight_recall_budget
+                hcfg.recall_top_k = args.hindsight_top_k
+                hcfg.embed_model = args.ollama_model
+                ollama_v1 = args.ollama_base_url.rstrip("/")
+                if not ollama_v1.endswith("/v1"):
+                    ollama_v1 = f"{ollama_v1}/v1"
+                hcfg.embed_base_url = ollama_v1
+                if hcfg.embed_provider.lower() == "openai" and "11434" in hcfg.embed_base_url:
+                    ensure_ollama_model(hcfg.embed_model, args.ollama_base_url)
+                memu_embed_meta.update({
+                    "hindsight_database_url": hcfg.database_url,
+                    "hindsight_llm_provider": hcfg.llm_provider,
+                    "hindsight_llm_model": hcfg.llm_model,
+                    "hindsight_embed_model": hcfg.embed_model,
+                    "hindsight_reranker": hcfg.reranker_provider,
+                    "hindsight_recall_top_k": hcfg.recall_top_k,
+                    "hindsight_recall_max_tokens": hcfg.recall_max_tokens,
+                })
+                had = HindsightAdapter(hcfg)
+                results_by_name[name] = evaluate_adapter(
+                    name,
+                    had,
+                    bundle,
+                    coding_bundle,
+                    llm,
+                    nr_keywords,
+                    skip_memorize=args.skip_memorize,
+                    max_recall_tokens=args.max_recall_tokens,
+                    preserved_memorize=preserved_memorize_by_name.get(name),
+                    tracker=tracker,
                 )
-            else:
-                executor = PiExecutor(
-                    model=args.pi_model,
-                    tracks=cfg.tracks,
-                    logs_dir=args.run_dir / "pi_executor_logs",
+            elif name == "mem0":
+                mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
+                mcfg = Mem0Config.from_env(
+                    user_id=args.mem0_user_id,
+                    storage_dir=mem0_store,
+                    logs_dir=args.run_dir / "mem0_logs",
+                    fresh_db=not args.skip_memorize,
                 )
-            ad = MemUAdapter(cfg, executor=executor)
-            results_by_name[name] = evaluate_adapter(
-                name,
-                ad,
-                bundle,
-                coding_bundle,
-                llm,
-                nr_keywords,
-                skip_memorize=args.skip_memorize,
-                max_recall_tokens=args.max_recall_tokens,
-                preserved_memorize=preserved_memorize_by_name.get(name),
-            )
-        elif name == "hindsight":
-            hcfg = HindsightConfig.from_env(
-                bank_id=args.hindsight_bank_id,
-                database_url=args.hindsight_db_url,
-                logs_dir=args.run_dir / "hindsight_logs",
-                fresh_db=not args.skip_memorize,
-            )
-            hcfg.hindsight_repo = args.hindsight_repo
-            hcfg.batch_size = args.hindsight_batch_size
-            hcfg.recall_budget = args.hindsight_recall_budget
-            hcfg.recall_top_k = args.hindsight_top_k
-            hcfg.embed_model = args.ollama_model
-            ollama_v1 = args.ollama_base_url.rstrip("/")
-            if not ollama_v1.endswith("/v1"):
-                ollama_v1 = f"{ollama_v1}/v1"
-            hcfg.embed_base_url = ollama_v1
-            if hcfg.embed_provider.lower() == "openai" and "11434" in hcfg.embed_base_url:
-                ensure_ollama_model(hcfg.embed_model, args.ollama_base_url)
-            memu_embed_meta.update({
-                "hindsight_database_url": hcfg.database_url,
-                "hindsight_llm_provider": hcfg.llm_provider,
-                "hindsight_llm_model": hcfg.llm_model,
-                "hindsight_embed_model": hcfg.embed_model,
-                "hindsight_reranker": hcfg.reranker_provider,
-                "hindsight_recall_top_k": hcfg.recall_top_k,
-                "hindsight_recall_max_tokens": hcfg.recall_max_tokens,
-            })
-            had = HindsightAdapter(hcfg)
-            results_by_name[name] = evaluate_adapter(
-                name,
-                had,
-                bundle,
-                coding_bundle,
-                llm,
-                nr_keywords,
-                skip_memorize=args.skip_memorize,
-                max_recall_tokens=args.max_recall_tokens,
-                preserved_memorize=preserved_memorize_by_name.get(name),
-            )
-        elif name == "mem0":
-            mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
-            mcfg = Mem0Config.from_env(
-                user_id=args.mem0_user_id,
-                storage_dir=mem0_store,
-                logs_dir=args.run_dir / "mem0_logs",
-                fresh_db=not args.skip_memorize,
-            )
-            mcfg.mem0_repo = args.mem0_repo
-            mcfg.top_k = args.mem0_top_k
-            mcfg.threshold = args.mem0_threshold
-            mcfg.embed_model = args.ollama_model
-            ollama_v1 = args.ollama_base_url.rstrip("/")
-            if not ollama_v1.endswith("/v1"):
-                ollama_v1 = f"{ollama_v1}/v1"
-            mcfg.embed_base_url = ollama_v1
-            if mcfg.embed_provider.lower() == "openai" and "11434" in mcfg.embed_base_url:
-                ensure_ollama_model(mcfg.embed_model, args.ollama_base_url)
-            memu_embed_meta.update({
-                "mem0_storage_dir": str(mcfg.storage_dir),
-                "mem0_llm_provider": mcfg.llm_provider,
-                "mem0_llm_model": mcfg.llm_model,
-                "mem0_embed_model": mcfg.embed_model,
-                "mem0_top_k": mcfg.top_k,
-                "mem0_threshold": mcfg.threshold,
-            })
-            mad = Mem0Adapter(mcfg)
-            results_by_name[name] = evaluate_adapter(
-                name,
-                mad,
-                bundle,
-                coding_bundle,
-                llm,
-                nr_keywords,
-                skip_memorize=args.skip_memorize,
-                max_recall_tokens=args.max_recall_tokens,
-                preserved_memorize=preserved_memorize_by_name.get(name),
-            )
-        elif name == "lcm-x":
-            lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
-            lcfg = LcmXConfig.from_env(
-                storage_dir=lcmx_store,
-                fresh_db=not args.skip_memorize,
-            )
-            lcfg.lcmx_repo = args.lcmx_repo
-            lcfg.recall_limit = args.lcmx_recall_limit
-            lcfg.recall_detail = args.lcmx_recall_detail
-            lcfg.embedding_model = args.ollama_model
-            ollama_root = args.ollama_base_url.rstrip("/")
-            if ollama_root.endswith("/v1"):
-                ollama_root = ollama_root[:-3]
-            lcfg.ollama_base_url = ollama_root
-            if lcfg.embedding_provider.lower() == "ollama" and "11434" in lcfg.ollama_base_url:
-                ensure_ollama_model(lcfg.embedding_model, args.ollama_base_url)
-            memu_embed_meta.update({
-                "lcmx_storage_dir": str(lcfg.storage_dir),
-                "lcmx_embed_provider": lcfg.embedding_provider,
-                "lcmx_embed_model": lcfg.embedding_model,
-                "lcmx_recall_limit": lcfg.recall_limit,
-                "lcmx_recall_detail": lcfg.recall_detail,
-            })
-            lad = LcmXAdapter(lcfg)
-            results_by_name[name] = evaluate_adapter(
-                name,
-                lad,
-                bundle,
-                coding_bundle,
-                llm,
-                nr_keywords,
-                skip_memorize=args.skip_memorize,
-                max_recall_tokens=args.max_recall_tokens,
-                preserved_memorize=preserved_memorize_by_name.get(name),
-            )
+                mcfg.mem0_repo = args.mem0_repo
+                mcfg.top_k = args.mem0_top_k
+                mcfg.threshold = args.mem0_threshold
+                mcfg.embed_model = args.ollama_model
+                ollama_v1 = args.ollama_base_url.rstrip("/")
+                if not ollama_v1.endswith("/v1"):
+                    ollama_v1 = f"{ollama_v1}/v1"
+                mcfg.embed_base_url = ollama_v1
+                if mcfg.embed_provider.lower() == "openai" and "11434" in mcfg.embed_base_url:
+                    ensure_ollama_model(mcfg.embed_model, args.ollama_base_url)
+                memu_embed_meta.update({
+                    "mem0_storage_dir": str(mcfg.storage_dir),
+                    "mem0_llm_provider": mcfg.llm_provider,
+                    "mem0_llm_model": mcfg.llm_model,
+                    "mem0_embed_model": mcfg.embed_model,
+                    "mem0_top_k": mcfg.top_k,
+                    "mem0_threshold": mcfg.threshold,
+                })
+                mad = Mem0Adapter(mcfg)
+                results_by_name[name] = evaluate_adapter(
+                    name,
+                    mad,
+                    bundle,
+                    coding_bundle,
+                    llm,
+                    nr_keywords,
+                    skip_memorize=args.skip_memorize,
+                    max_recall_tokens=args.max_recall_tokens,
+                    preserved_memorize=preserved_memorize_by_name.get(name),
+                    tracker=tracker,
+                )
+            elif name == "lcm-x":
+                lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
+                lcfg = LcmXConfig.from_env(
+                    storage_dir=lcmx_store,
+                    fresh_db=not args.skip_memorize,
+                )
+                lcfg.lcmx_repo = args.lcmx_repo
+                lcfg.recall_limit = args.lcmx_recall_limit
+                lcfg.recall_detail = args.lcmx_recall_detail
+                lcfg.embedding_model = args.ollama_model
+                ollama_root = args.ollama_base_url.rstrip("/")
+                if ollama_root.endswith("/v1"):
+                    ollama_root = ollama_root[:-3]
+                lcfg.ollama_base_url = ollama_root
+                if lcfg.embedding_provider.lower() == "ollama" and "11434" in lcfg.ollama_base_url:
+                    ensure_ollama_model(lcfg.embedding_model, args.ollama_base_url)
+                memu_embed_meta.update({
+                    "lcmx_storage_dir": str(lcfg.storage_dir),
+                    "lcmx_embed_provider": lcfg.embedding_provider,
+                    "lcmx_embed_model": lcfg.embedding_model,
+                    "lcmx_recall_limit": lcfg.recall_limit,
+                    "lcmx_recall_detail": lcfg.recall_detail,
+                })
+                lad = LcmXAdapter(lcfg)
+                results_by_name[name] = evaluate_adapter(
+                    name,
+                    lad,
+                    bundle,
+                    coding_bundle,
+                    llm,
+                    nr_keywords,
+                    skip_memorize=args.skip_memorize,
+                    max_recall_tokens=args.max_recall_tokens,
+                    preserved_memorize=preserved_memorize_by_name.get(name),
+                    tracker=tracker,
+                )
+    except KeyboardInterrupt:
+        tracker.close(status="interrupted", error="Interrupted by user (Ctrl+C)")
+        raise
+    except BaseException as exc:
+        tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
+
+    tracker.begin_stage("reporting", 1, detail="汇总与写入报告")
 
     order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
@@ -1689,6 +1793,12 @@ def main() -> None:
     _write_outputs(full_report, args.run_dir)
     if args.publish_dir is not None:
         _write_outputs(full_report, args.publish_dir)
+    done_parts = [
+        f"{r['adapter']}:P={r.get('scores', {}).get('P_overall', r.get('scores', {}).get('P_story', '-'))}"
+        for r in ordered_results
+        if r.get("adapter") in selected
+    ]
+    tracker.close(status="done", summary=" | ".join(done_parts[:4]))
     print("\n" + render_markdown_report(full_report))
 
 

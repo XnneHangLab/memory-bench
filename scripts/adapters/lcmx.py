@@ -10,6 +10,7 @@ import shutil
 import sqlite3
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -259,7 +260,12 @@ class LcmXAdapter(MemoryAdapter):
     def prepare_memorize_payload(self, session: dict[str, Any]) -> dict[str, Any]:
         return session_to_lcmx_item(session)
 
-    def memorize(self, sessions: list[dict[str, Any]]) -> MemorizeReport:
+    def memorize(
+        self,
+        sessions: list[dict[str, Any]],
+        *,
+        progress_cb: Callable[[dict[str, Any]], None] | None = None,
+    ) -> MemorizeReport:
         if not sessions:
             return MemorizeReport(sessions_ingested=0, batches=0)
         if self.config.fresh_db:
@@ -332,10 +338,17 @@ class LcmXAdapter(MemoryAdapter):
                     dates[sid] = item["simulated_timestamp"]
 
                 s_ms = (time.monotonic() - s_t0) * 1000.0
-                print(
-                    f"[lcm-x] session {idx}/{total} ({sid}) -> {len(msgs)} msgs, {len(chunks)} chunks ({s_ms:.0f}ms)",
-                    flush=True,
-                )
+                if progress_cb is not None:
+                    progress_cb({
+                        "completed_sessions": idx,
+                        "total_sessions": total,
+                        "detail": f"{sid[:22]} ({len(chunks)} chunks)",
+                    })
+                else:
+                    print(
+                        f"[lcm-x] session {idx}/{total} ({sid}) -> {len(msgs)} msgs, {len(chunks)} chunks ({s_ms:.0f}ms)",
+                        flush=True,
+                    )
                 artifacts.append({
                     "session": idx,
                     "session_id": sid,
