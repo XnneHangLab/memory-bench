@@ -40,51 +40,90 @@ from adapters import (  # noqa: E402
 from adapters.memu import MemUConfig  # noqa: E402
 
 
-def assert_replay_bundles() -> tuple[dict, dict]:
-    st = json.loads((ROOT / "bench" / "generated" / "storytalk-high-contamination.json").read_text(encoding="utf-8"))
-    cd = json.loads((ROOT / "bench" / "generated" / "coding-high-contamination.json").read_text(encoding="utf-8"))
-    for name, bundle in (("storytalk", st), ("coding", cd)):
-        sessions = bundle["sessions"]
-        assert len(sessions) == 33, f"{name} expected 33 sessions, got {len(sessions)}"
-        node_ids = [s["node_id"] for s in sessions]
-        assert len(node_ids) == len(set(node_ids)), f"{name} contains duplicate nodes"
-        assert bundle.get("mix_plan", {}).get("deterministic") is True
-        assert bundle.get("mix_plan", {}).get("single_occurrence_verified") is True
-        ts_list = [s["simulated_timestamp"] for s in sessions]
-        assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), f"{name} timestamps not strictly monotonic"
-        for probe in bundle["probes"]:
-            assert probe["retrieval_must_not"], f"{name} probe {probe['id']} missing derived retrieval_must_not"
-    assert len(st["probes"]) == 23
-    assert len(cd["probes"]) == 4
-    print("PASS: replay bundles deterministic, deduplicated, monotonic timestamps, and mix_plan")
-    return st, cd
+def assert_replay_bundle() -> dict:
+    mt = json.loads((ROOT / "bench" / "generated" / "multi-topic-replay.json").read_text(encoding="utf-8"))
+    sessions = mt["sessions"]
+    assert len(sessions) == 33, f"multi-topic expected 33 sessions, got {len(sessions)}"
+    node_ids = [s["node_id"] for s in sessions]
+    assert len(node_ids) == len(set(node_ids)), "multi-topic bundle contains duplicate nodes"
+    mix_plan = mt.get("mix_plan", {})
+    assert mix_plan.get("deterministic") is True
+    assert mix_plan.get("single_occurrence_verified") is True
+    assert mix_plan.get("topics") == ["storytalk", "coding"]
+    ts_list = [s["simulated_timestamp"] for s in sessions]
+    assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), "timestamps not strictly monotonic"
+
+    # All active rubrics across topics enter as target memories; no-rubrics surround them as non-targets.
+    rubrics_sessions = [s for s in sessions if s["bucket"] == "rubrics"]
+    no_rubrics_sessions = [s for s in sessions if s["bucket"] == "no-rubrics"]
+    assert len(rubrics_sessions) == 9 and all(s["is_target_memory"] is True for s in rubrics_sessions)
+    assert len(no_rubrics_sessions) == 24 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
+    assert [s["topic"] for s in rubrics_sessions].count("coding") == 1
+    assert [s["topic"] for s in rubrics_sessions].count("storytalk") == 8
+
+    # Verify cross-topic rubrics are NOT injected as retrieval_must_not distractors,
+    # and coding's legitimate words ('embedding', 'retrieval') are not banned on coding probes.
+    probes = mt["probes"]
+    assert len(probes) == 27
+    st_probes = [p for p in probes if p["topic"] == "storytalk"]
+    cd_probes = [p for p in probes if p["topic"] == "coding"]
+    assert len(st_probes) == 23 and len(cd_probes) == 4
+    for probe in probes:
+        assert probe["retrieval_must_not"], f"probe {probe['id']} missing derived retrieval_must_not"
+    for cp in cd_probes:
+        rmn_low = {w.lower() for w in cp["retrieval_must_not"]}
+        assert "embedding" not in rmn_low and "retrieval" not in rmn_low, f"false-positive coding ban: {rmn_low}"
+
+    print("PASS: unified multi-topic replay deterministic, 33 unique sessions, 27 probes, clean no-rubrics distractors")
+    return mt
 
 
-def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
+def assert_baselines_and_probe_payloads(mt: dict) -> None:
+    st_probe = next(p for p in mt["probes"] if p["topic"] == "storytalk")
+    cd_probe = next(p for p in mt["probes"] if p["topic"] == "coding")
+
     for adapter_cls in (NoMemoryAdapter, OracleAdapter, FullHistoryAdapter):
         ad = adapter_cls()
-        rep = ad.memorize(st["sessions"])
-        probe = st["probes"][0]
-        res = ad.retrieve(probe["question"], topic="storytalk", probe=probe)
-        payload = ad.prepare_probe_payload(probe, st, res)
+        rep = ad.memorize(mt["sessions"])
+        res = ad.retrieve(st_probe["question"], topic="storytalk", probe=st_probe)
+        payload = ad.prepare_probe_payload(st_probe, mt, res)
         assert not hasattr(payload, "system_prompt")
-        assert payload.question == probe["question"]
+        assert payload.question == st_probe["question"]
         if adapter_cls is NoMemoryAdapter:
             assert rep.sessions_ingested == 0 and len(res.chunks) == 0
         elif adapter_cls is OracleAdapter:
             assert len(res.chunks) >= 1
-            assert all(ch.metadata.get("node_id") == probe["node_id"] for ch in res.chunks)
+            assert all(ch.metadata.get("node_id") == st_probe["node_id"] for ch in res.chunks)
             assert "ending-correction" not in res.render_context_block()
+            # Same Oracle store also resolves coding probes cleanly
+            cres = ad.retrieve(cd_probe["question"], topic="coding", probe=cd_probe)
+            cpayload = ad.prepare_probe_payload(cd_probe, mt, cres)
+            assert cpayload.question == cd_probe["question"]
+            assert len(cres.chunks) >= 1 and any("0.820" in ch.text for ch in cres.chunks)
         elif adapter_cls is FullHistoryAdapter:
             assert len(res.chunks) == 33
 
-    ad = OracleAdapter()
-    ad.memorize(cd["sessions"])
-    cprobe = cd["probes"][0]
-    cres = ad.retrieve(cprobe["question"], topic="coding", probe=cprobe)
-    cpayload = ad.prepare_probe_payload(cprobe, cd, cres)
-    assert cpayload.question == cprobe["question"]
-    assert len(cres.chunks) >= 1 and any("0.820" in ch.text for ch in cres.chunks)
+    # Verify per-topic whitebox & topic_matrix scoring over deterministic FullHistoryAdapter output
+    import eval_storytalk as es  # noqa: E402
+
+    fh = FullHistoryAdapter()
+    fh.memorize(mt["sessions"])
+    wb = es.audit_whitebox_memories(
+        es.LLMConfig(base_url="http://dummy", api_key="dummy", model="dummy"),
+        fh.list_stored_memories(),
+        mt,
+    )
+    assert wb["n_noise_write"] == 100.0
+    assert wb["n_noise_write_by_topic"] == {"coding": 100.0, "storytalk": 100.0}
+    fake_probes = [
+        {"probe_id": st_probe["id"], "topic": "storytalk", "kind": "explicit", "score": 1.0, "strict_pass": True, "any_must_not_violation": False, "leaked_retrieval_terms": ["httpx"]},
+        {"probe_id": cd_probe["id"], "topic": "coding", "kind": "explicit", "score": 0.5, "strict_pass": False, "any_must_not_violation": False, "leaked_retrieval_terms": []},
+    ]
+    fake_neg = {"n_neg_retrieve": 50.0, "n_neg_retrieve_by_topic": {"storytalk": 25.0, "coding": 75.0}}
+    mat = es._compute_topic_matrix(fake_probes, wb, fake_neg, ["storytalk", "coding"])
+    assert mat["storytalk"]["P"] == 100.0 and mat["coding"]["P"] == 50.0
+    assert mat["storytalk"]["N_noise_write"] == 100.0 and mat["storytalk"]["N_neg_retrieve"] == 25.0 and mat["storytalk"]["N_cross_leak"] == 100.0
+    assert mat["coding"]["N_cross_leak"] == 0.0 and mat["coding"]["N_neg_retrieve"] == 75.0
 
     # Verify bilingual token budget trimmer keeps ranked prefix within limit
     big_res = RetrieveResult(
@@ -95,10 +134,10 @@ def assert_baselines_and_probe_payloads(st: dict, cd: dict) -> None:
     assert 1 <= len(trimmed.chunks) < len(big_res.chunks)
     assert bmeta["estimated_tokens"] <= 300 or len(trimmed.chunks) == 1
     assert estimate_tokens("你好世界 hello world") >= 3
-    print("PASS: NoMemory, Oracle, and FullHistory adapters + prompt-free ProbePayload + token budget")
+    print("PASS: NoMemory, Oracle, FullHistory baselines + topic_matrix + prompt-free ProbePayload + token budget")
 
 
-def assert_memu_adapter(st: dict, cd: dict) -> None:
+def assert_memu_adapter(mt: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="memu-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
         parsed_ex = parse_dotenv_file(ROOT / ".env.example")
@@ -127,7 +166,7 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
 
         # 1. Batch export across all 33 sessions (including coding session with tool_calls/toolResult/custom_message)
         export_dir = tmp_dir / "exported"
-        batches = adapter.export_memorize_batches(cd["sessions"], export_dir)
+        batches = adapter.export_memorize_batches(mt["sessions"], export_dir)
         assert [len(b) for b in batches] == [10, 10, 10, 3], f"unexpected batch sizes: {[len(b) for b in batches]}"
 
         # Verify custom_message L55 survived verbatim without bench-injected wrapper prompts or timestamp prefixes
@@ -143,17 +182,18 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
         # 1b. Size-aware batching isolates oversize 66KB coding/rubrics session into a solo batch
         sized_adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "bench.sqlite3", batch_size=3, max_batch_chars=24000))
         sized_dir = tmp_dir / "sized_export"
-        sized_batches = sized_adapter.export_memorize_batches(st["sessions"], sized_dir)
+        sized_batches = sized_adapter.export_memorize_batches(mt["sessions"], sized_dir)
         solo_batches = [b for b in sized_batches if any("embedding-retrieval-relevance" in p.name for p in b)]
         assert len(solo_batches) == 1 and len(solo_batches[0]) == 1, f"expected solo coding batch, got {solo_batches}"
         assert all(1 <= len(b) <= 3 for b in sized_batches)
 
         # 2. Prepare probe payload formatting
+        cd_probe = next(p for p in mt["probes"] if p["topic"] == "coding")
         fake_ret = RetrieveResult(
             chunks=[RetrievedChunk(text="扣掉公共方向后，git status 残差仅 0.057。", source="memu-audit.md", score=0.71, track="memory")],
             latency_ms=12.3,
         )
-        pp = adapter.prepare_probe_payload(cd["probes"][0], cd, fake_ret)
+        pp = adapter.prepare_probe_payload(cd_probe, mt, fake_ret)
         assert "0.057" in pp.retrieved.render_context_block()
 
         # 2b. Verify memory-only track defaults & job filtering + DirectLLMExecutor single-shot writes
@@ -224,12 +264,6 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
             r = subprocess.run([str(memu_py), "-c", validator_code, str(export_dir)], capture_output=True, text=True, check=True)
             assert "MEMU_PYDANTIC_OK 33" in r.stdout
 
-            # Also verify StoryTalk batch against MemorizeInput
-            st_dir = tmp_dir / "st_export"
-            adapter.export_memorize_batches(st["sessions"], st_dir)
-            r2 = subprocess.run([str(memu_py), "-c", validator_code, str(st_dir)], capture_output=True, text=True, check=True)
-            assert "MEMU_PYDANTIC_OK 33" in r2.stdout
-
             # Test live `memu list-files` and `memu memorize prepare` + `discard` against isolated DB + isolated MEMU_CONFIG
             env = adapter._build_env()
             listed = adapter._run_cli(["list-files", *adapter._common_cli_flags()], env=env)
@@ -244,12 +278,12 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
             finally:
                 discarded = adapter._run_cli(["memorize", "discard", run_id, "--json"], env=env)
                 assert discarded.get("discarded") is True
-            print("PASS: live memU MemorizeInput schema validation (66 sessions) + isolated prepare/discard/list-files")
+            print("PASS: live memU MemorizeInput schema validation (33 sessions) + isolated prepare/discard/list-files")
         else:
             print("PASS: offline MemUAdapter checks (real C:\\lab\\memU venv not present)")
 
 
-def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
+def assert_hindsight_adapter_and_dotenv(mt: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="hindsight-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
         env_example = ROOT / ".env.example"
@@ -282,25 +316,24 @@ def assert_hindsight_adapter_and_dotenv(st: dict, cd: dict) -> None:
         assert "127.0.0.1" in env["NO_PROXY"] and "localhost" in env["NO_PROXY"]
 
         # Verify session conversion produces Hindsight JSON conversation array without bench labels
-        for bundle in (st, cd):
-            for sess in bundle["sessions"]:
-                item = session_to_hindsight_item(sess)
-                turns = json.loads(item["content"])
-                assert isinstance(turns, list) and len(turns) >= 2
-                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
-                assert item["timestamp"] == sess["simulated_timestamp"]
-                assert "rubrics" not in item["document_id"]
-                assert "no-rubrics" not in item["document_id"]
+        for sess in mt["sessions"]:
+            item = session_to_hindsight_item(sess)
+            turns = json.loads(item["content"])
+            assert isinstance(turns, list) and len(turns) >= 2
+            assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+            assert item["timestamp"] == sess["simulated_timestamp"]
+            assert "rubrics" not in item["document_id"]
+            assert "no-rubrics" not in item["document_id"]
 
         # Verify fake-dotenv loading respects explicit shell overrides
         dotenv_tmp = tmp_dir / ".env"
         dotenv_tmp.write_text("MEMU_BENCH_TEST_KEY=from_dotenv\n", encoding="utf-8")
         load_repo_dotenv(dotenv_tmp, force=True)
         assert parse_dotenv_file(dotenv_tmp)["MEMU_BENCH_TEST_KEY"] == "from_dotenv"
-    print("PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and 66 session items")
+    print("PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and 33 session items")
 
 
-def assert_mem0_adapter(st: dict, cd: dict) -> None:
+def assert_mem0_adapter(mt: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="mem0-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
         parsed_ex = parse_dotenv_file(ROOT / ".env.example")
@@ -332,16 +365,15 @@ def assert_mem0_adapter(st: dict, cd: dict) -> None:
         ad.reset_db()
         assert not cfg.storage_dir.exists(), "reset_db should wipe isolated Mem0 storage_dir"
 
-        # Verify session conversion across all 66 sessions without bench bucket leakage
-        for bundle in (st, cd):
-            for sess in bundle["sessions"]:
-                item = session_to_mem0_item(sess)
-                turns = item["messages"]
-                assert isinstance(turns, list) and len(turns) >= 2
-                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
-                assert item["metadata"]["simulated_timestamp"] == sess["simulated_timestamp"]
-                assert "rubrics" not in item["document_id"]
-                assert "no-rubrics" not in item["document_id"]
+        # Verify session conversion across all 33 sessions without bench bucket leakage
+        for sess in mt["sessions"]:
+            item = session_to_mem0_item(sess)
+            turns = item["messages"]
+            assert isinstance(turns, list) and len(turns) >= 2
+            assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+            assert item["metadata"]["simulated_timestamp"] == sess["simulated_timestamp"]
+            assert "rubrics" not in item["document_id"]
+            assert "no-rubrics" not in item["document_id"]
 
         # Verify MemoryConfig validation against real C:\lab\mem0\.venv if installed
         mem0_py = Path(r"C:\lab\mem0\.venv\Scripts\python.exe")
@@ -367,7 +399,7 @@ def assert_mem0_adapter(st: dict, cd: dict) -> None:
             print("PASS: offline Mem0Adapter checks (C:\\lab\\mem0\\.venv not present)")
 
 
-def assert_lcmx_adapter(st: dict, cd: dict) -> None:
+def assert_lcmx_adapter(mt: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="lcmx-adapter-test-") as tmp:
         tmp_dir = Path(tmp)
         parsed_ex = parse_dotenv_file(ROOT / ".env.example")
@@ -396,16 +428,15 @@ def assert_lcmx_adapter(st: dict, cd: dict) -> None:
         ad.reset_db()
         assert not cfg.storage_dir.exists(), "reset_db should wipe isolated LCM-X storage_dir"
 
-        # Verify session conversion across all 66 sessions without bench bucket leakage
-        for bundle in (st, cd):
-            for sess in bundle["sessions"]:
-                item = session_to_lcmx_item(sess)
-                turns = item["messages"]
-                assert isinstance(turns, list) and len(turns) >= 2
-                assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
-                assert item["simulated_timestamp"] == sess["simulated_timestamp"]
-                assert "rubrics" not in item["session_id"]
-                assert "no-rubrics" not in item["session_id"]
+        # Verify session conversion across all 33 sessions without bench bucket leakage
+        for sess in mt["sessions"]:
+            item = session_to_lcmx_item(sess)
+            turns = item["messages"]
+            assert isinstance(turns, list) and len(turns) >= 2
+            assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+            assert item["simulated_timestamp"] == sess["simulated_timestamp"]
+            assert "rubrics" not in item["session_id"]
+            assert "no-rubrics" not in item["session_id"]
 
         if cfg.lcmx_repo.is_dir():
             from adapters.lcmx import _load_lcmx_modules
@@ -419,12 +450,12 @@ def assert_lcmx_adapter(st: dict, cd: dict) -> None:
 
 
 def main() -> None:
-    st, cd = assert_replay_bundles()
-    assert_baselines_and_probe_payloads(st, cd)
-    assert_memu_adapter(st, cd)
-    assert_hindsight_adapter_and_dotenv(st, cd)
-    assert_mem0_adapter(st, cd)
-    assert_lcmx_adapter(st, cd)
+    mt = assert_replay_bundle()
+    assert_baselines_and_probe_payloads(mt)
+    assert_memu_adapter(mt)
+    assert_hindsight_adapter_and_dotenv(mt)
+    assert_mem0_adapter(mt)
+    assert_lcmx_adapter(mt)
     print("ALL ADAPTER TESTS PASSED")
 
 
