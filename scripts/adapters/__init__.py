@@ -32,6 +32,7 @@ from .mem0 import (
     session_to_mem0_item,
 )
 from .memu import (
+    DirectLLMExecutor,
     MemUAdapter,
     MemUConfig,
     PiExecutor,
@@ -41,6 +42,7 @@ from .memu import (
 )
 
 __all__ = [
+    "DirectLLMExecutor",
     "FullHistoryAdapter",
     "HindsightAdapter",
     "HindsightConfig",

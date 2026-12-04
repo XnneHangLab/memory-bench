@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from adapters import (  # noqa: E402
+    DirectLLMExecutor,
     FullHistoryAdapter,
     HindsightAdapter,
     HindsightConfig,
@@ -154,6 +155,60 @@ def assert_memu_adapter(st: dict, cd: dict) -> None:
         )
         pp = adapter.prepare_probe_payload(cd["probes"][0], cd, fake_ret)
         assert "0.057" in pp.retrieved.render_context_block()
+
+        # 2b. Verify memory-only track defaults & job filtering + DirectLLMExecutor single-shot writes
+        assert ollama_cfg.tracks == ("memory",)
+        from adapters.memu import _apply_direct_recall_writes, _filter_prepared_jobs_for_tracks  # noqa: E402
+
+        jobs_dir = tmp_dir / "jobs_test"
+        jobs_dir.mkdir(parents=True)
+        j_mem = jobs_dir / "1.txt"
+        j_skl = jobs_dir / "2.txt"
+        j_res = jobs_dir / "3.txt"
+        j_mem.write_text("Your job is to mine durable **user memory** from input/1.jsonl", encoding="utf-8")
+        j_skl.write_text("Your job is to mine reusable **skills** from input/1_full.jsonl", encoding="utf-8")
+        j_res.write_text("Run memu memorize verify-resources and update resources.md", encoding="utf-8")
+        fake_prep = {"jobs": [str(j_mem), str(j_skl), str(j_res)], "executor_prompt": "ALL"}
+        kept_mem, prompt_mem = _filter_prepared_jobs_for_tracks(fake_prep, ("memory",))
+        assert kept_mem == [str(j_mem)] and str(j_skl) not in prompt_mem and str(j_res) not in prompt_mem
+        kept_both, prompt_both = _filter_prepared_jobs_for_tracks(fake_prep, ("memory", "skill"))
+        assert len(kept_both) == 3 and prompt_both == "ALL"
+
+        direct_ws = tmp_dir / "direct_ws"
+        (direct_ws / "input").mkdir(parents=True)
+        (direct_ws / "memory").mkdir(parents=True)
+        (direct_ws / "skill").mkdir(parents=True)
+        (direct_ws / "input" / "1.jsonl").write_text(
+            json.dumps({"type": "message", "role": "user", "content": "最近重读了《挪威的森林》，很喜欢绿子。"}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        (direct_ws / "input" / "1_full.jsonl").write_text(
+            (direct_ws / "input" / "1.jsonl").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        (direct_ws / "memory" / "existing-topic.md").write_text(
+            "---\nname: existing-topic\ndescription: Existing note\n---\nUser likes literary fiction.\n",
+            encoding="utf-8",
+        )
+        (direct_ws / "skill" / "ignored-skill.md").write_text(
+            "---\nname: ignored-skill\ndescription: Skill note\n---\nShould stay ignored in memory-only.\n",
+            encoding="utf-8",
+        )
+        dexec = DirectLLMExecutor(tracks=("memory",))
+        sys_inst, usr_prompt = dexec._build_batch_prompt(direct_ws)
+        assert "existing-topic" in usr_prompt and "ignored-skill" not in usr_prompt
+        assert "挪威的森林" in usr_prompt and "`skill`" not in sys_inst
+        writes = _apply_direct_recall_writes(
+            direct_ws,
+            [
+                {"track": "memory", "name": "Existing Topic!", "description": "Updated note", "content": "Line A.\nLine B."},
+                {"track": "skill", "name": "literary-style", "description": "Skill note", "content": "Should skip."},
+            ],
+            allowed_tracks=("memory",),
+        )
+        assert writes == [{"track": "memory", "name": "existing-topic", "action": "upserted"}]
+        assert (direct_ws / "memory" / "existing-topic.md").read_text(encoding="utf-8").startswith("---\nname: existing-topic\n")
+        assert not (direct_ws / "skill" / "literary-style.md").exists()
 
         # 3. Validate against real C:\lab\memU Pydantic MemorizeInput + isolated CLI prepare/discard if present
         memu_py = Path(r"C:\lab\memU\.venv\Scripts\python.exe")

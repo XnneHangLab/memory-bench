@@ -5,6 +5,7 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from .base import MemorizeReport, MemoryAdapter, RetrieveResult, RetrievedChunk
 _MEMU_WORKER_SCRIPT = Path(__file__).resolve().with_name("_memu_worker.py")
 
 MAX_MEMORIZE_SESSIONS = 10  # mirrors memu.cli.MAX_MEMORIZE_SESSIONS
+VALID_MEMU_TRACKS = ("memory", "skill")
 _EMBED_ENV_KEYS = frozenset({
     "MEMU_EMBED_PROVIDER",
     "MEMU_EMBED_MODEL",
@@ -229,6 +231,63 @@ def resolve_pi_cli() -> tuple[str, str]:
     raise FileNotFoundError("Could not find @earendil-works/pi-coding-agent/dist/bundle/cli.js")
 
 
+def _normalize_memu_tracks(tracks: tuple[str, ...] | list[str] | None) -> tuple[str, ...]:
+    if tracks is None:
+        return ("memory",)
+    normalized = tuple(dict.fromkeys(str(t).strip().lower() for t in tracks if str(t).strip()))
+    if not normalized:
+        raise ValueError("memU tracks must not be empty")
+    invalid = [t for t in normalized if t not in VALID_MEMU_TRACKS]
+    if invalid:
+        raise ValueError(f"Unsupported memU tracks {invalid}; expected subset of {VALID_MEMU_TRACKS}")
+    return normalized
+
+
+def _classify_prepared_job_track(job_path: Path) -> str:
+    """Classify one `memu memorize prepare` job `.txt` file into `memory`, `skill`, or `resource`."""
+    try:
+        text = job_path.read_text(encoding="utf-8")
+    except OSError:
+        return "memory"
+    if "verify-resources" in text or "resources.md" in text:
+        return "resource"
+    if "reusable **skills**" in text or "_full.jsonl" in text:
+        return "skill"
+    return "memory"
+
+
+def _filter_prepared_jobs_for_tracks(
+    prepared: dict[str, Any],
+    tracks: tuple[str, ...],
+) -> tuple[list[str], str]:
+    """Keep only prepared jobs belonging to enabled `tracks` and rebuild the verbatim prompt."""
+    allowed = set(_normalize_memu_tracks(tracks))
+    raw_jobs = [str(p) for p in (prepared.get("jobs") or [])]
+    if allowed == set(VALID_MEMU_TRACKS):
+        return raw_jobs, str(prepared["executor_prompt"])
+
+    kept: list[str] = []
+    for raw_path in raw_jobs:
+        jpath = Path(raw_path)
+        jtrack = _classify_prepared_job_track(jpath)
+        if jtrack == "resource":
+            if "skill" in allowed:
+                kept.append(raw_path)
+        elif jtrack in allowed:
+            kept.append(raw_path)
+
+    jobs_block = "\n".join(f"{idx}. {path}" for idx, path in enumerate(kept, start=1))
+    prompt = (
+        "Process this prepared memU self-evolve run in one agent session.\n"
+        "Read and carry out every job file below in the listed order:\n"
+        f"{jobs_block}\n"
+        "Run one job at a time. Do not parallelize, skip, or reorder jobs. "
+        "If any job fails, stop and report failure. Do not run `memu memorize commit`. "
+        "Report success only after every job has completed."
+    )
+    return kept, prompt
+
+
 @dataclass
 class PiExecutor:
     """Sequential `pi` runner executing memU prepared self-evolve jobs cleanly on Windows."""
@@ -236,14 +295,19 @@ class PiExecutor:
     model: str = "xnne-new/deepseek-flash"
     thinking: str = "off"
     tools: str = "read,bash,edit,write"
+    tracks: tuple[str, ...] = ("memory",)
     timeout_seconds: int = 360
     logs_dir: Path | None = None
 
     def __call__(self, prepared: dict[str, Any], env: dict[str, str]) -> None:
+        enabled_tracks = _normalize_memu_tracks(self.tracks)
+        kept_jobs, prompt = _filter_prepared_jobs_for_tracks(prepared, enabled_tracks)
+        if not kept_jobs:
+            return
         node_exe, cli_js = resolve_pi_cli()
         workspace = Path(prepared["workspace"])
         # Ensure empty track directories exist on batch 1 so `ls` / `read` jobs do not fail.
-        for track_dir in ("memory", "skill"):
+        for track_dir in enabled_tracks:
             (workspace / track_dir).mkdir(parents=True, exist_ok=True)
 
         exec_env = dict(env)
@@ -258,7 +322,6 @@ class PiExecutor:
         if extra_path_dirs:
             exec_env["PATH"] = os.pathsep.join([*extra_path_dirs, exec_env.get("PATH", "")])
 
-        prompt = prepared["executor_prompt"]
         # Use Python subprocess direct CreateProcess argv (no cmd.exe) so multiline prompts pass cleanly.
         cmd = [
             node_exe,
@@ -295,7 +358,8 @@ class PiExecutor:
             self.logs_dir.mkdir(parents=True, exist_ok=True)
             log_file = self.logs_dir / f"{prepared['run_id']}.log"
             log_file.write_text(
-                f"returncode={res.returncode} elapsed_ms={elapsed_ms:.0f} jobs={len(prepared.get('jobs', []))}\n"
+                f"returncode={res.returncode} elapsed_ms={elapsed_ms:.0f} "
+                f"tracks={','.join(enabled_tracks)} jobs={len(kept_jobs)}/{len(prepared.get('jobs', []))}\n"
                 f"--- STDOUT ---\n{res.stdout}\n--- STDERR ---\n{res.stderr}\n",
                 encoding="utf-8",
                 newline="\n",
@@ -303,6 +367,366 @@ class PiExecutor:
         if res.returncode != 0:
             detail = (res.stderr or res.stdout or "").strip()[-800:]
             raise RuntimeError(f"PiExecutor failed for {prepared['run_id']} (exit={res.returncode}): {detail}")
+
+
+def _extract_json_object_from_text(text: str) -> dict[str, Any]:
+    cleaned = str(text or "").strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence:
+        cleaned = fence.group(1)
+    else:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
+def _resolve_direct_llm_endpoint(
+    model_spec: str = "xnne-new/deepseek-flash",
+    *,
+    provider_override: str | None = None,
+) -> tuple[str, str, str, str]:
+    """Resolve `(provider, model_id, base_url, api_key)` from env or `~/.pi/agent/models.json`."""
+    env_key = os.environ.get("BENCH_LLM_API_KEY")
+    env_url = os.environ.get("BENCH_LLM_BASE_URL")
+    if "/" in model_spec:
+        spec_provider, spec_model = model_spec.split("/", 1)
+    else:
+        spec_provider, spec_model = "", model_spec
+    pname = provider_override or spec_provider or os.environ.get("BENCH_LLM_PROVIDER") or "xnne-new"
+    mname = os.environ.get("BENCH_LLM_MODEL") or spec_model or "deepseek-flash"
+
+    if env_key and env_url:
+        return pname, mname, env_url.rstrip("/"), env_key
+
+    models_json = Path.home() / ".pi" / "agent" / "models.json"
+    if models_json.is_file():
+        data = json.loads(models_json.read_text(encoding="utf-8"))
+        prov = data.get("providers", {}).get(pname)
+        if prov and prov.get("apiKey") and prov.get("baseUrl"):
+            return pname, mname, str(prov["baseUrl"]).rstrip("/"), str(prov["apiKey"])
+    raise RuntimeError(
+        f"Missing LLM credentials for DirectLLMExecutor (provider={pname!r}); "
+        "configure ~/.pi/agent/models.json or BENCH_LLM_BASE_URL/BENCH_LLM_API_KEY"
+    )
+
+
+def _format_jsonl_session(path: Path) -> tuple[str, bool]:
+    """Format one prepared JSONL transcript compactly and report whether any tool items exist."""
+    lines_out: list[str] = []
+    has_tools = False
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        raw_line = raw_line.strip()
+        if not raw_line:
+            continue
+        item = json.loads(raw_line)
+        itype = item.get("type")
+        if itype == "message":
+            role = str(item.get("role") or "user")
+            content = str(item.get("content") or "").strip()
+            if content:
+                lines_out.append(f"{role}: {content}")
+        elif itype == "tool_call":
+            has_tools = True
+            args_txt = json.dumps(item.get("arguments", {}), ensure_ascii=False)
+            lines_out.append(f"[tool_call {item.get('name', 'tool')}] {args_txt[:400]}")
+        elif itype == "tool_result":
+            has_tools = True
+            res_txt = item.get("content")
+            if not isinstance(res_txt, str):
+                res_txt = json.dumps(res_txt, ensure_ascii=False)
+            lines_out.append(f"[tool_result {item.get('name', 'tool')}] {res_txt[:400]}")
+    return "\n".join(lines_out).strip(), has_tools
+
+
+def _read_existing_recall_mirrors(
+    workspace: Path,
+    *,
+    tracks: tuple[str, ...] = VALID_MEMU_TRACKS,
+) -> dict[str, list[dict[str, str]]]:
+    """Read current mirrored recall markdown files from `workspace` for enabled `tracks`."""
+    enabled = _normalize_memu_tracks(tracks)
+    out: dict[str, list[dict[str, str]]] = {t: [] for t in enabled}
+    for track in enabled:
+        tdir = workspace / track
+        if not tdir.is_dir():
+            continue
+        for md_path in sorted(tdir.glob("*.md")):
+            text = md_path.read_text(encoding="utf-8")
+            name = md_path.stem
+            desc = ""
+            body = text
+            if text.startswith("---\n"):
+                parts = re.split(r"^---\n", text, maxsplit=2, flags=re.MULTILINE)
+                if len(parts) == 3:
+                    _, fm, body = parts
+                    for fline in fm.splitlines():
+                        k, sep, v = fline.partition(":")
+                        if not sep:
+                            continue
+                        if k.strip() == "name" and v.strip():
+                            name = v.strip()
+                        elif k.strip() == "description":
+                            desc = v.strip()
+            out[track].append({
+                "filename": md_path.name,
+                "name": name,
+                "description": desc,
+                "content": body.strip(),
+            })
+    return out
+
+
+def _sanitize_kebab_name(raw_name: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9\-]+", "-", str(raw_name or "").strip().lower()).strip("-")
+    return re.sub(r"-{2,}", "-", cleaned)
+
+
+def _apply_direct_recall_writes(
+    workspace: Path,
+    operations: list[dict[str, Any]],
+    *,
+    allowed_tracks: tuple[str, ...] = VALID_MEMU_TRACKS,
+) -> list[dict[str, str]]:
+    """Validate and atomically write LLM-proposed recall markdown updates into `workspace`."""
+    allowed = set(_normalize_memu_tracks(allowed_tracks))
+    written: list[dict[str, str]] = []
+    for op in operations:
+        if not isinstance(op, dict):
+            continue
+        track = str(op.get("track") or "").strip().lower()
+        if track not in allowed:
+            continue
+        safe_name = _sanitize_kebab_name(str(op.get("name") or ""))
+        if not safe_name:
+            continue
+        desc = " ".join(str(op.get("description") or "").splitlines()).strip()
+        content = str(op.get("content") or "").strip()
+        clear_flag = bool(op.get("empty"))
+
+        out_dir = workspace / track
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{safe_name}.md"
+        if not content:
+            if track == "memory" and clear_flag and out_path.exists():
+                payload = f"---\nname: {safe_name}\ndescription: {desc}\nempty: true\n---\n"
+                out_path.write_text(payload, encoding="utf-8", newline="\n")
+                written.append({"track": track, "name": safe_name, "action": "cleared"})
+            continue
+
+        payload = f"---\nname: {safe_name}\ndescription: {desc}\n---\n{content}\n"
+        out_path.write_text(payload, encoding="utf-8", newline="\n")
+        written.append({"track": track, "name": safe_name, "action": "upserted"})
+    return written
+
+
+@dataclass
+class DirectLLMExecutor:
+    """Single-shot direct-LLM executor replacing Pi's multi-turn file-tool ReAct loop.
+
+    Reads the batch transcripts and current `memory/` + `skill/` markdown files in Python,
+    makes ONE structured Responses API call per batch, and writes validated updates directly
+    into `prepared["workspace"]` for `memu memorize commit` (zero changes to upstream `memU`).
+    """
+
+    model: str = "xnne-new/deepseek-flash"
+    provider: str | None = None
+    reasoning_effort: str | None = "none"
+    tracks: tuple[str, ...] = ("memory",)
+    inline_existing_char_budget: int = 48000
+    timeout_seconds: int = 120
+    retries: int = 3
+    logs_dir: Path | None = None
+    last_stats: dict[str, Any] = field(default_factory=dict, init=False)
+    cumulative_stats: dict[str, int] = field(
+        default_factory=lambda: {
+            "batches": 0,
+            "llm_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cached_tokens": 0,
+            "total_tokens": 0,
+            "files_written": 0,
+        },
+        init=False,
+    )
+
+    def _build_batch_prompt(self, workspace: Path) -> tuple[str, str]:
+        enabled = _normalize_memu_tracks(self.tracks)
+        include_skill = "skill" in enabled
+        existing = _read_existing_recall_mirrors(workspace, tracks=enabled)
+        all_existing = [
+            {"track": track, **item}
+            for track in enabled
+            for item in existing.get(track, [])
+        ]
+        total_existing_chars = sum(len(it["content"]) + len(it["description"]) for it in all_existing)
+
+        input_dir = workspace / "input"
+        pattern = "*_full.jsonl" if include_skill else "[0-9]*.jsonl"
+        transcript_files = sorted(
+            (p for p in input_dir.glob(pattern) if include_skill or not p.stem.endswith("_full")),
+            key=lambda p: int(p.stem.split("_", 1)[0]) if p.stem.split("_", 1)[0].isdigit() else 9999,
+        )
+        sessions_text: list[str] = []
+        for idx, tpath in enumerate(transcript_files, start=1):
+            mem_path = input_dir / f"{idx}.jsonl"
+            formatted, _has_tools = _format_jsonl_session(tpath)
+            if not formatted and mem_path.is_file() and tpath != mem_path:
+                formatted, _ = _format_jsonl_session(mem_path)
+            if formatted:
+                sessions_text.append(f"### Session {idx}\n{formatted}")
+
+        if total_existing_chars <= self.inline_existing_char_budget:
+            existing_block = json.dumps(all_existing, ensure_ascii=False, indent=2)
+        else:
+            batch_blob = "\n".join(sessions_text).lower()
+            ranked = sorted(
+                all_existing,
+                key=lambda it: sum(
+                    1
+                    for tok in re.findall(r"[a-z0-9\u4e00-\u9fff]{2,}", f"{it['name']} {it['description']}".lower())
+                    if tok in batch_blob
+                ),
+                reverse=True,
+            )
+            top_names = {(it["track"], it["name"]) for it in ranked[:12]}
+            compact_existing = [
+                it
+                if (it["track"], it["name"]) in top_names
+                else {
+                    "track": it["track"],
+                    "name": it["name"],
+                    "description": it["description"],
+                    "content": "(omitted; unchanged unless matched)",
+                }
+                for it in all_existing
+            ]
+            existing_block = json.dumps(compact_existing, ensure_ascii=False, indent=2)
+
+        track_rule_lines = []
+        if "memory" in enabled:
+            track_rule_lines.append(
+                "- `memory` track: mine durable, reusable facts about the user, their literary/technical standpoints, "
+                "stated personal preferences, analogical insights, and explicit corrections (e.g., mistaking X for Y and correcting it). "
+                "Do NOT create memories for shallow one-off Q&A trivia or generic facts. Do nothing (no-op) if a session records nothing durable worth keeping."
+            )
+        if include_skill:
+            track_rule_lines.append(
+                "- `skill` track: mine repeatable workflows for a task family into durable, reusable skills. "
+                "Do nothing (no-op) if the session just fulfilled a one-off request without a repeatable new workflow."
+            )
+        track_union = "|".join(enabled)
+        instructions = (
+            "You are the self-evolve memory pass for an agent's workspace. "
+            f"Given existing markdown files ({', '.join(f'`{t}`' for t in enabled)}) plus a batch of new sessions, "
+            "carry out the same decisions in ONE JSON response instead of shell/file tool steps.\n\n"
+            "Rules:\n"
+            + "\n".join(track_rule_lines)
+            + "\n"
+            "- For each session, pick no-op, patch existing file(s) in place preserving unrelated content (re-using the exact existing kebab-case `name`), or create a new file under a meaningful kebab-case `name`.\n"
+            "- Style: use prose or bullet points (not Markdown tables). Write each fact on one physical line as a complete statement "
+            "with its subject, meaning, and necessary scope or conditions. Include dates only to establish validity/scope or historical recall. Avoid bare references such as 'same as above'.\n"
+            "- Output ONLY a valid JSON object matching:\n"
+            '{"decisions":[{"session":1,"status":"no-op|patched|created","note":"short summary"}],'
+            f'"files":[{{"track":"{track_union}","name":"kebab-case-name","description":"one-line summary","content":"full markdown body"}}]}}'
+        )
+        user_prompt = (
+            f"## Existing Recall Files ({len(all_existing)} files)\n"
+            f"{existing_block}\n\n"
+            f"## New Sessions in This Batch ({len(sessions_text)} sessions)\n"
+            + "\n\n".join(sessions_text)
+        )
+        return instructions, user_prompt
+
+    def _call_llm_json(self, instructions: str, prompt_text: str) -> tuple[dict[str, Any], dict[str, Any], float]:
+        _pname, model_id, base_url, api_key = _resolve_direct_llm_endpoint(
+            self.model, provider_override=self.provider
+        )
+        payload: dict[str, Any] = {
+            "model": model_id,
+            "instructions": instructions,
+            "input": prompt_text,
+        }
+        if self.reasoning_effort:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        url = f"{base_url}/responses"
+        last_exc: Exception | None = None
+        for attempt in range(1, self.retries + 1):
+            started = time.monotonic()
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                llm_ms = (time.monotonic() - started) * 1000.0
+                texts = [
+                    part.get("text", "")
+                    for item in raw.get("output", [])
+                    for part in item.get("content", [])
+                    if part.get("type") in ("output_text", "text")
+                ]
+                parsed = _extract_json_object_from_text("\n".join(t for t in texts if t))
+                return parsed, raw.get("usage", {}), llm_ms
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                last_exc = exc
+                if attempt < self.retries:
+                    time.sleep(1.5 * attempt)
+        raise RuntimeError(f"DirectLLMExecutor failed after {self.retries} attempts: {last_exc}")
+
+    def __call__(self, prepared: dict[str, Any], env: dict[str, str]) -> None:
+        del env
+        enabled = _normalize_memu_tracks(self.tracks)
+        workspace = Path(prepared["workspace"])
+        for track_dir in enabled:
+            (workspace / track_dir).mkdir(parents=True, exist_ok=True)
+
+        started = time.monotonic()
+        instructions, prompt_text = self._build_batch_prompt(workspace)
+        parsed, usage, llm_ms = self._call_llm_json(instructions, prompt_text)
+        written = _apply_direct_recall_writes(
+            workspace, list(parsed.get("files") or []), allowed_tracks=enabled
+        )
+        elapsed_ms = (time.monotonic() - started) * 1000.0
+
+        details = usage.get("input_tokens_details") if isinstance(usage.get("input_tokens_details"), dict) else {}
+        in_tok = int(usage.get("input_tokens") or 0)
+        out_tok = int(usage.get("output_tokens") or 0)
+        cached_tok = int(details.get("cached_tokens") or 0)
+        tot_tok = int(usage.get("total_tokens") or (in_tok + out_tok))
+
+        self.last_stats = {
+            "run_id": prepared.get("run_id"),
+            "llm_ms": round(llm_ms, 1),
+            "elapsed_ms": round(elapsed_ms, 1),
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "cached_tokens": cached_tok,
+            "total_tokens": tot_tok,
+            "written": written,
+            "decisions": parsed.get("decisions") or [],
+        }
+        self.cumulative_stats["batches"] += 1
+        self.cumulative_stats["llm_calls"] += 1
+        self.cumulative_stats["input_tokens"] += in_tok
+        self.cumulative_stats["output_tokens"] += out_tok
+        self.cumulative_stats["cached_tokens"] += cached_tok
+        self.cumulative_stats["total_tokens"] += tot_tok
+        self.cumulative_stats["files_written"] += len(written)
+
+        if self.logs_dir is not None:
+            self.logs_dir.mkdir(parents=True, exist_ok=True)
+            log_file = self.logs_dir / f"{prepared['run_id']}.json"
+            log_file.write_text(json.dumps(self.last_stats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 @dataclass
@@ -320,12 +744,14 @@ class MemUConfig:
     max_batch_chars: int | None = None
     retrieve_top_k: int = 20
     resource_top_k: int = 5
+    tracks: tuple[str, ...] = ("memory",)
     isolate_config: bool = True
     fresh_db: bool = True
     request_timeout_s: float = 180.0
     extra_env: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        self.tracks = _normalize_memu_tracks(self.tracks)
         if not 1 <= self.batch_size <= MAX_MEMORIZE_SESSIONS:
             raise ValueError(f"memU batch_size must be in 1..{MAX_MEMORIZE_SESSIONS}, got {self.batch_size}")
         if self.max_batch_chars is not None and self.max_batch_chars < 1:
@@ -346,6 +772,7 @@ class MemUConfig:
         max_batch_chars: int | None = None,
         retrieve_top_k: int = 20,
         resource_top_k: int = 5,
+        tracks: tuple[str, ...] = ("memory",),
         memu_repo: Path | None = None,
     ) -> MemUConfig:
         """Isolated 100% local SQLite + local Ollama embedding preset (`mode=local`, zero cloud calls)."""
@@ -364,6 +791,7 @@ class MemUConfig:
             max_batch_chars=max_batch_chars,
             retrieve_top_k=retrieve_top_k,
             resource_top_k=resource_top_k,
+            tracks=tracks,
             isolate_config=True,
             extra_env={"NO_PROXY": "127.0.0.1,localhost"},
         )
@@ -541,6 +969,8 @@ class MemUAdapter(MemoryAdapter):
                 "api_key": self.config.api_key,
                 "retrieve_top_k": self.config.retrieve_top_k,
                 "resource_top_k": self.config.resource_top_k,
+                "tracks": list(self.config.tracks),
+                "resource_enabled": "skill" in self.config.tracks,
             },
         }
         assert self._proc.stdin is not None
@@ -593,6 +1023,8 @@ class MemUAdapter(MemoryAdapter):
                 "use `export_memorize_batches()` for offline payload preparation."
             )
 
+        if hasattr(self.executor, "tracks"):
+            self.executor.tracks = self.config.tracks
         self.config.db_path.parent.mkdir(parents=True, exist_ok=True)
         if self.config.fresh_db:
             self.reset_db()
@@ -619,7 +1051,10 @@ class MemUAdapter(MemoryAdapter):
                         f"[memu] batch {b_idx}/{len(batches)} committed ({b_ms:.0f}ms, files={len(committed.get('recall_files', []))})",
                         flush=True,
                     )
-                    artifacts.append({"run_id": run_id, "sessions": [p.name for p in batch_files], "committed": committed})
+                    art = {"run_id": run_id, "sessions": [p.name for p in batch_files], "committed": committed}
+                    if getattr(self.executor, "last_stats", None):
+                        art["executor_stats"] = dict(self.executor.last_stats)
+                    artifacts.append(art)
                 except BaseException:
                     try:
                         self._run_cli(["memorize", "discard", run_id, "--json"], env=env)
@@ -636,11 +1071,14 @@ class MemUAdapter(MemoryAdapter):
         )
 
     def list_stored_memories(self) -> list[dict[str, Any]]:
+        allowed = set(self.config.tracks)
         if self.config.memory_mode == "local" and _MEMU_WORKER_SCRIPT.is_file():
             res = self._rpc({"cmd": "list_files"})
-            return list((res or {}).get("recall_files", []))
-        res = self._run_cli(["list-files", *self._common_cli_flags()])
-        return list(res.get("recall_files", []))
+            files = list((res or {}).get("recall_files", []))
+        else:
+            res = self._run_cli(["list-files", *self._common_cli_flags()])
+            files = list(res.get("recall_files", []))
+        return [f for f in files if f.get("track") in allowed]
 
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
         if self.config.memory_mode == "local" and _MEMU_WORKER_SCRIPT.is_file():
