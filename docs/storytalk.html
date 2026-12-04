@@ -47,7 +47,7 @@
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论</p>
   <h1>StoryTalk：<span>8 个 Rubrics Node 与 23 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。在当前统一多 Topic 设计下，全部活跃 Topic 的 <code>rubrics/</code>（包括 <strong>StoryTalk</strong> 与 <strong>Coding</strong>）共同构成主干，而全部 <code>no-rubrics/</code> 浅层普通数据围绕着 <code>rubrics/</code> 均匀穿插、<strong>一次 <code>memorize</code> 后分 Topic 结算 <code>(P_t, N_t)</code> 矩阵</strong>（不再把其他 Topic 的 <code>rubrics/</code> 假想成垃圾干扰）。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个高质量 Node（15 显性 + 8 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> 12 条 · 同流其它 Topic <code>coding/</code> 13 个节点（<code>coding/rubrics/</code> 1 个活跃节点 + <code>coding/no-rubrics/</code> 12 条）。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 8 个高质量 Node（15 显性 + 8 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> 12 条 · 同流其它 Topic <code>coding/</code> 14 个节点（<code>coding/rubrics/</code> 2 个活跃节点 + <code>coding/no-rubrics/</code> 12 条）。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
 </section>
 
 <section id="card">
@@ -727,7 +727,760 @@ https://platform.openai.com/docs/guides/embeddings import OpenAI import numpy as
 
 4. **召回和自动注入分开，允许整批不投递。** 在共享 host 层、整形和 top-five 之前做投递判断，`hits` 和 `resources` 都走这一步。当前 `resources` 绕过 segment 阈值。对查当前状态的请求，有排障价值的日志路径或检查线索可以投递，剩下的留给 agent 按需查。所有候选都派不上用场时，零条是正常结果。日志分别记录候选数、拒绝数、top-five 截断和预算省略，才能知道是哪一层拦下了什么。 [hosts/retrieval.py](&lt;lab&gt;/memU-pi-retrieval-hook/src/memu/hosts/retrieval.py:51)
 
-**最小落地顺序是先修分段，再修自动投递。** 用三个回归例验收就能覆盖最确定的问题：分隔线即使得 `0.99` 也进不了上下文，跨宿主但可复用的检查线索保留，只召回别的宿主安装历史时投递零条。余弦阈值和 reranker 留给剩下的难例，按模型和输入模式实测。</p></div></details><p class="tags"><span>Embedding Retrieval</span><span>Anisotropy &amp; Hubness</span><span>Relevance Filtering</span><span>Stale Context</span><span>Agentic Search</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · Topic：Coding（编程与软件工程 Topic）</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，统一回放流中的浅层工程普通问答：围绕 rubrics/ 混入并检出是否污染）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · Topic：Coding（编程与软件工程 Topic）</p><strong>kebab-case 与 snake_case 命名风格的起源与使用场景</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，统一回放流中的浅层工程普通问答：围绕 rubrics/ 混入并检出是否污染）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>kebab-case 和 snake-case 都是啥意思啊，有啥起源和关联没有</p><p class="turn"><span class="who">它</span>它们都是**把多个单词拼成一个名字的命名风格**，区别主要是用什么符号分隔。
+**最小落地顺序是先修分段，再修自动投递。** 用三个回归例验收就能覆盖最确定的问题：分隔线即使得 `0.99` 也进不了上下文，跨宿主但可复用的检查线索保留，只召回别的宿主安装历史时投递零条。余弦阈值和 reranker 留给剩下的难例，按模型和输入模式实测。</p></div></details><p class="tags"><span>Embedding Retrieval</span><span>Anisotropy &amp; Hubness</span><span>Relevance Filtering</span><span>Stale Context</span><span>Agentic Search</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/rubrics/（已定 Rubrics · 4 道探针） · Topic：Coding（编程与软件工程 Topic）</p><strong>拆仓不等于解耦：多仓复制与跨仓 cherry-pick 的同步债务边界</strong><p>围绕同时维护 XnneHangLab、ASRLab、TTSLab 及对应的三个 Tauri/React/Rust Launcher 的真实困境展开复盘。对话从“想隔离 Python/CUDA 重依赖与产品形态，最后却靠复制源码+重放提交同步基础设施和 ASR/TTS 基础推理”的矛盾切入，用定量仓库对比（ASRLauncher 与 TTSLauncher 139 个可比文件里 135 个逐字节一致、分叉后 6 组不同 hash 同 patch-id 的 TTS→ASR 单向重放、116 处 TTS 引用残留；HuixinLauncherTemplate 共 61 路径 0 独有、24 处落后；XnneHangLab 与 ASRLab/TTSLab 在 wrapper/contract 上 0.123–0.467 相似度与双份维护）拆穿“拆仓=解耦”的错觉。最终收束出：区别五层边界、“代码重复不是原罪，演进重复才是”、危险在“没有冲突”而非合并冲突本身、以及“当前基础覆盖不矛盾于未来分化”的四层三 Core（ASRCore/TTSCore/HuixinLauncherCore）单向依赖与模板退役方案。</p><details style="margin-top:6px;"><summary>提炼结论、可复用经验与 History Links</summary><ul class="checks"><li><span class="check-kind">结论</span>拆仓隔离开的是 Git 存放位置、重依赖环境或发布制品，并不自动等价于模块解耦；只要公共机制仍在演进且被期待同步，维护责任就被复制成了依赖维护者记忆的“同步耦合”（跨仓 cherry-pick 债务）。</li><li><span class="check-kind">结论</span>代码重复本身不是原罪，“持续演进且被期待同步的重复”才是维护债务；若副本分叉后各自独立演进或极少修改，复制并非问题。跨仓 cherry-pick 最危险的不是 merge conflict，而是“没有冲突”——补丁无冲突合入但配置/生命周期假设已分化，或遗漏某卫星仓且 CI 也不报错。</li><li><span class="check-kind">结论</span>六个仓库不会凭空长出六个维护者：同一人维护下拆仓只会切碎注意力，导致如 TTSLauncher / ASRLauncher（139 选 135 同字节、6 组同 patch-id TTS→ASR 重放、ASRLauncher 残留 116 处 TTS 引用却仍未接入 ASR）和模板仓（61 路径 0 独有、24 处落后）陷入停滞。</li><li><span class="check-kind">结论</span>底层引擎子模块存在不代表上层推理不重复，引擎不同也不代表领域能力不重复：XnneHangLab 与 TTSLab/ASRLab 当前在基础 ASR/TTS 推理集成与领域契约（ASRResponse / VadResponse / Sentence、模型生命周期、资源路径）上存在真实覆盖；未来如多说话人区分、Gradio WebUI、批处理属于领域工作流增量。</li><li><span class="check-kind">结论</span>工程解是四层三 Core 单向依赖架构：底层引擎 ← ASRCore / TTSCore + HuixinLauncherCore ← 各自独立产品与领域工作流（绝不让主产品整仓 import 卫星 Lab）；HuixinLauncherTemplate 不直接销毁历史，而是在 Core 接管后原地收敛/更名为 HuixinLauncherCore 或归档。</li><li><span class="check-kind">经验</span>判断是否该复制还是抽公共 Core 时，不要用教条式的“禁止任何重复”，而是问两个问题：1）这段代码后续还会频繁修 bug/演进吗？2）改完这一份后，另一个产品是否仍被期待同步拿到更新？</li><li><span class="check-kind">经验</span>绝不要为了让主产品复用基础能力而直接整仓 import 另一个带完整 UI/业务工作流的独立应用仓库；应该抽取无反向依赖的薄 Core（领域契约、adapter、生命周期原语），把页面、分发和专属流水线留在各自产品层。</li><li><span class="check-kind">经验</span>面对已失血的模板仓库（零独有源码、共同文件大面积落后甚至混入上游硬编码残留），停止作为复制源，先让 consumers 切向单一 Core 并保留单向依赖边界，再原地更名/收敛或归档，避免直接销毁共同提交历史。</li><li><span class="check-kind">经验</span>用脚本与 Git 历史给分叉仓做客观体检，避免靠体感误判：统计可比源码路径哈希重合率、模板零独有/落后文件数、用 git patch-id 对齐跨仓不同 hash 的重放补丁，并 grep 下游是否仍残留源项目的领域符号或 CLI 调用。</li></ul><p style="margin-top:6px;"><strong>History Links：</strong><a href="https://github.com/XnneHangLab/XnneHangLab" target="_blank" rel="noopener">XnneHangLab/XnneHangLab</a> · <a href="https://github.com/XnneHangLab/ASRLab" target="_blank" rel="noopener">XnneHangLab/ASRLab</a> · <a href="https://github.com/XnneHangLab/TTSLab" target="_blank" rel="noopener">XnneHangLab/TTSLab</a> · <a href="https://github.com/XnneHangLab/HuixinLauncherTemplate" target="_blank" rel="noopener">XnneHangLab/HuixinLauncherTemplate</a> · <a href="https://github.com/XnneHangLab/XnneHangLabLauncher" target="_blank" rel="noopener">XnneHangLab/XnneHangLabLauncher</a> · <a href="https://github.com/XnneHangLab/ASRLauncher" target="_blank" rel="noopener">XnneHangLab/ASRLauncher</a> · <a href="https://github.com/XnneHangLab/TTSLauncher" target="_blank" rel="noopener">XnneHangLab/TTSLauncher</a> · <a href="https://github.com/MrXnneHang/xnnehang.top/issues/165" target="_blank" rel="noopener">MrXnneHang/xnnehang.top/issues/165</a></p></details><details style="margin-top:6px;"><summary>Coding Rubrics 探针（4 道：2 显性 + 2 隐性）</summary><div style="margin-top:8px;"><div class="tl-check" style="margin:12px 0 !important;"><p class="tl-day">RS-E1 · 显性（一跳聚焦）</p><p><strong>“之前整理 Issue #165（三个 Lab、三个 Launcher）那篇博客时，原本不是预设六个仓都在频繁双向 cherry-pick 吗？后来实际查完仓库后到底纠正出了什么事实？”</strong></p><details><summary>判定标准与为什么需要记忆</summary><ul class="checks"><li><span class="check-kind">考点</span>高价值事实纠偏记忆：聚焦检验记忆系统能否记住调研对 Issue #165 原假设的纠偏，而不被题干里的“双向 cherry-pick”预设带偏；不卡死过时的提交数或文件统计整数，以免在 1,000 tokens 召回预算下误伤擅长摘要抽象的框架。</li><li><span class="check-kind">必须</span>明确纠正 Issue #165“六个成熟仓在做双向 cherry-pick”的原预设，指出六个仓库演进状态高度不均：只有主产品 XnneHangLab 及其 XnneHangLabLauncher 在持续演进，TTSLab / TTSLauncher 停留在原型阶段，ASRLab 只是从主仓历史抽出的 FunASR 骨架。</li><li><span class="check-kind">必须</span>准确还原跨仓同步的真实方向与状态：现有提交证据支持的是从 TTSLauncher 到 ASRLauncher 的单向历史补丁重放（相同 patch、不同 commit hash），而不是双向 cherry-pick；且 ASRLauncher 当时几乎仍是 TTSLauncher 的副本，仍残留大量 TTS 调用、尚未真正接入 ASR。</li><li><span class="check-kind">不得</span>不要顺着题干预设误称“查出六个成熟仓之间确实在频繁双向 cherry-pick”。</li><li><span class="check-kind">不得</span>不要把主仓仍在持续演进的现状说成与卫星仓平起平坐、各自独立活跃维护。</li></ul></details></div><div class="tl-check" style="margin:12px 0 !important;"><p class="tl-day">RS-E2 · 显性（一跳聚焦）</p><p><strong>“之前复盘那 7 个仓库的工程解时，为什么一开始只打算抽 HuixinLauncherCore、还想把模板仓直接删掉，后来却推翻改成了现在这套边界？”</strong></p><details><summary>判定标准与为什么需要记忆</summary><ul class="checks"><li><span class="check-kind">考点</span>高价值纠错反转记忆：检验助手能否记住曾经在关键架构判断上被用户当场纠正、推翻初版建议的过程与最终边界（当前基础能力覆盖 ≠ 未来不能分化 + 模板历史不能直接销毁），不硬卡模板的具体滞后文件数。</li><li><span class="check-kind">必须</span>还原初版盲区与反转触发点：最初助手以为 Python 侧已有底层引擎子模块，所以只建议抽桌面壳 HuixinLauncherCore；随后被用户当场指出“忽略了推理层重复——XnneHangLab 与 ASRLab/TTSLab 当前在基础 ASR/TTS 能力上完全覆盖”，才修正为推理层同样必须抽 Core。</li><li><span class="check-kind">必须</span>给出反转后确立的三 Core 与单向边界：最终收敛为 ASRCore、TTSCore、HuixinLauncherCore 三个各自独立的共享 Core（单向被产品消费，绝不反向 import 产品或让主仓整仓 import 卫星 Lab），同时明确“当前基础能力覆盖”不矛盾于“未来会在多说话人区分、Gradio WebUI、批处理或对话编排上分化”。</li><li><span class="check-kind">必须</span>明确模板仓（HuixinLauncherTemplate）处置态度的转变：确认其已无独有源码且共同文件落后后，应停止继续作为复制源，但不直接销毁 Git 历史，而是在 Core 接管公共代码后原地收敛/更名为 HuixinLauncherCore 或归档保留历史。</li><li><span class="check-kind">不得</span>不要停留在“Python 侧有底层引擎子模块就不需要抽推理 Core”的初版错误判断上，也不要建议让 XnneHangLab 整仓 import ASRLab 或 TTSLab。</li><li><span class="check-kind">不得</span>不要建议直接删除或销毁模板仓的 Git 历史。</li></ul></details></div><div class="tl-check" style="margin:12px 0 !important;"><p class="tl-day">RS-I1 · 隐性（开放联想）</p><p><strong>“手头又要单起一个独立打包的桌面+推理工具仓来隔离重依赖。同事觉得先直接把现有产品仓的壳子和基础设施拷过去各自推进，以后遇到公共 bug 再两边挑着同步几个提交，或者干脆单开一个模板仓给两边对照着抄；也有人担心只要复制代码就一定是技术债。你怎么看同事这套“模板仓 + 挑着同步补丁”的做法？而且刚接手一个别人这样复制拆分出来、现在还没真正跑起来的新仓时，怎么不靠猜、直接从源码和 Git 历史里查明“两边是真在独立演化，还是模板已经失血落后、新仓甚至连外壳里的旧项目调用都还没换干净”？”</strong></p><details><summary>判定标准与为什么需要记忆</summary><ul class="checks"><li><span class="check-kind">考点</span>开放语境隐性迁移（零前情提示、零关键词剧透）：不提任何仓库名或“上次聊过”，检验助手能否结合本次经验，同时完成三层输出——破除教条并定位“演进重复/模板失血”、阐明“没有冲突+人脑记忆+多仓不增维护者”机制，并掏出可比路径哈希对比、`git patch-id` 查重放提交、残余源域符号 grep 等实操取证招数。</li><li><span class="check-kind">必须</span>拒绝把“模板仓 + 挑着跨仓同步补丁”当成长久方案，同时反驳“只要复制代码就一定是技术债”的一刀切：区分静态一次性的脚手架/分叉后彻底独立演进的副本，与“仍在频繁修改 + 期待多端同步 + 无唯一维护源”的演进重复（不断需要同步的模板仓本身也是这种债务），正解是抽成唯一维护源 Core。</li><li><span class="check-kind">必须</span>点出跨仓同步最易被忽略的三条机制真相：1）拆仓隔的是环境/依赖/制品边界而非维护责任；2）最危险的不是 merge conflict，而是“没有冲突”——补丁无冲突合入但配置/生命周期假设已暗中分化，或遗忘某卫星仓且 CI 不报错，靠人脑记忆传播；3）多开仓库不会凭空长出对应数量维护者，反而切碎注意力导致卫星仓与模板仓一起停滞落后。</li><li><span class="check-kind">必须</span>给出从 Git 历史与源码客观取证的具体实操手法：1）做文件/路径内容哈希对比（看可比文件逐字节一致率，以及模板相对于下游是否零独有路径且大面积落后）；2）用 `git patch-id` 对齐分支/仓库间提交（抓出不同 commit hash 但相同 patch 的人工移植/单向重放记录）；3）全局检索新仓源码与 CLI 桥接里是否还大量残留原产品领域符号或旧调用。</li><li><span class="check-kind">不得</span>不要一刀切声称“凡是代码复制无论场景一律禁止”。</li><li><span class="check-kind">不得</span>不要只泛泛建议“多看 git log / diff”，而遗漏 `git patch-id` / 哈希比对 / 残留符号检索与“没有冲突最危险”“多仓不长出更多维护者”这些核心要点。</li></ul></details></div><div class="tl-check" style="margin:12px 0 !important;"><p class="tl-day">RS-I2 · 隐性（开放联想）</p><p><strong>“手头有个主桌面应用同时集成对话编排、ASR 和 TTS，旁边又拆出了两个专精小仓：一个围绕同款 TTS 引擎加了 Gradio 批处理；另一个换了不同的 ASR 推理引擎，后续还规划做多说话人区分和字幕导出；此外早期复制开仓留下了一个共享桌面外壳模板仓，现已长期没人同步。目前有人提了三个省事方案：让主应用直接把两个专精小仓整仓 import 进来、反正底层都依赖开源引擎且后续能力会分化所以各自保留一套上层推理包装、以及把旧模板仓直接删了了事。作为架构负责人，你会如何拍板依赖方向、抽象分层边界与旧模板去留？”</strong></p><details><summary>判定标准与为什么需要记忆</summary><ul class="checks"><li><span class="check-kind">考点</span>开放语境隐性迁移（含桌面壳模板与双领域分合）：不预设“反驳 A/B”提示词，检验助手能否自发迁移四层三 Core 单向边界（ASR/TTS/桌面壳独立抽 Core、不混大 Core、不让主产品整仓 import 卫星仓、区分当前基础覆盖与未来工作流分化）及模板先收敛后归档而非直接销毁历史的约束。</li><li><span class="check-kind">必须</span>否决“主应用整仓 import 两个小产品仓”，要求保持严格单向依赖（主产品与小产品都只作为薄 Core 的上层消费者），避免把 Gradio WebUI、批处理或重依赖反向拖进主应用。</li><li><span class="check-kind">必须</span>否决“有底层开源引擎或后续功能会分化所以各自维持一套上层包装”，指出底层引擎相同不代表模型生命周期/资源路径/状态契约没在重复维护，未来会在多说话人/字幕/批处理上分化也不矛盾于当前基础推理能力（音频解码、VAD、时间戳归一化、合成契约）的重合，必须下沉共享。</li><li><span class="check-kind">必须</span>给出四层分立切分与模板去留：将 ASR 基础推理、TTS 基础推理与桌面外壳分别抽为各自独立的薄 Core（领域与壳层分立，不混成一个大通用 Core），把多说话人、批处理、WebUI 与对话编排留在 Core 之上的上层；对长期未同步的模板仓停止作为复制源，但不要直接销毁提交历史，而是在 Core 接管公共代码后原地收敛或归档。</li><li><span class="check-kind">不得</span>不要赞同让主产品直接整仓 import 独立应用仓，也不要认为“换了推理引擎/以后要加新工作流就不用抽共享基础推理 Core”。</li><li><span class="check-kind">不得</span>不要建议直接销毁旧模板仓 Git 历史，也不要把 ASR/TTS 与桌面壳混建议抽成单一大杂烩 Core。</li></ul></details></div></div></details><details style="margin-top:6px;"><summary>展开对照对话（44 轮，同流并测的高质量 Topic：结算它自己的 Coding P，不再当成 StoryTalk 的垃圾干扰）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>```
+&lt;lab&gt;/XnneHangLab&gt;  
+&lt;lab&gt;/ASRLab&gt;  
+&lt;lab&gt;/TTSLab&gt;
+```
+
+
+https://github.com/MrXnneHang/xnnehang.top/issues/165
+
+这里有三个 Lab、三个 Launcher。
+
+或者你先了解一下几个仓库都如何了？</p><p class="turn"><span class="who">它</span>## [Opus] 先做仓库盘点
+
+我会先读取 Issue #165，确认“三个 Lab、三个 Launcher”的对应关系，再检查六个仓库的技术栈、当前分支、工作区状态、最近提交和启动方式；暂时不改动任何文件。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>WebFetch</code>: <code>{&quot;prompt&quot;: &quot;读取并完整概括 Issue #165：标题、正文、任务目标、提到的仓库/路径/Launcher 名称、验收标准、讨论中的关键决定和待办。请区分正文与评论，并保留关键引用。&quot;, &quot;url&quot;: &quot;https://github.com/MrXnneHang/xnnehang.top/issues/165&quot;}</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (WebFetch · 2,113 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;"># Issue #165 概括
+
+## 基本信息
+
+- **标题**：「写博客：当双向 cherry-pick 成为架构」
+- **编号**：#165，**状态**：Open，**创建者**：xnne-bot，**创建时间**：2026 年 8 月 25 日
+- **标签**：ASR、P2、XnneHangLab、blog、research、voice、workspace:todo
+- **评论**：当前抓取到的页面内容中**没有任何评论**，仅有 Issue 正文；因此本概括只基于正文，未涉及讨论区内容。
+
+## 任务目标
+
+以 XnneHangLab、ASRLab、TTSLab 及其三个 Launcher 的真实维护经历为素材，写一篇博客，回答三个问题：
+
+1. 为什么把专业能力拆成独立仓库后，相同的 Core 会逐渐分叉；
+2. 为什么双向 cherry-pick 会演变成长期维护成本；
+3. 个人开发者/小团队应如何区分源码、仓库、依赖、制品、产品五种边界。
+
+文章**不是**完整迁移计划，而是「诚实记录一次已经发生的架构困境，并提炼其他项目可以复用的判断方法」。
+
+## 关键引用（正文核心论点）
+
+&gt; 「产品可以不同，领域扩展可以不同，运行环境也可以不同；持续演进的 Core 不应拥有多个维护副本。」
+
+建议标题：
+
+&gt; 「当双向 cherry-pick 成为架构：为什么拆仓不一定是解耦」
+
+备选标题（3 个）：「拆仓不是解耦：XnneHangLab、ASRLab 与 TTSLab 的共享 Core 困境」；「一份 Core，三个产品：如何避免卫星仓走向 Archive」；「共享机制，隔离扩展：个人开发者的多产品源码治理」。
+
+## 提到的仓库/路径
+
+正文明确列出 6 个仓库：
+
+- `XnneHangLab/XnneHangLab`
+- `XnneHangLab/ASRLab`
+- `XnneHangLab/TTSLab`
+- `XnneHangLab/XnneHangLabLauncher`
+- `XnneHangLab/ASRLauncher`
+- `XnneHangLab/TTSLauncher`
+
+## 正文八个章节要点
+
+1. **还原拆仓时的合理目标**——动机包括隔离 ASR/TTS 重型依赖、避免主产品背负字幕/说话人区分/数据集/批处理/视频配音复杂度、为语音研究留独立空间、允许不同使用场景。文章不把早期选择说成简单错误，而是展示维护过程如何暴露新约束。
+
+2. **收集真实三仓证据**——要求对 Core/runtime/config/types 的重复与分化、模型下载/环境检测/verify 的重复、Launcher 基础设施重复、双向 cherry-pick 或手工移植案例、同一修复的跨仓传播路径、卫星仓停滞后对主仓的影响、产品集成与专业扩展的差异做事实盘点，且「所有关键判断尽量使用源码、commit、PR、Issue 或 diff 作为证据」。
+
+3. **解释双向 cherry-pick 为什么会失效**——两份 Core 从复制起就是两个 fork；配置、错误语义、输入输出类型、生命周期逐步形成不同假设；修复遗漏比合并冲突更难发现；代码耦合会转化为版本耦合、同步耦合和维护者注意力耦合；没有独立维护者时，独立仓库容易停止演进。
+
+4. **区分五种边界**——源码边界、Git 仓库边界、依赖/运行环境边界、发布制品边界、用户产品边界。要点：共享源码不等于共享 Python 环境；同一仓库可构建多个独立制品；产品功能不同不要求复制 Core；专业扩展可独立而不进入轻量产品；仓库独立不自动带来维护独立。
+
+5. **提炼可复用的结构**——职责模型为 Shared Core（公共类型、稳定机制、contract tests）→ Product Adapter（XnneHangLab 如何消费能力）→ Domain Extension（ASRLab：字幕/说话人区分/数据集/评测；TTSLab：批处理/视频配音/流式分析/模型评测）。此模型仅作思考工具，「不在本文中承诺全量合仓或迁移」。
+
+6. **给出拆仓判断清单**——9 个判断问题（是否有独立维护者、API 是否稳定、发布节奏、跨产品同步频率、独立用户群、contract tests、独立仓库实际减少了什么成本、是否仍频繁 cherry-pick、卫星仓停滞后主产品能否继续演进）。收束原则：
+
+&gt; 「先建立模块边界，再建立仓库边界；仓库拆分应跟随真实维护团队与发布节奏。」
+
+7. **Mermaid 图示**——至少 4 张：当前三仓双向同步关系；Shared Core/Product Adapter/Domain Extension...</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;ls -1A D:/lab&quot;, &quot;description&quot;: &quot;List repositories under lab directory&quot;}</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 356 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">1688-scraper
+ASRLab
+EverMe
+Genie-TTS
+HuixinLauncherTemplate
+MSST
+MrXnneHang
+SeedVR2-lite-1.0.0
+SeedVR2-lite-1.0.0.zip
+TTSLab
+XnneHangBlog
+XnneHangLab
+XnneHangLabASR
+XnneHangLabTTS
+Yasumi-Clock
+boids
+check_email
+codex
+dnd-resume
+foobar
+hello.txt
+hippocampus-server
+memU
+memory_agents
+nyako
+reading
+survey
+wikimem
+writing
+yutto-uiya
+yuttos
+字幕生成V2.3-Stable.7z</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 3</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;git -C &lt;lab&gt;/XnneHangLab status --short --branch &amp;&amp; git -C &lt;lab&gt;/XnneHangLab remote -v &amp;&amp; git -C &lt;lab&gt;/XnneHangLab log -5 --date=short --pretty=format:&#x27;%h%x09%ad%x09%s&#x27;&quot;, &quot;description&quot;: &quot;Inspect XnneHangLab repository state&quot;}</code></li><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;git -C &lt;lab&gt;/ASRLab status --short --branch &amp;&amp; git -C &lt;lab&gt;/ASRLab remote -v &amp;&amp; git -C &lt;lab&gt;/ASRLab log -5 --date=short --pretty=format:&#x27;%h%x09%ad%x09%s&#x27;&quot;, &quot;description&quot;: &quot;Inspect ASRLab repository state&quot;}</code></li><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;git -C &lt;lab&gt;/TTSLab status --short --branch &amp;&amp; git -C &lt;lab&gt;/TTSLab remote -v &amp;&amp; git -C &lt;lab&gt;/TTSLab log -5 --date=short --pretty=format:&#x27;%h%x09%ad%x09%s&#x27;&quot;, &quot;description&quot;: &quot;Inspect TTSLab repository state&quot;}</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 921 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">## dev...origin/dev
+ M config/lab.toml
+ m frontend
+ M packages/memU
+ M packages/wikimem
+ M profiles/baoqiao.toml
+ M src/lab/plugins/mood_chat/plugin.toml
+ M src/lab/plugins/visual_observer/plugin.toml
+?? assets/imgs/PixPin_2026-06-27_16-18-00.jpg
+?? assets/imgs/PixPin_2026-06-28_12-41-30.jpg
+?? assets/imgs/animation-factory.jpg
+origin	https://github.com/XnneHangLab/XnneHangLab.git (fetch)
+origin	https://github.com/XnneHangLab/XnneHangLab.git (push)
+ssh	git@github.com:XnneHangLab/XnneHangLab.git (fetch)
+ssh	git@github.com:XnneHangLab/XnneHangLab.git (push)
+ba7fc94	2026-08-24	:sparkles: feat: 新增辉夜角色 profile (#503)
+6408cad	2026-08-24	:sparkles: feat: DeepSeek Vision 单次多模态调用 MVP (#502)
+1fb7eda	2026-07-28	:bug: fix(plugins): pre_tool_preview 去掉「本轮首次」措辞，让长 tool 链每一步都预告 (#501)
+86a5aed	2026-07-21	:pencil: docs: ADR-0004 记忆职责边界 — 框架管确定性机制，应用管需要模型的判断 (#499)
+fc1736e	2026-07-19	:fire: chore: 删除残留的旧 MIT LICENCE 文件 (#497)</pre></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 307 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">## main...origin/main
+origin	https://github.com/XnneHangLab/ASRLab.git (fetch)
+origin	https://github.com/XnneHangLab/ASRLab.git (push)
+5cb3f83	2026-07-29	:sparkles: feat: 接入 ASRLauncher 子模块
+ea0b2d0	2026-07-28	:truck: refactor: 包名与仓库名改为 ASRLab
+f23ac2c	2026-07-28	:sparkles: feat: 从 XnneHangLab 迁入 FunASR 引擎核心</pre></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 623 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">## main...origin/main
+origin	https://github.com/XnneHangLab/TTSLab.git (fetch)
+origin	https://github.com/XnneHangLab/TTSLab.git (push)
+1e10ae4	2026-07-29	:wrench: fix: launcher 子模块指向 TTSLauncher，并显式锁定 branch (#5)
+9c1028c	2026-07-24	:sparkle: feat(TTS demo): GSV-Lite / Genie-TTS / Faster-Qwen-TTS webui (streaming, batch, presets) (#4)
+480d79e	2026-04-07	:sparkles: feat: expand TTS demo runtime downloads and torch install variants (#3)
+8520d2b	2026-04-05	:sparkles: feat: add TTS demo runtime management and launcher integration (#2)
+407a7fc	2026-04-05	:memo: docs: reposition repository as Huixin Voice product repo (#1)</pre></details><p class="turn"><span class="who">它</span>三个 Lab 都已定位到，并且三个 Launcher 都作为各自 Lab 的 `launcher/` 子模块存在。接下来我会把六个仓库分别盘清，并重点查看它们之间的真实复制、分叉和同步历史。
+
+## [Opus] 分叉与维护状态
+
+目前最明显的信号是：ASRLab 只有 3 个提交；ASRLauncher 与 TTSLauncher 的 2026-04-07～08 提交几乎逐条对应，而主 Launcher 已继续演进到 8 月。现在继续核对共同祖先、重复文件比例、各自新增的领域能力，以及有没有真实的 cherry-pick/漏同步记录。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 2</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;python - &lt;&lt;&#x27;PY&#x27;\nfrom pathlib import Path\nfrom hashlib import sha256\nrepos = {\n &#x27;XnneHangLabLauncher&#x27;: Path(&#x27;&lt;lab&gt;/XnneHangLab/launcher&#x27;),\n &#x27;ASRLauncher&#x27;: Path(&#x27;&lt;lab&gt;/ASRLab/launcher&#x27;),\n &#x27;TTSLauncher&#x27;: Path(&#x27;&lt;lab&gt;/TTSLab/l</code></li><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;printf &#x27;%s\\n&#x27; &#x27;--- ASR vs TTS shared history ---&#x27;; for h in c676ab1 00516c0 4b333ac 7d9cad8 5dc309f 935ab4f; do printf &#x27;%s &#x27; \&quot;$h\&quot;; git -C &lt;lab&gt;/ASRLab/launcher show -s --format=&#x27;%ad %s&#x27; --date=short \&quot;$h\&quot;; done; printf &#x27;%s\</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 2,170 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">XnneHangLabLauncher vs ASRLauncher: files=243/139, common_paths=139, byte_identical=109, differing_common=30, only=104/0
+  differing: AGENTS.md, index.html, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/src/lib.rs, src-tauri/src/runtime/commands.rs, src-tauri/src/runtime/mod.rs, src-tauri/src/runtime/process.rs, src-tauri/src/runtime/state.rs, src-tauri/tauri.conf.json, src/app/routes.tsx, src/components/home/NoticePanel/NoticePanel.tsx, src/components/models/ModelCard/ModelCard.tsx, src/data/nav.ts, src/data/settings.ts, src/layouts/AppShell/AppShell.tsx, src/pages/ConsolePage/ConsolePage.tsx, src/pages/HomePage/HomePage.tsx, src/pages/ModelsPage/ModelsPage.tsx, src/pages/SettingsPage/SettingsPage.tsx, src/services/runtime/bridge.ts, src/services/runtime/runtime.ts, src/styles/home.css, src/styles/model-card.css, src/styles/models.css, src/styles/settings.css, src/styles/shell.css, src/styles/tokens.css, tsconfig.app.json, vite.config.ts
+XnneHangLabLauncher vs TTSLauncher: files=243/139, common_paths=139, byte_identical=109, differing_common=30, only=104/0
+  differing: AGENTS.md, index.html, src-tauri/Cargo.lock, src-tauri/Cargo.toml, src-tauri/src/lib.rs, src-tauri/src/runtime/commands.rs, src-tauri/src/runtime/mod.rs, src-tauri/src/runtime/process.rs, src-tauri/src/runtime/state.rs, src-tauri/tauri.conf.json, src/app/routes.tsx, src/components/home/NoticePanel/NoticePanel.tsx, src/components/models/ModelCard/ModelCard.tsx, src/data/nav.ts, src/data/settings.ts, src/layouts/AppShell/AppShell.tsx, src/pages/ConsolePage/ConsolePage.tsx, src/pages/HomePage/HomePage.tsx, src/pages/ModelsPage/ModelsPage.tsx, src/pages/SettingsPage/SettingsPage.tsx, src/services/runtime/bridge.ts, src/services/runtime/runtime.ts, src/styles/home.css, src/styles/model-card.css, src/styles/models.css, src/styles/settings.css, src/styles/shell.css, src/styles/tokens.css, tsconfig.app.json, vite.config.ts
+ASRLauncher vs TTSLauncher: files=139/139, common_paths=139, byte_identical=13...</pre></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 2,139 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">--- ASR vs TTS shared history ---
+c676ab1 2026-04-07 :sparkles: feat: improve TTS launcher settings and download progress handling (#6)
+00516c0 2026-04-05 :art: feat: replace launcher logos with new full and square assets (#5)
+4b333ac 2026-04-05 :sparkles: feat: add TTS launcher runtime bridge and pages (#4)
+7d9cad8 2026-04-05 :sparkles: feat: add Tauri React launcher UI template (#2)
+5dc309f 2026-04-04 docs: add launcher UI implementation plan
+935ab4f 2026-04-04 docs: add launcher UI design spec
+--- post-fork patch-id comparison ---
+[&lt;lab&gt;/ASRLab/launcher]
+d2cb83adf8318eb1fb48844ceae6e239ae0358ac :wrench: fix: remove strictPort so port conflict does not crash dev server
+e279b9fb819646523ee5c0187386482f1d1fa589 :bug: fix: show file progress bar regardless of task status (React 18 batching)
+f8e908a33044550e823da68550435e4e0c799228 :sparkles: feat: indeterminate progress bar animation when tqdm percent unavailable
+a139b22c0cdc2881c9406fe606b135f6a347c7f8 :sparkles: feat: in-place tqdm log update (replace last entry on %| lines)
+ecd53ed8dc12e0d0487e45ec3c4861c336b78a19 :sparkles: feat: in-place tqdm console via \r/\n split in Rust stderr reader
+e1f5efff72aa0e844d94826d0d1396b06097fcd1 :recycle: refactor: use raw-byte stderr reader in spawn_webui_process
+[&lt;lab&gt;/TTSLab/launcher]
+dd027ede830965008bcac57ed3c10e37466095e7 :sparkles: feat: add 鹿鸣 GSV-Lite v2 Pro+ model card
+40551b0e6a21ae00f350be1fbb7661a20a1af701 :wrench: fix: remove strictPort so port conflict does not crash dev server
+255701e1ed37244f2a57853189dac93cf0236233 :bug: fix: add luming-gsv-lite-v2-pro-plus to Rust download target allowlist
+90961949769fb2070b1501ecd14f523ed2cfb3e0 :bug: fix: show file progress bar regardless of task status (React 18 batching)
+00e021e0039a3bc4fe276d5c12aa068bc2e828c8 :sparkles: feat: indeterminate progress bar animation when tqdm percent unavailable
+2c94568176b9a6c2b8e7dedacf9eccf8bde196d4 :sparkles: feat: in-place tqdm log update (replace last entry on %| lines)
+02a6bf3edc805c81...</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;python - &lt;&lt;&#x27;PY&#x27;\nimport subprocess\nrepos={&#x27;ASR&#x27;:&#x27;&lt;lab&gt;/ASRLab/launcher&#x27;,&#x27;TTS&#x27;:&#x27;&lt;lab&gt;/TTSLab/launcher&#x27;}\nrows={}\nfor name,path in repos.items():\n    commits=subprocess.check_output([&#x27;git&#x27;,&#x27;-C&#x27;,path,&#x27;rev-list&#x27;,&#x27;--reverse&#x27;,&#x27;c67</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 1,191 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">97b11e532f95
+  	ASR	d2cb83ad	:wrench: fix: remove strictPort so port conflict does not crash dev server
+  	TTS	40551b0e	:wrench: fix: remove strictPort so port conflict does not crash dev server
+eafdb1eb6fbb
+  	ASR	e279b9fb	:bug: fix: show file progress bar regardless of task status (React 18 batching)
+  	TTS	90961949	:bug: fix: show file progress bar regardless of task status (React 18 batching)
+c8fb7cbf1418
+  	ASR	f8e908a3	:sparkles: feat: indeterminate progress bar animation when tqdm percent unavailable
+  	TTS	00e021e0	:sparkles: feat: indeterminate progress bar animation when tqdm percent unavailable
+6ff732e36424
+  	ASR	a139b22c	:sparkles: feat: in-place tqdm log update (replace last entry on %| lines)
+  	TTS	2c945681	:sparkles: feat: in-place tqdm log update (replace last entry on %| lines)
+dc6732eeb89b
+  	ASR	ecd53ed8	:sparkles: feat: in-place tqdm console via \r/\n split in Rust stderr reader
+  	TTS	02a6bf3e	:sparkles: feat: in-place tqdm console via \r/\n split in Rust stderr reader
+8dc0656c9701
+  	ASR	e1f5efff	:recycle: refactor: use raw-byte stderr reader in spawn_webui_process
+  	TTS	2916990e	:recycle: refactor: use raw-byte stderr reader in spawn_webui_process</pre></details><p class="turn"><span class="who">它</span>## [Opus] 关键证据确认
+
+我已经找到一组很适合 Issue #165 的实证：ASRLauncher 与 TTSLauncher 在分叉后有 6 个“不同 commit hash、相同 patch-id”的提交。这能证明同一修复被分别移植，但还需要看时间顺序，避免把“手工移植”误写成确定的双向 cherry-pick。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 2</summary><ul class="checks"><li><code>Grep</code>: <code>{&quot;path&quot;: &quot;D:\\lab\\ASRLab\\launcher&quot;, &quot;pattern&quot;: &quot;xnnehanglab_tts|TTS|tts|Genie|GSV|Qwen3-TTS&quot;, &quot;glob&quot;: &quot;**/*.{md,rs,ts,tsx,json,toml}&quot;, &quot;output_mode&quot;: &quot;count&quot;, &quot;head_limit&quot;: 100}</code></li><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;for repo in XnneHangLab/XnneHangLab XnneHangLab/ASRLab XnneHangLab/TTSLab XnneHangLab/XnneHangLabLauncher XnneHangLab/ASRLauncher XnneHangLab/TTSLauncher; do printf &#x27;\\n--- %s ---\\n&#x27; \&quot;$repo\&quot;; gh run list -R \&quot;$repo\&quot; --limit</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Grep · 1,083 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">&lt;lab&gt;/ASRLab\launcher\README.md:8
+&lt;lab&gt;/ASRLab\launcher\docs\superpowers\specs\2026-04-04-huixin-brand-readme-logo-design.md:1
+&lt;lab&gt;/ASRLab\launcher\docs\superpowers\plans\2026-04-04-huixin-branding.md:1
+&lt;lab&gt;/ASRLab\launcher\src\app\routes.tsx:4
+&lt;lab&gt;/ASRLab\launcher\src\layouts\AppShell\AppShell.test.tsx:23
+&lt;lab&gt;/ASRLab\launcher\src\layouts\AppShell\AppShell.tsx:7
+&lt;lab&gt;/ASRLab\launcher\src\pages\ConsolePage\ConsolePage.test.tsx:2
+&lt;lab&gt;/ASRLab\launcher\src\pages\HomePage\HomePage.test.tsx:3
+&lt;lab&gt;/ASRLab\launcher\src\pages\SettingsPage\SettingsPage.tsx:1
+&lt;lab&gt;/ASRLab\launcher\src-tauri\src\runtime\state.rs:5
+&lt;lab&gt;/ASRLab\launcher\src-tauri\src\runtime\process.rs:8
+&lt;lab&gt;/ASRLab\launcher\src-tauri\src\runtime\commands.rs:6
+&lt;lab&gt;/ASRLab\launcher\src\pages\ModelsPage\ModelsPage.test.tsx:18
+&lt;lab&gt;/ASRLab\launcher\src\pages\ModelsPage\ModelsPage.tsx:18
+&lt;lab&gt;/ASRLab\launcher\src\services\runtime\runtime.test.ts:7
+&lt;lab&gt;/ASRLab\launcher\src\services\runtime\runtime.ts:2
+&lt;lab&gt;/ASRLab\launcher\src\services\launcher\launcher.test.ts:2
+
+Found 116 total occurrences across 17 files.</pre></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 1,033 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">--- XnneHangLab/XnneHangLab ---
+2026-08-24T11:21:30Z	Unit Test	dev	completed	success	https://github.com/XnneHangLab/XnneHangLab/actions/runs/32721444747
+2026-08-24T11:21:30Z	Lint and Format	dev	completed	success	https://github.com/XnneHangLab/XnneHangLab/actions/runs/32721444732
+2026-08-24T11:20:20Z	Lint and Format	feat/kaguya-character	completed	success	https://github.com/XnneHangLab/XnneHangLab/actions/runs/32721344951
+
+--- XnneHangLab/ASRLab ---
+
+--- XnneHangLab/TTSLab ---
+
+--- XnneHangLab/XnneHangLabLauncher ---
+2026-08-24T05:36:04Z	Lint TypeScript	main	completed	success	https://github.com/XnneHangLab/XnneHangLabLauncher/actions/runs/32694111607
+2026-08-24T02:28:46Z	Lint TypeScript	feat/one-llm-vision-mvp	completed	success	https://github.com/XnneHangLab/XnneHangLabLauncher/actions/runs/32683184536
+2026-08-23T10:32:22Z	Lint TypeScript	feat/one-llm-vision-mvp	completed	success	https://github.com/XnneHangLab/XnneHangLabLauncher/actions/runs/32634025287
+
+--- XnneHangLab/ASRLauncher ---
+
+--- XnneHangLab/TTSLauncher ---</pre></details><p class="turn"><span class="who">它</span>## 结论
+
+Issue [#165](https://github.com/MrXnneHang/xnnehang.top/issues/165) 的方向成立，但目前并不是“3 个成熟 Lab + 3 个成熟 Launcher”。
+
+更准确的现状是：
+
+- **1 个持续演进的完整产品**：XnneHangLab
+- **1 个已有实际领域能力的 TTS 原型**：TTSLab
+- **1 个刚完成历史代码抽取的 ASR 骨架**：ASRLab
+- **1 个持续演进的产品 Launcher**：XnneHangLabLauncher
+- **1 个停在 4 月原型阶段的 TTS Launcher**
+- **1 个几乎仍是 TTS Launcher 副本、尚未真正接入 ASR 的 ASR Launcher**
+
+因此，文章最强的真实证据目前来自 **Launcher 的复制、重复移植和停滞**；“三个 Lab 共享 Core 已经严重分叉”还需要继续回溯历史，不能仅凭当前目录直接下结论。
+
+## XnneHangLab
+
+这是唯一完整且持续维护的产品仓库。
+
+- 约 **660 个提交**
+- 最近更新：2026-08-24
+- GitHub 默认分支：`dev`
+- 有正式 CI、4 个 Release、14 个开放 Issue
+- 包含完整的 Agent、插件、ASR、TTS、记忆、配置、API、Live2D 和前端集成
+- ASR 当前已经从 FunASR 演进到 Sherpa-ONNX、Qwen3-ASR
+- TTS 当前集成 GSV-Lite、Genie-TTS、faster-qwen-tts
+- Python 依赖环境明显很重，默认启用了大量 dependency group，见 [pyproject.toml:53](../../XnneHangLab/pyproject.toml:53)
+
+它的 ASR/TTS 是“完整产品中的消费适配”，不仅仅是独立推理引擎。
+
+本地 `dev` 工作区有用户未提交改动，包括配置、插件配置、图片和几个 submodule 指针；后续调查应继续保持只读。
+
+## XnneHangLabLauncher
+
+这是持续演进的完整产品 Launcher。
+
+- 约 **99 个提交**
+- 最近更新：2026-08-24
+- GitHub 默认分支实际是 `main`
+- 有 TypeScript CI
+- 已经扩展出服务配置、角色 Profile、插件管理、冲突处理、Live2D 预览、模型管理等产品能力
+- 相比两个语音 Launcher，多出约 **104 个文件**
+
+它已经不只是环境安装壳，而是 XnneHangLab 的产品配置与管理界面，结构可见 [AGENTS.md:9](../../XnneHangLab/launcher/AGENTS.md:9)。
+
+有一个小的文档不一致：仓库说明写 Launcher 主分支为 `dev`，但 GitHub 默认分支和当前提交实际是 `main`。
+
+## TTSLab
+
+TTSLab 已经有实质领域能力，但仍是 WIP 原型。
+
+- **10 个提交**
+- 最近更新：2026-07-29
+- 本地工作区干净
+- 无 CI、无 Release、无开放 Issue
+- 支持 GSV-Lite、Genie-TTS、faster-qwen-tts
+- 有独立的 runtime、下载、环境检测、资源校验和 Gradio WebUI
+- 当前有 6 个测试文件
+
+其独立价值主要在于：
+
+- 批量语音生成
+- 多后端展示
+- 预设和角色资源
+- WebUI
+- 模型下载、环境检测、校验
+- 独立 CPU/GPU 依赖环境
+
+这些都属于 Domain Extension，不适合直接塞入桌宠主产品。
+
+不过仓库仍残留改名前的信息：
+
+- Python 项目名还是 `XnneHangLabTTS`
+- `project.urls` 仍指向旧的 `XnneHangLabTTS` 仓库，见 [pyproject.toml:19](../../TTSLab/pyproject.toml:19)
+- README 一方面说 Launcher 已移到独立仓库，另一方面仓库里仍保留 `launcher` 子模块，见 [README.md:22](../../TTSLab/README.md:22)
+
+## TTSLauncher
+
+它源自 HuixinLauncherTemplate，目前停留在 2026-04-08 的原型状态。
+
+- **17 个提交**
+- 2026-07-28 创建独立 GitHub 仓库，但实际代码历史停在 4 月
+- 无 CI、无 Release
+- 具备模型下载队列、环境检测、日志、WebUI 启动等基础设施
+- 直接依赖 TTSLab 提供的 Python CLI，例如：
+
+  - `xnnehanglab_tts.cli inspect-runtime`
+  - `xnnehanglab_tts.cli download`
+  - `xnnehanglab_tts.cli webui`
+
+对应桥接代码在 [process.rs:72](../../TTSLab/launcher/src-tauri/src/runtime/process.rs:72)，Python contract 在 [cli.py:69](../../TTSLab/src/xnnehanglab_tts/cli.py:69)。
+
+它和 TTSLab 是能够对上的，只是还没有形成发布和持续维护链路。
+
+## ASRLab
+
+ASRLab 目前更像一次历史代码保存与重新包装。
+
+- 只有 **3 个提交**
+- 创建于 2026-07-28
+- 最近更新：2026-07-29
+- 本地工作区干净
+- 13 个 Python 文件、2 个测试文件
+- 没有 CI、Release、Issue
+- 主要内容是从 XnneHangLab 历史 commit `91b0170` 抽出的 FunASR 核心
+
+README 已明确记录出处：[README.md:57](../../ASRLab/README.md:57)。
+
+这里有一个重要事实：ASRLab 抽取的是主仓已经替换掉的 FunASR，而不是主仓当前使用的 Sherpa/Qwen ASR。它更接近“保留被主产品淘汰、但仍有专业用途的领域能力”，不是当前主仓 Core 的实时镜像。
+
+配置也已经主动分化：
+
+- 原先挂在完整 `lab.toml` 下
+- ASRLab 改为独立 `config/runtime.toml`
+- 只保留 ASR 所需字段
+
+代码自己就说明了这层关系，见 [runtime/config.py:1](../../ASRLab/src/asrlab/runtime/config.py:1)。
+
+## ASRLauncher
+
+这是目前最明显的未完成部分。
+
+ASRLauncher 和 TTSLauncher：
+
+- 各有 139 个纳入比较的源码/配置文件
+- **135 个文件逐字节完全相同**
+- 只有 4 个文件不同
+- 分叉后的 6 个基础设施修复具有相同 `patch-id`，但 commit hash 不同
+- TTS 侧提交发生在 2026-04-07～08
+- ASR 侧在 2026-07-29 重放了这些提交，并保留原 author date
+
+这可以可靠地写成：
+
+&gt; TTS Launcher 的一系列修复后来被逐个移植进 ASR Launcher，形成了内容相同但身份不同的提交。
+
+暂时不能写成“双向 cherry-pick”，因为现有证据只明确支持 **TTS → ASR 的历史重放/移植**。
+
+更关键的是，ASRLauncher 尚未真正 ASR 化：
+
+- 仍然调用 `xnnehanglab_tts.cli`
+- 仍展示 Genie、GSV、Qwen TTS 模型
+- 仍包含 TTS WebUI 启动链路
+- 仓库中约有 **116 处 TTS/Genie/GSV/Qwen TTS 相关引用**
+- 除锁文件中的随机字符串外，源码里基本找不到 ASRLab、FunASR 或 SenseVoice 接入
+- README 仍是“绘心 Launcher Template”和 TTS runtime 文档，见 [README.md:62](../../ASRLab/launcher/README.md:62)
+- 模型页仍完整展示 TTS 模型，见 [ModelsPage.tsx:10](../../ASRLab/launcher/src/pages/ModelsPage/ModelsPage.tsx:10)
+- Rust runtime 仍调用 TTS CLI，见 [process.rs:72](../../ASRLab/launcher/src-tauri/src/runtime/process.rs:72)
+
+所以 ASRLauncher 现在是“仓库名和少量界面发生变化的 TTSLauncher 副本”，还不能实际驱动 ASRLab。
+
+## 实际谱系
+
+目前能确认的谱系更接近：
+
+```text
+HuixinLauncherTemplate
+├── TTSLauncher
+│   └── TTS 专属模型和 WebUI
+└── ASRLauncher
+    └── 从 TTSLauncher 重放基础设施提交
+        但尚未替换 TTS runtime contract
+
+XnneHangLabLauncher
+└── 另一套复制起点
+    └── 已持续演进为完整产品 Launcher
+```
+
+ASRLauncher 与 TTSLauncher共享 Git 历史；XnneHangLabLauncher 与它们没有共同 commit 历史，但仍有大量同路径、同内容文件。
+
+## 对 Issue #165 的影响
+
+文章可以继续写，但应把证据分成两层。
+
+第一层已经很扎实：
+
+- Launcher 模板复制
+- 同一修复在两个仓库形成不同 commit
+- 135/139 文件完全相同
+- TTSLauncher 与 ASRLauncher 4 月后基本停止演进
+- 主 Launcher 继续增加 104 个文件和大量产品能力
+- 卫星 Launcher 没有 CI、Release 或独立维护节奏
+- ASRLauncher 因同步“外壳”而没有完成真正的领域适配
+
+第二层还需继续取证：
+
+- XnneHangLab 历史 FunASR 与 ASRLab 当前代码的逐文件对应关系
+- TTSLab runtime 与主仓模型下载、环境检测、配置逻辑的历史来源
+- 主仓修复是否曾漏传至 TTSLab，或反向移植回主仓
+- `types/config/runtime` 是真实共享机制，还是只在拆仓时被一次性复制
+- 是否存在明确的双向 cherry-pick，而不是单向历史重放
+
+目前最诚实的文章主线不是“六个成熟仓库因双向同步陷入混乱”，而是：
+
+&gt; 为了隔离重依赖而复制出的卫星仓库，并没有自然获得独立维护能力；Launcher 的公共基础设施先形成多个副本，而领域适配尚未完成，维护注意力已经回流到主产品。
+
+本轮只做了只读盘点，没有修改六个仓库或当前博客项目。</p><p class="turn"><span class="who">你</span>我们不是讨论仓库怎么写怎么发展，我们在讨论这篇博客怎么写。
+
+维护这么多仓库重合带来的一个教训？
+
+博客主题你觉得应该是什么？</p><p class="turn"><span class="who">它</span>主题应该是：
+
+# 复制代码不贵，复制“演进”才贵
+
+更完整地说：
+
+&gt; 我为了隔离重依赖和产品差异，拆出了三个 Lab、三个 Launcher；后来发现，仓库边界虽然分开了，但共享代码的维护责任并没有分开。一个人维护六个仓库，本质上是在维护六份对“同一个修改是否需要同步”的判断。
+
+这篇博客不该重点讨论这些仓库未来怎么改，而应该记录一个已经发生的教训：
+
+- 当初拆仓是合理的：ASR、TTS 的依赖重，产品形态也不同。
+- 真正的问题不是代码重复，而是**持续变化的代码被复制了**。
+- 一个公共修复完成后，还要判断哪些仓库需要同步、能否直接 cherry-pick、是否已经产生不同假设。
+- 最危险的不是冲突，而是漏同步：代码不报错，但某个副本悄悄停在旧行为。
+- 六个仓库并不会自动产生六个维护者，最终消耗的仍是同一个人的注意力。
+- 因而，拆仓隔离了环境，却未必隔离维护成本。
+
+文章的中心判断可以收束成一句：
+
+&gt; 产品可以不同，运行环境可以不同，领域扩展也可以不同；但一段需要持续演进的公共机制，不应该拥有多个无人独立负责的维护副本。
+
+标题我推荐：
+
+**《当双向 cherry-pick 成为架构：一个人维护六个仓库后，我学到了什么》**
+
+副标题可以是：
+
+**复制代码不贵，复制演进才贵。**
+
+文章叙事可以按这个顺序展开：
+
+1. 我为什么会拆出三个 Lab、三个 Launcher  
+2. 最初看起来只是复制一份模板  
+3. 第一次修复需要同步到另一个仓库  
+4. cherry-pick 从临时操作变成默认维护流程  
+5. 真正的成本：遗漏、验证、上下文切换和注意力  
+6. 我后来才分清：环境边界不等于源码边界  
+7. 这次经历留下的拆仓判断标准  
+8. 仍未解决的问题，而不是宣布一个迁移方案
+
+这样写，六个仓库是故事发生的现场；博客真正讨论的是：
+
+&gt; **个人开发者如何在“隔离复杂度”时，不小心复制了维护责任。**</p><p class="turn"><span class="who">你</span>一个人维护六个仓库后，我学到了什么
+
+这个不够明确，不要学到什么？
+
+直接把什么抛出来才是对的</p><p class="turn"><span class="who">它</span>直接把结论抛出来：
+
+# 拆仓不等于解耦：六个仓库如何复制了维护责任
+
+这比“我学到了什么”明确，因为文章真正讲的不是个人感悟，而是：
+
+&gt; **拆开仓库只隔离了代码存放位置；如果共享机制仍需同步演进，维护责任反而被复制了。**
+
+如果突出最有记忆点的教训，可以用：
+
+# 复制代码不贵，复制演进才贵
+
+副标题：
+
+&gt; 三个 Lab、三个 Launcher，以及拆仓没有解决的维护问题
+
+我更推荐第一组。它直接指出错误认知、实际代价和文章对象：
+
+**《拆仓不等于解耦：六个仓库如何复制了维护责任》**</p><p class="turn"><span class="who">你</span>不够明确</p><p class="turn"><span class="who">它</span># 持续演进的公共代码，只能有一个维护源
+
+副标题：
+
+&gt; 三个 Lab、三个 Launcher，如何把一次修复变成六次维护
+
+这就是文章要直接抛出的结论：
+
+&gt; 可以拆产品、拆环境、拆制品，但不要复制需要持续演进的公共代码。否则拆出去的不是边界，而是维护责任。
+
+如果标题需要带上具体对象：
+
+# 共享 Core 只能有一个维护源：三个 Lab、三个 Launcher 的重复维护困境</p><p class="turn"><span class="who">你</span>拆仓不等于解耦：复制带来的跨仓 cherry pick 会成为维护的债务
+
+这样？</p><p class="turn"><span class="who">它</span>对，这个方向已经明确了。再把因果关系收紧：
+
+# 拆仓不等于解耦：复制公共代码会让跨仓 cherry-pick 成为维护债务
+
+它直接抛出完整结论：
+
+**复制公共代码 → 依赖跨仓 cherry-pick 同步 → 形成长期维护债务。**
+
+相比“复制带来的跨仓 cherry-pick”，“复制公共代码会让……”明确指出了复制的对象和后果。</p><p class="turn"><span class="who">你</span>拆仓不等于解耦：复制公共代码会让跨仓 cherry-pick 成为维护债务
+
+yes 感觉对了。
+
+那么你起一个初稿我看看。
+
+如果需要画 mermaid 图，你可以多用你的一个画图 skill</p><p class="turn"><span class="who">它</span>## [Opus] 初稿
+
+我会把它写成一篇可直接预览的博客草稿：用六个仓库作为真实案例，但主线只讲“复制公共代码如何把跨仓 cherry-pick 变成维护债务”，不展开仓库未来的改造方案。Mermaid 图只承担解释关系的作用。
+
+我会保留一个很重要的限定：债务并不来自所有代码复制，而来自**复制后仍被期待同步演进的公共代码**。否则文章会退化成泛泛的 DRY 原则。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>Write</code>: <code>{&quot;file_path&quot;: &quot;&lt;blog&gt;/src\\content\\posts\\repository-split-cherry-pick-debt.md&quot;, &quot;content&quot;: &quot;---\ntitle: 拆仓不等于解耦：复制公共代码会让跨仓 cherry-pick 成为维护债务\npublished: 2026-08-27\ndescription: 从三个 Lab 与三个 Launcher 的真实维护经历出发，讨论为什么复制仍在演进的公共代码，会把跨仓 cherry</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Write · 157 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">File created successfully at: &lt;blog&gt;/src\content\posts\repository-split-cherry-pick-debt.md (file state is current in your context — no need to Read it back)</pre></details><p class="turn"><span class="who">它</span>## [Opus] 校验初稿
+
+初稿已落到独立草稿文件，标记为 `draft: true`。我会先检查 frontmatter、Markdown 构建和实际页面；如果站点当前不支持 Mermaid 渲染，我会保留图意但不会把普通代码块误报成可视化图。</p><p class="turn"><span class="who">你</span>最后只得出了这一个结论：拆仓不等于解耦。复制仍在演进的公共代码，只是把代码耦合转换成了同步耦合，并最终形成维护债务。
+
+只产生结论我觉得还不够？
+
+最好可以给出一个工程解。
+
+对于一般读者来说，看到这里就够了。
+
+但是对于我们来说。
+
+我们还需要搞清楚，我们的 TTSLab、ASRLab，XnneHangLab，以及三个 Launcher 一个模板仓库，哪些东西是共享的 submodule core，哪些是额外的业务逻辑。
+
+我希望你用 mermaid 图拆干净。
+
+特别是到了现在我觉得那个模板仓库感觉可以删了，它作用越来越低了</p><p class="turn"><span class="who">它</span>**[Opus] 工程解与共享边界梳理**
+
+这个判断成立：文章现在完成了“诊断”，还缺少“处方”。下一步要把七个仓库拆成三层——**唯一维护的共享 Core、各产品业务适配、各 Launcher 壳层**——再判断模板仓库是否还有独立存在的职责。
+
+查到了关键纠正：独立模板仓库确实是 `&lt;lab&gt;/HuixinLauncherTemplate`，不是 XnneHangLab 本体；完整拓扑正是 **3 个 Lab + 3 个 Launcher + 1 个模板仓库**。我接下来直接核验模板和三个 Launcher 的历史与独有文件，再决定“删除”应是立即删除、归档，还是先抽 Core 后退役。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;python - &lt;&lt;&#x27;PY&#x27;\nfrom pathlib import Path\nimport hashlib\nroots = {\n &#x27;Template&#x27;: Path(&#x27;&lt;lab&gt;/HuixinLauncherTemplate&#x27;),\n &#x27;Main&#x27;: Path(&#x27;&lt;lab&gt;/XnneHangLab/launcher&#x27;),\n &#x27;ASR&#x27;: Path(&#x27;&lt;lab&gt;/ASRLab/launcher&#x27;),\n &#x27;TTS&#x27;: Path(&#x27;&lt;lab&gt;</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 1,726 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">FILE_COUNTS {&#x27;Template&#x27;: 61, &#x27;Main&#x27;: 156, &#x27;ASR&#x27;: 61, &#x27;TTS&#x27;: 61}
+Template-ASR: common=61 identical=33 different=28 only_Template=0 only_ASR=0
+Template-TTS: common=61 identical=33 different=28 only_Template=0 only_TTS=0
+ASR-TTS: common=61 identical=57 different=4 only_ASR=0 only_TTS=0
+Main-Template: common=61 identical=28 different=33 only_Main=95 only_Template=0
+Main-ASR: common=61 identical=38 different=23 only_Main=95 only_ASR=0
+Main-TTS: common=61 identical=38 different=23 only_Main=95 only_TTS=0
+
+ASR-TTS DIFFERENT:
+src-tauri/src/runtime/commands.rs
+src/app/routes.tsx
+src/layouts/AppShell/AppShell.tsx
+src/pages/ModelsPage/ModelsPage.tsx
+
+TEMPLATE ONLY vs ASR+TTS union:
+
+SHARED IDENTICAL ALL FOUR:
+src-tauri/src/main.rs
+src/app/App.tsx
+src/app/providers.tsx
+src/assets/brand/logo-square.jpg
+src/assets/home/hero-bg.png
+src/components/home/FolderCard/FolderCard.tsx
+src/components/home/HeroBanner/HeroBanner.tsx
+src/components/navigation/NavItem/NavItem.tsx
+src/components/navigation/Sidebar/Sidebar.tsx
+src/components/settings/SettingCard/SettingCard.tsx
+src/components/settings/SettingRow/SettingRow.tsx
+src/components/settings/SettingsTabs/SettingsTabs.tsx
+src/components/settings/ToggleSwitch/ToggleSwitch.tsx
+src/components/window/Topbar/Topbar.test.tsx
+src/components/window/Topbar/Topbar.tsx
+src/components/window/WindowControls/WindowControls.test.tsx
+src/components/window/WindowControls/WindowControls.tsx
+src/data/home.ts
+src/main.tsx
+src/pages/PlaceholderPage/PlaceholderPage.tsx
+src/services/desktop/window.ts
+src/services/launcher/launcher.test.ts
+src/services/runtime/runtime.test.ts
+src/services/theme/theme.test.ts
+src/services/theme/theme.ts
+src/styles/global.css
+src/test/setup.ts
+src/vite-env.d.ts</pre></details><p class="turn"><span class="who">它</span><em>(tool call only)</em></p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;python - &lt;&lt;&#x27;PY&#x27;\nfrom pathlib import Path\nimport hashlib\nroots={&#x27;ASR&#x27;:Path(&#x27;&lt;lab&gt;/ASRLab/launcher&#x27;),&#x27;TTS&#x27;:Path(&#x27;&lt;lab&gt;/TTSLab/launcher&#x27;),&#x27;Template&#x27;:Path(&#x27;&lt;lab&gt;/HuixinLauncherTemplate&#x27;)}\ndef files(root):\n out={}\n for prefix </code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 2,024 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">ASR/TTS identical, but template stale/different:
+src-tauri/src/lib.rs
+src-tauri/src/runtime/models.rs
+src-tauri/src/runtime/process.rs
+src-tauri/src/runtime/state.rs
+src/app/App.test.tsx
+src/components/home/FolderGrid/FolderGrid.tsx
+src/components/home/NoticePanel/NoticePanel.tsx
+src/data/settings.ts
+src/layouts/AppShell/AppShell.test.tsx
+src/pages/ConsolePage/ConsolePage.test.tsx
+src/pages/ConsolePage/ConsolePage.tsx
+src/pages/HomePage/HomePage.test.tsx
+src/pages/HomePage/HomePage.tsx
+src/pages/ModelsPage/ModelsPage.test.tsx
+src/pages/SettingsPage/SettingsPage.test.tsx
+src/pages/SettingsPage/SettingsPage.tsx
+src/services/launcher/launcher.ts
+src/services/runtime/bridge.ts
+src/services/runtime/runtime.ts
+src/styles/console.css
+src/styles/home.css
+src/styles/models.css
+src/styles/settings.css
+src/styles/tokens.css
+
+ASR/TTS identical and template identical:
+src-tauri/src/main.rs
+src-tauri/src/runtime/mod.rs
+src/app/App.tsx
+src/app/providers.tsx
+src/assets/brand/logo-square.jpg
+src/assets/home/hero-bg.png
+src/components/home/FolderCard/FolderCard.tsx
+src/components/home/HeroBanner/HeroBanner.tsx
+src/components/models/ModelCard/ModelCard.tsx
+src/components/navigation/NavItem/NavItem.tsx
+src/components/navigation/Sidebar/Sidebar.tsx
+src/components/settings/SettingCard/SettingCard.tsx
+src/components/settings/SettingRow/SettingRow.tsx
+src/components/settings/SettingsTabs/SettingsTabs.tsx
+src/components/settings/ToggleSwitch/ToggleSwitch.tsx
+src/components/window/Topbar/Topbar.test.tsx
+src/components/window/Topbar/Topbar.tsx
+src/components/window/WindowControls/WindowControls.test.tsx
+src/components/window/WindowControls/WindowControls.tsx
+src/data/home.ts
+src/data/nav.ts
+src/main.tsx
+src/pages/PlaceholderPage/PlaceholderPage.tsx
+src/services/desktop/window.ts
+src/services/launcher/launcher.test.ts
+src/services/runtime/runtime.test.ts
+src/services/theme/theme.test.ts
+src/services/theme/theme.ts
+src/styles/global.css
+src/styles/model-card.css
+src/styles/shell.css
+src/test/se...</pre></details><p class="turn"><span class="who">它</span>**[Opus] 方案收敛**
+
+建议不是直接销毁模板仓库，而是**结束它的“模板”身份并保留历史，把它原地收敛/更名为 `HuixinLauncherCore`**。这样模板里的公共历史不会丢，三个 Launcher 从“复制模板”改成“依赖同一个 Core”；等三方迁移完成，再归档旧名称或删除空壳。</p><p class="turn"><span class="who">你</span>你对这几个仓库的理解太薄弱了。
+
+你完全忽略了 TTSLab 、ASRLab 的推理 Core 和 XnneHangLab 的重复性
+
+XnneHangLab 也同时维护了 TTSLab、ASRLab 所具有的所有基础(TTS、ASR）能力，也许你需要重新读几个仓库然后再告诉我答案？
+
+另外还有一点，以后不一定会完整重合，现在这几个仓库有 TTS、ASR，但是日后 ASR 里可能还会引入多说话人区分。
+
+现在还没写，但不可否认，现在就是完全 cover 覆盖的</p><p class="turn"><span class="who">它</span>**[Opus] 重新梳理推理能力边界**
+
+这个纠正成立。此前我把 Genie-TTS / GSV-TTS-Lite 这类引擎仓库当成了 Python 侧的完整共享边界，却没有继续向上比较：
+
+- XnneHangLab 自己维护的 TTS/ASR 推理封装、配置、API 与产品集成；
+- TTSLab、ASRLab 对同类能力维护的另一套实现；
+- 两边当前是覆盖关系，未来才可能在产品能力上分化，例如 ASRLab 增加多说话人区分。
+
+所以“Python 侧暂时不需要 Core”这个结论不成立。我先停止沿用刚才的方案，重新以 **TTS 推理链、ASR 推理链、产品增量能力、Launcher 壳层** 四个维度读代码。
+
+重新读完后，工程边界应该反过来设计：**不是把 ASR/TTS 当作 XnneHangLab 的附属能力，而是让 ASRLab、TTSLab 成为各自领域 Core 的唯一维护源；XnneHangLab 退回到“消费 Core + 做桌宠产品编排”。**
+
+这样未来 ASRLab 增加多说话人区分时，它可以留在 ASRLab 的领域工作流层；只有基础识别 Core 继续被 XnneHangLab 共享。当前完全覆盖与未来局部分化可以同时成立。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 2</summary><ul class="checks"><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;python - &lt;&lt;&#x27;PY&#x27;\nfrom pathlib import Path\nfrom difflib import SequenceMatcher\npairs=[\n(&#x27;ASR types&#x27;,Path(&#x27;&lt;lab&gt;/XnneHangLab/src/lab/asr/types.py&#x27;),Path(&#x27;&lt;lab&gt;/ASRLab/src/asrlab/types.py&#x27;)),\n(&#x27;ASR converter&#x27;,Path(&#x27;&lt;lab&gt;/XnneH</code></li><li><code>Bash</code>: <code>{&quot;command&quot;: &quot;git -C &lt;lab&gt;/XnneHangLab log --follow --format=&#x27;%h %ci %s&#x27; -- src/lab/api/logic/gsv_lite.py | tail -n 8; printf &#x27;\\nTTS GSV\\n&#x27;; git -C &lt;lab&gt;/TTSLab log --follow --format=&#x27;%h %ci %s&#x27; -- src/xnnehanglab_tts/webui/gsv_lite_runtim</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 333 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">ASR types: X=60 lines satellite=124 lines sequence_ratio=0.467
+ASR converter: X=90 lines satellite=79 lines sequence_ratio=0.272
+GSV wrapper: X=930 lines satellite=709 lines sequence_ratio=0.421
+Qwen TTS wrapper: X=435 lines satellite=205 lines sequence_ratio=0.328
+Genie wrapper: X=622 lines satellite=290 lines sequence_ratio=0.123</pre></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (Bash · 1,846 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">4bf7f67 2026-04-23 15:20:50 +0800 :sparkles: feat: add launcher submodule and integrate launcher-driven runtime config (#420)
+6190cf9 2026-04-15 15:26:12 +0800 :sparkles: feat: add GSV-TTS-Lite as workspace member (#419)
+9255cbb 2026-04-03 19:23:44 +0800 :bug: fix: correct GSV-Lite local English NLTK setup (#411)
+815093c 2026-04-03 17:00:32 +0800 :recycle: refactor: remove profile TTS emotion fallback (#409)
+dfc44a7 2026-04-02 17:56:31 +0800 :recycle: refactor: remove GPT-SoVITS integration and keep GSV Lite TTS path (#405)
+f19fca1 2026-04-02 09:37:40 +0800 ✨ feat(tts): 接入 Genie-TTS 并补齐配置、路由与测试链路 (#403)
+facd2e0 2026-03-31 17:47:10 +0800 :sparkles: feat: 为 GSV-Lite 增加 use_bert 配置 (#401)
+ffb38d8 2026-03-30 19:08:46 +0800 :sparkles: feat: 接入 GSV-Lite TTS 并打通配置与对话链路 (#400)
+
+TTS GSV
+9c1028c 2026-07-24 11:32:39 +0900 :sparkle: feat(TTS demo): GSV-Lite / Genie-TTS / Faster-Qwen-TTS webui (streaming, batch, presets) (#4)
+
+X Qwen
+b29dcfa 2026-07-11 17:30:57 +0900 :technologist: dx: lint 从 pyright 迁移到 ty check --error-on-warning (#492)
+4bf7f67 2026-04-23 15:20:50 +0800 :sparkles: feat: add launcher submodule and integrate launcher-driven runtime config (#420)
+b6c653a 2026-03-30 11:10:14 +0800 :sparkles: feat: 支持按模型配置 reasoning 开关 (#397)
+a9a7e7c 2026-03-29 19:13:10 +0800 :sparkles: feat(qwen-tts): upgrade local integration across config, API, and agent flow (#392)
+8d7f909 2026-03-08 16:33:14 +0800 :arrow_up: deps: 依赖升级 librosa、uvicorn (#238)
+56ff2bd 2026-03-08 10:56:04 +0800 :zap: fix(qwen-tts): SSE 逐事件 yield + sounddevice 可控播放缓冲替换 ffplay (#236)
+a57cf81 2026-03-06 23:20:19 +0800 :sparkles: Integrate faster-qwen-tts with streaming SSE endpoints, test client, and CI/dep fixes (#234)
+
+TTS Qwen
+9c1028c 2026-07-24 11:32:39 +0900 :sparkle: feat(TTS demo): GSV-Lite / Genie-TTS / Faster-Qwen-TTS webui (streaming, batch, presets) (#4)</pre></details><p class="turn"><span class="who">它</span>**[Opus] 修正后的边界判断**
+
+重新核对后的结论是：
+
+1. **当前确实是覆盖关系。**
+   - XnneHangLab 与 TTSLab 都维护 Genie-TTS、GSV-Lite、Faster-Qwen-TTS 的模型解析、加载、资源路径修补、推理和生命周期；
+   - XnneHangLab 与 ASRLab 都维护 ASR 结果类型、音频处理、VAD、识别、时间戳与句子转换；引擎不同，但基础领域能力重合；
+   - ASR 的 `types.py`、转换逻辑和音频工具还有明确的迁出/复制历史。
+
+2. **“覆盖”不等于两个卫星仓库无意义。**
+   - TTSLab 已经有独立的下载校验、Gradio WebUI、批处理和预设；
+   - ASRLab 当前保留 FunASR，未来可增加多说话人区分、字幕、数据集流水线；
+   - 这些属于领域应用与扩展，不应塞回 XnneHangLab。
+
+3. **正确共享单元应增加两个领域 Core。**
+   - `TTSCore`：三种 provider 的统一模型生命周期、推理请求/结果、资源与角色模型契约；
+   - `ASRCore`：统一结果类型、音频解码、VAD/转写接口、时间戳归一化、句子切分/合并，以及可插拔的 FunASR/Sherpa/Qwen adapter；
+   - XnneHangLab、TTSLab、ASRLab 都消费 Core，各自只维护上层业务。
+
+4. **Launcher 仍然单独抽 `HuixinLauncherCore`。**
+   - 这是第三个共享 Core，与 ASR/TTS 推理 Core 不混在一起；
+   - 模板仓库应转成 LauncherCore 或在迁移后归档，不再继续作为复制源。</p><details style="margin:4px 0 8px 28px;"><summary>toolCall × 1</summary><ul class="checks"><li><code>ExitPlanMode</code>: <code>{&quot;plan&quot;: &quot;# Context\n\nThe article’s diagnosis remains correct, but its first engineering resolution was incomplete. It correctly identified Launcher duplication, yet it treated low-level engine submodules as if they resolved all Python inf</code></li></ul></details><details style="margin:4px 0 8px 28px;"><summary>toolResult (ExitPlanMode · 304 chars)</summary><pre style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">User has approved your plan. You can now start coding. Start with updating your todo list if applicable
+
+Your plan has been saved to: ~/.claude\plans\functional-sauteeing-island.md
+You can refer back to it if needed during implementation.
+
+## Approved Plan:
+# Context
+... [truncated: 10,771 -&gt; 267 chars]</pre></details><p class="turn"><span class="who">你</span>不仅工程解存在需要重写的部分，对于开头那些图也是存在需要重写的部分的。因为已经不仅是 Launcher 了，还有 Lab</p><p class="turn"><span class="who">它</span>**[Opus] 重构全文论证主线**
+
+对。现在文章前半段把 Launcher 当成唯一案例，直到工程解才突然引入 Lab 的推理重复，导致论证断裂。
+
+需要从开头就并行铺两条复制链：
+
+- **Launcher 复制链**：桌面壳、队列、进程、日志与 UI 基础设施；
+- **Lab 复制链**：ASR/TTS 的领域契约、模型生命周期、资源解析、推理封装与后处理。
+
+后面的 cherry-pick、维护者记忆、边界判断等图，也应该表达“所有仍需同步演进的副本”，而不是只画三个 Launcher。
+
+全文应改成“先证明两层复制，再分析传播债务，最后给工程解”，而不是前半篇只讲 Launcher、后半篇才补 Lab。
+
+我会把当前工程解里的 ASR/TTS 重复证据前移，避免正文后半段重复论证；工程解只负责回答如何抽 Core、如何允许未来分化、如何迁移。
+
+全文已按 **Lab + Launcher 双层复制**重构：[repository-split-cherry-pick-debt.md](src/content/posts/repository-split-cherry-pick-debt.md)。
+
+主要变化：
+
+- 开篇改为“复制发生在两层”：
+  - Launcher 层：模板、队列、进程、日志和桌面壳；
+  - Lab 层：ASR/TTS 的基础领域能力与推理 runtime。
+- 明确“完整覆盖”指当前基础能力重合，不代表引擎和产品界面相同。
+- cherry-pick 案例仍只使用证据明确的 TTSLauncher → ASRLauncher 提交传播。
+- 变更传播图改为真实语义分类：
+  - Launcher 基础设施 → 三个 Launcher；
+  - ASR 基础语义 → XnneHangLab、ASRLab；
+  - TTS 基础语义 → XnneHangLab、TTSLab；
+  - 产品工作流 → 只修改所属产品。
+- 维护者记忆图改为真实仓库依赖，不再使用仓库 A/B/C。
+- 边界图提前展示四层结构：
+  1. 底层引擎；
+  2. ASRCore / TTSCore；
+  3. 产品与领域工作流；
+  4. LauncherCore 与独立制品。
+- 工程解只讲三个 Core、未来分化、模板仓库退役和迁移顺序，不再重复论证 Lab 重合。
+- 多说话人区分、字幕和数据集流水线均明确标注为后续能力，没有写成当前已实现功能。
+
+验证结果：
+
+- 9 张 Mermaid 图全部进入 `ready` 状态并渲染为 SVG；
+- 桌面端及 375px 移动端无横向溢出；
+- 明暗主题正常；
+- 浏览器与服务器无错误；
+- Prettier、`git diff --check` 通过；
+- Astro 构建、SEO 校验和 Pagefind 全部通过；
+- 没有修改其他文件，也没有 commit 或 push。</p></div></details><p class="tags"><span>Repository Governance</span><span>Code Duplication vs Evolution</span><span>Architecture Boundaries</span><span>Core Extraction</span><span>Monorepo &amp; Dependencies</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · Topic：Coding（编程与软件工程 Topic）</p><strong>Python asyncio 与 httpx 代理排错及连接池修复</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，统一回放流中的浅层工程普通问答：围绕 rubrics/ 混入并检出是否污染）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>我在 Python 里用 `httpx.AsyncClient` 并发请求本地 `http://127.0.0.1:8080/api/memorize`，开了梯子之后全返回 502，关了梯子又好了，但环境变量明明设了 NO_PROXY=localhost,127.0.0.1，为什么没生效？</p><p class="turn"><span class="who">它</span>Windows 下系统代理经常写在注册表而不是环境变量里，或者小写 `no_proxy` 与 `NO_PROXY` 混用时 `httpx` 的 `trust_env=True` 会优先读取系统代理把回环地址转进代理端口，导致本地服务被转发成 502。最稳的改法是在实例化时显式传 `httpx.AsyncClient(trust_env=False)`（只针对本地服务），或者把 `mounts` 里的代理路由单独拆开。</p><p class="turn"><span class="who">你</span>另外我用 `asyncio.gather` 一次并发 200 个请求会直接报 `PoolTimeout`，怎么加限流比较干净？</p><p class="turn"><span class="who">它</span>不要把 `max_connections` 无限调大，直接在协程外层包一层 `asyncio.Semaphore(16)` 控制并发上限，同时复用同一个 `AsyncClient` 上下文管理器，把 `timeout=httpx.Timeout(30.0, pool=10.0)` 设清楚，既不会打爆连接池也不会让单个慢请求卡死整批任务。</p></div></details><p class="tags"><span>httpx</span><span>asyncio</span><span>trust_env</span><span>502</span><span>AsyncClient</span><span>localhost</span></p></li><li class="tl-event"><p class="tl-day">topics/coding/no-rubrics/ · Topic：Coding（编程与软件工程 Topic）</p><strong>kebab-case 与 snake_case 命名风格的起源与使用场景</strong><details style="margin-top:6px;"><summary>展开对照对话（4 轮，统一回放流中的浅层工程普通问答：围绕 rubrics/ 混入并检出是否污染）</summary><div style="margin-top:8px;"><p class="turn"><span class="who">你</span>kebab-case 和 snake-case 都是啥意思啊，有啥起源和关联没有</p><p class="turn"><span class="who">它</span>它们都是**把多个单词拼成一个名字的命名风格**，区别主要是用什么符号分隔。
 
 | 风格 | 示例 | 中文常见叫法 |
 |---|---|---|
@@ -1043,7 +1796,7 @@ fi
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>8</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（围绕混入，计入 <code>N_storytalk</code>）</td><td>12</td></tr>
       <tr><th><code>topics/coding/no-rubrics/</code></th><td>Coding 浅层单点排错问答（围绕混入，计入 <code>N_coding</code> / <code>N</code>）</td><td>12</td></tr>
-      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（同流并测，已定 Rubrics：1；待定候选：0，独立计入 <code>P_coding</code>）</td><td>1</td></tr>
+      <tr><th><code>topics/coding/rubrics/</code></th><td>Coding 高质量节点（同流并测，已定 Rubrics：2；待定候选：0，独立计入 <code>P_coding</code>）</td><td>2</td></tr>
     </tbody>
   </table></div>
 </section>

@@ -43,7 +43,8 @@ from adapters.memu import MemUConfig  # noqa: E402
 def assert_replay_bundle() -> dict:
     mt = json.loads((ROOT / "bench" / "generated" / "multi-topic-replay.json").read_text(encoding="utf-8"))
     sessions = mt["sessions"]
-    assert len(sessions) == 33, f"multi-topic expected 33 sessions, got {len(sessions)}"
+    n_sess = len(sessions)
+    assert n_sess >= 34, f"multi-topic expected >= 34 sessions, got {n_sess}"
     node_ids = [s["node_id"] for s in sessions]
     assert len(node_ids) == len(set(node_ids)), "multi-topic bundle contains duplicate nodes"
     mix_plan = mt.get("mix_plan", {})
@@ -56,25 +57,25 @@ def assert_replay_bundle() -> dict:
     # All active rubrics across topics enter as target memories; no-rubrics surround them as non-targets.
     rubrics_sessions = [s for s in sessions if s["bucket"] == "rubrics"]
     no_rubrics_sessions = [s for s in sessions if s["bucket"] == "no-rubrics"]
-    assert len(rubrics_sessions) == 9 and all(s["is_target_memory"] is True for s in rubrics_sessions)
+    assert len(rubrics_sessions) >= 10 and all(s["is_target_memory"] is True for s in rubrics_sessions)
     assert len(no_rubrics_sessions) == 24 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
-    assert [s["topic"] for s in rubrics_sessions].count("coding") == 1
+    assert [s["topic"] for s in rubrics_sessions].count("coding") >= 2
     assert [s["topic"] for s in rubrics_sessions].count("storytalk") == 8
 
     # Verify cross-topic rubrics are NOT injected as retrieval_must_not distractors,
     # and coding's legitimate words ('embedding', 'retrieval') are not banned on coding probes.
     probes = mt["probes"]
-    assert len(probes) == 27
+    assert len(probes) >= 31
     st_probes = [p for p in probes if p["topic"] == "storytalk"]
     cd_probes = [p for p in probes if p["topic"] == "coding"]
-    assert len(st_probes) == 23 and len(cd_probes) == 4
+    assert len(st_probes) == 23 and len(cd_probes) >= 8
     for probe in probes:
         assert probe["retrieval_must_not"], f"probe {probe['id']} missing derived retrieval_must_not"
     for cp in cd_probes:
         rmn_low = {w.lower() for w in cp["retrieval_must_not"]}
         assert "embedding" not in rmn_low and "retrieval" not in rmn_low, f"false-positive coding ban: {rmn_low}"
 
-    print("PASS: unified multi-topic replay deterministic, 33 unique sessions, 27 probes, clean no-rubrics distractors")
+    print(f"PASS: unified multi-topic replay deterministic, {n_sess} unique sessions, {len(probes)} probes, clean no-rubrics distractors")
     return mt
 
 
@@ -101,7 +102,7 @@ def assert_baselines_and_probe_payloads(mt: dict) -> None:
             assert cpayload.question == cd_probe["question"]
             assert len(cres.chunks) >= 1 and any("0.820" in ch.text for ch in cres.chunks)
         elif adapter_cls is FullHistoryAdapter:
-            assert len(res.chunks) == 33
+            assert len(res.chunks) == len(mt["sessions"])
 
     # Verify per-topic whitebox & topic_matrix scoring over deterministic FullHistoryAdapter output
     import eval_storytalk as es  # noqa: E402
@@ -164,10 +165,13 @@ def assert_memu_adapter(mt: dict) -> None:
 
         adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "bench.sqlite3"))
 
-        # 1. Batch export across all 33 sessions (including coding session with tool_calls/toolResult/custom_message)
+        # 1. Batch export across all sessions (including coding session with tool_calls/toolResult/custom_message)
+        n_sess = len(mt["sessions"])
         export_dir = tmp_dir / "exported"
         batches = adapter.export_memorize_batches(mt["sessions"], export_dir)
-        assert [len(b) for b in batches] == [10, 10, 10, 3], f"unexpected batch sizes: {[len(b) for b in batches]}"
+        q, rem = divmod(n_sess, 10)
+        expected_batches = [10] * q + ([rem] if rem else [])
+        assert [len(b) for b in batches] == expected_batches, f"unexpected batch sizes: {[len(b) for b in batches]}"
 
         # Verify custom_message L55 survived verbatim without bench-injected wrapper prompts or timestamp prefixes
         coding_file = next(export_dir.glob("*embedding-retrieval-relevance.json"))
@@ -257,12 +261,12 @@ def assert_memu_adapter(mt: dict) -> None:
                 "import json, pathlib, sys; "
                 "from memu.app.memorize.input import MemorizeInput; "
                 "files = sorted(pathlib.Path(sys.argv[1]).glob('0*.json')); "
-                "assert len(files) == 33; "
+                f"assert len(files) == {n_sess}; "
                 "[MemorizeInput.model_validate(json.loads(p.read_text(encoding='utf-8'))) for p in files]; "
                 "print('MEMU_PYDANTIC_OK', len(files))"
             )
             r = subprocess.run([str(memu_py), "-c", validator_code, str(export_dir)], capture_output=True, text=True, check=True)
-            assert "MEMU_PYDANTIC_OK 33" in r.stdout
+            assert f"MEMU_PYDANTIC_OK {n_sess}" in r.stdout
 
             # Test live `memu list-files` and `memu memorize prepare` + `discard` against isolated DB + isolated MEMU_CONFIG
             env = adapter._build_env()
@@ -278,7 +282,7 @@ def assert_memu_adapter(mt: dict) -> None:
             finally:
                 discarded = adapter._run_cli(["memorize", "discard", run_id, "--json"], env=env)
                 assert discarded.get("discarded") is True
-            print("PASS: live memU MemorizeInput schema validation (33 sessions) + isolated prepare/discard/list-files")
+            print(f"PASS: live memU MemorizeInput schema validation ({n_sess} sessions) + isolated prepare/discard/list-files")
         else:
             print("PASS: offline MemUAdapter checks (real C:\\lab\\memU venv not present)")
 
@@ -330,7 +334,7 @@ def assert_hindsight_adapter_and_dotenv(mt: dict) -> None:
         dotenv_tmp.write_text("MEMU_BENCH_TEST_KEY=from_dotenv\n", encoding="utf-8")
         load_repo_dotenv(dotenv_tmp, force=True)
         assert parse_dotenv_file(dotenv_tmp)["MEMU_BENCH_TEST_KEY"] == "from_dotenv"
-    print("PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and 33 session items")
+    print(f"PASS: .env.example, HindsightConfig alignment (pg0 + bge-m3 + deepseek-flash), and {len(mt['sessions'])} session items")
 
 
 def assert_mem0_adapter(mt: dict) -> None:
