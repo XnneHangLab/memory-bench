@@ -58,9 +58,15 @@ def _build_service(cfg: dict[str, Any]) -> Any:
 
     file_top_k = max(1, int(cfg.get("retrieve_top_k", 20)))
     resource_top_k = max(1, int(cfg.get("resource_top_k", 5)))
+    raw_tracks = cfg.get("tracks")
+    tracks = [str(t) for t in raw_tracks] if raw_tracks else None
+    resource_enabled = bool(cfg.get("resource_enabled", True if tracks is None else ("skill" in tracks)))
+    file_cfg: dict[str, Any] = {"enabled": True, "top_k": file_top_k}
+    if tracks is not None:
+        file_cfg["tracks"] = tracks
     pr_cfg = ProgressiveRetrieveConfig(
-        file={"enabled": True, "top_k": file_top_k},
-        resource={"enabled": True, "top_k": resource_top_k},
+        file=file_cfg,
+        resource={"enabled": resource_enabled, "top_k": resource_top_k},
     )
     return MemoryService(
         embedding_profiles={"default": profile},

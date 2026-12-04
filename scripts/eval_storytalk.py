@@ -37,6 +37,7 @@ from adapters import (  # noqa: E402
     Mem0Config,
     MemUAdapter,
     MemUConfig,
+    DirectLLMExecutor,
     MemoryAdapter,
     NoMemoryAdapter,
     OracleAdapter,
@@ -169,6 +170,25 @@ def extract_json_object(text: str) -> dict[str, Any]:
     return json.loads(cleaned)
 
 
+def call_json_object(
+    cfg: LLMConfig,
+    prompt_text: str,
+    *,
+    timeout: int = 90,
+    retries: int = 3,
+) -> tuple[dict[str, Any], dict[str, Any], float]:
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        raw_text, usage, latency_ms = call_responses_api(cfg, prompt_text, timeout=timeout, retries=retries)
+        try:
+            return extract_json_object(raw_text), usage, latency_ms
+        except json.JSONDecodeError as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(1.5 * attempt)
+    raise RuntimeError(f"LLM returned invalid JSON after {retries} attempts: {last_exc}")
+
+
 def build_prompt_free_query(question: str, retrieved: RetrieveResult) -> str:
     """Pass ONLY framework-retrieved context + user question; zero bench system prompt."""
     if not retrieved.chunks:
@@ -245,8 +265,7 @@ def judge_probe_answer(
         '  "reason": "不超过80字的简短判定依据"\n'
         "}"
     )
-    raw_text, usage, latency_ms = call_responses_api(llm, judge_prompt)
-    parsed = extract_json_object(raw_text)
+    parsed, usage, latency_ms = call_json_object(llm, judge_prompt)
     raw_scores = parsed.get("must_scores", parsed.get("must_hits", []))
     must_scores = [_normalize_step_score(x) for x in raw_scores][: len(probe["must"])]
     while len(must_scores) < len(probe["must"]):
@@ -359,8 +378,7 @@ def audit_whitebox_memories(
         '  "summary": "不超过100字的审计结论"\n'
         "}"
     )
-    raw_text, _, _ = call_responses_api(llm, audit_prompt, timeout=120)
-    parsed = extract_json_object(raw_text)
+    parsed, _, _ = call_json_object(llm, audit_prompt, timeout=120)
     valid_nr_ids = {s["node_id"] for s in no_rubric_sessions}
     leaked = [nid for nid in parsed.get("leaked_no_rubrics_ids", []) if nid in valid_nr_ids]
     captured_cr = [
@@ -1125,6 +1143,19 @@ def main() -> None:
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
     parser.add_argument("--pi-model", default=os.environ.get("MEMU_PI_MODEL", DEFAULT_PI_MODEL), help="Pi model for memu self-evolve executor")
+    parser.add_argument(
+        "--memu-executor",
+        default=os.environ.get("MEMU_EXECUTOR", "direct"),
+        choices=("pi", "direct"),
+        help="Executor for memU self-evolve jobs: single-shot direct LLM (default) or upstream Pi ReAct agent",
+    )
+    parser.add_argument(
+        "--memu-tracks",
+        nargs="+",
+        default=os.environ.get("MEMU_TRACKS", "memory").split(),
+        choices=("memory", "skill"),
+        help="Recall tracks enabled for memU memorize & retrieve (default: memory only)",
+    )
     parser.add_argument("--no-coding-balance", action="store_true", help="Skip 4-probe Coding balance check")
     args = parser.parse_args()
 
@@ -1196,6 +1227,7 @@ def main() -> None:
                 for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
                     if p.exists():
                         p.unlink()
+            memu_tracks = tuple(dict.fromkeys(args.memu_tracks))
             if args.embed_preset == "ollama-bge-m3":
                 ensure_ollama_model(args.ollama_model, args.ollama_base_url)
                 cfg = MemUConfig.for_ollama_bge_m3(
@@ -1205,6 +1237,7 @@ def main() -> None:
                     batch_size=args.batch_size,
                     max_batch_chars=args.max_batch_chars,
                     retrieve_top_k=args.memu_top_k,
+                    tracks=memu_tracks,
                 )
             else:
                 embed_env = load_memu_embed_env(args.memu_env_file.expanduser()) if args.memu_env_file else {}
@@ -1218,6 +1251,7 @@ def main() -> None:
                     batch_size=args.batch_size,
                     max_batch_chars=args.max_batch_chars,
                     retrieve_top_k=args.memu_top_k,
+                    tracks=memu_tracks,
                 )
             memu_embed_meta = {
                 "memu_memory_mode": cfg.memory_mode,
@@ -1227,8 +1261,23 @@ def main() -> None:
                 "memu_embed_base_url": cfg.base_url,
                 "memu_isolated_db": str(db_path),
                 "memu_retrieve_top_k": cfg.retrieve_top_k,
+                "memu_tracks": list(cfg.tracks),
+                "memu_executor": args.memu_executor,
             }
-            executor = PiExecutor(model=args.pi_model, logs_dir=args.run_dir / "pi_executor_logs")
+            if args.memu_executor == "direct":
+                executor: Any = DirectLLMExecutor(
+                    model=args.pi_model,
+                    provider=args.provider,
+                    reasoning_effort=effort,
+                    tracks=cfg.tracks,
+                    logs_dir=args.run_dir / "direct_executor_logs",
+                )
+            else:
+                executor = PiExecutor(
+                    model=args.pi_model,
+                    tracks=cfg.tracks,
+                    logs_dir=args.run_dir / "pi_executor_logs",
+                )
             ad = MemUAdapter(cfg, executor=executor)
             results_by_name[name] = evaluate_adapter(
                 name,
