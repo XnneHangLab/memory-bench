@@ -19,6 +19,7 @@
     <a href="background.html">项目背景</a>
     <a href="storytalk.html">题库 · StoryTalk</a>
     <a href="coding.html">题库 · Coding</a>
+    <a href="music.html">题库 · Music</a>
     <a href="rubrics.html">评分与 Rubrics</a>
     <a href="leaderboard.html">跑分榜</a>
     <a href="roadmap.html" aria-current="page">Roadmap</a>
@@ -34,6 +35,7 @@
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
   <a class="nav-page" href="storytalk.html">🗂️ 题库：StoryTalk</a>
   <a class="nav-page" href="coding.html">💻 题库：Coding</a>
+  <a class="nav-page" href="music.html">🎵 题库：Music</a>
   <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
   <a class="nav-page" href="leaderboard.html">🏆 跑分榜：Leaderboard</a>
   <a class="nav-page" href="roadmap.html" aria-current="page">🗺️ 路线图：Roadmap</a>
@@ -102,8 +104,8 @@
     </li>
 
     <li class="tl-event">
-      <span class="tl-day">Phase 3.5 / v0.3 · 进行中</span>
-      <strong>统一多 Topic 混排上线 + 原创题库扩容</strong>：混排机制已从早期双向互污包升级为“所有 <code>no-rubrics</code> 围绕 <code>rubrics</code>”的单流方案（<code>multi-topic-replay.json</code>），一次 <code>memorize</code> 即可结算 <code>StoryTalk</code> / <code>Coding</code> 敏锐度矩阵。下一步重点补充更多原创 <code>rubrics/</code> 深度会话（尤其是 <code>coding/rubrics/</code>）与同实体混淆型 <code>no-rubrics/</code> 对照数据（严格遵守每条只用一次）。
+      <span class="tl-day">Phase 3.5 / v0.3 · 已上线首版三 Topic 矩阵</span>
+      <strong>统一多 Topic 混排 + <code>Music</code> 新题库落地</strong>：已将 <code>StoryTalk</code>（23 题）、<code>Coding</code>（10 题）与新增 <code>Music</code>（6 题）纳入“所有 <code>no-rubrics</code> 围绕 <code>rubrics</code>”统一 35 场单流，一次 <code>memorize</code> 跑通双赛道 7 方案（<code>v0.3</code> + <code>v0.3-default</code>）并产出完整 <code>框架 × Topic</code> 敏锐度矩阵。下一步继续补充 <code>music/no-rubrics/</code> 与更多原创深度/混淆样本。
     </li>
 
     <li class="tl-event">
@@ -118,7 +120,7 @@
   <h2>下一阶段具体推进清单（Phase 3 收尾 → v0.3）</h2>
   <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在必须做</th><th scope="col">验收标准</th></tr></thead><tbody>
     <tr><td><strong>1. 扩充原创 <code>rubrics/</code> 与硬干扰数据（<code>v0.3</code>）</strong></td><td>当前 33 场混排规模偏小，高 <code>top_k</code> 或 <code>4k</code> 大窗靠广度覆盖即可接近 <code>oracle</code>；扩充真实原创对话体量与同书/同实体旧观念混淆项才是拉开抗污染差距的正道。</td><td>新增原创节点均通过盲测准入并严守单次出现约束，显性拉开全量吞噪与精准记忆框架的 <code>P/N</code> 差距。</td></tr>
-    <tr><td><strong>2. 跑通 <code>v0.3</code> 多 Topic 敏锐度矩阵榜单</strong></td><td>已通过单流统一混排把 StoryTalk（23 题）与 Coding（4 题）收进同一次 <code>memorize</code>，扩充 <code>coding/rubrics/</code> 后即可稳定对比各框架对不同 Topic 的偏向性。</td><td><code>bench/results/v0.3/</code> 下产出包含完整 <code>框架 × Topic</code> 矩阵的双赛道 <code>multi_topic_eval_report.json</code>。</td></tr>
+    <tr><td><strong>2. 跑通 <code>v0.3</code> 多 Topic 敏锐度矩阵榜单（已完成首版）</strong></td><td>已通过单流统一混排把 StoryTalk（23 题）、Coding（10 题）与 Music（6 题）收进同一次 <code>memorize</code>，实测各框架对不同 Topic 的偏向性。</td><td>已在 <code>bench/results/v0.3/</code> 与 <code>v0.3-default/</code> 产出含三 Topic 矩阵的双赛道 <code>multi_topic_eval_report.json</code>；后续随新 Node 增补滚动重跑。</td></tr>
     <tr><td><strong>3. 补测 <code>Hindsight</code> CrossEncoder 精排对照</strong></td><td>当前免 PyTorch 轻量化环境采用 <code>rrf</code> 重排，<code>1k</code> 主榜下 Top-15 排序吃亏明显；补一组轻量 ONNX / API CrossEncoder 对照即可还原本框架在预算限制下的完整上限。</td><td>在同库同 <code>1k</code> 预算下保留 <code>rrf</code> 与 <code>CrossEncoder</code> 两组可复现对比记录。</td></tr>
   </tbody></table></div>
 </section>
