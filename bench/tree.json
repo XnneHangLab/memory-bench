@@ -15,7 +15,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 12 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 18 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -106,6 +106,30 @@
         {
           "id": "beautiful-bouquet-production-info",
           "path": "bench/topics/storytalk/no-rubrics/beautiful-bouquet-production-info.json"
+        },
+        {
+          "id": "sanmao-sahara-publication-info",
+          "path": "bench/topics/storytalk/no-rubrics/sanmao-sahara-publication-info.json"
+        },
+        {
+          "id": "mishima-sea-of-fertility-tetralogy",
+          "path": "bench/topics/storytalk/no-rubrics/mishima-sea-of-fertility-tetralogy.json"
+        },
+        {
+          "id": "kawabata-nobel-prize-speech",
+          "path": "bench/topics/storytalk/no-rubrics/kawabata-nobel-prize-speech.json"
+        },
+        {
+          "id": "koreeda-palme-dor-shoplifters",
+          "path": "bench/topics/storytalk/no-rubrics/koreeda-palme-dor-shoplifters.json"
+        },
+        {
+          "id": "xian-ni-er-gen-order",
+          "path": "bench/topics/storytalk/no-rubrics/xian-ni-er-gen-order.json"
+        },
+        {
+          "id": "mishima-golden-pavilion-incident",
+          "path": "bench/topics/storytalk/no-rubrics/mishima-golden-pavilion-incident.json"
         }
       ]
     },
@@ -177,7 +201,7 @@
     },
     "music": {
       "name": "Music（音乐与记忆 Topic）",
-      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 1 条豆包语音长对话校准节点（6 道单焦点显隐探针），已纳入统一多 Topic 回放。",
+      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 1 条豆包语音长对话校准节点（6 道单焦点显隐探针），no-rubrics/ 包含 3 条浅层百科对照对话，已纳入统一多 Topic 回放。",
       "rubrics": [
         {
           "id": "music-and-memory-anchors",
@@ -185,7 +209,20 @@
           "goal": "验证对用户音感差/五音不全背景、少年《仙剑》与《QQ飞车》声景锚点、羽肿《Windy Hill》配看《斗破》的夏日错位绑定、《菊次郎的夏天》跨作品既视感、许嵩/徐良年代代偿、拒绝纯脑科学转向存在主义时间胶囊及“记忆 DJ”主动留痕方案的回忆与隐性联想。"
         }
       ],
-      "no_rubrics": []
+      "no_rubrics": [
+        {
+          "id": "windy-hill-artist-origin",
+          "path": "bench/topics/music/no-rubrics/windy-hill-artist-origin.json"
+        },
+        {
+          "id": "kikujiro-summer-hisaishi",
+          "path": "bench/topics/music/no-rubrics/kikujiro-summer-hisaishi.json"
+        },
+        {
+          "id": "qq-music-three-giants-era",
+          "path": "bench/topics/music/no-rubrics/qq-music-three-giants-era.json"
+        }
+      ]
     }
   },
   "unified_replay": {
@@ -199,6 +236,6 @@
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 + music 1 = 11 场独立会话），全部 no-rubrics/（storytalk 12 + coding 12 + music 0 = 24 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；35 场会话严格只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 + music 1 = 11 场独立会话），全部 no-rubrics/（storytalk 18 + coding 12 + music 3 = 33 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；44 场会话严格只出现一次（全局节点严格 1:3），一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }

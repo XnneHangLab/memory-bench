@@ -1,0 +1,36 @@
+{
+  "id": "koreeda-palme-dor-shoplifters",
+  "topic": "storytalk",
+  "title": "是枝裕和戛纳金棕榈《小偷家族》与《无人知晓》",
+  "keywords": [
+    "是枝裕和",
+    "小偷家族",
+    "金棕榈",
+    "无人知晓",
+    "柳乐优弥"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "日本导演是枝裕和凭哪部电影、在哪一年拿到的戛纳金棕榈奖？"
+        },
+        {
+          "role": "assistant",
+          "content": "是枝裕和凭《小偷家族》（万引き家族 / Shoplifters）在 **2018 年**获得第 71 届戛纳电影节金棕榈奖。"
+        },
+        {
+          "role": "user",
+          "content": "他早期还有一部让 14 岁男主角拿到戛纳最佳男演员的片子，叫什么名字？演员是谁？"
+        },
+        {
+          "role": "assistant",
+          "content": "是《无人知晓》（誰も知らない / Nobody Knows，2004）。男主角是 **柳乐优弥（Yuya Yagira）**，获奖时 14 岁，成为戛纳史上最年轻的影帝。"
+        }
+      ]
+    }
+  ]
+}
