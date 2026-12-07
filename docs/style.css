@@ -33,14 +33,19 @@ header { position: sticky; top: 0; z-index: 2; display: flex; align-items: cente
 nav { position: sticky; top: 64px; align-self: start; max-height: calc(100dvh - 64px); overflow-y: auto; background: var(--soft); padding: 24px 24px 40px 32px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0 0 12px 0; font-size: .9rem; }
 .nav-group + .nav-group { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .nav-heading { margin: 0 0 6px; font-weight: 650; font-size: .9rem; }
-.nav-page { font-weight: 600; color: var(--ink); }
-nav .nav-page + .nav-page, nav .nav-sub + .nav-page { margin-top: 10px; }
-.nav-sub { margin: 2px 0 4px; }
-.nav-sub a { padding-left: 20px; font-size: .88rem; }
-.nav-sub a.nav-sub-anchor { padding-left: 32px; font-size: .83rem; }
+.nav-page { font-weight: 650; font-size: .91rem; color: var(--ink); }
+.nav-page.is-parent { color: var(--accent); }
+nav .nav-page + .nav-page, nav .nav-sub + .nav-page, nav .nav-anchors-top + .nav-page { margin-top: 10px; }
+.nav-sub { margin: 3px 0 6px; }
+.nav-sub a.nav-sub-page { padding: 4px 0 4px 16px; font-size: .87rem; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.nav-sub a.nav-sub-page[aria-current="page"] { padding-left: 14px; font-weight: 650; color: var(--accent); border-left: 2px solid var(--accent); }
+.nav-anchors { margin: 2px 0 6px 20px; padding-left: 10px; border-left: 1px solid var(--line); }
+.nav-anchors-top { margin-left: 10px; }
+.nav-anchors a { padding: 2px 0; font-size: .79rem; font-weight: 400; color: var(--muted); line-height: 1.5; }
+.nav-anchors a:hover { color: var(--accent); }
 nav a { display: block; padding: 4px 0 4px 8px; color: var(--muted); text-decoration: none; }
 nav a:hover, nav a[aria-current="page"] { color: var(--accent); }
-nav a[aria-current="page"] { font-weight: 650; border-left: 2px solid var(--accent); padding-left: 6px; }
+nav > a.nav-page[aria-current="page"] { font-weight: 650; border-left: 2px solid var(--accent); padding-left: 6px; }
 main { min-width: 0; }
 section { padding: 36px 0 44px; border-bottom: 1px solid var(--line); }
 .hero { padding-top: 56px; }

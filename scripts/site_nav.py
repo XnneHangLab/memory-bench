@@ -63,36 +63,44 @@ def chrome(current, badge):
     lb_active = current in LEADERBOARD_SUITE
     topic_active = current in TOPICS_SUITE
     for file, nav_label, header_label in pages():
-        is_here = (
-            (file == current)
-            or (file == "storytalk.html" and topic_active)
+        is_suite_parent = (
+            (file == "storytalk.html" and topic_active)
             or (file == "leaderboard.html" and lb_active)
         )
-        here = ' aria-current="page"' if (file == current) else ""
+        is_here = (file == current) or is_suite_parent
+        here = ' aria-current="page"' if (file == current and not is_suite_parent) else ""
+        parent_cls = " is-parent" if is_suite_parent else ""
         header_here = ' aria-current="page"' if is_here else ""
         header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
-        nav.append(f'  <a class="nav-page" href="{file}"{here}>{escape(nav_label)}</a>')
+        nav.append(f'  <a class="nav-page{parent_cls}" href="{file}"{here}>{escape(nav_label)}</a>')
         if file == "storytalk.html" and topic_active:
             sub_items = []
             for t_file, t_label in TOPIC_LINKS:
                 t_here = ' aria-current="page"' if t_file == current else ""
-                sub_items.append(f'<a href="{t_file}"{t_here}>{escape(t_label)}</a>')
+                sub_items.append(f'<a class="nav-sub-page" href="{t_file}"{t_here}>{escape(t_label)}</a>')
                 if t_file == current:
-                    for sec_id, sec_title in SECTIONS.get(current, []):
-                        sub_items.append(f'<a class="nav-sub-anchor" href="#{sec_id}">· {escape(sec_title)}</a>')
+                    anchors = "".join(f'<a href="#{sec_id}">{escape(sec_title)}</a>' for sec_id, sec_title in SECTIONS.get(current, []))
+                    if anchors:
+                        sub_items.append(f'<div class="nav-anchors">{anchors}</div>')
             nav.append('  <div class="nav-sub">' + "".join(sub_items) + "</div>")
         elif file == "leaderboard.html" and lb_active:
-            sub_items = [
-                f'<a href="{sub_f}"{(" aria-current=\"page\"" if sub_f == current else "")}>{escape(sub_t)}</a>'
-                for sub_f, sub_t in LEADERBOARD_LINKS
-            ]
-            for sec_id, sec_title in SECTIONS.get(current, []):
-                if sec_id not in ("qa-compare", "whitebox"):
-                    sub_items.append(f'<a class="nav-sub-anchor" href="#{sec_id}">· {escape(sec_title)}</a>')
+            sub_items = []
+            for sub_f, sub_t in LEADERBOARD_LINKS:
+                s_here = ' aria-current="page"' if sub_f == current else ""
+                sub_items.append(f'<a class="nav-sub-page" href="{sub_f}"{s_here}>{escape(sub_t)}</a>')
+                if sub_f == current:
+                    anchors = "".join(
+                        f'<a href="#{sec_id}">{escape(sec_title)}</a>'
+                        for sec_id, sec_title in SECTIONS.get(current, [])
+                        if sec_id not in ("qa-compare", "whitebox")
+                    )
+                    if anchors:
+                        sub_items.append(f'<div class="nav-anchors">{anchors}</div>')
             nav.append('  <div class="nav-sub">' + "".join(sub_items) + "</div>")
         elif file == current:
-            sections = SECTIONS[file]
-            nav.append('  <div class="nav-sub">' + "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in sections) + "</div>")
+            anchors = "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in SECTIONS[file])
+            if anchors:
+                nav.append(f'  <div class="nav-anchors nav-anchors-top">{anchors}</div>')
     return "\n".join([
         START,
         "<header>",
