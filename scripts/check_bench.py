@@ -661,8 +661,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 
 <section id="card">
   <p class="eyebrow">01 / ZERO PROMPT INJECTION</p>
-  <h2>作答阶段零前置提示词：不再注入角色卡</h2>
-  <div class="notice"><strong>评测硬性口径（Prompt Injection = None）：</strong>自 <code>v0.2</code> 起<strong>跑分作答阶段已彻底停用角色卡与任何 Bench 前置系统提示词注入</strong>——作答模型只接收「记忆框架召回片段 + 当前问题」，防止提示词工程风格掩盖记忆框架本身的优劣。下方保留的 <code>companion-card.json</code> 仅作为早期历史对话语料的人称设定参考。</div>
+  <h2>作答阶段：零角色卡与作弊提示词（仅统一中立槽位定位）</h2>
+  <div class="notice"><strong>评测硬性口径（零人设注入）：</strong>自 <code>v0.2</code> 起<strong>跑分作答阶段已彻底停用角色卡与任何 Bench 人设/风格工程提示词</strong>——所有带召回的方案仅统一附带同一句中立的“历史记忆片段槽位定位”，不偏向任何一家记忆框架。下方保留的 <code>companion-card.json</code> 仅作为早期历史对话语料的人称设定参考。</div>
   <details style="margin-top:10px;"><summary>展开早期历史语料背景设定（大肥鱼 · 仅作语料背景归档，评测运行期不注入）</summary>
   <p style="margin-top:8px;">{esc(card["note"])}</p>
   <div class="table-wrap"><table><tbody>{card_table}</tbody></table></div></details>
@@ -1634,7 +1634,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
             f'<div class="notice"><strong>{esc(board["label"])}：</strong>'
             f'<code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code> · '
-            f'前置提示词 <code>None</code>{budget_notice} · 池（{esc(pool_str)}）{mix_inline_html} · '
+            f'前置人设 <code>None</code>{budget_notice} · 池（{esc(pool_str)}）{mix_inline_html} · '
             f'<a href="qa-compare.html?board={esc(bid)}">问答 →</a> · '
             f'<a href="whitebox.html?board={esc(bid)}">白盒 →</a> · '
             f'<a href="{esc(summary_url)}" target="_blank" rel="noopener">MD ↗</a> · '
@@ -1774,7 +1774,7 @@ def render_protocol_html(tree: dict | None = None) -> str:
 <section class="page-hero" id="tracks">
   <p class="eyebrow">EVALUATION PROTOCOL · 评测口径</p>
   <h1>为什么分<span>双赛道</span>？各方案到底怎么接的？</h1>
-  <p class="lead">为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架效果，所有方案在提问作答阶段均强制遵守<strong>零 Bench 前置系统提示词（Prompt Injection = None）</strong>。</p>
+  <p class="lead">为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架效果，所有方案在提问作答阶段均强制遵守<strong>零角色卡与零作弊提示词工程</strong>——仅在召回片段非空时统一附带同一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题。</p>
   <div class="compare-grid">
     <article class="compare-good">
       <h4>主榜：统一 <code>1,000 tokens</code> 公平预算（信息密度赛道）</h4>

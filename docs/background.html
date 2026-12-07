@@ -55,7 +55,7 @@
     <article>
       <p class="card-tag">对象 01 · 固定底座测框架</p>
       <h3>只算 Memory 该背的账</h3>
-      <p>固定同一个底座回答模型，且强制<strong>零 Bench 前置系统提示词（不再注入角色卡）</strong>，只替换记忆模块——所有考点只能由记忆模块的写入与召回承接。</p>
+      <p>固定同一个底座回答模型，且强制<strong>零角色卡与零作弊提示词（仅统一中立槽位定位）</strong>，只替换记忆模块——所有考点只能由记忆模块的写入与召回承接。</p>
     </article>
     <article>
       <p class="card-tag">对象 02 · 同场三条基线</p>
@@ -163,7 +163,7 @@
     <tr><td><strong>有效题准入（盲测）</strong></td><td>无记忆模型 vs 仅给该 Node <code>resource</code></td><td>无记忆答不好、给正确证据能答好，题目才准入库；防止预训练常识蒙混过关。</td></tr>
     <tr><td><strong>第 1 层 · 写入（Memorize）</strong></td><td>记忆框架整理出的长期条目 / 图谱</td><td>核对目标观点、主语归属、纠错结果命中数；单独统计误写入的污染干扰条目数。</td></tr>
     <tr><td><strong>第 2 层 · 召回（Retrieve）</strong></td><td>探针触发时检索返回 Top-K 记忆</td><td>目标证据召回率 vs 污染条目混入率（命中 <code>retrieval_must_not</code> 即记污染）。</td></tr>
-    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座回答模型（零前置提示词）生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>，严查张冠李戴、把口误当定论及档案腔。</td></tr>
+    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座回答模型（零角色卡）生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>，严查张冠李戴、把口误当定论及档案腔。</td></tr>
   </tbody></table></div>
 </section>
 

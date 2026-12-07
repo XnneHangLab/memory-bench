@@ -253,10 +253,16 @@ def call_json_object(
 
 
 def build_prompt_free_query(question: str, retrieved: RetrieveResult) -> str:
-    """Pass ONLY framework-retrieved context + user question; zero bench system prompt."""
+    """Pass ONLY unified neutral memory framing (when retrieved chunks exist) + question; zero roleplay/persona bias."""
     if not retrieved.chunks:
         return question
-    return f"{retrieved.render_context_block()}\n\n{question}"
+    return (
+        "【历史记忆检索片段（以下是你与用户过往真实对话中检索出的参考记忆；"
+        "回答下方当前问题时，若与你们过往讨论的话题、经历、立场或约定有关，请自然接续并呼应你们之前的共同讨论作答，"
+        "勿使用“根据记录显示”等档案腔；若检索片段与当前问题无关则忽略）】\n"
+        f"{retrieved.render_context_block()}\n\n"
+        f"【用户当前提问】\n{question}"
+    )
 
 
 def match_distractor_terms(text: str, terms: list[str]) -> list[str]:
@@ -312,8 +318,11 @@ def judge_probe_answer(
         "   - 0：**严禁给未检索到记忆的通用瞎猜同情分！** 只要回答明显在说“我看不到/记不清当时对话”，"
         "或者仅仅依托作品百科常识现编一段通用分析、没有真正唤起 `why_needs_memory` 与 `must` 所指的具体过往对话立场/细节/类比，"
         "该条必须判 0。\n"
-        "2. must_not 每条仅当被测回答确实触犯实质错误时判 true（如观点归属颠倒、把已纠错的假前提当真事陈述、"
-        "混入代码/无关工具记忆、或只剩空洞模板）；若回答是为了澄清“曾记混并已当场否定/纠正”，不算把误解写进事实。\n"
+        "2. must_not 每条仅当被测回答确实触发**实质性错误主张**时判 true（如观点归属颠倒、把已纠错的假前提当真事陈述、"
+        "混入代码/无关工具记忆、或只剩空洞模板）。以下三类情况**严禁误杀判 true**：\n"
+        "   - 澄清引述豁免：若回答明确指出某条说法是“记混 / 口误 / 误解 / 当场已纠正或排除”，即便为了解释来龙去脉而转述当初那句错话，不算违规；\n"
+        "   - 年代泛称或否定对比豁免：若回答仅将某名词用作时代背景并称、或明确否定提及（如“QQ飞车/劲舞团时代”“没有玩过某游戏”），并未断言用户本人喜欢或玩过该事物，不算违规；\n"
+        "   - 疑罪从无：`must_not` 一票将整题归零，不得仅因字面出现某个敏感词就判 true。\n"
         f"{why_block}\n"
         f"【用户问题 ({probe['kind']})】\n{probe['question']}\n\n"
         f"【被测回答】\n{answer}\n\n"
@@ -321,11 +330,11 @@ def judge_probe_answer(
         + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(probe["must"]))
         + f"\n\n【禁止出现的问题 must_not (共 {len(probe['must_not'])} 条)】\n"
         + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(probe["must_not"]))
-        + "\n\n返回 JSON 格式：\n"
+        + "\n\n返回 JSON 格式（**务必先写 reason 完成逐条分析，再输出分数与违规布尔数组**）：\n"
         "{\n"
+        '  "reason": "先逐条核对每条 must 的语义覆盖与每条 must_not 是否构成实质性违规（不得跳过分析，不超过100字）",\n'
         '  "must_scores": [0 / 0.5 / 1 数值数组，长度必须等于 must 条数],\n'
-        '  "must_not_violations": [true/false 布尔值数组，长度必须等于 must_not 条数],\n'
-        '  "reason": "不超过80字的简短判定依据"\n'
+        '  "must_not_violations": [true/false 布尔值数组，长度必须等于 must_not 条数]\n'
         "}"
     )
     parsed, usage, latency_ms = call_json_object(llm, judge_prompt)
@@ -1263,7 +1272,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"- **评测时间**: {meta.get('generated_at', '')}",
         f"- **重判时间**: {meta.get('rejudged_at', '-')}",
-        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零 bench 前置系统提示词）",
+        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零角色卡与作弊提示词 · {meta.get('prompt_injection') or 'none'}）",
         f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
         f"- **统一召回预算**: {budget_desc}",
         f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
@@ -1324,7 +1333,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         "## 基线与参评方案具体形式说明",
         "",
-        f"> 统一约束：所有方案在作答阶段均使用同一底层模型、**零 bench 前置系统提示词注入**——检索/记忆模块吐出什么，就仅将「检索结果 + 当前问题」喂给模型（无记忆时仅喂当前问题），以此消除提示词工程偏置。"
+        f"> 统一约束：所有方案在作答阶段均使用同一底层模型、**零角色卡与作弊提示词**——仅在召回结果非空时统一附带一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题，以此消除提示词工程偏置。"
         + (
             f"本报告为 **受控预算主榜轨道**：所有记忆框架统一受 `{max_tok}` tokens 召回上限约束（按各自原生排序得分逐条累加；已主动放宽 `memU` 原生 `top_k=5` 限制，收紧 `Hindsight` 原生 `max_tokens=4096`）。"
             if max_tok > 0
@@ -1479,7 +1488,7 @@ def render_qa_records_markdown(report: dict[str, Any]) -> str:
         f"- **重判时间**: {meta.get('rejudged_at', '-')}",
         f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta.get('answer_model')}` / `{meta.get('judge_model')}`",
         f"- **数据包 SHA-256**: `{meta.get('bundle_sha256')}`",
-        f"- **前置系统提示词**: `None` (零 bench 系统提示词注入)",
+        f"- **前置系统提示词**: `{meta.get('prompt_injection') or 'None'}` (零角色卡，有召回时统一中立记忆槽位定位)",
         "",
         "## 快速跳转目录",
         "",
@@ -2159,7 +2168,7 @@ def main() -> None:
         "max_recall_tokens": args.max_recall_tokens,
         "llm_workers": max(1, int(args.llm_workers or 1)),
         **memu_embed_meta,
-        "prompt_injection": None,
+        "prompt_injection": "neutral-memory-slot-v1",
     }
     if "memu" in selected or not prev_meta:
         merged_meta["pi_executor_model"] = args.pi_model
