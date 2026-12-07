@@ -1,0 +1,36 @@
+{
+  "id": "lofi-girl-nujabes-origins",
+  "topic": "music",
+  "title": "Lofi Girl 频道更名沿革与 Nujabes 的风格定位",
+  "keywords": [
+    "ChilledCow",
+    "Jade",
+    "Nujabes",
+    "Jun Seba",
+    "Samurai Champloo"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "factual-qa verification (Wikipedia summary, 2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "网上常提到的“Lofi Girl”最早是不是叫别的名字？那个一直在窗边写作业的动画女生有官方名字吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "是的，它最早并不叫这个名字。\n\n- **频道与厂牌沿革**：它最初在 **2017 年**以 **ChilledCow** 的名字成立（总部位于法国），直到 **2021 年**才正式更名为现在的 **Lofi Girl**，一边做 24/7 不间断学习向 Lo-Fi Hip-Hop 直播，一边作为独立音乐厂牌发行曲目。\n- **角色名字**：画面里那个戴着耳机、在卧室窗边看书学习（旁边窗台趴着一只猫）的动画女孩，官方设定的名字叫 **Jade**。"
+        },
+        {
+          "role": "user",
+          "content": "聊 Lo-Fi Hip-Hop 时总绕不开日本音乐人 Nujabes，他的本名和代表风格一般怎么概括？"
+        },
+        {
+          "role": "assistant",
+          "content": "**Nujabes**（本名 **Jun Seba / 瀬葉淳**，艺名是把自己名字倒拼而来）是日本标志性的音乐制作人。\n\n音乐史上通常这样概括他的风格：他擅长把 **嘻哈（hip-hop）、灵魂乐（soul）和爵士乐（jazz）** 的采样融进富于氛围感的纯器乐编排里，并结合 trip hop、breakbeat、downtempo 与 ambient 元素。很多非日音圈听众最早接触他的作品，是通过渡边信一郎执导、Manglobe 制作的动画 **《混沌武士》（Samurai Champloo，2004–2005 年播出）** 的原声配乐。"
+        }
+      ]
+    }
+  ]
+}

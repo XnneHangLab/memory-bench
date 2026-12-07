@@ -1,0 +1,28 @@
+{
+  "id": "chill-with-you-spirit-city-dev",
+  "topic": "music",
+  "title": "《Chill with You》与《Spirit City》的开发商及发售时间",
+  "keywords": [
+    "Nestopi",
+    "Mooncube Games",
+    "2025年11月16日",
+    "2024年4月8日",
+    "收集精灵"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "factual-qa verification (Steam store metadata, 1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Steam 上那两款结合番茄钟和 Lo-Fi 音乐的游戏——《放松时光：与你共享 Lo-Fi 故事》（Chill with You）和《Spirit City: Lofi Sessions》，分别是哪家团队做的，各在什么时候发售？"
+        },
+        {
+          "role": "assistant",
+          "content": "这两款都是把专注工具和 Lo-Fi 声景结合在一起的桌面陪伴类软件/游戏，但开发团队和主打玩法不太一样：\n\n1. **《Spirit City: Lofi Sessions》**\n   - **开发与发行**：Mooncube Games。\n   - **发售日期**：**2024 年 4 月 8 日**在 Steam 上线。\n   - **玩法特点**：偏虚拟空间与陪伴感——你可以自定义房间、角色外观，搭配 Lo-Fi 音乐与环境白噪音，并通过专注进度收集隐藏在房间里的各种“精灵（Spirits）”，后来还和 Lofi Girl 做过官方联动。\n\n2. **《放松时光：与你共享 Lo-Fi 故事》（Chill with You : Lo-Fi Story）**\n   - **开发与发行**：日本独立团队 **Nestopi Inc.**。\n   - **发售日期**：**2025 年 11 月 16 日**在 Steam 上线。\n   - **玩法特点**：把番茄钟、待办清单、备忘录、可自定义 Lo-Fi 与环境音放进“和女主角聪音共处自习室视频共作”的互动框架里，带有轻度视觉小说剧情体验。\n\n简而言之：《Spirit City》上市更早（2024 年 4 月，Mooncube Games，收集精灵 + 布置房间）；《放松时光》是 2025 年 11 月由 Nestopi 推出的角色共作向作品。"
+        }
+      ]
+    }
+  ]
+}
