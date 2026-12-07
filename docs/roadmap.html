@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 推进路线图（Roadmap）：三 Topic 统一混排、1:3 节点比与 Epoch 增量架构已就绪，即将产出 Epoch 0 (v0.4) 干净基线。">
+  <meta name="description" content="Companion Memory · 推进路线图（Roadmap）：三 Topic 统一混排、1:3 节点比与 Epoch 增量架构上线，已完成 Epoch 0 (v0.4) 基线与 Epoch 1 (v0.5) 增量发榜。">
   <title>Companion Memory · Roadmap：推进路线图</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -24,7 +24,7 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.4 · 路线图</span>
+    <span class="badge">v0.5 · 路线图</span>
   </div>
 </header>
 <div class="layout">
@@ -43,26 +43,35 @@
 
 <section class="page-hero" id="overview">
   <p class="eyebrow">ROADMAP · 推进路线图</p>
-  <h1>项目进度：<span>Epoch 0 (v0.4) 已发榜</span>，接下来增量扩题与 CrossEncoder 精排</h1>
-  <p class="lead">目前已完成三 Topic 矩阵、<strong>Epoch 0（<code>v0.4</code>）开箱默认单一主榜</strong>、8 线程并发与严格 <code>1:3</code> 节点混排 + Append-only <code>Epoch</code> 快照底座；接下来以零重跑成本按 Epoch 增量追加深度语料。</p>
+  <h1>项目进度：<span>Epoch 1 (v0.5) 已发榜</span>，分 Epoch 透明演进测试场域</h1>
+  <p class="lead">目前已完成 <strong>Epoch 0（<code>v0.4</code> · 三域干净基线）</strong> 与 <strong>Epoch 1（<code>v0.5</code> · +Music 心流声景与跨会话分化）</strong> 增量发榜：各记忆框架复用 <code>Epoch 0</code> 快照零重跑追加 4 场新会话并全量重评 44 题；下一代 <code>Epoch 2</code> 将专攻“单场混杂长会话内去芜存菁”。</p>
 
   <div class="cards">
     <article>
-      <p class="card-tag">已完成 · Phase 0–3</p>
-      <h3>三 Topic 题库、四大真框架与并发提速</h3>
-      <p>上线 <code>StoryTalk / Coding / Music</code> 三域矩阵与 <code>memU / Hindsight / Mem0 / LCM-X</code> 本地无 Docker 实测；打通每框架 8 线程并发作答裁判。</p>
+      <p class="card-tag">已归档 · Epoch 0（v0.4）</p>
+      <h3>三域干净基线与 1:3 底座</h3>
+      <p>达成严格 <strong><code>11 : 33</code>（44 场 / 39 题）</strong>，确立“开箱默认单主榜 + 实测召回 Token 账单 + 三维含水量”规范并冻结 Epoch 0 快照。</p>
     </article>
     <article>
-      <p class="card-tag">已完成 · Epoch 0（v0.4）</p>
-      <h3>1:3 Mix、单一默认主榜与 Epoch 底座</h3>
-      <p>达成严格 <strong><code>11 : 33</code>（1:3 节点比）</strong>，公开三维含水量与 <code>N_in_topic / N_global</code>，收拢为“开箱默认单主榜 + 实测 Token 账单”并冻结 Epoch 0 增量快照。</p>
+      <p class="card-tag">已完成 · Epoch 1（v0.5）</p>
+      <h3>+Music 心流声景与场景分化</h3>
+      <p>追加 <code>Lo-Fi / ADHD</code> 长谈与 3 条近义百科（<strong><code>12 : 36</code> · 48 场 / 44 题</strong>），破除 <code>Music</code> 100 分天花板，同时让 <code>full-history</code> 跌至 <code>84.1</code>。</p>
     </article>
     <article>
-      <p class="card-tag">下一步 · Epoch 1+ &amp; Phase 4</p>
-      <h3>增量长文语料、精排对比与锐评</h3>
-      <p>基于 Epoch 0 快照增量追加深度文本（如《巴黎评论》文学对谈原文）作 Epoch 1+，最后推进锐评系列与 <code>v1.0</code> 冻结。</p>
+      <p class="card-tag">下一步 · Epoch 2（v0.6）</p>
+      <h3>+单场混杂长会话提纯</h3>
+      <p>保留未预先洗干净的真实混合长会话（高废话/报错栈/跑题掺杂 20% 核心决策），补齐“单场内去芜存菁”评测盲区。</p>
     </article>
   </div>
+
+  <div class="table-wrap" style="margin-top:14px;"><table>
+    <thead><tr><th scope="col">Epoch</th><th scope="col">对应榜单</th><th scope="col">新增场域与核心考验</th><th scope="col">累计规模与状态</th></tr></thead>
+    <tbody>
+      <tr><th><code>Epoch 0</code></th><td><a href="leaderboard.html?board=v0.4-multi-topic"><code>v0.4</code></a></td><td><strong>三域干净基线</strong>：StoryTalk + Coding + Music 锚点，验证跨主题混排下显隐唤醒与防串台</td><td>44 场（11R / 33N · 39 题） · 已归档</td></tr>
+      <tr><th><code>Epoch 1</code></th><td><a href="leaderboard.html?board=v0.5-multi-topic"><code>v0.5</code></a></td><td><strong>+Music 心流声景与跨会话分化</strong>：平时听许嵩怀旧 vs 写代码禁听周杰伦/许嵩，破除 Music 100 分同分上限</td><td>48 场（12R / 36N · 44 题） · <strong>当前主榜</strong></td></tr>
+      <tr><th><code>Epoch 2</code></th><td><code>v0.6</code>（规划）</td><td><strong>+单场混杂长会话提纯</strong>：同一 session 内 80% 废话/工具排错栈掺杂 20% 真金决策，考验场内抽取能力</td><td>待扩充 · 规划中</td></tr>
+    </tbody>
+  </table></div>
 </section>
 
 <section id="phases">
@@ -113,19 +122,26 @@
       <p class="tags"><span>v0.4 发布</span><span>开箱默认主榜</span><span>Token 账单直出</span><span>Epoch 0 冻结</span></p>
     </li>
 
+    <li class="tl-check">
+      <p class="tl-day">Phase 3.7 · 已完成（Epoch 1 · v0.5）</p>
+      <h3>Epoch 1 增量发榜与 Epoch 场域透明度上线</h3>
+      <p>新增真实豆包语音长聊 <code>lofi-adhd-flow-companionship</code> 与 3 条 <code>Music no-rubrics</code>（保持 <code>12:36 = 1:3.00</code>），沿用 Epoch 0 快照增量入库并重评全部 44 题，打通跑分榜/题库/路线图的 Epoch 场域透明展示。</p>
+      <p class="tags"><span>v0.5 发布</span><span>Epoch 1 增量</span><span>Music 区分度</span><span>场域透明度</span></p>
+    </li>
+
     <li class="tl-event">
       <span class="tl-day">Phase 4 · 规划中</span>
-      <strong>锐评系列视频与 v1.0 冻结</strong>：结合实测踩坑与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频（在拆解中吸收各家出题思路），并冻结 <code>v1.0</code> 数据集、评分器与公开 Leaderboard。
+      <strong>Epoch 2 单场混杂提纯、锐评系列与 v1.0 冻结</strong>：先补齐“单场内高废话/报错栈掺杂真金决策”的 Epoch 2 样本与 CrossEncoder 精排对照，再结合主流 Bench 拆解发布“Memory Bench 锐评系列”视频并冻结 <code>v1.0</code>。
     </li>
   </ol>
 </section>
 
 <section id="next">
   <p class="eyebrow">02 / NEXT ACTIONABLE CHECKLIST</p>
-  <h2>下一阶段具体推进清单（Epoch 1+ 演进）</h2>
+  <h2>下一阶段具体推进清单（Epoch 2+ 演进）</h2>
   <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在需要做</th><th scope="col">验收标准</th></tr></thead><tbody>
-    <tr><td><strong>1. 以 Epoch 1+ 增量追加深度语料</strong></td><td>依靠增量快照直接在 <code>Epoch 0</code> 持久化库后追加（如《巴黎评论》深度对谈原文隐性理解题，以及给 <code>Music</code> 加长浅聊压低高分水分），不必推翻重跑。</td><td>新语料标为 <code>epoch=1</code> 接入 <code>--epoch-mode incremental</code>，旧库哈希校验零出错、增量成本可控。</td></tr>
-    <tr><td><strong>2. 补测 <code>Hindsight</code> CrossEncoder 精排对照</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排；补一组轻量 ONNX / API CrossEncoder 即可独立重跑对比 <code>N</code> 降幅。</td><td>利用单库隔离验证（仅标记 <code>hindsight</code> dirty 重跑）对比 <code>rrf</code> 与 <code>CrossEncoder</code>。</td></tr>
+    <tr><td><strong>1. 以 Epoch 2 追加“单场混杂上下文”语料</strong></td><td>当前各场对话相对干净，尚未充分考验“同一 session 里 80% 跑题闲聊/无效排错噪声、仅 20% 核心决策”下的场内提纯能力。</td><td>从真实 Pi 会话与原始豆包记录保留高噪片段标为 <code>epoch=2</code>（维持 <code>1:3</code>），检验框架去芜存菁与 <code>N1</code> 过滤能力。</td></tr>
+    <tr><td><strong>2. 补测 <code>Hindsight</code> CrossEncoder 精排对照与 <code>memU</code> 提示词调优</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排，且 <code>memU Direct</code> 在写作分块粒度上仍有优化空间。</td><td>利用单库隔离（仅标记目标库 dirty 重跑）对比优化前后 <code>P / N</code> 变化。</td></tr>
   </tbody></table></div>
 </section>
 
@@ -134,7 +150,7 @@
   <a href="references.html">继续看 Bench 参考 →</a>
 </div>
 
-<footer>Companion Memory · Roadmap（三 Topic · Epoch 0 就绪） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · Roadmap（三 Topic · Epoch 1 已发榜） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>

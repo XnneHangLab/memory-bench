@@ -34,9 +34,10 @@
 - [x] 首版 **`v0.3` 统一多 Topic 矩阵双赛道榜单** 已上线（`bench/results/v0.3/` & `bench/results/v0.3-default/`，覆盖 StoryTalk + Coding + Music 共 35 场 / 39 题）；接下来继续扩充 `music/no-rubrics/`、`coding/rubrics/` 与更多原创高混淆样本
 - [x] 评测流水线 **方案 A（同方案内串行本地 `retrieve` + 并发云端 `answer/judge`）** 已上线；后续扩容的跨框架并行写入 **方案 B** 见 [CONCURRENCY.md](CONCURRENCY.md)
 
-### Phase 3.5 · v0.3+ 原创题库持续扩容（下一步重点）
-- [ ] 扩充原创高质量 `rubrics/` 与同实体混淆型 `no-rubrics/` 样本，打破当前 33 场小规模下高 `top_k` 易逼近 `oracle` 的上限瓶颈
-- [ ] 在 `coding` 扩充到位后输出更厚实的 `StoryTalk + Coding` 敏锐度矩阵榜单（无需各自重拷贝 `memorize`）
+### Phase 3.5 · 严格 1:3 混排、Epoch 增量发榜与单场提纯演进（进行中）
+- [x] **Epoch 0（`v0.4`）三域干净基线**：达成 `11R : 33N`（44 场 / 39 题）严格 `1:3.00` 混排，收拢开箱默认单一主榜、实测 Token 账单与三维含水量，冻结 Epoch 0 持久化快照
+- [x] **Epoch 1（`v0.5`）+Music 心流声景与跨会话分化**：增量追加 `lofi-adhd-flow-companionship` 与 3 条 `Music no-rubrics`（`12R : 36N` · 48 场 / 44 题），破除 `Music` 100 分同分上限并在网页看板/题库/路线图透明展示各 Epoch 分工
+- [ ] **Epoch 2（`v0.6`）+单场混杂长会话提纯**：保留真实会话内 80% 废话/报错栈/跑题掺杂 20% 真金决策的高噪单场样本，考验场内抽取与 `N1` 过滤能力
 
 ### Phase 4 · 锐评系列视频与 v1.0 冻结
 - [ ] 结合双赛道实测经验与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频

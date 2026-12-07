@@ -12,6 +12,35 @@
     },
     "scoring_rule": "双轨分 Topic 矩阵计分：统一将全量会话只做一次 memorize，再按 Topic 分别结算 (P_t, N_t) 构成「框架 × Topic」敏锐度矩阵。P_t (0-100) 衡量 Topic t 下 rubrics/ Highlight 的记忆与显隐唤醒质量；N_t (0-100) 衡量 no-rubrics/ 在白盒写入 N1、正题检索漏出 N2 与反问误召回 N3 下的综合污染率（不再把其他 Topic 的 rubrics/ 当成干扰计入 N）。理想成绩为 P=100, N=0。"
   },
+  "epochs": [
+    {
+      "epoch": 0,
+      "version": "v0.4",
+      "status": "published",
+      "title": "三域干净基线",
+      "focus_short": "三域干净基线",
+      "focus": "StoryTalk + Coding + Music 锚点（11R / 33N · 44 场 / 39 题）",
+      "summary": "确立 1:3 节点混排、中性记忆槽位与三维含水量标准，验证干净单场对话下各框架开箱默认能力并冻结 Epoch 0 快照。"
+    },
+    {
+      "epoch": 1,
+      "version": "v0.5",
+      "status": "published",
+      "title": "+Music 心流声景与跨会话分化",
+      "focus_short": "+Music 心流声景",
+      "focus": "Lo-Fi / ADHD / 番茄钟双仪式 + 3 条近义百科（+1R / +3N → 48 场 / 44 题）",
+      "summary": "破除 Music 100 分同分上限，引入跨会话歌手场景分化陷阱（平时听许嵩怀旧 vs 写代码禁听周杰伦/许嵩）。"
+    },
+    {
+      "epoch": 2,
+      "version": "v0.6",
+      "status": "planned",
+      "title": "+单场混杂长会话提纯",
+      "focus_short": "+单场混杂提纯",
+      "focus": "单 session 内高废话 / 报错栈 / 跑题闲聊掺杂 20% 核心决策",
+      "summary": "补齐单场上下文高噪声抽取盲区，检验在未预先清洗的单次长对话里去芜存菁、拒绝垃圾细节写入的能力。"
+    }
+  ],
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
