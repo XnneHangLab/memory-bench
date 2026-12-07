@@ -137,6 +137,14 @@ footer { padding: 32px 0; color: var(--muted); font-size: .85rem; }
 }
 :root[data-theme="dark"] .primary:hover { background: #4658b4; }
 #theme-toggle[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); }
+.ver-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 20px; }
+.ver-switcher-label { font-size: .88rem; font-weight: 600; color: var(--muted); }
+.ver-select {
+  appearance: auto; background: var(--soft); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; padding: .48rem .9rem; font: inherit; font-size: .9rem; font-weight: 600;
+  cursor: pointer; max-width: 100%;
+}
+.ver-select:hover, .ver-select:focus { border-color: var(--brand); outline: none; }
 .ver-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 22px; }
 .ver-tab { background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: .42rem 1.05rem; font-size: .88rem; font-weight: 600; cursor: pointer; }
 .ver-tab:hover { border-color: var(--brand); color: var(--accent); }

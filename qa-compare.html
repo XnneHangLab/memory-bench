@@ -49,7 +49,7 @@
   <p class="eyebrow">SIDE-BY-SIDE Q&amp;A · 原始问答对照</p>
   <h1>同题多方案原始问答与注入片段对照</h1>
   <p class="lead">顶部可直接切换版本归档；支持按 Topic、显隐性及记忆框架分歧自由筛选，逐题核对召回片段、原始回复与裁判打分依据。</p>
-  <div class="ver-tabs" role="tablist" aria-label="当前主榜"><button type="button" class="ver-tab" role="tab" data-board-target="v0.4-multi-topic" aria-selected="true">v0.4 · 全 Topic 矩阵（开箱默认主榜）</button></div><details class="ver-archive" style="margin:-10px 0 18px;"><summary style="cursor:pointer;font-size:.88rem;color:var(--muted);">展开历史归档版本切换（共 4 组：v0.3 / v0.2 等）</summary><div class="ver-tabs" role="tablist" aria-label="历史归档版本切换" style="margin:10px 0 4px;"><button type="button" class="ver-tab" role="tab" data-board-target="v0.3-multi-topic" aria-selected="false">v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.3-default-multi-topic" aria-selected="false">v0.3 · 全 Topic 矩阵（开箱默认 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.2-storytalk" aria-selected="false">v0.2 · StoryTalk（1000 tok 截断 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.2-default-storytalk" aria-selected="false">v0.2 · StoryTalk（开箱默认 · 历史）</button></div></details>
+  <div class="ver-switcher"><label for="board-select" class="ver-switcher-label">选择榜单版本：</label><select id="board-select" class="ver-select" data-board-select aria-label="切换版本与归档"><option value="v0.4-multi-topic" selected>v0.4 · 全 Topic 矩阵（开箱默认主榜）</option><option value="v0.3-multi-topic">v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）</option><option value="v0.3-default-multi-topic">v0.3 · 全 Topic 矩阵（开箱默认 · 历史）</option><option value="v0.2-storytalk">v0.2 · StoryTalk（1000 tok 截断 · 历史）</option><option value="v0.2-default-storytalk">v0.2 · StoryTalk（开箱默认 · 历史）</option></select></div>
   <div class="filter-bar">
     <div class="filter-group"><button type="button" class="filter-btn" data-topic-filter="all" aria-pressed="true">全部 Topic</button><button type="button" class="filter-btn" data-topic-filter="storytalk" aria-pressed="false">StoryTalk</button><button type="button" class="filter-btn" data-topic-filter="coding" aria-pressed="false">Coding</button><button type="button" class="filter-btn" data-topic-filter="music" aria-pressed="false">Music</button></div>
     <div class="filter-group">
@@ -17403,19 +17403,14 @@ The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的
 </main></div>
 <script>
 (() => {
+  const selects = Array.from(document.querySelectorAll("[data-board-select]"));
   const buttons = Array.from(document.querySelectorAll("[data-board-target]"));
   const panels = Array.from(document.querySelectorAll(".board-panel[data-board]"));
-  if (!buttons.length || !panels.length) return;
+  if (!panels.length || (!selects.length && !buttons.length)) return;
   function selectBoard(id, syncUrl) {
     if (!panels.some(p => p.dataset.board === id)) return;
-    buttons.forEach(btn => {
-      const hit = btn.dataset.boardTarget === id;
-      btn.setAttribute("aria-selected", String(hit));
-      if (hit) {
-        const archive = btn.closest("details.ver-archive");
-        if (archive) archive.open = true;
-      }
-    });
+    selects.forEach(sel => { if (sel.value !== id) sel.value = id; });
+    buttons.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.boardTarget === id)));
     panels.forEach(panel => { panel.hidden = panel.dataset.board !== id; });
     if (syncUrl && history.replaceState) {
       const url = new URL(location.href);
@@ -17423,6 +17418,9 @@ The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
   }
+  selects.forEach(sel => {
+    sel.addEventListener("change", () => selectBoard(sel.value, true));
+  });
   buttons.forEach(btn => {
     btn.addEventListener("click", () => selectBoard(btn.dataset.boardTarget, true));
   });
@@ -17496,6 +17494,9 @@ The user also reads and compares Sanmi Shū (三秋缒), notably 《三日间的
       if (p) p.querySelectorAll(".probe-details").forEach(d => { d.open = false; });
     });
   }
+  document.querySelectorAll("[data-board-select]").forEach(sel => {
+    sel.addEventListener("change", () => setTimeout(applyFilters, 0));
+  });
   document.querySelectorAll("[data-board-target]").forEach(btn => {
     btn.addEventListener("click", () => setTimeout(applyFilters, 0));
   });

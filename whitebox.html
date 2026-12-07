@@ -49,7 +49,7 @@
   <p class="eyebrow">WHITE-BOX &amp; REPRODUCIBILITY · 白盒审计与调度</p>
   <h1>白盒记忆文件、Mix 调度表与复现命令</h1>
   <p class="lead">本页单独收纳各记忆框架真实写入数据库的持久文件原文（用于核对 <code>N1</code> 浅聊误写入审计）、完整 Epoch 确定性时间戳调度表与一键复现命令。</p>
-  <div class="ver-tabs" role="tablist" aria-label="当前主榜"><button type="button" class="ver-tab" role="tab" data-board-target="v0.4-multi-topic" aria-selected="true">v0.4 · 全 Topic 矩阵（开箱默认主榜）</button></div><details class="ver-archive" style="margin:-10px 0 18px;"><summary style="cursor:pointer;font-size:.88rem;color:var(--muted);">展开历史归档版本切换（共 4 组：v0.3 / v0.2 等）</summary><div class="ver-tabs" role="tablist" aria-label="历史归档版本切换" style="margin:10px 0 4px;"><button type="button" class="ver-tab" role="tab" data-board-target="v0.3-multi-topic" aria-selected="false">v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.3-default-multi-topic" aria-selected="false">v0.3 · 全 Topic 矩阵（开箱默认 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.2-storytalk" aria-selected="false">v0.2 · StoryTalk（1000 tok 截断 · 历史）</button><button type="button" class="ver-tab" role="tab" data-board-target="v0.2-default-storytalk" aria-selected="false">v0.2 · StoryTalk（开箱默认 · 历史）</button></div></details>
+  <div class="ver-switcher"><label for="board-select" class="ver-switcher-label">选择榜单版本：</label><select id="board-select" class="ver-select" data-board-select aria-label="切换版本与归档"><option value="v0.4-multi-topic" selected>v0.4 · 全 Topic 矩阵（开箱默认主榜）</option><option value="v0.3-multi-topic">v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）</option><option value="v0.3-default-multi-topic">v0.3 · 全 Topic 矩阵（开箱默认 · 历史）</option><option value="v0.2-storytalk">v0.2 · StoryTalk（1000 tok 截断 · 历史）</option><option value="v0.2-default-storytalk">v0.2 · StoryTalk（开箱默认 · 历史）</option></select></div>
   <div class="board-panel" data-board="v0.4-multi-topic"><p class="context-note"><strong>复现命令：</strong><code>python scripts/eval_storytalk.py --run-dir bench/generated/runs/v0.4_multi --publish-dir bench/results/v0.4</code> · <span class="pill pill-good">1:3 达标</span> 节点 <code>1 : 3.00</code>（轮次 31.4% / Token 19.4%） · Epoch <code><code>e0</code>(44场/<code>ec52297d</code>)</code></p><details style="margin:12px 0;"><summary><strong><code>memu</code></strong> 白盒持久化文件：共 24 份（误写入 32 条 <code>no-rubrics/</code>，白盒噪音 <code>N1=97.0</code>）</summary><p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>24 份记忆几乎全部由具体文学/编码浅层问答写成，32 条 no-rubrics 均有对应条目被误写为长期记忆；两条高质量 coding rubrics 均已被捕获。</p><div class="wb-list"><div class="wb-item"><strong><code>memory/akutagawa-rashomon-and-bamboo-grove-discussion</code></strong><p style="margin:4px 0;color:var(--muted);">用户对芥川龙之介《罗生门》《竹林中》与黑泽明电影“罗生门效应”的文学讨论兴趣</p><details><summary>查看写入正文（227 字符）</summary><pre># 芥川龙之介《罗生门》与《竹林中》的讨论
 
 - 用户关注“各说各话”的《罗生门》其实源自芥川龙之介短篇《竹林中》（也译《竹林里》）而非《罗生门》这一辨析，并会主动求证真伪。
@@ -7063,19 +7063,14 @@ Keep the answer concise and in the user&#x27;s language, which is Chinese for th
 </main></div>
 <script>
 (() => {
+  const selects = Array.from(document.querySelectorAll("[data-board-select]"));
   const buttons = Array.from(document.querySelectorAll("[data-board-target]"));
   const panels = Array.from(document.querySelectorAll(".board-panel[data-board]"));
-  if (!buttons.length || !panels.length) return;
+  if (!panels.length || (!selects.length && !buttons.length)) return;
   function selectBoard(id, syncUrl) {
     if (!panels.some(p => p.dataset.board === id)) return;
-    buttons.forEach(btn => {
-      const hit = btn.dataset.boardTarget === id;
-      btn.setAttribute("aria-selected", String(hit));
-      if (hit) {
-        const archive = btn.closest("details.ver-archive");
-        if (archive) archive.open = true;
-      }
-    });
+    selects.forEach(sel => { if (sel.value !== id) sel.value = id; });
+    buttons.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.boardTarget === id)));
     panels.forEach(panel => { panel.hidden = panel.dataset.board !== id; });
     if (syncUrl && history.replaceState) {
       const url = new URL(location.href);
@@ -7083,6 +7078,9 @@ Keep the answer concise and in the user&#x27;s language, which is Chinese for th
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
   }
+  selects.forEach(sel => {
+    sel.addEventListener("change", () => selectBoard(sel.value, true));
+  });
   buttons.forEach(btn => {
     btn.addEventListener("click", () => selectBoard(btn.dataset.boardTarget, true));
   });
