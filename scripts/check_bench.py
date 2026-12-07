@@ -1209,45 +1209,28 @@ def _board_q_toks(results: list[dict]) -> list[int] | None:
 def _render_board_tabs(boards: list[dict]) -> str:
     if not boards:
         return ""
-    primary = boards[0]
-    primary_btn = (
-        f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(primary["board_id"])}" '
-        f'aria-selected="true">{esc(primary["label"])}</button>'
-    )
-    if len(boards) == 1:
-        return '<div class="ver-tabs" role="tablist" aria-label="当前主榜">' + primary_btn + "</div>"
-
-    archived_btns = "".join(
-        f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(b["board_id"])}" '
-        f'aria-selected="false">{esc(b["label"])}</button>'
-        for b in boards[1:]
+    opts = "".join(
+        f'<option value="{esc(b["board_id"])}"{(" selected" if b_idx == 0 else "")}>{esc(b["label"])}</option>'
+        for b_idx, b in enumerate(boards)
     )
     return (
-        '<div class="ver-tabs" role="tablist" aria-label="当前主榜">'
-        f"{primary_btn}"
+        '<div class="ver-switcher">'
+        '<label for="board-select" class="ver-switcher-label">选择榜单版本：</label>'
+        f'<select id="board-select" class="ver-select" data-board-select aria-label="切换版本与归档">{opts}</select>'
         "</div>"
-        f'<details class="ver-archive" style="margin:-10px 0 18px;">'
-        f'<summary style="cursor:pointer;font-size:.88rem;color:var(--muted);">展开历史归档版本切换（共 {len(boards) - 1} 组：v0.3 / v0.2 等）</summary>'
-        f'<div class="ver-tabs" role="tablist" aria-label="历史归档版本切换" style="margin:10px 0 4px;">{archived_btns}</div>'
-        "</details>"
     )
 
 
 _BOARD_SWITCH_JS = """<script>
 (() => {
+  const selects = Array.from(document.querySelectorAll("[data-board-select]"));
   const buttons = Array.from(document.querySelectorAll("[data-board-target]"));
   const panels = Array.from(document.querySelectorAll(".board-panel[data-board]"));
-  if (!buttons.length || !panels.length) return;
+  if (!panels.length || (!selects.length && !buttons.length)) return;
   function selectBoard(id, syncUrl) {
     if (!panels.some(p => p.dataset.board === id)) return;
-    buttons.forEach(btn => {
-      const hit = btn.dataset.boardTarget === id;
-      btn.setAttribute("aria-selected", String(hit));
-      if (hit) {
-        const archive = btn.closest("details.ver-archive");
-        if (archive) archive.open = true;
-      }
-    });
+    selects.forEach(sel => { if (sel.value !== id) sel.value = id; });
+    buttons.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.boardTarget === id)));
     panels.forEach(panel => { panel.hidden = panel.dataset.board !== id; });
     if (syncUrl && history.replaceState) {
       const url = new URL(location.href);
@@ -1255,6 +1238,9 @@ _BOARD_SWITCH_JS = """<script>
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
   }
+  selects.forEach(sel => {
+    sel.addEventListener("change", () => selectBoard(sel.value, true));
+  });
   buttons.forEach(btn => {
     btn.addEventListener("click", () => selectBoard(btn.dataset.boardTarget, true));
   });
@@ -2084,6 +2070,9 @@ def render_qa_compare_html(boards: list[dict]) -> str:
       if (p) p.querySelectorAll(".probe-details").forEach(d => { d.open = false; });
     });
   }
+  document.querySelectorAll("[data-board-select]").forEach(sel => {
+    sel.addEventListener("change", () => setTimeout(applyFilters, 0));
+  });
   document.querySelectorAll("[data-board-target]").forEach(btn => {
     btn.addEventListener("click", () => setTimeout(applyFilters, 0));
   });
