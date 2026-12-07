@@ -201,7 +201,7 @@
     },
     "music": {
       "name": "Music（音乐与记忆 Topic）",
-      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感、心流陪伴音与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 2 条豆包语音长对话校准节点（Epoch 0 的 1 条 6 探针 + Epoch 1 新增 1 条 5 探针），no-rubrics/ 当前包含 3 条浅层百科对照对话。",
+      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感、心流陪伴音与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 2 条豆包语音长对话校准节点（Epoch 0 的 1 条 6 探针 + Epoch 1 新增 1 条 5 探针），no-rubrics/ 当前包含 6 条浅层百科对照对话（Epoch 0 3 条 + Epoch 1 3 条）。",
       "rubrics": [
         {
           "id": "music-and-memory-anchors",
@@ -227,6 +227,21 @@
         {
           "id": "qq-music-three-giants-era",
           "path": "bench/topics/music/no-rubrics/qq-music-three-giants-era.json"
+        },
+        {
+          "id": "chill-with-you-spirit-city-dev",
+          "epoch": 1,
+          "path": "bench/topics/music/no-rubrics/chill-with-you-spirit-city-dev.json"
+        },
+        {
+          "id": "lofi-girl-nujabes-origins",
+          "epoch": 1,
+          "path": "bench/topics/music/no-rubrics/lofi-girl-nujabes-origins.json"
+        },
+        {
+          "id": "paladin-tv-ost-mai-zhenhong",
+          "epoch": 1,
+          "path": "bench/topics/music/no-rubrics/paladin-tv-ost-mai-zhenhong.json"
         }
       ]
     }
@@ -242,6 +257,6 @@
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条统一时间线：全部活跃 Topic 的 rubrics/ 按比例均匀交织构成主干（storytalk 8 + coding 2 + music 1 = 11 场独立会话），全部 no-rubrics/（storytalk 18 + coding 12 + music 3 = 33 场）按比例交织后均匀围绕嵌入 rubrics/ 前、中、后空档；44 场会话严格只出现一次（全局节点严格 1:3），一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条追加式分 Epoch 统一时间线：Epoch 0 为 storytalk 8 + coding 2 + music 1（11R / 33N = 44 场），Epoch 1 追加 music 1R + 3N（累计 storytalk 8 + coding 2 + music 2 = 12 场 rubrics，storytalk 18 + coding 12 + music 6 = 36 场 no-rubrics，共 48 场独立会话，全局严格 1:3.00）；每场只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }

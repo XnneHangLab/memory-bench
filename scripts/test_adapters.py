@@ -668,6 +668,9 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
         snap_target = ep.SnapshotTarget(kind="dir", live_path=live_db)
         fp_v1 = ep.adapter_config_fingerprint("mem0", {"embed_model": "bge-m3", "llm_model": "deepseek-flash"})
 
+        mt_ep0 = ep.slice_bundle_to_epoch(mt, 0)
+        ep0_sessions_count = len(mt_ep0["sessions"])
+
         # Epoch 0 fresh build + snapshot
         plan0 = mgr.plan_adapter(
             "mem0",
@@ -677,7 +680,7 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
             config_fingerprint=fp_v1,
             target=snap_target,
         )
-        assert plan0.action == "fresh" and plan0.fresh_db is True and len(plan0.delta_sessions) == len(mt["sessions"])
+        assert plan0.action == "fresh" and plan0.fresh_db is True and len(plan0.delta_sessions) == ep0_sessions_count
         live_db.mkdir(parents=True, exist_ok=True)
         (live_db / "epoch0.bin").write_text("v0", encoding="utf-8")
         mgr.record_epoch_success(
@@ -687,7 +690,7 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
             config_fingerprint=fp_v1,
             config_summary={"embed_model": "bge-m3"},
             target=snap_target,
-            memorize_info={"latency_ms": 1234.0, "batches": 44, "sessions_ingested": 44},
+            memorize_info={"latency_ms": 1234.0, "batches": ep0_sessions_count, "sessions_ingested": ep0_sessions_count},
         )
 
         # Same epoch under incremental mode -> reuse
@@ -702,9 +705,9 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
         assert plan_reuse.action == "reuse" and plan_reuse.delta_sessions == []
 
         # Append synthetic Epoch 1 session cleanly on top of Epoch 0
-        mt_e1 = json.loads(json.dumps(mt, ensure_ascii=False))
+        mt_e1 = json.loads(json.dumps(mt_ep0, ensure_ascii=False))
         extra_sess = {
-            "session_index": len(mt["sessions"]) + 1,
+            "session_index": ep0_sessions_count + 1,
             "epoch": 1,
             "simulated_timestamp": "2026-12-01T22:15:00+08:00",
             "topic": "music",
@@ -717,7 +720,7 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
         mt_e1["mix_plan"]["epochs"] = ep.extract_bundle_epochs({"sessions": mt_e1["sessions"], "probes": mt_e1["probes"]})
 
         sliced0 = ep.slice_bundle_to_epoch(mt_e1, 0)
-        assert len(sliced0["sessions"]) == len(mt["sessions"])
+        assert len(sliced0["sessions"]) == ep0_sessions_count
 
         plan_append = mgr.plan_adapter(
             "mem0",
