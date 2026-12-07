@@ -17,11 +17,14 @@ import hashlib
 import inspect
 import json
 import os
+import random
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -63,6 +66,7 @@ DEFAULT_RUN_DIR = ROOT / "bench" / "generated" / "runs" / "multi_topic_v1"
 DEFAULT_PROVIDER = "xnne-new"
 DEFAULT_MODEL = "deepseek-flash"
 DEFAULT_PI_MODEL = f"{DEFAULT_PROVIDER}/{DEFAULT_MODEL}"
+DEFAULT_LLM_WORKERS = max(1, int(os.environ.get("BENCH_LLM_WORKERS", "8")))
 CORRECTION_PROBE_IDS = ("MM-E2", "NWE-E1", "WQ-E1", "SI-E1")
 CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "storytalk": CORRECTION_PROBE_IDS,
@@ -149,9 +153,9 @@ def call_responses_api(
     *,
     instructions: str | None = None,
     timeout: int = 90,
-    retries: int = 3,
+    retries: int = 4,
 ) -> tuple[str, dict[str, Any], float]:
-    """Call OpenAI Responses API sequentially; only sets `instructions` when caller explicitly supplies it."""
+    """Call OpenAI Responses API; thread-safe with jittered backoff for 429/5xx under concurrency."""
     payload: dict[str, Any] = {
         "model": cfg.model,
         "input": prompt_text,
@@ -189,10 +193,21 @@ def call_responses_api(
                 if part.get("type") in ("output_text", "text")
             ]
             return "\n".join(t for t in texts if t).strip(), raw.get("usage", {}), latency_ms
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except urllib.error.HTTPError as exc:
             last_exc = exc
             if attempt < retries:
-                time.sleep(2.0 * attempt)
+                retry_after = 0.0
+                try:
+                    if exc.headers and exc.headers.get("Retry-After"):
+                        retry_after = float(exc.headers["Retry-After"])
+                except (TypeError, ValueError):
+                    retry_after = 0.0
+                base_wait = max(retry_after, 1.5 * attempt) if exc.code in (429, 500, 502, 503, 504) else 1.5 * attempt
+                time.sleep(base_wait + random.uniform(0.2, 0.9))
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(1.5 * attempt + random.uniform(0.2, 0.8))
     raise RuntimeError(f"Responses API failed after {retries} attempts: {last_exc}")
 
 
@@ -660,10 +675,11 @@ def evaluate_adapter(
     *,
     skip_memorize: bool = False,
     max_recall_tokens: int = 1000,
+    llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
     tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
-    header = f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}) ==="
+    header = f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}, llm_workers={llm_workers}) ==="
     if tracker is not None:
         tracker.log(header)
     else:
@@ -678,6 +694,7 @@ def evaluate_adapter(
             nr_keywords,
             skip_memorize=skip_memorize,
             max_recall_tokens=max_recall_tokens,
+            llm_workers=llm_workers,
             preserved_memorize=preserved_memorize,
             tracker=tracker,
         )
@@ -696,6 +713,7 @@ def _evaluate_adapter_impl(
     *,
     skip_memorize: bool = False,
     max_recall_tokens: int = 1000,
+    llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
     tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
@@ -743,11 +761,9 @@ def _evaluate_adapter_impl(
     is_multi = _is_multi_topic_bundle(bundle)
     topics = _bundle_topics(bundle)
 
-    # Layer 2 & P: All active topic probes evaluated in one pass against the same store
-    probe_results: list[dict[str, Any]] = []
+    # Layer 2 & P: Option A split — serial local retrieve (uncontended p50/p95) -> concurrent cloud answer+judge
+    prepared_probes: list[tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], str]] = []
     retrieve_leak_count = 0
-    if tracker is not None:
-        tracker.begin_stage("probes", len(bundle["probes"]), detail=f"{adapter_name} 探针问答")
     for idx, probe in enumerate(bundle["probes"], start=1):
         ptopic = str(probe.get("topic") or bundle.get("target_topic") or "storytalk")
         ret = adapter.retrieve(probe["question"], topic=ptopic, probe=probe)
@@ -763,17 +779,38 @@ def _evaluate_adapter_impl(
             retrieve_leak_count += 1
 
         prompt_text = build_prompt_free_query(probe["question"], ret)
+        prepared_probes.append((idx, probe, ptopic, ret, bmeta, leaked_terms, prompt_text))
+
+    total_probes = len(prepared_probes)
+    eff_workers = max(1, min(int(llm_workers or 1), total_probes or 1))
+    if adapter_name == "full-history" and eff_workers > 4:
+        # Cap giant ~60k-tok prompt bursts to avoid DeepSeek TPM throttling
+        eff_workers = 4
+
+    if tracker is not None:
+        tracker.begin_stage("probes", total_probes, detail=f"{adapter_name} 并发作答×{eff_workers}")
+
+    done_lock = threading.Lock()
+    done_counter = [0]
+
+    def _eval_one_probe_llm(
+        item: tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], str],
+    ) -> dict[str, Any]:
+        idx, probe, ptopic, ret, bmeta, leaked_terms, prompt_text = item
         answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text)
         judgement = judge_probe_answer(llm, probe, answer)
         status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
-        if tracker is not None:
-            tracker.update_stage(idx, detail=f"{probe['id']} {status_tag}")
-        log_fn(
-            f"  [{idx:02d}/{len(bundle['probes'])}] [{ptopic}] {probe['id']} ({probe['kind']}) -> {status_tag} "
-            f"| chunks={bmeta['kept_chunks']}/{bmeta['raw_chunks']} est_tok={bmeta['estimated_tokens']} "
-            f"ret_ms={ret.latency_ms:.0f} ans_ms={ans_latency_ms:.0f}"
-        )
-        probe_results.append({
+        with done_lock:
+            done_counter[0] += 1
+            completed_now = done_counter[0]
+            if tracker is not None:
+                tracker.update_stage(completed_now, detail=f"{probe['id']} {status_tag}")
+            log_fn(
+                f"  [{completed_now:02d}/{total_probes}] [{ptopic}] {probe['id']} ({probe['kind']}) -> {status_tag} "
+                f"| chunks={bmeta['kept_chunks']}/{bmeta['raw_chunks']} est_tok={bmeta['estimated_tokens']} "
+                f"ret_ms={ret.latency_ms:.0f} ans_ms={ans_latency_ms:.0f}"
+            )
+        return {
             "probe_id": probe["id"],
             "node_id": probe["node_id"],
             "topic": ptopic,
@@ -797,7 +834,14 @@ def _evaluate_adapter_impl(
             "answer_latency_ms": round(ans_latency_ms, 1),
             "answer_usage": ans_usage,
             **judgement,
-        })
+        }
+
+    if eff_workers <= 1 or total_probes <= 1:
+        probe_results = [_eval_one_probe_llm(item) for item in prepared_probes]
+    else:
+        with ThreadPoolExecutor(max_workers=eff_workers) as pool:
+            probe_results = list(pool.map(_eval_one_probe_llm, prepared_probes))
+
     if tracker is not None:
         tracker.finish_stage(detail=f"{len(probe_results)} probes")
 
@@ -830,9 +874,7 @@ def _evaluate_adapter_impl(
     # Optional cross-topic sensitivity check on Coding 4 probes ONLY for legacy single-topic bundles
     coding_check: dict[str, Any] | None = None
     if (not is_multi) and coding_bundle is not None and not isinstance(adapter, OracleAdapter):
-        c_results = []
-        if tracker is not None:
-            tracker.begin_stage("coding_balance", len(coding_bundle["probes"]), detail="Coding 加测")
+        c_prepared: list[tuple[int, dict[str, Any], RetrieveResult, dict[str, int]]] = []
         for cidx, cprobe in enumerate(coding_bundle["probes"], start=1):
             cret = adapter.retrieve(cprobe["question"], topic="coding", probe=cprobe)
             if apply_budget:
@@ -840,11 +882,23 @@ def _evaluate_adapter_impl(
             else:
                 est_ctok = estimate_tokens(cret.render_context_block()) if cret.chunks else 0
                 cbmeta = {"raw_chunks": len(cret.chunks), "kept_chunks": len(cret.chunks), "estimated_tokens": est_ctok}
+            c_prepared.append((cidx, cprobe, cret, cbmeta))
+
+        c_total = len(c_prepared)
+        c_workers = max(1, min(eff_workers, c_total or 1))
+        if tracker is not None:
+            tracker.begin_stage("coding_balance", c_total, detail="Coding 加测")
+        c_done = [0]
+
+        def _eval_coding_llm(citem: tuple[int, dict[str, Any], RetrieveResult, dict[str, int]]) -> dict[str, Any]:
+            _, cprobe, cret, cbmeta = citem
             c_ans, _, c_ms = call_responses_api(llm, build_prompt_free_query(cprobe["question"], cret))
             c_j = judge_probe_answer(llm, cprobe, c_ans)
-            if tracker is not None:
-                tracker.update_stage(cidx, detail=cprobe["id"])
-            c_results.append({
+            with done_lock:
+                c_done[0] += 1
+                if tracker is not None:
+                    tracker.update_stage(c_done[0], detail=cprobe["id"])
+            return {
                 "probe_id": cprobe["id"],
                 "kind": cprobe["kind"],
                 "question": cprobe["question"],
@@ -855,7 +909,14 @@ def _evaluate_adapter_impl(
                 "retrieved_sources": [{"source": c.source, "track": c.track, "score": c.score} for c in cret.chunks[:5]],
                 "answer_latency_ms": round(c_ms, 1),
                 **c_j,
-            })
+            }
+
+        if c_workers <= 1 or c_total <= 1:
+            c_results = [_eval_coding_llm(ci) for ci in c_prepared]
+        else:
+            with ThreadPoolExecutor(max_workers=c_workers) as pool:
+                c_results = list(pool.map(_eval_coding_llm, c_prepared))
+
         if tracker is not None:
             tracker.finish_stage()
         p_coding = round(100.0 * sum(r["score"] for r in c_results) / max(1, len(c_results)), 1)
@@ -950,6 +1011,8 @@ def rejudge_saved_report(
     bundle: dict[str, Any],
     coding_bundle: dict[str, Any] | None,
     llm: LLMConfig,
+    *,
+    llm_workers: int = DEFAULT_LLM_WORKERS,
 ) -> dict[str, Any]:
     """Re-run calibrated Judge over preserved raw answers without re-calling answering or memorize."""
     probes_by_id = {p["id"]: p for p in bundle["probes"]}
@@ -959,21 +1022,39 @@ def rejudge_saved_report(
     updated = json.loads(json.dumps(report, ensure_ascii=False))
     updated["meta"]["judge_model"] = llm.model
     updated["meta"]["rejudged_at"] = time.strftime("%Y-%m-%d %H:%M:%S %z")
+    updated["meta"]["llm_workers"] = max(1, int(llm_workers or 1))
 
     for res in updated["results"]:
         old_p = res["scores"].get("P_overall", res["scores"].get("P_story", 0.0))
-        print(f"\n=== Rejudging adapter: {res['adapter']} (old P={old_p}) ===")
+        print(f"\n=== Rejudging adapter: {res['adapter']} (old P={old_p}, workers={llm_workers}) ===")
         leak_count = 0
-        for idx, p_res in enumerate(res["probes"], start=1):
+        for p_res in res["probes"]:
             probe = probes_by_id[p_res["probe_id"]]
             if not p_res.get("topic"):
                 p_res["topic"] = str(probe.get("topic") or "storytalk")
             if p_res.get("leaked_retrieval_terms"):
                 leak_count += 1
+
+        total_p = len(res["probes"])
+        eff_w = max(1, min(int(llm_workers or 1), total_p or 1))
+        done_lock = threading.Lock()
+        done_cnt = [0]
+
+        def _rejudge_one(p_res: dict[str, Any]) -> None:
+            probe = probes_by_id[p_res["probe_id"]]
             judgement = judge_probe_answer(llm, probe, p_res["answer"])
             p_res.update(judgement)
             tag = "PASS" if p_res["strict_pass"] else f"score={p_res['score']:.2f}"
-            print(f"  [{idx:02d}/{len(res['probes'])}] {p_res['probe_id']} -> {tag} | {p_res['reason']}")
+            with done_lock:
+                done_cnt[0] += 1
+                print(f"  [{done_cnt[0]:02d}/{total_p}] {p_res['probe_id']} -> {tag} | {p_res['reason']}", flush=True)
+
+        if eff_w <= 1 or total_p <= 1:
+            for p_res in res["probes"]:
+                _rejudge_one(p_res)
+        else:
+            with ThreadPoolExecutor(max_workers=eff_w) as pool:
+                list(pool.map(_rejudge_one, res["probes"]))
 
         scores = _compute_storytalk_scores(res["probes"], res["whitebox_audit"], leak_count)
         scores["N_neg_retrieve"] = res.get("negative_retrieval_audit", {}).get("n_neg_retrieve", 0.0)
@@ -987,10 +1068,22 @@ def rejudge_saved_report(
             )
 
         if res.get("coding_balance_check") and coding_by_id:
-            for c_res in res["coding_balance_check"].get("probes", []):
-                cprobe = coding_by_id.get(c_res["probe_id"])
-                if cprobe and "answer" in c_res:
-                    c_res.update(judge_probe_answer(llm, cprobe, c_res["answer"]))
+            c_items = [
+                (c_res, coding_by_id[c_res["probe_id"]])
+                for c_res in res["coding_balance_check"].get("probes", [])
+                if c_res["probe_id"] in coding_by_id and "answer" in c_res
+            ]
+
+            def _rejudge_coding(pair: tuple[dict[str, Any], dict[str, Any]]) -> None:
+                c_res, cprobe = pair
+                c_res.update(judge_probe_answer(llm, cprobe, c_res["answer"]))
+
+            if eff_w <= 1 or len(c_items) <= 1:
+                for pair in c_items:
+                    _rejudge_coding(pair)
+            else:
+                with ThreadPoolExecutor(max_workers=min(eff_w, len(c_items))) as pool:
+                    list(pool.map(_rejudge_coding, c_items))
             c_list = res["coding_balance_check"].get("probes", [])
             res["coding_balance_check"]["p_coding"] = round(
                 100.0 * sum(r["score"] for r in c_list) / max(1, len(c_list)), 1
@@ -1457,6 +1550,7 @@ def main() -> None:
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
+    parser.add_argument("--llm-workers", type=int, default=DEFAULT_LLM_WORKERS, help="Concurrent worker threads for cloud answer+judge calls per adapter (1 disables parallelism)")
     parser.add_argument("--pi-model", default=os.environ.get("MEMU_PI_MODEL", DEFAULT_PI_MODEL), help="Pi model for memu self-evolve executor")
     parser.add_argument(
         "--memu-executor",
@@ -1505,7 +1599,7 @@ def main() -> None:
 
     if args.rejudge is not None:
         existing = json.loads(args.rejudge.read_text(encoding="utf-8"))
-        full_report = rejudge_saved_report(existing, bundle, coding_bundle, llm)
+        full_report = rejudge_saved_report(existing, bundle, coding_bundle, llm, llm_workers=args.llm_workers)
         target_dir = args.rejudge.parent if args.run_dir == DEFAULT_RUN_DIR else args.run_dir
         _write_outputs(full_report, target_dir)
         if args.publish_dir is not None:
@@ -1543,6 +1637,7 @@ def main() -> None:
         run_title="Memory Bench",
         enable_tqdm=not args.no_tqdm,
         skip_memorize=args.skip_memorize,
+        llm_workers=args.llm_workers,
     )
     if args.overlay:
         launch_overlay_process(
@@ -1557,11 +1652,11 @@ def main() -> None:
         for a_idx, name in enumerate(selected):
             tracker.begin_adapter(a_idx, name, skip_memorize=args.skip_memorize)
             if name == "no-memory":
-                results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+                results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "full-history":
-                results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+                results_by_name[name] = evaluate_adapter(name, FullHistoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "oracle":
-                results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, tracker=tracker)
+                results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "memu":
                 db_path = args.memu_db or (args.run_dir / "memu_storytalk.sqlite3")
                 if not args.skip_memorize:
@@ -1629,6 +1724,7 @@ def main() -> None:
                     nr_keywords,
                     skip_memorize=args.skip_memorize,
                     max_recall_tokens=args.max_recall_tokens,
+                    llm_workers=args.llm_workers,
                     preserved_memorize=preserved_memorize_by_name.get(name),
                     tracker=tracker,
                 )
@@ -1669,6 +1765,7 @@ def main() -> None:
                     nr_keywords,
                     skip_memorize=args.skip_memorize,
                     max_recall_tokens=args.max_recall_tokens,
+                    llm_workers=args.llm_workers,
                     preserved_memorize=preserved_memorize_by_name.get(name),
                     tracker=tracker,
                 )
@@ -1708,6 +1805,7 @@ def main() -> None:
                     nr_keywords,
                     skip_memorize=args.skip_memorize,
                     max_recall_tokens=args.max_recall_tokens,
+                    llm_workers=args.llm_workers,
                     preserved_memorize=preserved_memorize_by_name.get(name),
                     tracker=tracker,
                 )
@@ -1744,6 +1842,7 @@ def main() -> None:
                     nr_keywords,
                     skip_memorize=args.skip_memorize,
                     max_recall_tokens=args.max_recall_tokens,
+                    llm_workers=args.llm_workers,
                     preserved_memorize=preserved_memorize_by_name.get(name),
                     tracker=tracker,
                 )
@@ -1778,6 +1877,7 @@ def main() -> None:
         "answer_model": llm.model,
         "judge_model": llm.model,
         "max_recall_tokens": args.max_recall_tokens,
+        "llm_workers": max(1, int(args.llm_workers or 1)),
         **memu_embed_meta,
         "prompt_injection": None,
     }
