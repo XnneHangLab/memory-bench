@@ -32,6 +32,7 @@
 - [x] 将网页看板拆分为 `leaderboard.html`（SVG 双赛道总览）、`qa-compare.html`（带过滤器的问答对照）、`whitebox.html` 与 `protocol.html`
 - [x] **统一多 Topic 混排与矩阵计分架构升级**：改用“全部 `no-rubrics/` 围绕全部 `rubrics/`”单流混排（`multi-topic-replay.json`，35 场严格一次），一次 `memorize` 后按 Topic 独立结算 `(P_t, N_t)` 敏锐度矩阵
 - [x] 首版 **`v0.3` 统一多 Topic 矩阵双赛道榜单** 已上线（`bench/results/v0.3/` & `bench/results/v0.3-default/`，覆盖 StoryTalk + Coding + Music 共 35 场 / 39 题）；接下来继续扩充 `music/no-rubrics/`、`coding/rubrics/` 与更多原创高混淆样本
+- [x] 评测流水线 **方案 A（同方案内串行本地 `retrieve` + 并发云端 `answer/judge`）** 已上线；后续扩容的跨框架并行写入 **方案 B** 见 [CONCURRENCY.md](CONCURRENCY.md)
 
 ### Phase 3.5 · v0.3+ 原创题库持续扩容（下一步重点）
 - [ ] 扩充原创高质量 `rubrics/` 与同实体混淆型 `no-rubrics/` 样本，打破当前 33 场小规模下高 `top_k` 易逼近 `oracle` 的上限瓶颈

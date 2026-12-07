@@ -455,7 +455,7 @@ def assert_lcmx_adapter(mt: dict) -> None:
             print("PASS: offline LcmXAdapter checks (C:\\lab\\lcm-x repo not present)")
 
 
-def assert_progress_and_overlay() -> None:
+def assert_progress_and_overlay(mt: dict) -> None:
     from eval_progress import EvalProgressTracker, read_progress_snapshot  # noqa: E402
 
     with tempfile.TemporaryDirectory(prefix="eval-progress-test-") as tmp:
@@ -482,6 +482,84 @@ def assert_progress_and_overlay() -> None:
         snap_done = read_progress_snapshot(pfile)
         assert snap_done is not None and snap_done["status"] == "done" and snap_done["overall_pct"] == 100.0
 
+    # Concurrent update_stage + Option A probe evaluation & rejudge order invariance
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    import time
+    import eval_storytalk as es  # noqa: E402
+
+    with tempfile.TemporaryDirectory(prefix="eval-progress-conc-") as tmp:
+        pfile = Path(tmp) / "progress.json"
+        tracker = EvalProgressTracker(["oracle"], progress_file=pfile, enable_tqdm=False, llm_workers=4)
+        tracker.begin_adapter(0, "oracle")
+        tracker.begin_stage("probes", 12, detail="concurrent")
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(lambda i: tracker.update_stage(i + 1, detail=f"P{i+1}"), range(12)))
+        tracker.close(status="done")
+        final_snap = read_progress_snapshot(pfile)
+        assert final_snap is not None and final_snap["status"] == "done" and final_snap["overall_pct"] == 100.0
+
+    tiny_bundle = {
+        "preset": "conc_test",
+        "topics": ["storytalk"],
+        "sessions": [mt["sessions"][2]],
+        "probes": [p for p in mt["probes"] if p["node_id"] == mt["sessions"][2]["node_id"]][:3],
+    }
+    if len(tiny_bundle["probes"]) < 3:
+        tiny_bundle["probes"] = mt["probes"][:4]
+        tiny_bundle["sessions"] = [s for s in mt["sessions"] if s["is_target_memory"]]
+
+    active_lock = threading.Lock()
+    active_calls = [0]
+    peak_calls = [0]
+    orig_call = es.call_responses_api
+
+    def fake_call_responses_api(cfg, prompt_text, *, instructions=None, timeout=90, retries=4):
+        del cfg, instructions, timeout, retries
+        with active_lock:
+            active_calls[0] += 1
+            peak_calls[0] = max(peak_calls[0], active_calls[0])
+        try:
+            # Make early probe slower than later probes to verify output order matches original probes
+            if tiny_bundle["probes"][0]["question"] in prompt_text:
+                time.sleep(0.08)
+            else:
+                time.sleep(0.02)
+            if "strict semantic judge" in prompt_text or "严格语义裁判" in prompt_text:
+                return json.dumps({"must_scores": [1, 1, 1, 1], "must_not_violations": [False, False, False], "reason": "ok"}), {"input_tokens": 50}, 15.0
+            return "模拟回忆回答", {"input_tokens": 120}, 20.0
+        finally:
+            with active_lock:
+                active_calls[0] -= 1
+
+    es.call_responses_api = fake_call_responses_api
+    try:
+        dummy_llm = es.LLMConfig(base_url="http://dummy", api_key="dummy", model="dummy")
+        res = es.evaluate_adapter(
+            "oracle",
+            OracleAdapter(),
+            tiny_bundle,
+            None,
+            dummy_llm,
+            {},
+            max_recall_tokens=1000,
+            llm_workers=4,
+        )
+        assert [p["probe_id"] for p in res["probes"]] == [p["id"] for p in tiny_bundle["probes"]]
+        assert all(p["strict_pass"] is True for p in res["probes"])
+        assert peak_calls[0] >= 2, f"expected concurrent LLM calls, got peak={peak_calls[0]}"
+
+        fake_report = {
+            "meta": {"answer_provider": "dummy", "answer_model": "dummy"},
+            "mix_plan": {"topics": ["storytalk"]},
+            "results": [res],
+        }
+        rejudged = es.rejudge_saved_report(fake_report, tiny_bundle, None, dummy_llm, llm_workers=4)
+        assert [p["probe_id"] for p in rejudged["results"][0]["probes"]] == [p["id"] for p in tiny_bundle["probes"]]
+        assert rejudged["meta"]["llm_workers"] == 4
+    finally:
+        es.call_responses_api = orig_call
+
     # Pillow-backed overlay rendering & config roundtrip
     try:
         import bench_overlay as bo  # noqa: E402
@@ -503,19 +581,65 @@ def assert_progress_and_overlay() -> None:
                 assert im.mode == "RGBA" and im.width >= 48 and im.height >= 32
         done_im = bo.render_overlay_frame({"status": "done", "overall_pct": 100.0, "elapsed_s": 120.0}, bo.OverlayConfig(style="cat"))
         assert len(bo._pil_rgba_to_premultiplied_bgra(done_im)) == done_im.width * done_im.height * 4
-        print("PASS: EvalProgressTracker + Catime-style Pillow overlay rendering & config checks")
+
+        import time as _time
+
+        now_ts = _time.time()
+        assert bo.should_auto_hide_show(None, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "waiting", "updated_at": now_ts}, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 1.0, "pid": 99, "updated_at": now_ts}, now_ts=now_ts) is True
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 1.0, "pid": 99, "updated_at": now_ts - 900}, now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "done", "started_at": 1.0, "pid": 99, "updated_at": now_ts}, dismissed_key=(1.0, 99), now_ts=now_ts) is False
+        assert bo.should_auto_hide_show({"status": "running", "started_at": 2.0, "pid": 100, "updated_at": now_ts}, dismissed_key=(1.0, 99), now_ts=now_ts) is True
+        assert bo.should_auto_hide_show(None, force_preview=True, now_ts=now_ts) is True
+        print("PASS: EvalProgressTracker + Catime-style Pillow overlay rendering, auto-hide & config checks")
     except ImportError as exc:
         print(f"PASS: EvalProgressTracker checks (Pillow not installed in current Python: {exc})")
 
 
 def main() -> None:
-    mt = assert_replay_bundle()
-    assert_baselines_and_probe_payloads(mt)
-    assert_memu_adapter(mt)
-    assert_hindsight_adapter_and_dotenv(mt)
-    assert_mem0_adapter(mt)
-    assert_lcmx_adapter(mt)
-    assert_progress_and_overlay()
+    import os as _os
+    import time as _time
+    from eval_progress import DEFAULT_PROGRESS_FILE, EvalProgressTracker, read_progress_snapshot  # noqa: E402
+
+    existing = read_progress_snapshot(DEFAULT_PROGRESS_FILE)
+    can_emit = not (
+        existing
+        and existing.get("status") == "running"
+        and int(existing.get("pid") or 0) != _os.getpid()
+        and (_time.time() - float(existing.get("updated_at") or 0.0)) < 120.0
+    )
+    tracker = (
+        EvalProgressTracker(["test-pipeline"], progress_file=DEFAULT_PROGRESS_FILE, run_title="Adapter Tests", enable_tqdm=False)
+        if can_emit
+        else None
+    )
+    steps = [
+        ("assert_replay_bundle", lambda: assert_replay_bundle()),
+        ("baselines_payloads", lambda mt: assert_baselines_and_probe_payloads(mt)),
+        ("memu_adapter", lambda mt: assert_memu_adapter(mt)),
+        ("hindsight_dotenv", lambda mt: assert_hindsight_adapter_and_dotenv(mt)),
+        ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
+        ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
+        ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
+    ]
+    if tracker is not None:
+        tracker.begin_adapter(0, "test-pipeline")
+        tracker.begin_stage("probes", len(steps), detail="test_adapters")
+    try:
+        mt = steps[0][1]()
+        if tracker is not None:
+            tracker.update_stage(1, detail=steps[0][0])
+        for idx, (label, fn) in enumerate(steps[1:], start=2):
+            fn(mt)
+            if tracker is not None:
+                tracker.update_stage(idx, detail=label)
+        if tracker is not None:
+            tracker.close(status="done", summary="7/7 suites PASS")
+    except BaseException as exc:
+        if tracker is not None:
+            tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")
+        raise
     print("ALL ADAPTER TESTS PASSED")
 
 
