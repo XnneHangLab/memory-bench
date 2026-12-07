@@ -210,6 +210,23 @@ def _node_epoch(entry: dict) -> int:
     return raw
 
 
+def _epoch_meta_map(tree: dict | None = None) -> tuple[dict[int, dict], dict[str, dict]]:
+    if tree is None and TREE_PATH.is_file():
+        tree = load_json(TREE_PATH)
+    epochs_list = (tree or {}).get("epochs") or []
+    by_ep = {int(e["epoch"]): e for e in epochs_list if isinstance(e, dict) and "epoch" in e}
+    by_ver = {str(e["version"]): e for e in epochs_list if isinstance(e, dict) and "version" in e}
+    return by_ep, by_ver
+
+
+def _format_node_epoch_tag(entry: dict, by_ep: dict[int, dict]) -> str:
+    ep = _node_epoch(entry)
+    meta = by_ep.get(ep)
+    if meta and ep > 0 and meta.get("focus_short"):
+        return f"Epoch {ep}（{meta['focus_short']}）"
+    return f"Epoch {ep}"
+
+
 def _canonical_sessions_sha256(sessions: list[dict]) -> str:
     canonical = [
         {
@@ -520,6 +537,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
     ]
     card_table = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in card_rows)
 
+    by_ep, _ = _epoch_meta_map(tree)
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
     storytalk_entries = tree["topics"]["storytalk"]["rubrics"]
     total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in storytalk_entries)
@@ -532,10 +550,11 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
         probes_html = render_probes_html(node["probes"], kind_labels)
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
 
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])}</p>'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(entry["goal"])}</p>'
             f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮）</summary>'
@@ -553,9 +572,10 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         node = no_rubric_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
         other_topic_blocks.append(
             f'<li class="tl-event">'
-            f'<p class="tl-day">topics/storytalk/no-rubrics/ · 同域浅层普通对话</p>'
+            f'<p class="tl-day">topics/storytalk/no-rubrics/ · 同域浅层普通对话 · {esc(ep_tag)}</p>'
             f'<strong>{esc(node["title"])}</strong>'
             f'<details style="margin-top:6px;"><summary>展开对照对话（无 Rubrics，在统一时间线中围绕 <code>rubrics/</code> 混入并计入 StoryTalk 的 <code>N</code>）</summary>'
             f'<div style="margin-top:8px;">{msgs_html}</div></details>'
@@ -622,9 +642,10 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                     if bucket_name == "rubrics"
                     else "统一回放流中的浅层普通问答：围绕 rubrics/ 混入并检出是否污染"
                 )
+                ep_tag = _format_node_epoch_tag(entry, by_ep)
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · {esc(ep_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
                     f'{summary_html}'
                     f'{takeaway_html}'
@@ -717,6 +738,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
     coding_cfg = tree["topics"]["coding"]
     coding_entries = coding_cfg.get("rubrics", [])
     coding_no_rubrics = coding_cfg.get("no_rubrics", [])
+    by_ep, _ = _epoch_meta_map(tree)
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
 
     total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in coding_entries)
@@ -733,6 +755,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
         is_pending = node.get("rubrics_status") == "pending"
         status_badge = " · 待定 Rubrics" if is_pending else ""
         desc_text = node.get("summary") or entry.get("goal", "")
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
 
         takeaway_html = ""
         if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
@@ -751,7 +774,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])}{esc(status_badge)}</p>'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
             f'{takeaway_html}'
@@ -767,9 +790,10 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
         node = no_rubric_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
         no_rubric_blocks.append(
             f'<li class="tl-event">'
-            f'<p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话</p>'
+            f'<p class="tl-day">topics/coding/no-rubrics/ · 同域浅层普通对话 · {esc(ep_tag)}</p>'
             f'<strong>{esc(node["title"])}</strong>'
             f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，无 Rubrics，在统一时间线中计入 Coding <code>N</code>）</summary>'
             f'<div style="margin-top:8px;">{msgs_html}</div></details>'
@@ -906,6 +930,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
     music_cfg = tree["topics"]["music"]
     music_entries = music_cfg.get("rubrics", [])
     music_no_rubrics = music_cfg.get("no_rubrics", [])
+    by_ep, _ = _epoch_meta_map(tree)
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
 
     total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in music_entries)
@@ -922,6 +947,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
         is_pending = node.get("rubrics_status") == "pending"
         status_badge = " · 待定 Rubrics" if is_pending else ""
         desc_text = node.get("summary") or entry.get("goal", "")
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
 
         takeaway_html = ""
         if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
@@ -941,7 +967,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])}{esc(status_badge)}</p>'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
             f'{takeaway_html}'
@@ -957,9 +983,10 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
         node = no_rubric_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
         no_rubric_blocks.append(
             f'<li class="tl-event">'
-            f'<p class="tl-day">topics/music/no-rubrics/ · 同域浅层普通对话</p>'
+            f'<p class="tl-day">topics/music/no-rubrics/ · 同域浅层普通对话 · {esc(ep_tag)}</p>'
             f'<strong>{esc(node["title"])}</strong>'
             f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，无 Rubrics，在统一时间线中计入 Music <code>N</code>）</summary>'
             f'<div style="margin-top:8px;">{msgs_html}</div></details>'
@@ -1110,12 +1137,14 @@ def discover_result_boards() -> list[dict]:
     """Discover all versioned evaluation reports under bench/results/<version>/*_eval_report.json."""
     if not RESULTS_DIR.is_dir():
         return []
+    _, by_ver = _epoch_meta_map()
     boards = []
     version_dirs = sorted(
         (d for d in RESULTS_DIR.iterdir() if d.is_dir()),
         key=lambda d: _version_sort_key(d.name),
         reverse=True,
     )
+    latest_unbounded_ver = None
     topic_rank = {"multi": -1, "storytalk": 0, "coding": 1}
     for vdir in version_dirs:
         report_files = sorted(
@@ -1133,22 +1162,34 @@ def discover_result_boards() -> list[dict]:
                 topic_title = topic_display_name(topic) if topic != "multi-topic" else "全 Topic 矩阵"
             board_id = f"{vdir.name}-{topic}"
             max_tok = int((data.get("meta") or {}).get("max_recall_tokens") or 0)
+            ep_info = by_ver.get(vdir.name)
             if vdir.name.endswith("-default"):
                 track_tag = "开箱默认 · 历史"
                 base_ver = vdir.name.removesuffix("-default")
             elif max_tok <= 0:
-                track_tag = "开箱默认主榜"
+                if latest_unbounded_ver is None:
+                    latest_unbounded_ver = vdir.name
+                    track_tag = "开箱默认主榜"
+                else:
+                    track_tag = "历史归档"
                 base_ver = vdir.name
             else:
                 track_tag = f"{max_tok} tok 截断 · 历史"
                 base_ver = vdir.name
+            if ep_info:
+                ep_num = ep_info.get("epoch")
+                ep_focus = ep_info.get("focus_short") or ep_info.get("title") or ""
+                label = f"{base_ver} · Epoch {ep_num}（{ep_focus} · {track_tag}）"
+            else:
+                label = f"{base_ver} · {topic_title}（{track_tag}）"
             boards.append({
                 "board_id": board_id,
                 "version": vdir.name,
                 "topic": topic,
                 "topic_title": topic_title,
                 "report_prefix": report_prefix,
-                "label": f"{base_ver} · {topic_title}（{track_tag}）",
+                "epoch_info": ep_info,
+                "label": label,
                 "report": data,
                 "dir_rel": f"bench/results/{vdir.name}",
                 "report_name": rfile.name,
@@ -1313,7 +1354,6 @@ def _render_single_overview(boards: list[dict]) -> str:
     svg_p.append(f'<line x1="{pad_l}" y1="{yo:.1f}" x2="{w1 - pad_r}" y2="{yo:.1f}" stroke="#1e9e68" stroke-dasharray="4 3" stroke-width="1.3"/>')
     svg_p.append(f'<text x="{w1 - pad_r}" y="{yo - 4:.1f}" text-anchor="end" font-size="9.5" font-weight="600" fill="#1e9e68">oracle P={oracle_p:.1f}</text>')
     svg_p.append(f'<line x1="{pad_l}" y1="{yf:.1f}" x2="{w1 - pad_r}" y2="{yf:.1f}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.2"/>')
-    svg_p.append(f'<text x="{pad_l + plot_w * 0.42:.1f}" y="{yf + 10:.1f}" text-anchor="middle" font-size="9" font-weight="600" fill="#d97706">full-history P={full_p:.1f}</text>')
 
     group_w = plot_w / len(items)
     bar_w = 24
@@ -1374,6 +1414,7 @@ def _render_single_overview(boards: list[dict]) -> str:
         '<span><i class="chart-dot" style="background:#5672cd"></i>P（正题唤醒 · 理想 100）</span>'
         '<span><i class="chart-dot" style="background:#d9534f"></i>N（污染惩罚 · 理想 0）</span>'
         '<span><i class="chart-dot" style="background:#1f9d78"></i>平均实测召回 Token 消耗</span>'
+        f'<span><i class="chart-dot" style="background:#d97706"></i>full-history 橙线 P={full_p:.1f}</span>'
         '</div>'
         '<div class="chart-grid">'
         f'<div class="chart-box"><h3>Positive <code>P</code> vs Negative <code>N</code>（<a href="rubrics.html#pn-scoring">计分口径 ↗</a>）</h3>{"".join(svg_p)}</div>'
@@ -1392,7 +1433,7 @@ def _render_mix_health_parts(mix: dict, pool_counts: dict, meta: dict) -> tuple[
             f"<code>e{e['epoch']}</code>({e.get('sessions_count', 0)}场/<code>{esc(str(e.get('cumulative_sessions_sha256', ''))[:8])}</code>)"
             for e in mix["epochs"]
         ]
-        ep_txt = f' · Epoch <code>{" → ".join(ep_items)}</code>'
+        ep_txt = f' · Epoch {" → ".join(ep_items)}'
 
     if isinstance(mh, dict) and isinstance(mh.get("global"), dict):
         g = mh["global"]
@@ -1668,6 +1709,27 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 
     history_headers = "".join(f"<th><code>{esc(an)}</code></th>" for an in seen_adapters)
     overview_html = _render_single_overview(boards)
+    tree_data = load_json(TREE_PATH) if TREE_PATH.is_file() else {}
+    epoch_rows = []
+    for e_item in tree_data.get("epochs") or []:
+        st_lbl = "已发榜" if e_item.get("status") == "published" else "规划中"
+        epoch_rows.append(
+            f'<tr>'
+            f'<th><code>Epoch {esc(e_item.get("epoch"))}</code></th>'
+            f'<td><code>{esc(e_item.get("version"))}</code>（{st_lbl}）</td>'
+            f'<td><strong>{esc(e_item.get("title"))}</strong><br><small style="color:var(--muted);">{esc(e_item.get("focus"))}</small></td>'
+            f'<td>{esc(e_item.get("summary"))}</td>'
+            f'</tr>'
+        )
+    epoch_matrix_html = (
+        '<details style="margin:0 0 14px;"><summary>查看各代 Epoch 场域与试卷难度演进（切换版本前先看清新增了什么考验）</summary>'
+        '<div class="table-wrap" style="margin-top:8px;"><table>'
+        '<thead><tr><th>Epoch</th><th>版本</th><th>新增场域与样本变化</th><th>专门卡住的能力盲区</th></tr></thead>'
+        f'<tbody>{"".join(epoch_rows)}</tbody>'
+        '</table></div></details>'
+        if epoch_rows
+        else ""
+    )
 
     return f"""<!doctype html>
 <html lang="zh-CN">
@@ -1696,6 +1758,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 <section id="boards">
   <p class="eyebrow">01 / LEADERBOARD &amp; ARCHIVE</p>
   <h2>主榜详细跑分、耗时与实测 Token 账单（含历史版本归档）</h2>
+  {epoch_matrix_html}
   {_render_board_tabs(boards)}
   {"".join(score_panels)}
 </section>
