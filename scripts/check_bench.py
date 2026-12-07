@@ -1133,11 +1133,14 @@ def discover_result_boards() -> list[dict]:
                 topic_title = topic_display_name(topic) if topic != "multi-topic" else "全 Topic 矩阵"
             board_id = f"{vdir.name}-{topic}"
             max_tok = int((data.get("meta") or {}).get("max_recall_tokens") or 0)
-            if vdir.name.endswith("-default") or max_tok <= 0:
-                track_tag = "开箱默认对照"
+            if vdir.name.endswith("-default"):
+                track_tag = "开箱默认 · 历史"
                 base_ver = vdir.name.removesuffix("-default")
+            elif max_tok <= 0:
+                track_tag = "开箱默认主榜"
+                base_ver = vdir.name
             else:
-                track_tag = f"主榜 · {max_tok} tok 预算"
+                track_tag = f"{max_tok} tok 截断 · 历史"
                 base_ver = vdir.name
             boards.append({
                 "board_id": board_id,
@@ -1204,14 +1207,30 @@ def _board_q_toks(results: list[dict]) -> list[int] | None:
 
 
 def _render_board_tabs(boards: list[dict]) -> str:
-    btns = []
-    for b_idx, board in enumerate(boards):
-        selected = "true" if b_idx == 0 else "false"
-        btns.append(
-            f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(board["board_id"])}" '
-            f'aria-selected="{selected}">{esc(board["label"])}</button>'
-        )
-    return '<div class="ver-tabs" role="tablist" aria-label="赛道与版本切换">' + "".join(btns) + "</div>"
+    if not boards:
+        return ""
+    primary = boards[0]
+    primary_btn = (
+        f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(primary["board_id"])}" '
+        f'aria-selected="true">{esc(primary["label"])}</button>'
+    )
+    if len(boards) == 1:
+        return '<div class="ver-tabs" role="tablist" aria-label="当前主榜">' + primary_btn + "</div>"
+
+    archived_btns = "".join(
+        f'<button type="button" class="ver-tab" role="tab" data-board-target="{esc(b["board_id"])}" '
+        f'aria-selected="false">{esc(b["label"])}</button>'
+        for b in boards[1:]
+    )
+    return (
+        '<div class="ver-tabs" role="tablist" aria-label="当前主榜">'
+        f"{primary_btn}"
+        "</div>"
+        f'<details class="ver-archive" style="margin:-10px 0 18px;">'
+        f'<summary style="cursor:pointer;font-size:.88rem;color:var(--muted);">展开历史归档版本切换（共 {len(boards) - 1} 组：v0.3 / v0.2 等）</summary>'
+        f'<div class="ver-tabs" role="tablist" aria-label="历史归档版本切换" style="margin:10px 0 4px;">{archived_btns}</div>'
+        "</details>"
+    )
 
 
 _BOARD_SWITCH_JS = """<script>
@@ -1221,7 +1240,14 @@ _BOARD_SWITCH_JS = """<script>
   if (!buttons.length || !panels.length) return;
   function selectBoard(id, syncUrl) {
     if (!panels.some(p => p.dataset.board === id)) return;
-    buttons.forEach(btn => btn.setAttribute("aria-selected", String(btn.dataset.boardTarget === id)));
+    buttons.forEach(btn => {
+      const hit = btn.dataset.boardTarget === id;
+      btn.setAttribute("aria-selected", String(hit));
+      if (hit) {
+        const archive = btn.closest("details.ver-archive");
+        if (archive) archive.open = true;
+      }
+    });
     panels.forEach(panel => { panel.hidden = panel.dataset.board !== id; });
     if (syncUrl && history.replaceState) {
       const url = new URL(location.href);
@@ -1243,54 +1269,40 @@ _BOARD_SWITCH_JS = """<script>
 </script>"""
 
 
-def _render_dual_overview(boards: list[dict]) -> str:
-    main_b = None
-    dflt_b = None
-    by_id = {b["board_id"]: b for b in boards}
-    for cand in boards:
-        if not cand["version"].endswith("-default"):
-            d_cand = by_id.get(f"{cand['version']}-default-{cand['topic']}")
-            if d_cand is not None:
-                main_b, dflt_b = cand, d_cand
-                break
-    if not main_b or not dflt_b:
-        main_b = next((b for b in boards if not b["version"].endswith("-default")), boards[0] if boards else None)
-        dflt_b = next((b for b in boards if b["board_id"] == "v0.2-default-storytalk"), None)
-    if not main_b or not dflt_b:
+def _render_single_overview(boards: list[dict]) -> str:
+    main_b = next((b for b in boards if not b["version"].endswith("-default") and int((b["report"].get("meta") or {}).get("max_recall_tokens") or 0) <= 0), None)
+    if main_b is None:
+        main_b = next((b for b in boards if b["version"].endswith("-default")), boards[0] if boards else None)
+    if not main_b:
         return ""
     m_res = {r["adapter"]: r for r in main_b["report"].get("results", [])}
-    d_res = {r["adapter"]: r for r in dflt_b["report"].get("results", [])}
     mq = _board_q_toks(main_b["report"].get("results", []))
-    dq = _board_q_toks(dflt_b["report"].get("results", []))
+    meta = main_b["report"].get("meta", {})
 
     items: list[dict] = []
     default_cfg_labels = {
-        "mem0": "top_k=20",
-        "memu": "top_k=5",
-        "lcm-x": "limit=8",
-        "hindsight": "4096 tok",
+        "mem0": f"top_k={meta.get('mem0_top_k', 20)}",
+        "memu": f"top_k={meta.get('memu_retrieve_top_k', 5)}",
+        "lcm-x": f"limit={meta.get('lcmx_recall_limit', 8)}",
+        "hindsight": f"{meta.get('hindsight_recall_max_tokens', 4096)} tok",
     }
-    for aname in ("mem0", "memu", "lcm-x", "hindsight"):
+    for aname in ("lcm-x", "hindsight", "mem0", "memu"):
         rm = m_res.get(aname)
-        rd = d_res.get(aname)
-        if not rm or not rd:
+        if not rm:
             continue
         pm = _board_perf(rm, mq)
-        pd = _board_perf(rd, dq)
         items.append({
             "name": aname,
             "cfg": default_cfg_labels.get(aname, "default"),
-            "p1": float(rm["scores"].get("P_overall", rm["scores"].get("P_story", 0.0))),
-            "n1": float(rm["scores"]["N_composite"]),
-            "t1": float(pm.get("avg_billed_context_tokens") or 0.0),
-            "p2": float(rd["scores"].get("P_overall", rd["scores"].get("P_story", 0.0))),
-            "n2": float(rd["scores"]["N_composite"]),
-            "t2": float(pd.get("avg_billed_context_tokens") or 0.0),
+            "p": float(rm["scores"].get("P_overall", rm["scores"].get("P_story", 0.0))),
+            "n": float(rm["scores"]["N_composite"]),
+            "tok": float(pm.get("avg_billed_context_tokens") or 0.0),
         })
+    items.sort(key=lambda x: (-x["p"], x["n"]))
     if not items:
         return ""
 
-    # Chart 1 (SVG grouped vertical bars for P score)
+    # Chart 1 (SVG grouped vertical bars for P vs N)
     w1, h1 = 440, 225
     pad_l, pad_r, pad_t, pad_b = 34, 16, 18, 34
     plot_w, plot_h = w1 - pad_l - pad_r, h1 - pad_t - pad_b
@@ -1299,7 +1311,7 @@ def _render_dual_overview(boards: list[dict]) -> str:
         return pad_t + plot_h * (1.0 - max(0.0, min(100.0, val)) / 100.0)
 
     svg_p: list[str] = [
-        f'<svg viewBox="0 0 {w1} {h1}" role="img" aria-label="双赛道 P 分数柱状对比">',
+        f'<svg viewBox="0 0 {w1} {h1}" role="img" aria-label="各框架开箱默认 P 与 N 对比">',
     ]
     for tick in (0, 25, 50, 75, 100):
         yt = y_p(tick)
@@ -1308,14 +1320,14 @@ def _render_dual_overview(boards: list[dict]) -> str:
 
     oracle_sc = (m_res.get("oracle") or {}).get("scores", {})
     full_sc = (m_res.get("full-history") or {}).get("scores", {})
-    oracle_p = float(oracle_sc.get("P_overall", oracle_sc.get("P_story", 89.1)))
-    full_p = float(full_sc.get("P_overall", full_sc.get("P_story", 72.8)))
+    oracle_p = float(oracle_sc.get("P_overall", oracle_sc.get("P_story", 98.7)))
+    full_p = float(full_sc.get("P_overall", full_sc.get("P_story", 96.2)))
     yo = y_p(oracle_p)
     yf = y_p(full_p)
     svg_p.append(f'<line x1="{pad_l}" y1="{yo:.1f}" x2="{w1 - pad_r}" y2="{yo:.1f}" stroke="#1e9e68" stroke-dasharray="4 3" stroke-width="1.3"/>')
-    svg_p.append(f'<text x="{w1 - pad_r}" y="{yo - 4:.1f}" text-anchor="end" font-size="9.5" font-weight="600" fill="#1e9e68">oracle {oracle_p:.1f}</text>')
+    svg_p.append(f'<text x="{w1 - pad_r}" y="{yo - 4:.1f}" text-anchor="end" font-size="9.5" font-weight="600" fill="#1e9e68">oracle P={oracle_p:.1f}</text>')
     svg_p.append(f'<line x1="{pad_l}" y1="{yf:.1f}" x2="{w1 - pad_r}" y2="{yf:.1f}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.2"/>')
-    svg_p.append(f'<text x="{pad_l + plot_w * 0.52:.1f}" y="{yf - 5:.1f}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#d97706">full-history {full_p:.1f}</text>')
+    svg_p.append(f'<text x="{pad_l + plot_w * 0.42:.1f}" y="{yf + 10:.1f}" text-anchor="middle" font-size="9" font-weight="600" fill="#d97706">full-history P={full_p:.1f}</text>')
 
     group_w = plot_w / len(items)
     bar_w = 24
@@ -1325,26 +1337,26 @@ def _render_dual_overview(boards: list[dict]) -> str:
         cx = pad_l + group_w * (idx + 0.5)
         x1 = cx - bar_w - gap / 2
         x2 = cx + gap / 2
-        y1, y2 = y_p(it["p1"]), y_p(it["p2"])
-        svg_p.append(f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{bar_w}" height="{max(2.0, base_y - y1):.1f}" rx="4" fill="#5672cd"/>')
-        svg_p.append(f'<text x="{x1 + bar_w / 2:.1f}" y="{y1 - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p1"]:.1f}</text>')
-        svg_p.append(f'<rect x="{x2:.1f}" y="{y2:.1f}" width="{bar_w}" height="{max(2.0, base_y - y2):.1f}" rx="4" fill="#1f9d78"/>')
-        svg_p.append(f'<text x="{x2 + bar_w / 2:.1f}" y="{y2 - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p2"]:.1f}</text>')
+        yp, yn = y_p(it["p"]), y_p(it["n"])
+        svg_p.append(f'<rect x="{x1:.1f}" y="{yp:.1f}" width="{bar_w}" height="{max(2.0, base_y - yp):.1f}" rx="4" fill="#5672cd"/>')
+        svg_p.append(f'<text x="{x1 + bar_w / 2:.1f}" y="{yp - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p"]:.1f}</text>')
+        svg_p.append(f'<rect x="{x2:.1f}" y="{yn:.1f}" width="{bar_w}" height="{max(2.0, base_y - yn):.1f}" rx="4" fill="#d9534f"/>')
+        svg_p.append(f'<text x="{x2 + bar_w / 2:.1f}" y="{yn - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["n"]:.1f}</text>')
         svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
         svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 3}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">({esc(it["cfg"])})</text>')
     svg_p.append("</svg>")
 
-    # Chart 2 (SVG grouped horizontal bars for avg billed context tokens)
+    # Chart 2 (SVG horizontal bars for avg billed context tokens)
     w2, h2 = 440, 225
-    pad2_l, pad2_r, pad2_t, pad2_b = 70, 96, 16, 26
+    pad2_l, pad2_r, pad2_t, pad2_b = 70, 118, 16, 26
     plot2_w, plot2_h = w2 - pad2_l - pad2_r, h2 - pad2_t - pad2_b
-    max_tok_axis = max([1200.0] + [max(it["t1"], it["t2"]) for it in items]) * 1.08
+    max_tok_axis = max([1200.0] + [it["tok"] for it in items]) * 1.1
 
     def x_t(val: float) -> float:
         return pad2_l + plot2_w * (max(0.0, val) / max_tok_axis)
 
     svg_t: list[str] = [
-        f'<svg viewBox="0 0 {w2} {h2}" role="img" aria-label="双赛道平均实测召回 Token 对比">',
+        f'<svg viewBox="0 0 {w2} {h2}" role="img" aria-label="各框架平均实测召回 Token 与 P / N 对照">',
     ]
     for tick in (0, 1000, 2000, 4000, 5500):
         if tick > max_tok_axis:
@@ -1356,34 +1368,30 @@ def _render_dual_overview(boards: list[dict]) -> str:
         svg_t.append(f'<text x="{xt:.1f}" y="{h2 - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">{lbl}</text>')
 
     row_h = plot2_h / len(items)
-    bh = 13
+    bh = 20
     for idx, it in enumerate(items):
         cy = pad2_t + row_h * (idx + 0.5)
-        y_top = cy - bh - 1.5
-        y_bot = cy + 1.5
-        w_t1 = max(3.0, x_t(it["t1"]) - pad2_l)
-        w_t2 = max(3.0, x_t(it["t2"]) - pad2_l)
+        y_bar = cy - bh / 2
+        w_tok = max(4.0, x_t(it["tok"]) - pad2_l)
         svg_t.append(f'<text x="{pad2_l - 8}" y="{cy + 4:.1f}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
-        svg_t.append(f'<rect x="{pad2_l}" y="{y_top:.1f}" width="{w_t1:.1f}" height="{bh}" rx="3" fill="#5672cd"/>')
-        svg_t.append(f'<text x="{pad2_l + w_t1 + 5:.1f}" y="{y_top + 10:.1f}" font-size="9" font-weight="600" fill="currentColor">{it["t1"]:.0f} tok · N={it["n1"]:.1f}</text>')
-        svg_t.append(f'<rect x="{pad2_l}" y="{y_bot:.1f}" width="{w_t2:.1f}" height="{bh}" rx="3" fill="#1f9d78"/>')
-        svg_t.append(f'<text x="{pad2_l + w_t2 + 5:.1f}" y="{y_bot + 10:.1f}" font-size="9" font-weight="600" fill="currentColor">{it["t2"]:.0f} tok · N={it["n2"]:.1f}</text>')
+        svg_t.append(f'<rect x="{pad2_l}" y="{y_bar:.1f}" width="{w_tok:.1f}" height="{bh}" rx="4" fill="#1f9d78"/>')
+        svg_t.append(f'<text x="{pad2_l + w_tok + 6:.1f}" y="{cy + 4:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["tok"]:.0f} tok · P={it["p"]:.1f} · N={it["n"]:.1f}</text>')
     svg_t.append("</svg>")
 
     return (
         '<section id="overview">'
-        '<p class="eyebrow">00 / TWO-TRACK VISUAL SNAPSHOT</p>'
-        '<h2>双赛道一览：统一 1k 预算主榜 vs 开箱默认对照</h2>'
-        '<p class="context-note">指标遵循 <a href="rubrics.html#pn-scoring"><code>(P, N)</code> 双轨计分标准</a>：'
-        '<strong><code>P</code> (Positive)</strong> 衡量高价值 Highlight 记忆的保留与显隐唤醒得分（理想 <code>100</code>）；'
-        '<strong><code>N</code> (Negative)</strong> 衡量「浅聊误写入 <code>N1</code> + 正题检索串台 <code>N2</code> + 反问误召回 <code>N3</code>」的综合污染惩罚（理想 <code>0</code>）。</p>'
+        '<p class="eyebrow">00 / LEADERBOARD SNAPSHOT</p>'
+        f'<h2>总榜一览：{esc(main_b["label"])} — 效果（P / N）与召回 Token 账单</h2>'
+        '<p class="context-note">主榜直接采用各框架<strong>源码出厂默认配置</strong>，遵循 <a href="rubrics.html#pn-scoring"><code>(P, N)</code> 双轨计分标准</a>'
+        '（<code>P</code> 正题唤醒理想 <code>100</code> · <code>N</code> 综合污染惩罚理想 <code>0</code>），并在右侧与主表同步亮出<strong>平均实测召回 Token</strong>，避免“靠多塞海量上下文换分”而看不见成本代价。</p>'
         '<div class="chart-legend">'
-        '<span><i class="chart-dot" style="background:#5672cd"></i>统一 1,000 tok 预算（主榜）</span>'
-        '<span><i class="chart-dot" style="background:#1f9d78"></i>各框架源码开箱默认（无截断）</span>'
+        '<span><i class="chart-dot" style="background:#5672cd"></i>P（正题唤醒 · 理想 100）</span>'
+        '<span><i class="chart-dot" style="background:#d9534f"></i>N（污染惩罚 · 理想 0）</span>'
+        '<span><i class="chart-dot" style="background:#1f9d78"></i>平均实测召回 Token 消耗</span>'
         '</div>'
         '<div class="chart-grid">'
-        f'<div class="chart-box"><h3>Positive · 正题记忆唤醒率 <code>P</code>（<a href="rubrics.html#pn-scoring">计分口径 ↗</a>）</h3>{"".join(svg_p)}</div>'
-        f'<div class="chart-box"><h3>平均实测召回 Token 与 Negative 污染惩罚 <code>N</code></h3>{"".join(svg_t)}</div>'
+        f'<div class="chart-box"><h3>Positive <code>P</code> vs Negative <code>N</code>（<a href="rubrics.html#pn-scoring">计分口径 ↗</a>）</h3>{"".join(svg_p)}</div>'
+        f'<div class="chart-box"><h3>平均实测召回 Token 消耗（越少越克制）</h3>{"".join(svg_t)}</div>'
         '</div>'
         '</section>'
     )
@@ -1550,12 +1558,16 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             else:
                 note_html = esc(note)
 
+            perf = _board_perf(r, q_in_toks)
+            b_tok_val = perf.get("avg_billed_context_tokens")
+            main_tok_str = f"<code>{round(float(b_tok_val)):,}</code> tok" if b_tok_val is not None else "-"
             main_rows.append(
                 f'<tr><th><a href="qa-compare.html?board={esc(bid)}"><code>{esc(aname)}</code></a></th>'
                 f'<td class="metric-cell"><span class="metric-val">{p_val:.1f}</span>'
                 f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-p" style="width:{min(100.0, max(0.0, p_val)):.1f}%"></div></div></td>'
                 f'<td class="metric-cell"><span class="metric-val">{n_val:.1f}</span>'
                 f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-n" style="width:{min(100.0, max(0.0, n_val)):.1f}%"></div></div></td>'
+                f'<td>{main_tok_str}</td>'
                 f'<td>{strict_rate:.1f}%</td>'
                 f'<td>{note_html}</td></tr>'
             )
@@ -1588,7 +1600,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     f"<tr><th><code>{esc(aname)}</code></th>{''.join(t_cells)}"
                     f"<td><strong>{p_val:.1f}</strong> / {n_val:.1f}</td></tr>"
                 )
-            perf = _board_perf(r, q_in_toks)
+            # perf already computed above
             mem_s = f"{perf['memorize_latency_s']:.1f}s" if perf.get("memorize_latency_s") else "-"
             ret_str = f"{perf['retrieve_p50_ms']:.0f} / {perf['retrieve_p95_ms']:.0f} ms"
             ans_str = f"{perf['answer_p50_ms']:.0f} / {perf['answer_p95_ms']:.0f} ms"
@@ -1616,7 +1628,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f"跨题正题 {pool_counts.get('cross_topic_rubrics', '-')} · "
                 f"跨题干扰 {pool_counts.get('cross_topic_no_rubrics', '-')}"
             )
-        budget_notice = f' · 预算 <code>{max_tok} tok</code>' if max_tok > 0 else ' · <code>开箱默认（无统一截断）</code>'
+        budget_notice = f' · 截断消融 <code>{max_tok} tok</code>' if max_tok > 0 else ' · <code>开箱默认（无截断，Token 账单直出）</code>'
         matrix_html = ""
         if matrix_topics and matrix_rows:
             t_hdrs = "".join(
@@ -1641,7 +1653,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'<a href="{esc(report_url)}" target="_blank" rel="noopener">JSON ↗</a></div>'
             f'{matrix_html}'
             f'<div class="table-wrap"><table><thead><tr>'
-            f'<th>方案</th><th><a href="rubrics.html#pn-scoring" title="Positive：高价值 Highlight 记忆保留与显隐唤醒得分（理想 100）"><code>P</code> · Positive（正题唤醒 · 理想 100）</a></th><th><a href="rubrics.html#pn-scoring" title="Negative：N1 浅聊误写入 + N2 正题串台 + N3 反问误召回综合污染率（理想 0）"><code>N</code> · Negative（污染惩罚 · 理想 0）</a></th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
+            f'<th>方案</th><th><a href="rubrics.html#pn-scoring" title="Positive：高价值 Highlight 记忆保留与显隐唤醒得分（理想 100）"><code>P</code> · Positive（正题唤醒 · 理想 100）</a></th><th><a href="rubrics.html#pn-scoring" title="Negative：N1 浅聊误写入 + N2 正题串台 + N3 反问误召回综合污染率（理想 0）"><code>N</code> · Negative（污染惩罚 · 理想 0）</a></th><th>平均召回 Token</th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
             f'</tr></thead><tbody>{"".join(main_rows)}</tbody></table></div>'
             f'<div class="table-wrap"><table><thead><tr>'
             f'<th>方案</th><th>写入耗时 (<code>memorize</code>)</th><th>检索 p50 / p95</th><th>作答 p50 / p95</th><th>平均条数（前 → 后）</th><th>平均实测召回 Token</th>'
@@ -1669,14 +1681,14 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         )
 
     history_headers = "".join(f"<th><code>{esc(an)}</code></th>" for an in seen_adapters)
-    dual_overview_html = _render_dual_overview(boards)
+    overview_html = _render_single_overview(boards)
 
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 双赛道跑分总览：1k 预算主榜 vs 开箱默认对照，含延迟与实测 Token 统计。">
+  <meta name="description" content="Companion Memory · 开箱默认单一主榜总览（含 P/N 成绩、延迟与实测召回 Token 账单）。">
   <title>Companion Memory · 跑分榜 Leaderboard</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -1689,15 +1701,15 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 
 <section class="page-hero" style="padding-bottom:18px;">
   <p class="eyebrow">LEADERBOARD · 跑分总榜</p>
-  <h1>双轨跑分榜：<span>Positive 正题唤醒 (P)</span> vs <span>Negative 污染惩罚 (N)</span></h1>
-  <p class="lead">本页只保留高信号核心分数、延迟与 Token 账单；详细接入规则、逐题原始回答对照与白盒持久文件已按链接拆分到专门页面，方便聚焦查阅。</p>
+  <h1>开箱默认主榜：<span>Positive 正题唤醒 (P)</span> vs <span>Negative 污染惩罚 (N)</span></h1>
+  <p class="lead">直接按各记忆框架源码出厂默认配置同台跑分，并把<strong>平均实测召回 Token 账单</strong>、<strong>污染惩罚 N</strong> 与 <strong>正题得分 P</strong> 放在第一张主表同屏对照，免去多赛道切换负担。</p>
 </section>
 
-{dual_overview_html}
+{overview_html}
 
 <section id="boards">
-  <p class="eyebrow">01 / TRACK DETAILS</p>
-  <h2>分赛道详细跑分、耗时与实测 Token 账单</h2>
+  <p class="eyebrow">01 / LEADERBOARD &amp; ARCHIVE</p>
+  <h2>主榜详细跑分、耗时与实测 Token 账单（含历史版本归档）</h2>
   {_render_board_tabs(boards)}
   {"".join(score_panels)}
 </section>
@@ -1708,7 +1720,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
   <div class="page-cards">
     <a class="card-link" href="qa-compare.html">
       <h3>💬 同题多方案原始问答对照 →</h3>
-      <p>独立交互页，顶部直接切换 1k / 开箱默认双赛道，支持按显隐性与框架分歧题筛选。</p>
+      <p>独立交互页，顶部可切换版本归档，支持按 Topic、显隐性与框架分歧题筛选。</p>
     </a>
     <a class="card-link" href="whitebox.html">
       <h3>🔍 白盒记忆审计与 Mix 调度 →</h3>
@@ -1716,16 +1728,16 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     </a>
     <a class="card-link" href="protocol.html">
       <h3>⚖️ Baseline 口径与混排规则 →</h3>
-      <p>说明双赛道分工、7 个方案接入形式、源码默认参数核对及统一 1:3 混排与 Epoch 增量协议。</p>
+      <p>说明开箱默认主榜口径、7 个方案接入形式、源码默认参数核对及统一 1:3 混排与 Epoch 增量协议。</p>
     </a>
   </div>
 </section>
 
 <section id="history">
   <p class="eyebrow">03 / ALL ARCHIVED TRACKS</p>
-  <h2>全量赛道演进总览（<code>P</code> / N）</h2>
+  <h2>跨版本演进总览（<code>P</code> / N · <code>v0.4</code> 起统一为开箱默认单主榜）</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>赛道 / Topic</th><th>回答模型</th>{history_headers}<th>深入查看</th></tr></thead>
+    <thead><tr><th>版本 / Topic</th><th>回答模型</th>{history_headers}<th>深入查看</th></tr></thead>
     <tbody>{"".join(history_rows)}</tbody>
   </table></div>
 </section>
@@ -1760,7 +1772,7 @@ def render_protocol_html(tree: dict | None = None) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 双赛道评测口径、7 个 Baseline 接入细节、出厂默认核对与 Session 构造混排。">
+  <meta name="description" content="Companion Memory · 开箱默认单一主榜口径、7 个 Baseline 接入细节、出厂默认核对与 Session 构造混排。">
   <title>Companion Memory · 评测口径与混排规则</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -1773,23 +1785,23 @@ def render_protocol_html(tree: dict | None = None) -> str:
 
 <section class="page-hero" id="tracks">
   <p class="eyebrow">EVALUATION PROTOCOL · 评测口径</p>
-  <h1>为什么分<span>双赛道</span>？各方案到底怎么接的？</h1>
+  <h1>评测口径：<span>开箱默认单一主榜</span> + 召回 Token 账单透明公开</h1>
   <p class="lead">为避免把“Bench 作者写了一段很厉害的系统提示词”伪装成记忆框架效果，所有方案在提问作答阶段均强制遵守<strong>零角色卡与零作弊提示词工程</strong>——仅在召回片段非空时统一附带同一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题。</p>
   <div class="compare-grid">
     <article class="compare-good">
-      <h4>主榜：统一 <code>1,000 tokens</code> 公平预算（信息密度赛道）</h4>
+      <h4>单一主榜：严格尊重各框架出厂默认</h4>
       <ul>
         <li>同一底座 LLM（<code>deepseek-flash</code>）+ 同一向量模型（<code>bge-m3</code>）。</li>
-        <li>放宽内部条数卡死限制（如将 <code>memU</code> 原生 <code>file.top_k</code> 从 <code>5</code> 放宽至 <code>20</code> 候选），再统一按原生排序前缀截断在 <code>1,000 tokens</code>。</li>
-        <li>剥离“默认放行海量上下文”红利，纯测<strong>单位 Token 信息密度、Top-K 排序精确度与抗噪能力</strong>。</li>
+        <li>不做人为 Bench 截断或强行改大 <code>top_k</code>，直接还原源码默认召回（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code>）。</li>
+        <li>既保住各框架原本的检索编排设计，也让榜单结构一眼看懂，不再维护分裂的“1k / 默认”两张表。</li>
       </ul>
     </article>
     <article>
-      <h4>辅榜：开箱默认对照（原生胃口与成本账单）</h4>
+      <h4>如何防止“靠塞爆上下文”占便宜？</h4>
       <ul>
-        <li>完全共用同一份已落盘的 <code>bge-m3</code> 写入库（<code>--skip-memorize</code>），零重新建库成本。</li>
-        <li>不加 Bench 侧 Token 截断，还原各仓库源码核实后的出厂默认召回上限（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code>）。</li>
-        <li>必带<strong>平均实测召回 Token 与延迟</strong>，一眼看出“高出的分数是靠多花多少倍上下文换来的”。</li>
+        <li><strong>主表直接公开平均实测召回 Token</strong>（基于回答 API 真实计费 <code>input_tokens</code> 减去裸问题计算），<code>5.5k tok</code> 与 <code>656 tok</code> 同屏现形。</li>
+        <li><strong>三层污染 <code>N</code> 自动兜底反制</strong>：塞得越满越容易把浅聊噪音和无关记忆一起带进上下文，直接在 <code>N1 / N2 / N3</code> 扣分。</li>
+        <li><code>eval_storytalk.py</code> 仍保留 <code>--max-recall-tokens</code> 参数，仅作定向预算消融诊断时按需开启。</li>
       </ul>
     </article>
   </div>
@@ -1802,12 +1814,12 @@ def render_protocol_html(tree: dict | None = None) -> str:
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>源码默认参数核对与定位</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
-      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把{active_sessions}独立会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：污染 <code>N=100.0</code>，且长噪声上下文往往反向拖低隐性联想与纠错表现。</td></tr>
+      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把{active_sessions}独立会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：污染 <code>N≈99.0</code>、实测 <code>64k</code> tok，验证全塞既昂贵又容易在长噪声下绕晕。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引各 Topic 的 <code>rubrics/</code> 高质量会话，跳过全部 <code>no-rubrics/</code></td><td>按题直查所属那 1 场黄金正题，拆成 <code>用户：/助手：</code> 原文注入（隐藏 <code>node_id</code> 暗示）</td><td><strong>零干扰原文参考上限</strong>：测零漏记、零漏召回前提下的原生对话上限（原文仍含口误过程，并非理论不可超越）。</td></tr>
-      <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 库</td><td>通过常驻 <code>MemoryService</code> worker 检索；主榜放宽至 <code>top_k=20</code> 截断 1k；默认跑原生 <code>top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（每轮 Hook 自动注入定位，实测仅 ~582 tok）。</small></td></tr>
-      <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code>）；主榜截断 1k；默认按原生 <code>max_tokens=4096</code> 不截条数放行</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~73 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
-      <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite，逐条抽取并去重写入原子事实</td><td>原生 <code>Memory.search</code>（<code>threshold=0.1</code>）；主榜截断 1k；默认保留全部 Top 20 事实</td><td><strong>原子事实提取对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>。</small></td></tr>
-      <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF）；主榜候选 <code>20</code> 截断 1k；默认工具 <code>limit=8</code></td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重）。</small></td></tr>
+      <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 库</td><td>通过常驻 <code>MemoryService</code> worker 使用源码默认 <code>file.top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（每轮 Hook 自动注入定位，Epoch 0 实测仅 ~656 tok）。</small></td></tr>
+      <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code> · <code>max_tokens=4096</code>）</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~68 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
+      <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite，逐条抽取并去重写入原子事实</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>）</td><td><strong>原子事实提取对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>（实测 ~1.9k tok）。</small></td></tr>
+      <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF · <code>limit=8</code>）</td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重，实测 ~2.5k tok）。</small></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -2092,7 +2104,7 @@ def render_qa_compare_html(boards: list[dict]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 同题多方案原始问答对照（支持切换赛道、Topic、题型与分歧筛选）。">
+  <meta name="description" content="Companion Memory · 同题多方案原始问答对照（支持切换版本、Topic、题型与分歧筛选）。">
   <title>Companion Memory · 同题原始问答对照</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -2106,7 +2118,7 @@ def render_qa_compare_html(boards: list[dict]) -> str:
 <section class="page-hero" id="qa-compare">
   <p class="eyebrow">SIDE-BY-SIDE Q&amp;A · 原始问答对照</p>
   <h1>同题多方案原始问答与注入片段对照</h1>
-  <p class="lead">顶部可直接切换赛道版本；支持按 Topic、显隐性及记忆框架分歧自由筛选，逐题核对召回片段、原始回复与裁判打分依据。</p>
+  <p class="lead">顶部可直接切换版本归档；支持按 Topic、显隐性及记忆框架分歧自由筛选，逐题核对召回片段、原始回复与裁判打分依据。</p>
   {_render_board_tabs(boards)}
   <div class="filter-bar">
     {topic_filter_btns}

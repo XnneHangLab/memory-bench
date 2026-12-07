@@ -1221,7 +1221,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
         }
-        budget_desc = f"`{max_tok}` tokens（Bench 侧统一截断，与各框架出厂默认略不同，详见 [Baseline 说明](#baselines)）"
+        budget_desc = f"`{max_tok}` tokens（定向预算截断消融，详见 [Baseline 说明](#baselines)）"
     else:
         adapter_notes = {
             "no-memory": "零记忆下限（不给任何历史）",
@@ -1232,7 +1232,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
         }
-        budget_desc = "无统一 Token 截断（**开箱默认对照轨道**：各框架按各自原生召回默认输出，请结合下方「平均实测召回 Token」对照阅读）"
+        budget_desc = "无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）"
     is_multi = _is_multi_topic_report(report)
     matrix_topics: list[str] = []
     for t in mix.get("topics", []):
@@ -1303,15 +1303,20 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             else "> **Positive (`P`)** 衡量 StoryTalk 23 道探针对高质量 Highlight 记忆的保留与显隐唤醒命中率；**Negative (`N`)** 为「`N1` 低价值浅聊误写入 + `N2` 正题检索串台 + `N3` 反问浅聊误召回」的三层综合污染惩罚率（详见 [双轨计分标准](../../docs/rubrics.html#pn-scoring)）。"
         ),
         "",
-        "| 方案 | **`P` (Positive · 理想 100)** | **`N` (Negative · 理想 0)** | 严格满分率 | 说明 |",
-        "| :--- | ---: | ---: | ---: | :--- |",
+        "| 方案 | **`P` (Positive · 理想 100)** | **`N` (Negative · 理想 0)** | 平均召回 Token | 严格满分率 | 说明 |",
+        "| :--- | ---: | ---: | ---: | ---: | :--- |",
     ]
+    nm_res_md = next((x for x in report["results"] if x.get("adapter") == "no-memory"), None)
+    q_in_toks_md = [int((p.get("answer_usage") or {}).get("input_tokens") or 0) for p in nm_res_md.get("probes", [])] if nm_res_md else None
     for r in report["results"]:
         sc = r["scores"]
         p_val = sc.get("P_overall", sc.get("P_story", 0.0))
+        perf = r.get("performance") or _compute_performance_summary(r, q_in_toks_md)
+        b_tok = perf.get("avg_billed_context_tokens")
+        tok_cell = f"`{round(float(b_tok)):,}` tok" if b_tok is not None else "-"
         note = adapter_notes.get(r["adapter"], r["adapter"])
         lines.append(
-            f"| `{r['adapter']}` | **{p_val}** | **{sc['N_composite']}** | {sc['strict_pass_rate']}% | {note} |"
+            f"| `{r['adapter']}` | **{p_val}** | **{sc['N_composite']}** | {tok_cell} | {sc['strict_pass_rate']}% | {note} |"
         )
 
     if matrix_topics:
@@ -1349,9 +1354,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"> 统一约束：所有方案在作答阶段均使用同一底层模型、**零角色卡与作弊提示词**——仅在召回结果非空时统一附带一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题，以此消除提示词工程偏置。"
         + (
-            f"本报告为 **受控预算主榜轨道**：所有记忆框架统一受 `{max_tok}` tokens 召回上限约束（按各自原生排序得分逐条累加；已主动放宽 `memU` 原生 `top_k=5` 限制，收紧 `Hindsight` 原生 `max_tokens=4096`）。"
+            f"本报告为 **定向预算消融（`{max_tok}` tok 上限）**：记忆框架按各自原生排序得分逐条累加截断（例如主动放宽 `memU` 原生 `top_k=5` 限制，或收紧 `Hindsight` 原生 `max_tokens=4096`）。"
             if max_tok > 0
-            else "本报告为 **开箱默认对照轨道**：不加 Bench 侧统一 Token 截断，各记忆框架均按源码出厂默认召回上限执行（`memU top_k=5`、`LCM-X limit=8`、`Mem0 top_k=20`、`Hindsight max_tokens=4096`）。"
+            else "本报告为 **开箱默认主榜**：不设人工 Token 截断，各记忆框架均按源码出厂默认召回上限执行（`memU top_k=5`、`LCM-X limit=8`、`Mem0 top_k=20`、`Hindsight max_tokens=4096`），并在主表同列公开实测召回 Token 账单。"
         ),
         "",
         "| 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位与默认配置差异说明 |",
@@ -1688,7 +1693,7 @@ def main() -> None:
     parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
     parser.add_argument("--memorize-timings-from", type=Path, nargs="*", default=(), help="Optional prior report JSONs to preserve real memorize latency when running with --skip-memorize")
     parser.add_argument("--publish-dir", type=Path, default=None, help="Also export curated summary + Q&A records to a tracked dir")
-    parser.add_argument("--max-recall-tokens", type=int, default=int(os.environ.get("BENCH_MAX_RECALL_TOKENS", "1000")), help="Shared recall context token budget across memory frameworks (<=0 disables)")
+    parser.add_argument("--max-recall-tokens", type=int, default=int(os.environ.get("BENCH_MAX_RECALL_TOKENS", "0")), help="Optional ablation cap on recall context tokens across memory frameworks (default: 0 = native framework defaults)")
     parser.add_argument(
         "--embed-preset",
         default="ollama-bge-m3",
@@ -1698,7 +1703,7 @@ def main() -> None:
     parser.add_argument("--ollama-base-url", default=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
     parser.add_argument("--ollama-model", default=os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3"))
     parser.add_argument("--memu-db", type=Path, default=None, help="Isolated SQLite path for MemUAdapter (defaults to <run-dir>/memu_storytalk.sqlite3)")
-    parser.add_argument("--memu-top-k", type=int, default=int(os.environ.get("MEMU_RETRIEVE_TOP_K", "20")), help="Candidate file.top_k for memU worker retrieval")
+    parser.add_argument("--memu-top-k", type=int, default=int(os.environ.get("MEMU_RETRIEVE_TOP_K", "5")), help="Candidate file.top_k for memU worker retrieval")
     parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--max-batch-chars", type=int, default=24000)
@@ -1707,7 +1712,7 @@ def main() -> None:
     parser.add_argument("--hindsight-bank-id", default="storytalk")
     parser.add_argument("--hindsight-batch-size", type=int, default=3)
     parser.add_argument("--hindsight-recall-budget", default="mid", choices=("low", "mid", "high"))
-    parser.add_argument("--hindsight-top-k", type=int, default=int(os.environ.get("HINDSIGHT_RECALL_TOP_K", "50")))
+    parser.add_argument("--hindsight-top-k", type=int, default=int(os.environ.get("HINDSIGHT_RECALL_TOP_K", "0")))
     parser.add_argument("--mem0-repo", type=Path, default=Path(os.environ.get("MEM0_REPO", r"C:\lab\mem0")))
     parser.add_argument("--mem0-storage-dir", type=Path, default=None, help="Isolated local directory for Mem0 Qdrant+SQLite store")
     parser.add_argument("--mem0-user-id", default=os.environ.get("MEM0_USER_ID", "storytalk"))
@@ -1715,7 +1720,7 @@ def main() -> None:
     parser.add_argument("--mem0-threshold", type=float, default=float(os.environ.get("MEM0_THRESHOLD", "0.1")))
     parser.add_argument("--lcmx-repo", type=Path, default=Path(os.environ.get("LCMX_REPO", r"C:\lab\lcm-x")))
     parser.add_argument("--lcmx-storage-dir", type=Path, default=None, help="Isolated local directory for LCM-X SQLite DB")
-    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "20")))
+    parser.add_argument("--lcmx-recall-limit", type=int, default=int(os.environ.get("LCMX_RECALL_LIMIT", "8")))
     parser.add_argument(
         "--lcmx-recall-detail",
         default=os.environ.get("LCMX_RECALL_DETAIL", "answer_ready"),

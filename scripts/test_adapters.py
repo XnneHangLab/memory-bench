@@ -175,8 +175,8 @@ def assert_memu_adapter(mt: dict) -> None:
         parsed_ex = parse_dotenv_file(ROOT / ".env.example")
         ollama_cfg = MemUConfig.for_ollama_bge_m3(db_path=tmp_dir / "ollama.sqlite3", batch_size=3, max_batch_chars=24000)
         assert ollama_cfg.memory_mode == "local" and ollama_cfg.isolate_config is True and ollama_cfg.fresh_db is True
-        assert parsed_ex["BENCH_MAX_RECALL_TOKENS"] == "1000"
-        assert parsed_ex["MEMU_RETRIEVE_TOP_K"] == "20"
+        assert parsed_ex["BENCH_MAX_RECALL_TOKENS"] == "0"
+        assert parsed_ex["MEMU_RETRIEVE_TOP_K"] == "5"
         assert ollama_cfg.retrieve_top_k == 20
         assert ollama_cfg.base_url == "http://127.0.0.1:11434/v1"
         ollama_adapter = MemUAdapter(ollama_cfg)
@@ -330,7 +330,7 @@ def assert_hindsight_adapter_and_dotenv(mt: dict) -> None:
         assert parsed_ex["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
         assert parsed_ex["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
         assert parsed_ex["HINDSIGHT_API_DATABASE_URL"].startswith("pg0://")
-        assert parsed_ex["HINDSIGHT_RECALL_TOP_K"] == "50"
+        assert parsed_ex["HINDSIGHT_RECALL_TOP_K"] == "0"
         assert "docker" not in parsed_ex["HINDSIGHT_API_DATABASE_URL"].lower()
 
         cfg = HindsightConfig.from_env(bank_id="test-bank", fresh_db=True)
@@ -442,7 +442,7 @@ def assert_lcmx_adapter(mt: dict) -> None:
         assert parsed_ex["LCMX_EMBED_MODEL"] == "bge-m3"
         assert parsed_ex["LCMX_OLLAMA_BASE_URL"] == "http://127.0.0.1:11434"
         assert parsed_ex["LCMX_RECALL_DETAIL"] == "answer_ready"
-        assert parsed_ex["LCMX_RECALL_LIMIT"] == "20"
+        assert parsed_ex["LCMX_RECALL_LIMIT"] == "8"
 
         cfg = LcmXConfig.from_env(storage_dir=tmp_dir / "lcmx_db", fresh_db=True)
         assert cfg.recall_limit == 20

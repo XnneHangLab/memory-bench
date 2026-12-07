@@ -47,8 +47,8 @@
 
 <section class="page-hero" id="overview">
   <p class="eyebrow">ROADMAP · 推进路线图</p>
-  <h1>项目进度：<span>Mix 1:3 与 Epoch 底座就绪</span>，推进干净基线与增量扩容</h1>
-  <p class="lead">目前已完成三 Topic 矩阵、零提示词双赛道评测、并发提速以及严格 <code>1:3</code> 节点混排 + Append-only <code>Epoch</code> 快照机制；接下来先跑通干净的 <strong>Epoch 0（<code>v0.4</code>）</strong> 基线，再以零重跑成本按 Epoch 增量追加深度语料。</p>
+  <h1>项目进度：<span>Epoch 0 (v0.4) 已发榜</span>，接下来增量扩题与 CrossEncoder 精排</h1>
+  <p class="lead">目前已完成三 Topic 矩阵、<strong>Epoch 0（<code>v0.4</code>）开箱默认单一主榜</strong>、8 线程并发与严格 <code>1:3</code> 节点混排 + Append-only <code>Epoch</code> 快照底座；接下来以零重跑成本按 Epoch 增量追加深度语料。</p>
 
   <div class="cards">
     <article>
@@ -57,14 +57,14 @@
       <p>上线 <code>StoryTalk / Coding / Music</code> 三域矩阵与 <code>memU / Hindsight / Mem0 / LCM-X</code> 本地无 Docker 实测；打通每框架 8 线程并发作答裁判。</p>
     </article>
     <article>
-      <p class="card-tag">刚交付 · 1:3 Mix &amp; Epoch 底座</p>
-      <h3>三维透明度、N 细分与单库哈希隔离</h3>
-      <p>全局达到严格 <strong><code>11 : 33</code>（1:3 节点比）</strong>，公开节点/轮次/Token 三维含水量、拆分 <code>N_in_topic / N_global</code>，并上线每框架 SHA-256 快照链。</p>
+      <p class="card-tag">已完成 · Epoch 0（v0.4）</p>
+      <h3>1:3 Mix、单一默认主榜与 Epoch 底座</h3>
+      <p>达成严格 <strong><code>11 : 33</code>（1:3 节点比）</strong>，公开三维含水量与 <code>N_in_topic / N_global</code>，收拢为“开箱默认单主榜 + 实测 Token 账单”并冻结 Epoch 0 增量快照。</p>
     </article>
     <article>
-      <p class="card-tag">下一步 · Epoch 0 &amp; Phase 4</p>
-      <h3>冻结 Epoch 0、增量长文语料与锐评</h3>
-      <p>先跑出干净的双赛道 <strong>Epoch 0（<code>v0.4</code>）</strong>，随后增量追加深度文本（如《巴黎评论》文学对谈原文）作 Epoch 1+，最后推进锐评系列与 <code>v1.0</code> 冻结。</p>
+      <p class="card-tag">下一步 · Epoch 1+ &amp; Phase 4</p>
+      <h3>增量长文语料、精排对比与锐评</h3>
+      <p>基于 Epoch 0 快照增量追加深度文本（如《巴黎评论》文学对谈原文）作 Epoch 1+，最后推进锐评系列与 <code>v1.0</code> 冻结。</p>
     </article>
   </div>
 </section>
@@ -110,20 +110,26 @@
       <p class="tags"><span>1:3 节点达标</span><span>三维透明度</span><span>N 细分</span><span>Epoch 增量快照</span></p>
     </li>
 
+    <li class="tl-check">
+      <p class="tl-day">Phase 3.6 · 已完成（Epoch 0 · v0.4）</p>
+      <h3>Epoch 0 发榜与开箱默认单一主榜收拢</h3>
+      <p>完成中性记忆槽位与 Judge/Rubrics 校准后跑通全量 7 方案（44 场 <code>1:3</code> 混排 / 39 题），确立 <strong>开箱默认单一主榜 + 主表强展示实测召回 Token 账单</strong>，消除多赛道分裂并冻结 Epoch 0 快照。</p>
+      <p class="tags"><span>v0.4 发布</span><span>开箱默认主榜</span><span>Token 账单直出</span><span>Epoch 0 冻结</span></p>
+    </li>
+
     <li class="tl-event">
       <span class="tl-day">Phase 4 · 规划中</span>
-      <strong>锐评系列视频与 v1.0 冻结</strong>：结合双赛道实测踩坑与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频（在拆解中吸收各家出题思路），并冻结 <code>v1.0</code> 数据集、评分器与公开 Leaderboard。
+      <strong>锐评系列视频与 v1.0 冻结</strong>：结合实测踩坑与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频（在拆解中吸收各家出题思路），并冻结 <code>v1.0</code> 数据集、评分器与公开 Leaderboard。
     </li>
   </ol>
 </section>
 
 <section id="next">
   <p class="eyebrow">02 / NEXT ACTIONABLE CHECKLIST</p>
-  <h2>下一阶段具体推进清单（Epoch 0 → Epoch 1+）</h2>
-  <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在必须做</th><th scope="col">验收标准</th></tr></thead><tbody>
-    <tr><td><strong>1. 跑通干净的 Epoch 0（<code>v0.4</code> / <code>v0.4-default</code>）</strong></td><td>用严格 <code>11:33</code> 混排、并发评测器与每库快照重跑 7 方案，消除 <code>v0.3</code> 早期低噪声红利与单轮异常波动，冻结不可变 <code>Epoch 0</code> 地基。</td><td>产出 <code>bench/results/v0.4/</code> 与 <code>v0.4-default/</code> 报告及四框架完整 <code>epoch_manifest.json</code> 快照。</td></tr>
-    <tr><td><strong>2. 以 Epoch 1+ 增量追加深度语料</strong></td><td>依靠增量快照直接在 <code>Epoch 0</code> 持久化库后追加（如《巴黎评论》深度对谈原文隐性理解题，以及必要时给 <code>Music</code> 加 10–20 轮长浅聊压低高分水分），不必推翻重跑。</td><td>新语料标为 <code>epoch=1</code> 接入 <code>--epoch-mode incremental</code>，旧库哈希校验零出错、增量成本可控。</td></tr>
-    <tr><td><strong>3. 补测 <code>Hindsight</code> CrossEncoder 精排对照</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排，<code>1k</code> 预算下 Top 排序吃亏；补一组轻量 ONNX / API CrossEncoder 即可独立重跑对比。</td><td>利用单库隔离验证（仅标记 <code>hindsight</code> dirty 重跑）对比 <code>rrf</code> 与 <code>CrossEncoder</code>。</td></tr>
+  <h2>下一阶段具体推进清单（Epoch 1+ 演进）</h2>
+  <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在需要做</th><th scope="col">验收标准</th></tr></thead><tbody>
+    <tr><td><strong>1. 以 Epoch 1+ 增量追加深度语料</strong></td><td>依靠增量快照直接在 <code>Epoch 0</code> 持久化库后追加（如《巴黎评论》深度对谈原文隐性理解题，以及给 <code>Music</code> 加长浅聊压低高分水分），不必推翻重跑。</td><td>新语料标为 <code>epoch=1</code> 接入 <code>--epoch-mode incremental</code>，旧库哈希校验零出错、增量成本可控。</td></tr>
+    <tr><td><strong>2. 补测 <code>Hindsight</code> CrossEncoder 精排对照</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排；补一组轻量 ONNX / API CrossEncoder 即可独立重跑对比 <code>N</code> 降幅。</td><td>利用单库隔离验证（仅标记 <code>hindsight</code> dirty 重跑）对比 <code>rrf</code> 与 <code>CrossEncoder</code>。</td></tr>
   </tbody></table></div>
 </section>
 
