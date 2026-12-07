@@ -26,7 +26,7 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.2 · 序章</span>
+    <span class="badge">v0.4 · 序章</span>
   </div>
 </header>
 <div class="layout">
@@ -50,13 +50,12 @@
   <h1>榜单拿了 80 分，<span>为什么聊起来还是像换了个人？</span></h1>
   <p class="lead">多数现有 benchmark 在考“AI 能不能从聊天记录里翻出一条客观事实”。我们真正想知道的是：当你深夜和它聊完《丰饶之海》《花束般的恋爱》《仙逆》与《挪威的森林》，白天又让它写代码、排错 Python 异步请求与讨论工程架构之后——跨过这些不同 Topic 的交叉干扰，它还接得住你吗？</p>
   <div class="hero-actions">
-    <a class="action primary" href="leaderboard.html">🏆 查看跑分榜：v0.2 实测</a>
+    <a class="action primary" href="leaderboard.html">🏆 查看跑分榜（双赛道实测）</a>
     <a class="action secondary" href="#moments">🕰️ 先看题：StoryTalk 线检查点</a>
-    <a class="action secondary" href="storytalk.html">🗂️ 浏览 StoryTalk 题库</a>
-    <a class="action secondary" href="coding.html">💻 浏览 Coding 题库</a>
+    <a class="action secondary" href="storytalk.html">🗂️ 浏览三 Topic 题库</a>
   </div>
-  <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架对<strong>特定 Topic 的嗅觉与灵敏度</strong>（能留住多少持续深入的高价值 Highlight，记为 <code>P</code>），以及对<strong>非目标 Topic 与浅层普通问答的抗干扰能力</strong>（记为 <code>N</code>，理想 <code>P=100, N=0</code>）。数据只分高质量（带 Rubrics）与普通（Simple Data），<strong>没有“垃圾数据”</strong>——在当前 Topic 充当干扰的数据，换到它自己的 Topic 里同样可能是高质量数据。详见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前状态：</strong>v0.2 双向对抗基线数据已凑齐。当前聚焦两个边界纯正、互为对抗的 Topic：<strong><a href="storytalk.html">StoryTalk</a></strong>（8 个 <code>rubrics/</code> Node / 23 道探针 + 12 条 <code>no-rubrics/</code> 浅层问答）与 <strong><a href="coding.html">Coding</a></strong>（1 个 <code>rubrics/</code> Node / 4 道探针 + 12 条 <code>no-rubrics/</code> 浅层问答）；计分口径见 <a href="rubrics.html">评分标准与 Rubrics</a>，进度规划见 <a href="roadmap.html">Roadmap</a>。</div>
+  <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架对<strong>特定 Topic 的嗅觉与灵敏度</strong>（能留住多少持续深入的高价值 Highlight，记为 <code>P</code>），以及对<strong>非目标浅层普通问答的抗干扰能力</strong>（记为 <code>N</code>，理想 <code>P=100, N=0</code>）。数据只分高质量（带 Rubrics）与普通（Simple Data），<strong>没有“垃圾数据”</strong>——不同 Topic 的 <code>rubrics/</code> 在同一条时间线上并测各自 <code>P_t</code>，详见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
+  <div class="notice"><strong>当前规模（Epoch 0 · 严格 1:3 节点混排）：</strong>共 <strong>44 场独立会话 / 39 道单焦点探针</strong>，覆盖 <a href="storytalk.html">StoryTalk</a>（8R / 23Q / 18N）、<a href="coding.html">Coding</a>（2R / 10Q / 12N）与 <a href="music.html">Music</a>（1R / 6Q / 3N）；支持三维信噪透明度展示与 Append-only 增量 <code>Epoch</code> 演进（详见 <a href="roadmap.html">Roadmap</a>）。</div>
 </section>
 
 <section id="why">
@@ -219,8 +218,13 @@
     </a>
     <a class="card-link" href="coding.html">
       <p class="card-tag">分支 · Coding（软件工程）</p>
-      <h3>Coding：1 个 Node 与 4 道探针 →</h3>
-      <p>编程与工程记忆线：真实 <code>pi</code> 检索实测与四条结构约束、同域浅层普通问答及与 StoryTalk 的双向对抗。</p>
+      <h3>Coding：2 个 Node 与 10 道探针 →</h3>
+      <p>编程与工程记忆线：真实 <code>pi</code> 检索与拆仓约束、12 条同域浅层排错问答，并与其它 Topic 统一混流并测。</p>
+    </a>
+    <a class="card-link" href="music.html">
+      <p class="card-tag">分支 · Music（音乐与记忆）</p>
+      <h3>Music：1 个 Node 与 6 道探针 →</h3>
+      <p>声景锚点记忆线：44 轮带真实语音口误的原声实录、3 条高撞车百科浅聊，验证 ASR 消歧与时间胶囊唤醒。</p>
     </a>
     <a class="card-link" href="background.html">
       <p class="card-tag">唯一事实来源</p>
@@ -230,7 +234,7 @@
   </div>
 </section>
 
-<footer>Companion Memory · 序章 v0.2（StoryTalk 线与多线评测树） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 序章（多 Topic 统一评测树） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
