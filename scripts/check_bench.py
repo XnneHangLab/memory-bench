@@ -662,7 +662,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 <section id="card">
   <p class="eyebrow">01 / ZERO PROMPT INJECTION</p>
   <h2>作答阶段零前置提示词：不再注入角色卡</h2>
-  <div class="notice"><strong>v0.2 评测硬性口径（Prompt Injection = None）：</strong>早期设计曾保留伴侣角色卡，但自 <code>v0.2</code> 起<strong>跑分作答阶段已彻底停用角色卡与任何 Bench 前置系统提示词注入</strong>——作答模型只接收「记忆框架召回片段 + 当前问题」，防止提示词工程风格掩盖记忆框架本身的优劣。下方保留的 <code>companion-card.json</code> 仅作为早期历史对话语料的人称设定参考。</div>
+  <div class="notice"><strong>评测硬性口径（Prompt Injection = None）：</strong>自 <code>v0.2</code> 起<strong>跑分作答阶段已彻底停用角色卡与任何 Bench 前置系统提示词注入</strong>——作答模型只接收「记忆框架召回片段 + 当前问题」，防止提示词工程风格掩盖记忆框架本身的优劣。下方保留的 <code>companion-card.json</code> 仅作为早期历史对话语料的人称设定参考。</div>
   <details style="margin-top:10px;"><summary>展开早期历史语料背景设定（大肥鱼 · 仅作语料背景归档，评测运行期不注入）</summary>
   <p style="margin-top:8px;">{esc(card["note"])}</p>
   <div class="table-wrap"><table><tbody>{card_table}</tbody></table></div></details>
@@ -671,7 +671,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 <section id="nodes">
   <p class="eyebrow">02 / STORYTALK RUBRICS NODES</p>
   <h2>StoryTalk · rubrics/ 下的八个对话 Node</h2>
-  <p>历史会话语料中的对话双方记作用户（“你”）与伴侣（“大肥鱼”），<strong>但在 <code>v0.2</code> 评测作答时已不再注入角色卡提示词</strong>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
+  <p>历史会话语料中的对话双方记作用户（“你”）与伴侣（“大肥鱼”），<strong>但在评测作答时已不再注入角色卡提示词</strong>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
   </ol>
@@ -706,7 +706,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <a href="coding.html">浏览 Coding 题库 →</a>
 </div>
 
-<footer>Companion Memory · StoryTalk 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · StoryTalk 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -895,7 +895,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
   <a href="music.html">浏览 Music 题库 →</a>
 </div>
 
-<footer>Companion Memory · Coding 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · Coding 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -1092,7 +1092,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
   <a href="rubrics.html">查看评分标准与 Rubrics →</a>
 </div>
 
-<footer>Companion Memory · Music 题库 v0.2（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · Music 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -1389,42 +1389,50 @@ def _render_dual_overview(boards: list[dict]) -> str:
     )
 
 
-def _render_mix_health_notice(mix: dict, pool_counts: dict, meta: dict) -> str:
-    """Render honest 3D Mix Health & Epoch metadata block (or legacy node-ratio gap disclaimer)."""
+def _render_mix_health_parts(mix: dict, pool_counts: dict, meta: dict) -> tuple[str, str]:
+    """Return (compact_inline_badge_html, collapsible_detail_html) for board headers without stacking banners."""
     mh = mix.get("mix_health")
-    ep_html = ""
+    ep_txt = ""
     if mix.get("epochs"):
         ep_items = [
-            f"<code>e{e['epoch']}</code>({e.get('sessions_count', 0)}场 · <code>{esc(str(e.get('cumulative_sessions_sha256', ''))[:10])}</code>)"
+            f"<code>e{e['epoch']}</code>({e.get('sessions_count', 0)}场/<code>{esc(str(e.get('cumulative_sessions_sha256', ''))[:8])}</code>)"
             for e in mix["epochs"]
         ]
-        ep_html = (
-            f' · <strong>Epoch</strong>：<code>e{esc(meta.get("target_epoch", mix.get("latest_epoch", 0)))}</code>'
-            f'（{esc(meta.get("epoch_mode", "fresh"))} · {" → ".join(ep_items)}）'
-        )
+        ep_txt = f' · Epoch <code>{" → ".join(ep_items)}</code>'
 
     if isinstance(mh, dict) and isinstance(mh.get("global"), dict):
         g = mh["global"]
         ok = bool(g.get("meets_node_target"))
         gate_badge = (
-            '<span class="pill pill-good">节点比 ≥ 1:3 达标</span>'
+            '<span class="pill pill-good">1:3 达标</span>'
             if ok
-            else f'<span class="pill pill-mid">未达 1:3（缺 {int(g.get("node_gap_to_target", 0))} 个噪声节点）</span>'
+            else f'<span class="pill pill-mid">缺 {int(g.get("node_gap_to_target", 0))} 噪声</span>'
         )
-        topic_chips = []
+        inline = (
+            f' · {gate_badge} 节点 <code>{esc(g.get("node_ratio_str"))}</code>'
+            f'（轮次 {g.get("turn_noise_share_pct")}% / Token {g.get("token_noise_share_pct")}%）'
+            f'{ep_txt}'
+        )
+        rows = []
         for tid, tm in (mh.get("by_topic") or {}).items():
-            topic_chips.append(
-                f'{esc(topic_display_name(tid))} {tm["rubrics_nodes"]}R:{tm["no_rubrics_nodes"]}N '
-                f'(<strong>{tm["token_noise_share_pct"]}%</strong> tok / {tm["turn_noise_share_pct"]}% 轮)'
+            rows.append(
+                f"<tr><th>{esc(topic_display_name(tid))}</th>"
+                f"<td><code>{tm['rubrics_nodes']} : {tm['no_rubrics_nodes']}</code> ({esc(tm['node_ratio_str'])})</td>"
+                f"<td><code>{tm['rubrics_turns']} : {tm['no_rubrics_turns']}</code> (<strong>{tm['turn_noise_share_pct']}%</strong>)</td>"
+                f"<td><code>{tm['rubrics_est_tokens']:,} : {tm['no_rubrics_est_tokens']:,}</code> (<strong>{tm['token_noise_share_pct']}%</strong>)</td></tr>"
             )
-        chips_html = f'<br><small style="color:var(--muted);">分域真实文本稀释度：{" · ".join(topic_chips)}</small>' if topic_chips else ""
-        return (
-            f'<div class="notice" style="margin-top:8px;"><strong>Mix 含水量 / 三维透明度：</strong>{gate_badge} '
-            f'节点 <code>{esc(g.get("node_ratio_str"))}</code>（{g.get("rubrics_nodes")}R : {g.get("no_rubrics_nodes")}N） · '
-            f'轮次噪声 <strong>{g.get("turn_noise_share_pct")}%</strong>（<code>{esc(g.get("turn_ratio_str"))}</code>） · '
-            f'估算正文 Token 噪声 <strong>{g.get("token_noise_share_pct")}%</strong>（<code>{esc(g.get("token_ratio_str"))}</code>）'
-            f'{ep_html}{chips_html}</div>'
+        rows.append(
+            f"<tr><th><strong>全局合计</strong></th>"
+            f"<td><strong><code>{g['rubrics_nodes']} : {g['no_rubrics_nodes']}</code></strong> ({esc(g['node_ratio_str'])})</td>"
+            f"<td><strong><code>{g['rubrics_turns']} : {g['no_rubrics_turns']}</code></strong> ({g['turn_noise_share_pct']}%)</td>"
+            f"<td><strong><code>{g['rubrics_est_tokens']:,} : {g['no_rubrics_est_tokens']:,}</code></strong> ({g['token_noise_share_pct']}%)</td></tr>"
         )
+        detail = (
+            '<div class="table-wrap" style="margin-top:8px;"><table><thead><tr>'
+            '<th>范围</th><th>节点比 (R : N)</th><th>消息轮次 (噪声占比)</th><th>估算正文 Token (噪声占比)</th>'
+            f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+        )
+        return inline, detail
 
     # Archived report fallback (`v0.2` / `v0.3`) without embedded `mix_health`
     if "total_rubrics" in pool_counts and "total_no_rubrics" in pool_counts:
@@ -1435,15 +1443,15 @@ def _render_mix_health_notice(mix: dict, pool_counts: dict, meta: dict) -> str:
         nn = int(pool_counts.get("in_topic_no_rubrics") or 0) + int(pool_counts.get("cross_topic_no_rubrics") or 0)
     ratio = round(nn / rn, 2) if rn > 0 else 0.0
     gap = max(0, 3 * rn - nn)
-    gap_badge = (
-        '<span class="pill pill-good">节点比 ≥ 1:3</span>'
-        if (rn > 0 and gap == 0)
-        else f'<span class="pill pill-bad">历史轻噪版本 · 节点 1 : {ratio:.2f}（缺 {gap} 个噪声节点才达 1:3）</span>'
+    if rn > 0 and gap == 0:
+        inline = f' · <span class="pill pill-good">1:3 达标</span> 节点 <code>1 : {ratio:.2f}</code>'
+    else:
+        inline = f' · <span class="pill pill-bad">历史轻噪 1 : {ratio:.2f}（缺 {gap} 噪声节点）</span>'
+    detail = (
+        f'<p class="context-note" style="margin-top:8px;">历史存档（{rn}R : {nn}N）尚未采集轮次/Token 三维统计，'
+        f'部分高分含低噪声红利，口径见 <a href="protocol.html#session-mix">混排透明度规范 ↗</a>。</p>'
     )
-    return (
-        f'<div class="notice" style="margin-top:8px;"><strong>Mix 透明度提示：</strong>{gap_badge} '
-        f'当前存档共 {rn}R : {nn}N（该历史报告归档时尚未记录轮次/Token 三维统计，部分高分存在低噪声红利，详见最新基线或 <a href="protocol.html#session-mix">混排透明度规范 ↗</a>）。</div>'
-    )
+    return inline, detail
 
 
 def render_leaderboard_html(boards: list[dict]) -> str:
@@ -1569,7 +1577,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     if isinstance(ts, dict):
                         split_n = ""
                         if ts.get("N_in_topic") is not None and ts.get("N_global") is not None:
-                            split_n = f" · 域内N={float(ts['N_in_topic']):.1f}/全域N={float(ts['N_global']):.1f}"
+                            split_n = f"<br>域N={float(ts['N_in_topic']):.1f} · 全N={float(ts['N_global']):.1f}"
                         t_cells.append(
                             f"<td><strong>{float(ts.get('P', 0.0)):.1f}</strong> / {float(ts.get('N_composite', 0.0)):.1f}"
                             f"<br><small style=\"color:var(--muted);\">E={float(ts.get('P_explicit', 0.0)):.1f} · I={float(ts.get('P_implicit', 0.0)):.1f}{split_n}</small></td>"
@@ -1621,17 +1629,16 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f'<th>方案</th>{t_hdrs}<th>加权综合（<code>P / N</code>）</th>'
                 f'</tr></thead><tbody>{"".join(matrix_rows)}</tbody></table></div>'
             )
-        mix_notice_html = _render_mix_health_notice(mix, pool_counts, meta)
+        mix_inline_html, mix_detail_html = _render_mix_health_parts(mix, pool_counts, meta)
         score_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
             f'<div class="notice"><strong>{esc(board["label"])}：</strong>'
             f'<code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code> · '
-            f'前置提示词 <code>None</code>{budget_notice} · 池（{esc(pool_str)}） · '
-            f'<a href="qa-compare.html?board={esc(bid)}">同题问答对照 →</a> · '
-            f'<a href="whitebox.html?board={esc(bid)}">白盒与 Mix 调度 →</a> · '
+            f'前置提示词 <code>None</code>{budget_notice} · 池（{esc(pool_str)}）{mix_inline_html} · '
+            f'<a href="qa-compare.html?board={esc(bid)}">问答 →</a> · '
+            f'<a href="whitebox.html?board={esc(bid)}">白盒 →</a> · '
             f'<a href="{esc(summary_url)}" target="_blank" rel="noopener">MD ↗</a> · '
             f'<a href="{esc(report_url)}" target="_blank" rel="noopener">JSON ↗</a></div>'
-            f'{mix_notice_html}'
             f'{matrix_html}'
             f'<div class="table-wrap"><table><thead><tr>'
             f'<th>方案</th><th><a href="rubrics.html#pn-scoring" title="Positive：高价值 Highlight 记忆保留与显隐唤醒得分（理想 100）"><code>P</code> · Positive（正题唤醒 · 理想 100）</a></th><th><a href="rubrics.html#pn-scoring" title="Negative：N1 浅聊误写入 + N2 正题串台 + N3 反问误召回综合污染率（理想 0）"><code>N</code> · Negative（污染惩罚 · 理想 0）</a></th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
@@ -1639,7 +1646,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'<div class="table-wrap"><table><thead><tr>'
             f'<th>方案</th><th>写入耗时 (<code>memorize</code>)</th><th>检索 p50 / p95</th><th>作答 p50 / p95</th><th>平均条数（前 → 后）</th><th>平均实测召回 Token</th>'
             f'</tr></thead><tbody>{"".join(perf_rows)}</tbody></table></div>'
-            f'<details style="margin-top:8px;"><summary>展开分项诊断明细（显隐拆分 + 三层 N 构成）</summary>'
+            f'<details style="margin-top:8px;"><summary>展开分项诊断与 Mix 三维含水量明细（显隐 P + 三层 N + 节点/轮次/Token 比）</summary>'
+            f'{mix_detail_html}'
             f'<div class="table-wrap"><table><thead><tr>'
             f'<th>方案</th><th>显性 P</th><th>隐性 P</th><th>白盒误写入 N1</th><th>检索串台 N2</th><th>反问召回 N3</th><th>纠错翻车</th><th>收录 Coding</th><th>顺带 Coding P</th>'
             f'</tr></thead><tbody>{"".join(detail_rows)}</tbody></table></div></details>'
@@ -1708,7 +1716,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     </a>
     <a class="card-link" href="protocol.html">
       <h3>⚖️ Baseline 口径与混排规则 →</h3>
-      <p>说明双赛道分工、7 个方案接入形式、源码默认参数核对及 Session 1:1 混排流水线。</p>
+      <p>说明双赛道分工、7 个方案接入形式、源码默认参数核对及统一 1:3 混排与 Epoch 增量协议。</p>
     </a>
   </div>
 </section>
@@ -1735,8 +1743,18 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 """
 
 
-def render_protocol_html() -> str:
+def render_protocol_html(tree: dict | None = None) -> str:
     chrome = site_nav.chrome("protocol.html", site_nav.BADGES["protocol.html"])
+    active_sessions = "全部"
+    if isinstance(tree, dict):
+        u_topics = (tree.get("unified_replay") or {}).get("topics") or []
+        cnt = sum(
+            len((tree.get("topics", {}).get(tid) or {}).get("rubrics", []))
+            + len((tree.get("topics", {}).get(tid) or {}).get("no_rubrics", []))
+            for tid in u_topics
+        )
+        if cnt > 0:
+            active_sessions = f"全部 {cnt} 场"
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -1784,7 +1802,7 @@ def render_protocol_html() -> str:
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>源码默认参数核对与定位</th></tr></thead>
     <tbody>
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
-      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把全部 33 场会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：约 <code>36.8k</code> tokens；污染 <code>N=100.0</code>，且长噪声上下文拖低隐性联想与纠错表现。</td></tr>
+      <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把{active_sessions}独立会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：污染 <code>N=100.0</code>，且长噪声上下文往往反向拖低隐性联想与纠错表现。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引各 Topic 的 <code>rubrics/</code> 高质量会话，跳过全部 <code>no-rubrics/</code></td><td>按题直查所属那 1 场黄金正题，拆成 <code>用户：/助手：</code> 原文注入（隐藏 <code>node_id</code> 暗示）</td><td><strong>零干扰原文参考上限</strong>：测零漏记、零漏召回前提下的原生对话上限（原文仍含口误过程，并非理论不可超越）。</td></tr>
       <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 库</td><td>通过常驻 <code>MemoryService</code> worker 检索；主榜放宽至 <code>top_k=20</code> 截断 1k；默认跑原生 <code>top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（每轮 Hook 自动注入定位，实测仅 ~582 tok）。</small></td></tr>
       <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code>）；主榜截断 1k；默认按原生 <code>max_tokens=4096</code> 不截条数放行</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~73 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
@@ -1804,8 +1822,8 @@ def render_protocol_html() -> str:
       <p>每个题库 Node 对应独立会话，自带按天单调递增的模拟时间戳（文学讨论模拟晚间，编程工程模拟白天）。每条数据在整条时间线上<strong>严格只进一次 <code>memorize</code></strong>。</p>
     </article>
     <article>
-      <h4>2. 全部 <code>rubrics/</code> 构成全局主干</h4>
-      <p>全部活跃 Topic（如 <code>storytalk/rubrics/</code> + <code>coding/rubrics/</code>）按比例均匀交织成主干，<strong>不再把其它 Topic 的 <code>rubrics/</code> 假想成垃圾干扰</strong>。</p>
+      <h4>2. 全部活跃 <code>rubrics/</code> 构成全局主干</h4>
+      <p>所有活跃 Topic（<code>StoryTalk</code> / <code>Coding</code> / <code>Music</code>）的 <code>rubrics/</code> 按比例交织成主干，<strong>互不当作垃圾干扰</strong>。</p>
     </article>
     <article>
       <h4>3. 所有 <code>no-rubrics/</code> 围绕着 <code>rubrics/</code> 混入</h4>
@@ -2167,12 +2185,13 @@ def render_whitebox_html(boards: list[dict]) -> str:
             if board["topic"] == "multi-topic"
             else f"python scripts/eval_storytalk.py --bundle bench/generated/{board['topic']}-high-contamination.json --run-dir bench/generated/runs/{ver}_{board['topic']} --publish-dir {board['dir_rel']}"
         )
+        wb_inline, wb_detail = _render_mix_health_parts(mix, mix.get("pool_counts", {}), meta)
         wb_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
-            f'<p class="context-note"><strong>复现命令：</strong><code>{esc(repro_cmd)}</code></p>'
-            f'{_render_mix_health_notice(mix, mix.get("pool_counts", {}), meta)}'
+            f'<p class="context-note"><strong>复现命令：</strong><code>{esc(repro_cmd)}</code>{wb_inline}</p>'
             f'{"".join(wb_blocks) if wb_blocks else "<p class=\"context-note\">当前榜单内暂无持久化白盒文件记录。</p>"}'
             f'<details style="margin-top:12px;"><summary>展开公开 Mix 完整调度表（{len(mix.get("schedule", []))} 条时间线）</summary>'
+            f'{wb_detail}'
             f'<div class="table-wrap"><table><thead><tr><th>#</th><th>Epoch</th><th>模拟时间戳</th><th>Topic</th><th>分池</th><th>Node ID</th><th>计入 P</th></tr></thead>'
             f'<tbody>{sched_rows}</tbody></table></div></details>'
             f'</div>'
@@ -2473,7 +2492,7 @@ def main() -> None:
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "music.html", render_music_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
-            (DOCS / "protocol.html", render_protocol_html()),
+            (DOCS / "protocol.html", render_protocol_html(tree)),
             (DOCS / "qa-compare.html", render_qa_compare_html(boards)),
             (DOCS / "whitebox.html", render_whitebox_html(boards)),
         ]

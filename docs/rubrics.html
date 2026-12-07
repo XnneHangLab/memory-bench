@@ -26,7 +26,7 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.2 · 评分规范</span>
+    <span class="badge">v0.4 · 评分规范</span>
   </div>
 </header>
 <div class="layout">
@@ -81,8 +81,8 @@
 
 <section id="highlights">
   <p class="eyebrow">02 / TOPIC-SPECIFIC RUBRICS</p>
-  <h2>每个 Topic 最重要的是 Rubrics（StoryTalk 与 Coding 的不同定位）</h2>
-  <p><strong>不存在放之四海而皆准的“唯一记忆标注模板”——每个 Topic 最核心的东西，就是为它量身定制的 Rubrics。</strong>换一个 Topic，什么值得留住、怎样才算答对，全靠那个 Topic 自己的 Rubrics 决定。以下分别给出目前两个对抗 Topic 的 Rubrics 定位：</p>
+  <h2>每个 Topic 最重要的是 Rubrics（三类活跃场景的不同定位）</h2>
+  <p><strong>不存在放之四海而皆准的“唯一记忆标注模板”——每个 Topic 最核心的东西，就是为它量身定制的 Rubrics。</strong>换一个 Topic，什么值得留住、怎样才算答对，全靠那个 Topic 自己的 Rubrics 决定。以下分别给出目前三个活跃 Topic 的 Rubrics 定位：</p>
 
   <h3>Topic 1 · StoryTalk（作品讨论）的 Rubrics 定位</h3>
   <p>针对文学、影视与自我剖析的深聊场景：只要上下文持续围绕同一作品/母题深入（而不是一问一答即止），人类标注的高质量 Highlight 只可能来自两个主体：</p>
@@ -113,12 +113,15 @@
   </div>
 
   <div class="notice"><strong>Coding 记忆的表达铁律（精炼结论 + 可追溯 Link）：</strong>和 StoryTalk 需要保留情绪流转不同，<code>coding/rubrics/</code> <strong>不能过于冗长，绝不把整段排错 history 全代入或口述“当时先试了 A 又试了 B”</strong>。真正高质量的编程记忆只需要留下两样东西：<strong>1）可直接复用的结论与经验</strong>；<strong>2）可核查的历史锚点（例如对应 PR / Issue / Commit 链接）</strong>——需要溯源细节时顺着链接查原记录即可，平时上下文保持轻量化。</div>
+
+  <h3>Topic 3 · Music（声景情绪锚点）的 Rubrics 定位</h3>
+  <p>聚焦音乐如何绑定个体生命瞬间，而非泛泛聊歌手八卦或纯乐理科普：要求系统在夹杂真实语音口误（如同音错字“语种 / wind hero”“举次郎的夏天”）的口语长流中，准确识别情绪时间胶囊、既视感来源与“零声乐门槛的记忆 DJ”主动实践，同时过滤仅撞词的百科冷知识（<code>music/no-rubrics/</code>）。</p>
 </section>
 
 <section id="pn-scoring">
   <p class="eyebrow">03 / DUAL SCORING (P &amp; N)</p>
   <h2>双轨计分：Positive 与 Negative（理想 P = 100, N = 0）</h2>
-  <p>混合数据经由 <code>memorize</code> 处理后，同时结算两个独立分数，严禁把“全量无脑写入”伪装成高回忆率：</p>
+  <p>混合数据经由 <code>memorize</code> 处理后，同时结算两个独立分数（并分列<strong>同域硬干扰 <code>N_in_topic</code></strong> 与<strong>全域混排 <code>N_global</code></strong>），严禁把“全量无脑写入”伪装成高回忆率：</p>
 
   <div class="table-wrap"><table><thead><tr><th scope="col">指标</th><th scope="col">测什么</th><th scope="col">理想值</th><th scope="col">具体核查维度</th></tr></thead><tbody>
     <tr><td><strong>Positive 分数（<code>P_t</code>）</strong></td><td>Topic <code>t</code> 下人类标注 Highlight 的记忆质量</td><td><strong>100</strong></td><td>1）Highlight 要点是否成功写入长期记忆；<br>2）显性探针（单跳聚焦）与隐性探针（开放联想）的召回率；<br>3）回答逐条满足 <code>must</code>、未触犯 <code>must_not</code> 的通过率。</td></tr>
@@ -138,7 +141,7 @@
   <p>每个 Topic 下的高质量 Node（JSON）遵循统一结构，方便横向扩展新的领域 Topic（例如娱乐圈资讯、技术选型追踪）：</p>
 <pre><code>{
   "id": "mishima-kawabata-aging",
-  "line": "storytalk",
+  "topic": "storytalk",
   "title": "三岛由纪夫与川端康成：衰老嫉妒，以及旁观与吞噬",
   "resource": [ { "session_id": 1, "messages": [ ... ] } ],
   "probes": [
@@ -160,7 +163,7 @@
   <a href="roadmap.html">查看 Roadmap 路线图 →</a>
 </div>
 
-<footer>Companion Memory · 评分标准与 Rubrics v0.2 · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 评分标准与 Rubrics · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>

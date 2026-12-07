@@ -26,7 +26,7 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.2 · 背景规范</span>
+    <span class="badge">v0.4 · 背景规范</span>
   </div>
 </header>
 <div class="layout">
@@ -100,15 +100,18 @@
   <p><code>bench/</code> 是一棵多线评测树：每条 <strong>Topic / Line</strong> 都是平级的一条领域分支（例如 <code>storytalk/</code> 负责作品讨论记忆验收，以后还会横向扩展更多领域分支）。每条分支下由多个对话 <strong>Node</strong>（JSON 文件）组成：</p>
 
 <pre><code>bench/
-├── companion-card.json            # 早期对话语料角色设定档案（v0.2 起评测作答期不再注入）
-├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics 与统一混排配置
+├── companion-card.json            # 早期对话语料角色设定档案（评测作答期已不再注入）
+├── tree.json                      # 评测树总清单：声明各 Topic 的 rubrics / no-rubrics、Epoch 与统一混排
 └── topics/                        # 各 Topic 严格独立成目录，内部按 rubrics/ 与 no-rubrics/ 分开
     ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
     │   ├── rubrics/               # 高质量（8 个 Node，23 探针，计入 P_storytalk）
-    │   └── no-rubrics/            # 同域浅层一问一答（12 条，围绕主干混入，计入 N）
-    └── coding/                    # 【Topic 2：Coding】编程与软件工程
-        ├── rubrics/               # 高质量编程 Rubrics（1 个活跃 Node，4 探针，计入 P_coding）
-        └── no-rubrics/            # 常规单轮查语法与孤立排错（12 条，围绕主干混入，计入 N）</code></pre>
+    │   └── no-rubrics/            # 同域浅层百科问答（18 条，围绕主干混入）
+    ├── coding/                    # 【Topic 2：Coding】编程与软件工程
+    │   ├── rubrics/               # 高质量编程 Rubrics（2 个 Node，10 探针，计入 P_coding）
+    │   └── no-rubrics/            # 常规单轮查语法与孤立排错（12 条，围绕主干混入）
+    └── music/                     # 【Topic 3：Music】音乐锚点与生命配乐
+        ├── rubrics/               # 高质量语音锚点长录（1 个 Node，6 探针，计入 P_music）
+        └── no-rubrics/            # 音乐百科与撞词冷知识（3 条，围绕主干混入）</code></pre>
 
   <p>每个 Node 保存两部分核心数据：历史对话原文 <code>resource</code>（原始语料中伴侣人称记作<code>大肥鱼</code>），以及挂在后面的 <code>probes</code> 探针数组。</p>
 </section>
@@ -169,7 +172,7 @@
   <a href="storytalk.html">浏览 StoryTalk 题库 →</a>
 </div>
 
-<footer>Companion Memory · 项目背景与基准规范 v0.2 · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 项目背景与基准规范 · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
