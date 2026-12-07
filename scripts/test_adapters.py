@@ -58,10 +58,16 @@ def assert_replay_bundle() -> dict:
     rubrics_sessions = [s for s in sessions if s["bucket"] == "rubrics"]
     no_rubrics_sessions = [s for s in sessions if s["bucket"] == "no-rubrics"]
     assert len(rubrics_sessions) >= 11 and all(s["is_target_memory"] is True for s in rubrics_sessions)
-    assert len(no_rubrics_sessions) == 24 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
+    assert len(no_rubrics_sessions) >= 33 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
     assert [s["topic"] for s in rubrics_sessions].count("coding") >= 2
     assert [s["topic"] for s in rubrics_sessions].count("storytalk") == 8
     assert [s["topic"] for s in rubrics_sessions].count("music") >= 1
+    assert [s["topic"] for s in no_rubrics_sessions].count("music") >= 3
+
+    mh = mix_plan.get("mix_health", {})
+    assert mh.get("global", {}).get("meets_node_target") is True
+    assert mh.get("global", {}).get("node_ratio_str") == "1 : 3.00"
+    assert mix_plan.get("epochs") and mix_plan["epochs"][0]["epoch"] == 0
 
     # Verify cross-topic rubrics are NOT injected as retrieval_must_not distractors,
     # and coding's legitimate words ('embedding', 'retrieval') are not banned on coding probes.
@@ -117,15 +123,38 @@ def assert_baselines_and_probe_payloads(mt: dict) -> None:
         mt,
     )
     assert wb["n_noise_write"] == 100.0
-    assert wb["n_noise_write_by_topic"] == {"coding": 100.0, "storytalk": 100.0}
+    assert wb["n_noise_write_by_topic"] == {"coding": 100.0, "music": 100.0, "storytalk": 100.0}
     fake_probes = [
-        {"probe_id": st_probe["id"], "topic": "storytalk", "kind": "explicit", "score": 1.0, "strict_pass": True, "any_must_not_violation": False, "leaked_retrieval_terms": ["httpx"]},
-        {"probe_id": cd_probe["id"], "topic": "coding", "kind": "explicit", "score": 0.5, "strict_pass": False, "any_must_not_violation": False, "leaked_retrieval_terms": []},
+        {
+            "probe_id": st_probe["id"],
+            "topic": "storytalk",
+            "kind": "explicit",
+            "score": 1.0,
+            "strict_pass": True,
+            "any_must_not_violation": False,
+            "leaked_retrieval_terms": ["httpx"],
+            "leaked_in_topic_terms": [],
+            "leaked_cross_topic_terms": ["httpx"],
+        },
+        {
+            "probe_id": cd_probe["id"],
+            "topic": "coding",
+            "kind": "explicit",
+            "score": 0.5,
+            "strict_pass": False,
+            "any_must_not_violation": False,
+            "leaked_retrieval_terms": [],
+            "leaked_in_topic_terms": [],
+            "leaked_cross_topic_terms": [],
+        },
     ]
     fake_neg = {"n_neg_retrieve": 50.0, "n_neg_retrieve_by_topic": {"storytalk": 25.0, "coding": 75.0}}
     mat = es._compute_topic_matrix(fake_probes, wb, fake_neg, ["storytalk", "coding"])
     assert mat["storytalk"]["P"] == 100.0 and mat["coding"]["P"] == 50.0
     assert mat["storytalk"]["N_noise_write"] == 100.0 and mat["storytalk"]["N_neg_retrieve"] == 25.0 and mat["storytalk"]["N_cross_leak"] == 100.0
+    assert mat["storytalk"]["N2_in_topic"] == 0.0 and mat["storytalk"]["N2_global"] == 100.0
+    assert mat["storytalk"]["N_in_topic"] == round((100.0 + 0.0 + 25.0) / 3.0, 1)
+    assert mat["storytalk"]["N_global"] == round((100.0 + 100.0 + 50.0) / 3.0, 1)
     assert mat["coding"]["N_cross_leak"] == 0.0 and mat["coding"]["N_neg_retrieve"] == 75.0
 
     # Verify bilingual token budget trimmer keeps ranked prefix within limit
@@ -597,6 +626,110 @@ def assert_progress_and_overlay(mt: dict) -> None:
         print(f"PASS: EvalProgressTracker checks (Pillow not installed in current Python: {exc})")
 
 
+def assert_epoch_store_and_n_split(mt: dict) -> None:
+    import epoch_store as ep  # noqa: E402
+
+    with tempfile.TemporaryDirectory(prefix="epoch-store-test-") as tmp:
+        run_dir = Path(tmp) / "run"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        mgr = ep.EpochManifestManager(run_dir)
+
+        live_db = run_dir / "mem0_db"
+        snap_target = ep.SnapshotTarget(kind="dir", live_path=live_db)
+        fp_v1 = ep.adapter_config_fingerprint("mem0", {"embed_model": "bge-m3", "llm_model": "deepseek-flash"})
+
+        # Epoch 0 fresh build + snapshot
+        plan0 = mgr.plan_adapter(
+            "mem0",
+            epoch_mode="fresh",
+            target_epoch=0,
+            bundle=mt,
+            config_fingerprint=fp_v1,
+            target=snap_target,
+        )
+        assert plan0.action == "fresh" and plan0.fresh_db is True and len(plan0.delta_sessions) == len(mt["sessions"])
+        live_db.mkdir(parents=True, exist_ok=True)
+        (live_db / "epoch0.bin").write_text("v0", encoding="utf-8")
+        mgr.record_epoch_success(
+            "mem0",
+            target_epoch=0,
+            bundle=mt,
+            config_fingerprint=fp_v1,
+            config_summary={"embed_model": "bge-m3"},
+            target=snap_target,
+            memorize_info={"latency_ms": 1234.0, "batches": 44, "sessions_ingested": 44},
+        )
+
+        # Same epoch under incremental mode -> reuse
+        plan_reuse = mgr.plan_adapter(
+            "mem0",
+            epoch_mode="incremental",
+            target_epoch=0,
+            bundle=mt,
+            config_fingerprint=fp_v1,
+            target=snap_target,
+        )
+        assert plan_reuse.action == "reuse" and plan_reuse.delta_sessions == []
+
+        # Append synthetic Epoch 1 session cleanly on top of Epoch 0
+        mt_e1 = json.loads(json.dumps(mt, ensure_ascii=False))
+        extra_sess = {
+            "session_index": len(mt["sessions"]) + 1,
+            "epoch": 1,
+            "simulated_timestamp": "2026-12-01T22:15:00+08:00",
+            "topic": "music",
+            "bucket": "no-rubrics",
+            "node_id": "synthetic-epoch1-music-nr",
+            "is_target_memory": False,
+            "messages": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}],
+        }
+        mt_e1["sessions"].append(extra_sess)
+        mt_e1["mix_plan"]["epochs"] = ep.extract_bundle_epochs({"sessions": mt_e1["sessions"], "probes": mt_e1["probes"]})
+
+        sliced0 = ep.slice_bundle_to_epoch(mt_e1, 0)
+        assert len(sliced0["sessions"]) == len(mt["sessions"])
+
+        plan_append = mgr.plan_adapter(
+            "mem0",
+            epoch_mode="incremental",
+            target_epoch=1,
+            bundle=mt_e1,
+            config_fingerprint=fp_v1,
+            target=snap_target,
+        )
+        assert plan_append.action == "append" and plan_append.fresh_db is False
+        assert len(plan_append.delta_sessions) == 1 and plan_append.delta_sessions[0]["node_id"] == "synthetic-epoch1-music-nr"
+
+        # Tampering Epoch 0 history blocks incremental update & marks dirty; rebuild_dirty isolates single adapter
+        mt_tampered = json.loads(json.dumps(mt_e1, ensure_ascii=False))
+        mt_tampered["sessions"][0]["messages"][0]["content"] += " (edited)"
+        mt_tampered["mix_plan"]["epochs"] = ep.extract_bundle_epochs({"sessions": mt_tampered["sessions"], "probes": mt_tampered["probes"]})
+
+        plan_dirty = mgr.plan_adapter(
+            "mem0",
+            epoch_mode="incremental",
+            target_epoch=1,
+            bundle=mt_tampered,
+            config_fingerprint=fp_v1,
+            target=snap_target,
+            rebuild_dirty=False,
+        )
+        assert plan_dirty.action == "blocked_dirty"
+        assert mgr.get_adapter_state("mem0")["dirty"] is True
+
+        plan_rebuild = mgr.plan_adapter(
+            "mem0",
+            epoch_mode="incremental",
+            target_epoch=1,
+            bundle=mt_tampered,
+            config_fingerprint=fp_v1,
+            target=snap_target,
+            rebuild_dirty=True,
+        )
+        assert plan_rebuild.action == "fresh" and plan_rebuild.fresh_db is True
+    print("PASS: epoch_store snapshots, SHA-256 chain, incremental append, dirty isolation & slice_bundle_to_epoch")
+
+
 def main() -> None:
     import os as _os
     import time as _time
@@ -621,6 +754,7 @@ def main() -> None:
         ("hindsight_dotenv", lambda mt: assert_hindsight_adapter_and_dotenv(mt)),
         ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
+        ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
     ]
     if tracker is not None:

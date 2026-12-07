@@ -277,13 +277,18 @@ class LcmXAdapter(MemoryAdapter):
 
         started = time.monotonic()
         artifacts: list[dict[str, Any]] = []
-        dates: dict[str, str] = {}
+        dates: dict[str, str] = {} if self.config.fresh_db else dict(self._load_dates())
         total = len(sessions)
 
         store = mods.MessageStore(str(self.db_path), ingest_protection_config=cfg)
         dag = mods.SummaryDAG(str(self.db_path))
         vs = mods.VectorStore(str(self.db_path), config=cfg)
         try:
+            existing_nodes = 0
+            if not self.config.fresh_db:
+                with contextlib.closing(sqlite3.connect(f"{self.db_path.resolve().as_uri()}?mode=ro", uri=True)) as rconn:
+                    row = rconn.execute("SELECT COUNT(*) FROM summary_nodes").fetchone()
+                    existing_nodes = int(row[0]) if row else 0
             model_id = str(getattr(embedder, "model_id", self.config.embedding_model))
             dim = int(getattr(embedder, "dim", self._embedder_dim))
             vs.register_profile(model_id, self.config.embedding_provider, dim)
@@ -329,7 +334,7 @@ class LcmXAdapter(MemoryAdapter):
                         token_count=len(summary_text.split()),
                         source_token_count=sum(len(m["content"].split()) for m in msgs),
                         source_type="messages",
-                        created_at=float(idx),
+                        created_at=float(existing_nodes + idx),
                     )
                 )
                 summary_vec = embedder.embed_documents([summary_text])[0]

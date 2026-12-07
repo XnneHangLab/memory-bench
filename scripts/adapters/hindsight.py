@@ -385,7 +385,13 @@ class HindsightAdapter(MemoryAdapter):
 
         self._ensure_server()
         bank_q = urllib.parse.quote(self.config.bank_id)
-        self._http_json("PUT", f"/v1/default/banks/{bank_q}", {"name": self.config.bank_id})
+        if self.config.fresh_db:
+            self._http_json("PUT", f"/v1/default/banks/{bank_q}", {"name": self.config.bank_id})
+        else:
+            try:
+                self._http_json("GET", f"/v1/default/banks/{bank_q}/memories/list?limit=1&offset=0")
+            except Exception:
+                self._http_json("PUT", f"/v1/default/banks/{bank_q}", {"name": self.config.bank_id})
 
         items = [self.prepare_memorize_payload(s) for s in sessions]
         batches = [items[i : i + self.config.batch_size] for i in range(0, len(items), self.config.batch_size)]
