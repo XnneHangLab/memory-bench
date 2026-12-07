@@ -131,7 +131,7 @@
   <h3>题目准入与基线对照</h3>
   <ul class="checks">
     <li><span class="check-kind">盲测准入</span>每道 <code>P</code> 类探针须满足“无记忆答不好、给对应 Node 原文答得好”，剔除仅靠大模型常识就能蒙对的题。</li>
-    <li><span class="check-kind">同场基线</span>固定同一底座回答模型（零 Bench 前置提示词，不注入角色卡），同场对照 <code>no-memory</code>、<code>full-history</code> 与 <code>oracle</code>，并单列首字/作答延迟与实测计费 Token。</li>
+    <li><span class="check-kind">同场基线</span>固定同一底座回答模型（零角色卡，有召回时统一中立槽位定位），同场对照 <code>no-memory</code>、<code>full-history</code> 与 <code>oracle</code>，并单列首字/作答延迟与实测计费 Token。</li>
   </ul>
 </section>
 

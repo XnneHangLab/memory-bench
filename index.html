@@ -95,7 +95,7 @@
       </article>
       <article>
         <h4>3. 只算记忆该背的账</h4>
-        <p>固定同一个底座回答模型，且强制<strong>零 Bench 前置系统提示词（Prompt Injection = None，不再注入角色卡）</strong>——记忆模块吐出什么就仅把「召回片段 + 当前问题」交给模型；禁止“根据记录显示”式档案腔。</p>
+        <p>固定同一个底座回答模型，且强制<strong>零角色卡与作弊提示词工程</strong>——仅在有召回片段时统一附带一句中立的“历史记忆槽位定位”，禁止“根据记录显示”式档案腔。</p>
       </article>
       <article>
         <h4>4. 真实污染与显隐双轨</h4>
@@ -198,7 +198,7 @@
     <tr><td><strong>有效题准入（盲测）</strong></td><td>无记忆模型 vs 仅给该 Node 原文</td><td>无记忆答不好、给正确证据能答好，题目才准入库；踢掉“靠预训练常识就能蒙对”的假记忆题。</td></tr>
     <tr><td><strong>第 1 层 · 写入（Memorize）</strong></td><td>经历跨 Topic 混洗后的长期记忆条目</td><td>核心观点、立场归属与纠错定论命中率（<code>P</code>）；同时检查 <code>coding/</code> 与浅层一问一答是否被误写入当前 Topic 记忆（<code>N</code>）。</td></tr>
     <tr><td><strong>第 2 层 · 召回（Retrieve）</strong></td><td>显性或隐性探针触发时的 Top-K 检索</td><td>目标回忆召回率，以及是否混入 <code>retrieval_must_not</code> 标注的技术污染片段。</td></tr>
-    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座模型（零前置系统提示词）生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>：事实归属不串台、不把口误当定论、隐性联想接得住旧话、禁止档案腔。</td></tr>
+    <tr><td><strong>第 3 层 · 回答（Respond）</strong></td><td>固定底座模型（零角色卡与作弊提示词）生成的回复</td><td>逐条核对 <code>must</code> 与 <code>must_not</code>：事实归属不串台、不把口误当定论、隐性联想接得住旧话、禁止档案腔。</td></tr>
   </tbody></table></div>
 </section>
 
