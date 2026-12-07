@@ -586,6 +586,36 @@ def assert_progress_and_overlay(mt: dict) -> None:
         rejudged = es.rejudge_saved_report(fake_report, tiny_bundle, None, dummy_llm, llm_workers=4)
         assert [p["probe_id"] for p in rejudged["results"][0]["probes"]] == [p["id"] for p in tiny_bundle["probes"]]
         assert rejudged["meta"]["llm_workers"] == 4
+
+        fake_wb = {
+            "total_recall_files": 7,
+            "no_rubrics_total": sum(1 for s in tiny_bundle["sessions"] if s.get("bucket") == "no-rubrics"),
+            "no_rubrics_total_by_topic": {"storytalk": 0},
+            "leaked_no_rubrics_ids": [],
+            "leaked_no_rubrics_by_topic": {"storytalk": []},
+            "n_noise_write": 42.0,
+            "n_noise_write_by_topic": {"storytalk": 0.0},
+            "coding_rubrics_captured": True,
+            "captured_cross_rubrics_ids": [],
+            "audit_summary": "preserved-whitebox-test",
+            "stored_files_summary": [],
+            "stored_files_full": [],
+        }
+        res_reused = es.evaluate_adapter(
+            "oracle",
+            OracleAdapter(),
+            tiny_bundle,
+            None,
+            dummy_llm,
+            {},
+            skip_memorize=True,
+            preserved_whitebox=fake_wb,
+            max_recall_tokens=1000,
+            llm_workers=2,
+        )
+        assert res_reused["whitebox_audit"]["reused_from_prior_run"] is True
+        assert res_reused["whitebox_audit"]["total_recall_files"] == 7
+        assert res_reused["scores"]["N_noise_write"] == 42.0
     finally:
         es.call_responses_api = orig_call
 

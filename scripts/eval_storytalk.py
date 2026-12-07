@@ -710,6 +710,7 @@ def evaluate_adapter(
     max_recall_tokens: int = 1000,
     llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
+    preserved_whitebox: dict[str, Any] | None = None,
     memorize_sessions: list[dict[str, Any]] | None = None,
     post_memorize_cb: Callable[[dict[str, Any]], None] | None = None,
     prior_probes: list[dict[str, Any]] | None = None,
@@ -733,6 +734,7 @@ def evaluate_adapter(
             max_recall_tokens=max_recall_tokens,
             llm_workers=llm_workers,
             preserved_memorize=preserved_memorize,
+            preserved_whitebox=preserved_whitebox,
             memorize_sessions=memorize_sessions,
             post_memorize_cb=post_memorize_cb,
             prior_probes=prior_probes,
@@ -756,6 +758,7 @@ def _evaluate_adapter_impl(
     max_recall_tokens: int = 1000,
     llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
+    preserved_whitebox: dict[str, Any] | None = None,
     memorize_sessions: list[dict[str, Any]] | None = None,
     post_memorize_cb: Callable[[dict[str, Any]], None] | None = None,
     prior_probes: list[dict[str, Any]] | None = None,
@@ -795,13 +798,24 @@ def _evaluate_adapter_impl(
     elif hasattr(adapter, "_ensure_ready"):
         adapter._ensure_ready()
 
-    # Layer 1: White-box write audit
+    # Layer 1: White-box write audit (reuse identical prior audit under --skip-memorize when bundle & epoch match)
     if tracker is not None:
         tracker.begin_stage("whitebox", 1, detail=f"{adapter_name} 写入审计")
-    recall_files = adapter.list_stored_memories()
-    write_audit = audit_whitebox_memories(llm, recall_files, bundle)
-    if tracker is not None:
-        tracker.finish_stage(detail=f"files={write_audit['total_recall_files']}")
+    expected_nr_total = sum(1 for s in bundle["sessions"] if s.get("bucket") == "no-rubrics")
+    if (
+        skip_memorize
+        and isinstance(preserved_whitebox, dict)
+        and preserved_whitebox.get("no_rubrics_total") is not None
+        and int(preserved_whitebox["no_rubrics_total"]) == expected_nr_total
+    ):
+        write_audit = {**preserved_whitebox, "reused_from_prior_run": True}
+        if tracker is not None:
+            tracker.finish_stage(detail=f"files={write_audit['total_recall_files']} (reused)")
+    else:
+        recall_files = adapter.list_stored_memories()
+        write_audit = audit_whitebox_memories(llm, recall_files, bundle)
+        if tracker is not None:
+            tracker.finish_stage(detail=f"files={write_audit['total_recall_files']}")
     log_fn(
         f"  white-box files={write_audit['total_recall_files']}, "
         f"N_noise_write={write_audit['n_noise_write']}, coding_rubrics_captured={write_audit['coding_rubrics_captured']}"
@@ -1786,11 +1800,13 @@ def main() -> None:
 
     results_by_name: dict[str, dict[str, Any]] = {}
     preserved_memorize_by_name: dict[str, dict[str, Any]] = {}
+    preserved_whitebox_by_name: dict[str, dict[str, Any]] = {}
     prior_probes_by_name: dict[str, list[dict[str, Any]]] = {}
     prev_meta: dict[str, Any] = {}
     if args.merge_from is not None and args.merge_from.is_file():
         prev = json.loads(args.merge_from.read_text(encoding="utf-8"))
         prev_meta = dict(prev.get("meta", {}))
+        prev_same_bundle = prev_meta.get("bundle_sha256") == bundle_sha and int(prev_meta.get("target_epoch", target_epoch)) == target_epoch
         for r in prev.get("results", []):
             results_by_name[r["adapter"]] = r
             if isinstance(r.get("probes"), list):
@@ -1798,13 +1814,21 @@ def main() -> None:
             m_rec = r.get("memorize") or {}
             if float(m_rec.get("latency_ms") or 0.0) > 0:
                 preserved_memorize_by_name[r["adapter"]] = m_rec
+            wb_rec = r.get("whitebox_audit")
+            if prev_same_bundle and isinstance(wb_rec, dict) and wb_rec.get("total_recall_files") is not None:
+                preserved_whitebox_by_name[r["adapter"]] = wb_rec
     for tpath in args.memorize_timings_from:
         if tpath.is_file():
             tdata = json.loads(tpath.read_text(encoding="utf-8"))
+            t_meta = dict(tdata.get("meta", {}))
+            t_same_bundle = t_meta.get("bundle_sha256") == bundle_sha and int(t_meta.get("target_epoch", target_epoch)) == target_epoch
             for r in tdata.get("results", []):
                 m_rec = r.get("memorize") or {}
                 if float(m_rec.get("latency_ms") or 0.0) > 0:
                     preserved_memorize_by_name[r["adapter"]] = m_rec
+                wb_rec = r.get("whitebox_audit")
+                if t_same_bundle and isinstance(wb_rec, dict) and wb_rec.get("total_recall_files") is not None:
+                    preserved_whitebox_by_name[r["adapter"]] = wb_rec
 
     memu_embed_meta: dict[str, Any] = {}
     tracker = EvalProgressTracker(
@@ -1899,6 +1923,7 @@ def main() -> None:
             max_recall_tokens=args.max_recall_tokens,
             llm_workers=args.llm_workers,
             preserved_memorize=preserved_mem,
+            preserved_whitebox=preserved_whitebox_by_name.get(name),
             memorize_sessions=plan.delta_sessions,
             post_memorize_cb=post_cb,
             prior_probes=prior_probes_by_name.get(name),
