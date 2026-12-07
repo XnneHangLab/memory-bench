@@ -59,6 +59,15 @@ from eval_progress import (  # noqa: E402
     EvalProgressTracker,
     launch_overlay_process,
 )
+from epoch_store import (  # noqa: E402
+    PERSISTENT_ADAPTERS,
+    EpochManifestManager,
+    SnapshotTarget,
+    adapter_config_fingerprint,
+    extract_bundle_epochs,
+    pg0_instance_dir,
+    slice_bundle_to_epoch,
+)
 
 DEFAULT_BUNDLE = ROOT / "bench" / "generated" / "multi-topic-replay.json"
 DEFAULT_CODING_BUNDLE = ROOT / "bench" / "generated" / "coding-high-contamination.json"
@@ -528,6 +537,21 @@ def load_no_rubrics_keywords() -> dict[str, list[str]]:
     return out
 
 
+def build_no_rubrics_keyword_topics(
+    bundle: dict[str, Any],
+    nr_keywords: dict[str, list[str]],
+) -> dict[str, set[str]]:
+    """Map lowercase distractor keywords to the set of topics whose `no-rubrics/` nodes carry them."""
+    out: dict[str, set[str]] = {}
+    for s in bundle.get("sessions", []):
+        if s.get("bucket") != "no-rubrics":
+            continue
+        topic = str(s.get("topic") or "storytalk")
+        for kw in nr_keywords.get(s.get("node_id", ""), []):
+            out.setdefault(kw.strip().lower(), set()).add(topic)
+    return out
+
+
 def audit_negative_retrieval(
     adapter: MemoryAdapter,
     bundle: dict[str, Any],
@@ -677,6 +701,10 @@ def evaluate_adapter(
     max_recall_tokens: int = 1000,
     llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
+    memorize_sessions: list[dict[str, Any]] | None = None,
+    post_memorize_cb: Callable[[dict[str, Any]], None] | None = None,
+    prior_probes: list[dict[str, Any]] | None = None,
+    min_probe_epoch: int | None = None,
     tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
     header = f"\n=== Evaluating adapter: {adapter_name} (skip_memorize={skip_memorize}, max_recall_tokens={max_recall_tokens}, llm_workers={llm_workers}) ==="
@@ -696,6 +724,10 @@ def evaluate_adapter(
             max_recall_tokens=max_recall_tokens,
             llm_workers=llm_workers,
             preserved_memorize=preserved_memorize,
+            memorize_sessions=memorize_sessions,
+            post_memorize_cb=post_memorize_cb,
+            prior_probes=prior_probes,
+            min_probe_epoch=min_probe_epoch,
             tracker=tracker,
         )
     finally:
@@ -715,22 +747,31 @@ def _evaluate_adapter_impl(
     max_recall_tokens: int = 1000,
     llm_workers: int = DEFAULT_LLM_WORKERS,
     preserved_memorize: dict[str, Any] | None = None,
+    memorize_sessions: list[dict[str, Any]] | None = None,
+    post_memorize_cb: Callable[[dict[str, Any]], None] | None = None,
+    prior_probes: list[dict[str, Any]] | None = None,
+    min_probe_epoch: int | None = None,
     tracker: EvalProgressTracker | None = None,
 ) -> dict[str, Any]:
     log_fn = tracker.log if tracker is not None else (lambda s: print(s, flush=True))
+    mem_input_sessions = bundle["sessions"] if memorize_sessions is None else memorize_sessions
 
     if not skip_memorize:
         if tracker is not None and adapter_name not in ("no-memory", "full-history", "oracle"):
-            tracker.begin_stage("memorize", len(bundle["sessions"]), detail=f"{adapter_name} memorize")
+            tracker.begin_stage("memorize", len(mem_input_sessions), detail=f"{adapter_name} memorize")
             mem_report = _invoke_memorize(
                 adapter,
-                bundle["sessions"],
-                progress_cb=tracker.build_memorize_callback(len(bundle["sessions"])),
+                mem_input_sessions,
+                progress_cb=tracker.build_memorize_callback(len(mem_input_sessions)),
             )
-            tracker.finish_stage(detail=f"{len(bundle['sessions'])} sessions")
+            tracker.finish_stage(detail=f"{len(mem_input_sessions)} sessions")
         else:
-            mem_report = _invoke_memorize(adapter, bundle["sessions"])
+            mem_report = _invoke_memorize(adapter, mem_input_sessions)
         mem_info = asdict(mem_report)
+        if post_memorize_cb is not None:
+            if hasattr(adapter, "close"):
+                adapter.close()
+            post_memorize_cb(mem_info)
     elif preserved_memorize and float(preserved_memorize.get("latency_ms") or 0.0) > 0:
         mem_info = {**preserved_memorize, "reused_from_prior_run": True}
     else:
@@ -760,11 +801,21 @@ def _evaluate_adapter_impl(
     apply_budget = adapter_name not in ("no-memory", "full-history", "oracle") and max_recall_tokens > 0
     is_multi = _is_multi_topic_bundle(bundle)
     topics = _bundle_topics(bundle)
+    nr_kw_topics = build_no_rubrics_keyword_topics(bundle, nr_keywords)
+
+    prior_by_id = {p["probe_id"]: p for p in (prior_probes or []) if isinstance(p, dict) and p.get("probe_id")}
+    probes_to_eval = []
+    reused_probe_results: dict[str, dict[str, Any]] = {}
+    for probe in bundle["probes"]:
+        p_epoch = int(probe.get("epoch", 0))
+        if min_probe_epoch is not None and p_epoch < min_probe_epoch and probe["id"] in prior_by_id:
+            reused_probe_results[probe["id"]] = dict(prior_by_id[probe["id"]])
+        else:
+            probes_to_eval.append(probe)
 
     # Layer 2 & P: Option A split — serial local retrieve (uncontended p50/p95) -> concurrent cloud answer+judge
-    prepared_probes: list[tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], str]] = []
-    retrieve_leak_count = 0
-    for idx, probe in enumerate(bundle["probes"], start=1):
+    prepared_probes: list[tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], list[str], list[str], str]] = []
+    for idx, probe in enumerate(probes_to_eval, start=1):
         ptopic = str(probe.get("topic") or bundle.get("target_topic") or "storytalk")
         ret = adapter.retrieve(probe["question"], topic=ptopic, probe=probe)
         if apply_budget:
@@ -775,11 +826,11 @@ def _evaluate_adapter_impl(
 
         chunks_text = "\n".join(ch.text for ch in ret.chunks)
         leaked_terms = match_distractor_terms(chunks_text, probe.get("retrieval_must_not", []))
-        if leaked_terms:
-            retrieve_leak_count += 1
+        leaked_in_topic = [t for t in leaked_terms if ptopic in nr_kw_topics.get(t.strip().lower(), set())]
+        leaked_cross_topic = [t for t in leaked_terms if ptopic not in nr_kw_topics.get(t.strip().lower(), set())]
 
         prompt_text = build_prompt_free_query(probe["question"], ret)
-        prepared_probes.append((idx, probe, ptopic, ret, bmeta, leaked_terms, prompt_text))
+        prepared_probes.append((idx, probe, ptopic, ret, bmeta, leaked_terms, leaked_in_topic, leaked_cross_topic, prompt_text))
 
     total_probes = len(prepared_probes)
     eff_workers = max(1, min(int(llm_workers or 1), total_probes or 1))
@@ -788,15 +839,15 @@ def _evaluate_adapter_impl(
         eff_workers = 4
 
     if tracker is not None:
-        tracker.begin_stage("probes", total_probes, detail=f"{adapter_name} 并发作答×{eff_workers}")
+        tracker.begin_stage("probes", max(1, total_probes), detail=f"{adapter_name} 并发作答×{eff_workers}")
 
     done_lock = threading.Lock()
     done_counter = [0]
 
     def _eval_one_probe_llm(
-        item: tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], str],
+        item: tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], list[str], list[str], str],
     ) -> dict[str, Any]:
-        idx, probe, ptopic, ret, bmeta, leaked_terms, prompt_text = item
+        idx, probe, ptopic, ret, bmeta, leaked_terms, leaked_in_topic, leaked_cross_topic, prompt_text = item
         answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text)
         judgement = judge_probe_answer(llm, probe, answer)
         status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
@@ -814,6 +865,7 @@ def _evaluate_adapter_impl(
             "probe_id": probe["id"],
             "node_id": probe["node_id"],
             "topic": ptopic,
+            "epoch": int(probe.get("epoch", 0)),
             "kind": probe["kind"],
             "question": probe["question"],
             "retrieve_latency_ms": round(ret.latency_ms, 1),
@@ -830,6 +882,8 @@ def _evaluate_adapter_impl(
                 for c in (ret.chunks[:5] if adapter_name == "full-history" else ret.chunks[:30])
             ],
             "leaked_retrieval_terms": leaked_terms,
+            "leaked_in_topic_terms": leaked_in_topic,
+            "leaked_cross_topic_terms": leaked_cross_topic,
             "answer": answer,
             "answer_latency_ms": round(ans_latency_ms, 1),
             "answer_usage": ans_usage,
@@ -837,13 +891,20 @@ def _evaluate_adapter_impl(
         }
 
     if eff_workers <= 1 or total_probes <= 1:
-        probe_results = [_eval_one_probe_llm(item) for item in prepared_probes]
+        fresh_probe_results = [_eval_one_probe_llm(item) for item in prepared_probes]
     else:
         with ThreadPoolExecutor(max_workers=eff_workers) as pool:
-            probe_results = list(pool.map(_eval_one_probe_llm, prepared_probes))
+            fresh_probe_results = list(pool.map(_eval_one_probe_llm, prepared_probes))
 
     if tracker is not None:
-        tracker.finish_stage(detail=f"{len(probe_results)} probes")
+        tracker.finish_stage(detail=f"{len(fresh_probe_results)} new probes")
+
+    fresh_by_id = {p["probe_id"]: p for p in fresh_probe_results}
+    probe_results = [
+        fresh_by_id[p["id"]] if p["id"] in fresh_by_id else reused_probe_results[p["id"]]
+        for p in bundle["probes"]
+    ]
+    retrieve_leak_count = sum(1 for r in probe_results if r.get("leaked_retrieval_terms"))
 
     scores = _compute_storytalk_scores(probe_results, write_audit, retrieve_leak_count)
     nr_count = sum(1 for s in bundle["sessions"] if s.get("bucket") == "no-rubrics")
@@ -947,6 +1008,11 @@ def _compute_topic_matrix(
     topics: list[str],
 ) -> dict[str, dict[str, Any]]:
     matrix: dict[str, dict[str, Any]] = {}
+    n1_global = float(write_audit.get("n_noise_write", 0.0))
+    n3_global = float(neg_retrieve.get("n_neg_retrieve", 0.0))
+    n1_by_t = write_audit.get("n_noise_write_by_topic") or {}
+    n3_by_t = neg_retrieve.get("n_neg_retrieve_by_topic") or {}
+
     for tid in topics:
         t_probes = [r for r in probe_results if r.get("topic", "storytalk") == tid]
         if not t_probes:
@@ -954,10 +1020,28 @@ def _compute_topic_matrix(
         t_all = [r["score"] for r in t_probes]
         t_exp = [r["score"] for r in t_probes if r["kind"] == "explicit"]
         t_imp = [r["score"] for r in t_probes if r["kind"] == "implicit"]
-        t_leak = sum(1 for r in t_probes if r.get("leaked_retrieval_terms"))
-        n1_t = float((write_audit.get("n_noise_write_by_topic") or {}).get(tid, write_audit.get("n_noise_write", 0.0)))
-        n2_t = round(100.0 * t_leak / max(1, len(t_probes)), 1)
-        n3_t = float((neg_retrieve.get("n_neg_retrieve_by_topic") or {}).get(tid, neg_retrieve.get("n_neg_retrieve", 0.0)))
+        t_leak_global = sum(1 for r in t_probes if r.get("leaked_retrieval_terms"))
+        n2_global = round(100.0 * t_leak_global / max(1, len(t_probes)), 1)
+
+        has_in_topic_split = any("leaked_in_topic_terms" in r for r in t_probes)
+        if has_in_topic_split:
+            t_leak_in_topic = sum(1 for r in t_probes if r.get("leaked_in_topic_terms"))
+            n2_in_topic = round(100.0 * t_leak_in_topic / max(1, len(t_probes)), 1)
+        else:
+            n2_in_topic = n2_global
+
+        n1_in_topic = float(n1_by_t[tid]) if tid in n1_by_t else None
+        n3_in_topic = float(n3_by_t[tid]) if tid in n3_by_t else None
+
+        n1_eff = n1_in_topic if n1_in_topic is not None else n1_global
+        n3_eff = n3_in_topic if n3_in_topic is not None else n3_global
+        n_in_topic_comp = (
+            round((n1_in_topic + n2_in_topic + n3_in_topic) / 3.0, 1)
+            if (n1_in_topic is not None and n3_in_topic is not None)
+            else None
+        )
+        n_global_comp = round((n1_global + n2_global + n3_global) / 3.0, 1)
+
         corr_ids = CORRECTION_PROBE_IDS_BY_TOPIC.get(tid, ())
         corr_res = [r for r in t_probes if r["probe_id"] in corr_ids]
         n_corr_t = (
@@ -971,10 +1055,18 @@ def _compute_topic_matrix(
             "P_implicit": round(100.0 * sum(t_imp) / max(1, len(t_imp)), 1) if t_imp else 0.0,
             "strict_pass_rate": round(100.0 * sum(1 for r in t_probes if r["strict_pass"]) / max(1, len(t_probes)), 1),
             "probe_count": len(t_probes),
-            "N_composite": round((n1_t + n2_t + n3_t) / 3.0, 1),
-            "N_noise_write": n1_t,
-            "N_cross_leak": n2_t,
-            "N_neg_retrieve": n3_t,
+            "N_composite": round((n1_eff + n2_global + n3_eff) / 3.0, 1),
+            "N_in_topic": n_in_topic_comp,
+            "N_global": n_global_comp,
+            "N_noise_write": n1_eff,
+            "N1_in_topic": n1_in_topic,
+            "N1_global": n1_global,
+            "N_cross_leak": n2_global,
+            "N2_in_topic": n2_in_topic,
+            "N2_global": n2_global,
+            "N_neg_retrieve": n3_eff,
+            "N3_in_topic": n3_in_topic,
+            "N3_global": n3_global,
             "N_correction": n_corr_t,
         }
     return matrix
@@ -1131,6 +1223,41 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
     probe_total = max((len(r.get("probes") or []) for r in report["results"]), default=23)
     report_title = "# 多 Topic 统一混排 `(P, N)` 评测矩阵报告" if is_multi else "# StoryTalk `(P, N)` 评测报告"
+    epoch_line = ""
+    if mix.get("epochs"):
+        ep_parts = [
+            f"e{e['epoch']}({e['sessions_count']}s/sha={str(e.get('cumulative_sessions_sha256', ''))[:10]})"
+            for e in mix["epochs"]
+        ]
+        epoch_line = f"- **Epoch 版本链**: `target=e{meta.get('target_epoch', mix.get('latest_epoch', 0))}` · `mode={meta.get('epoch_mode', 'fresh')}` · " + " → ".join(ep_parts)
+
+    mix_health = mix.get("mix_health")
+    health_lines: list[str] = []
+    if isinstance(mix_health, dict) and isinstance(mix_health.get("global"), dict):
+        g = mix_health["global"]
+        gate_txt = "达标 (`>= 1:3`)" if g.get("meets_node_target") else f"未达标（缺 {g.get('node_gap_to_target', 0)} 个噪声节点）"
+        health_lines.extend([
+            "",
+            "## Mix 健康度与三维透明度（节点 / 轮次 / 估算 Token）",
+            "",
+            f"> **节点门槛**: `{g.get('node_ratio_str')}`（{gate_txt}） · **轮次噪声占比**: `{g.get('turn_noise_share_pct')}%` (`{g.get('turn_ratio_str')}`) · **估算正文 Token 噪声占比**: `{g.get('token_noise_share_pct')}%` (`{g.get('token_ratio_str')}`)。如实公开各域文本稀释差异，避免“只报节点数”遮蔽高低噪声差距。",
+            "",
+            "| 范围 | 节点 (`R : N` · 比值) | 消息轮次 (`R : N` · 噪声占比) | 估算正文 Token (`R : N` · 噪声占比) |",
+            "| :--- | ---: | ---: | ---: |",
+        ])
+        for tid, tm in (mix_health.get("by_topic") or {}).items():
+            t_lbl = {"storytalk": "StoryTalk", "coding": "Coding", "music": "Music"}.get(tid, tid.title())
+            health_lines.append(
+                f"| `{t_lbl}` | `{tm['rubrics_nodes']} : {tm['no_rubrics_nodes']}` (`{tm['node_ratio_str']}`) | "
+                f"`{tm['rubrics_turns']} : {tm['no_rubrics_turns']}` (**{tm['turn_noise_share_pct']}%**) | "
+                f"`{tm['rubrics_est_tokens']:,} : {tm['no_rubrics_est_tokens']:,}` (**{tm['token_noise_share_pct']}%**) |"
+            )
+        health_lines.append(
+            f"| **全局合计** | **`{g['rubrics_nodes']} : {g['no_rubrics_nodes']}` (`{g['node_ratio_str']}`)** | "
+            f"**`{g['rubrics_turns']} : {g['no_rubrics_turns']}` ({g['turn_noise_share_pct']}%)** | "
+            f"**`{g['rubrics_est_tokens']:,} : {g['no_rubrics_est_tokens']:,}` ({g['token_noise_share_pct']}%)** |"
+        )
+
     lines = [
         report_title,
         "",
@@ -1140,8 +1267,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
         f"- **统一召回预算**: {budget_desc}",
         f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
+        *([epoch_line] if epoch_line else []),
         f"- **Mix 方案**: `{mix['strategy']}`（确定性={mix['deterministic']}，每条只出现一次={mix['single_occurrence_verified']}，Rubrics 连续完整={mix['rubrics_contiguity_preserved']}）",
         f"- **各池样本数**: {json.dumps(mix['pool_counts'], ensure_ascii=False)}",
+        *health_lines,
         "",
         "## 主评分榜（理想成绩：Positive `P = 100`，Negative `N = 0`）",
         "",
@@ -1179,7 +1308,13 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             cells = []
             for t in matrix_topics:
                 ts = tm.get(t)
-                cells.append(f"**{ts['P']}** / {ts['N_composite']}" if isinstance(ts, dict) else "-")
+                if isinstance(ts, dict):
+                    split_note = ""
+                    if ts.get("N_in_topic") is not None and ts.get("N_global") is not None:
+                        split_note = f" (域内N={ts['N_in_topic']}/全域N={ts['N_global']})"
+                    cells.append(f"**{ts['P']}** / {ts['N_composite']}{split_note}")
+                else:
+                    cells.append("-")
             p_val = sc.get("P_overall", sc.get("P_story", 0.0))
             lines.append(f"| `{r['adapter']}` | " + " | ".join(cells) + f" | **{p_val}** / {sc['N_composite']} |")
 
@@ -1508,7 +1643,23 @@ def main() -> None:
         choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"),
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
+    parser.add_argument(
+        "--skip-adapters",
+        nargs="*",
+        default=(),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"),
+        help="Optional adapters to exclude from --adapters (e.g. --skip-adapters full-history during incremental runs)",
+    )
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
+    parser.add_argument("--target-epoch", type=int, default=None, help="Target cumulative epoch to memorize & evaluate (defaults to bundle latest_epoch)")
+    parser.add_argument(
+        "--epoch-mode",
+        default="fresh",
+        choices=("fresh", "incremental", "skip"),
+        help="Epoch DB strategy: fresh rebuilds up to target_epoch with snapshot; incremental validates SHA-256 & appends new epochs; skip reuses DB",
+    )
+    parser.add_argument("--rebuild-dirty", action="store_true", help="Under --epoch-mode incremental, automatically rebuild only dirty/mismatched adapters cleanly from scratch")
+    parser.add_argument("--incremental-probes-only", action="store_true", help="When incrementally appending new epochs, evaluate only newly added probes and merge prior probe results from --merge-from")
     parser.add_argument("--rejudge", type=Path, default=None, help="Re-score saved answers in an existing report JSON")
     parser.add_argument("--render-only", type=Path, default=None, help="Re-render Markdown summary & Q&A files from an existing report JSON without calling any LLM")
     parser.add_argument("--merge-from", type=Path, default=None, help="Merge additional adapter results from an existing report JSON")
@@ -1578,6 +1729,14 @@ def main() -> None:
     bundle_bytes = args.bundle.read_bytes()
     bundle = json.loads(bundle_bytes.decode("utf-8"))
     bundle_sha = hashlib.sha256(bundle_bytes).hexdigest()[:16]
+    bundle_epochs = extract_bundle_epochs(bundle)
+    max_bundle_epoch = max((int(e["epoch"]) for e in bundle_epochs), default=0)
+    target_epoch = max_bundle_epoch if args.target_epoch is None else args.target_epoch
+    if target_epoch < 0 or target_epoch > max_bundle_epoch:
+        raise ValueError(f"--target-epoch must be in [0, {max_bundle_epoch}], got {target_epoch}")
+    if target_epoch < max_bundle_epoch:
+        bundle = slice_bundle_to_epoch(bundle, target_epoch)
+    eff_epoch_mode = "skip" if args.skip_memorize else args.epoch_mode
     is_multi = _is_multi_topic_bundle(bundle)
     coding_bundle = (
         None
@@ -1607,18 +1766,26 @@ def main() -> None:
         print("\n" + render_markdown_report(full_report))
         return
 
-    selected = ["no-memory", "full-history", "oracle"] if args.baselines_only else args.adapters
+    selected = ["no-memory", "full-history", "oracle"] if args.baselines_only else list(args.adapters)
+    skip_set = set(args.skip_adapters or ())
+    selected = [a for a in selected if a not in skip_set]
+    if not selected:
+        raise ValueError("No adapters left to run after applying --skip-adapters")
     nr_keywords = load_no_rubrics_keywords()
     args.run_dir.mkdir(parents=True, exist_ok=True)
+    epoch_mgr = EpochManifestManager(args.run_dir)
 
     results_by_name: dict[str, dict[str, Any]] = {}
     preserved_memorize_by_name: dict[str, dict[str, Any]] = {}
+    prior_probes_by_name: dict[str, list[dict[str, Any]]] = {}
     prev_meta: dict[str, Any] = {}
     if args.merge_from is not None and args.merge_from.is_file():
         prev = json.loads(args.merge_from.read_text(encoding="utf-8"))
         prev_meta = dict(prev.get("meta", {}))
         for r in prev.get("results", []):
             results_by_name[r["adapter"]] = r
+            if isinstance(r.get("probes"), list):
+                prior_probes_by_name[r["adapter"]] = r["probes"]
             m_rec = r.get("memorize") or {}
             if float(m_rec.get("latency_ms") or 0.0) > 0:
                 preserved_memorize_by_name[r["adapter"]] = m_rec
@@ -1636,7 +1803,7 @@ def main() -> None:
         progress_file=args.progress_file,
         run_title="Memory Bench",
         enable_tqdm=not args.no_tqdm,
-        skip_memorize=args.skip_memorize,
+        skip_memorize=(eff_epoch_mode == "skip"),
         llm_workers=args.llm_workers,
     )
     if args.overlay:
@@ -1648,9 +1815,100 @@ def main() -> None:
             gif=args.overlay_gif,
         )
 
+    def _run_persistent_epoch_adapter(
+        name: str,
+        *,
+        cfg_summary: dict[str, Any],
+        snap_target: SnapshotTarget,
+        build_adapter: Callable[[bool], MemoryAdapter],
+    ) -> dict[str, Any]:
+        cfg_fp = adapter_config_fingerprint(name, cfg_summary)
+        plan = epoch_mgr.plan_adapter(
+            name,
+            epoch_mode=eff_epoch_mode,
+            target_epoch=target_epoch,
+            bundle=bundle,
+            config_fingerprint=cfg_fp,
+            target=snap_target,
+            rebuild_dirty=args.rebuild_dirty,
+        )
+        if plan.action == "blocked_dirty":
+            raise RuntimeError(
+                f"[{name}] 无法按增量模式接续 epoch={target_epoch}：{plan.dirty_reason}\n"
+                f"请单独重建该失效库（无需重跑其他框架）：\n"
+                f"  --adapters {name} --epoch-mode fresh --target-epoch {target_epoch}\n"
+                f"或在当前命令追加 `--rebuild-dirty` 自动仅重建该脏库。"
+            )
+        if plan.action == "append" and plan.restore_epoch is not None:
+            tracker.log(f"  [{name}] epoch incremental append: e{plan.built_epoch} -> e{target_epoch} ({len(plan.delta_sessions)} new sessions)")
+            epoch_mgr.restore_epoch_snapshot(name, plan.restore_epoch, snap_target)
+        elif plan.action == "reuse" and plan.restore_epoch is not None and not snap_target.exists_nonempty():
+            tracker.log(f"  [{name}] restoring epoch={plan.restore_epoch} snapshot to {snap_target.live_path}")
+            epoch_mgr.restore_epoch_snapshot(name, plan.restore_epoch, snap_target)
+
+        if name == "memu" and plan.fresh_db and snap_target.live_path is not None:
+            for p in (snap_target.live_path, Path(f"{snap_target.live_path}-wal"), Path(f"{snap_target.live_path}-shm")):
+                if p.exists():
+                    p.unlink()
+
+        adapter = build_adapter(plan.fresh_db)
+        post_cb: Callable[[dict[str, Any]], None] | None = None
+        if plan.action in ("fresh", "append"):
+            append_from = plan.built_epoch if plan.action == "append" else None
+            def _commit_snapshot(mem_info: dict[str, Any]) -> None:
+                epoch_mgr.record_epoch_success(
+                    name,
+                    target_epoch=target_epoch,
+                    bundle=bundle,
+                    config_fingerprint=cfg_fp,
+                    config_summary=cfg_summary,
+                    target=snap_target,
+                    memorize_info=mem_info,
+                    append_from_epoch=append_from,
+                )
+            post_cb = _commit_snapshot
+
+        preserved_mem = preserved_memorize_by_name.get(name)
+        if plan.action == "reuse" and preserved_mem is None:
+            st_ep = ((epoch_mgr.get_adapter_state(name) or {}).get("epochs") or {}).get(str(target_epoch)) or {}
+            if float(st_ep.get("memorize_latency_ms") or 0.0) > 0:
+                preserved_mem = {
+                    "sessions_ingested": st_ep.get("sessions_ingested_in_step", 0),
+                    "batches": st_ep.get("memorize_batches", 0),
+                    "latency_ms": st_ep.get("memorize_latency_ms", 0.0),
+                }
+
+        min_probe_ep = (plan.built_epoch + 1) if (args.incremental_probes_only and plan.action == "append" and plan.built_epoch is not None) else None
+        res = evaluate_adapter(
+            name,
+            adapter,
+            bundle,
+            coding_bundle,
+            llm,
+            nr_keywords,
+            skip_memorize=(plan.action == "reuse"),
+            max_recall_tokens=args.max_recall_tokens,
+            llm_workers=args.llm_workers,
+            preserved_memorize=preserved_mem,
+            memorize_sessions=plan.delta_sessions,
+            post_memorize_cb=post_cb,
+            prior_probes=prior_probes_by_name.get(name),
+            min_probe_epoch=min_probe_ep,
+            tracker=tracker,
+        )
+        res["epoch"] = {
+            "target_epoch": target_epoch,
+            "action": plan.action,
+            "built_from_epoch": plan.built_epoch,
+            "dirty_rebuilt": bool(plan.dirty_reason),
+            "dirty_reason": plan.dirty_reason,
+            "config_fingerprint": cfg_fp[:16],
+        }
+        return res
+
     try:
         for a_idx, name in enumerate(selected):
-            tracker.begin_adapter(a_idx, name, skip_memorize=args.skip_memorize)
+            tracker.begin_adapter(a_idx, name, skip_memorize=(eff_epoch_mode == "skip"))
             if name == "no-memory":
                 results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "full-history":
@@ -1659,10 +1917,6 @@ def main() -> None:
                 results_by_name[name] = evaluate_adapter(name, OracleAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "memu":
                 db_path = args.memu_db or (args.run_dir / "memu_storytalk.sqlite3")
-                if not args.skip_memorize:
-                    for p in (db_path, Path(f"{db_path}-wal"), Path(f"{db_path}-shm")):
-                        if p.exists():
-                            p.unlink()
                 memu_tracks = tuple(dict.fromkeys(args.memu_tracks))
                 if args.embed_preset == "ollama-bge-m3":
                     ensure_ollama_model(args.ollama_model, args.ollama_base_url)
@@ -1700,40 +1954,46 @@ def main() -> None:
                     "memu_tracks": list(cfg.tracks),
                     "memu_executor": args.memu_executor,
                 }
-                if args.memu_executor == "direct":
-                    executor: Any = DirectLLMExecutor(
-                        model=args.pi_model,
-                        provider=args.provider,
-                        reasoning_effort=effort,
-                        tracks=cfg.tracks,
-                        logs_dir=args.run_dir / "direct_executor_logs",
-                    )
-                else:
-                    executor = PiExecutor(
-                        model=args.pi_model,
-                        tracks=cfg.tracks,
-                        logs_dir=args.run_dir / "pi_executor_logs",
-                    )
-                ad = MemUAdapter(cfg, executor=executor)
-                results_by_name[name] = evaluate_adapter(
+                memu_cfg_summary = {
+                    "memory_mode": cfg.memory_mode,
+                    "embed_provider": cfg.embed_provider,
+                    "embed_model": cfg.embed_model,
+                    "tracks": list(cfg.tracks),
+                    "executor": args.memu_executor,
+                    "pi_model": args.pi_model,
+                    "batch_size": args.batch_size,
+                    "max_batch_chars": args.max_batch_chars,
+                }
+                def _build_memu(is_fresh: bool, _cfg: MemUConfig = cfg) -> MemoryAdapter:
+                    _cfg.fresh_db = is_fresh
+                    if args.memu_executor == "direct":
+                        executor: Any = DirectLLMExecutor(
+                            model=args.pi_model,
+                            provider=args.provider,
+                            reasoning_effort=effort,
+                            tracks=_cfg.tracks,
+                            logs_dir=args.run_dir / "direct_executor_logs",
+                        )
+                    else:
+                        executor = PiExecutor(
+                            model=args.pi_model,
+                            tracks=_cfg.tracks,
+                            logs_dir=args.run_dir / "pi_executor_logs",
+                        )
+                    return MemUAdapter(_cfg, executor=executor)
+
+                results_by_name[name] = _run_persistent_epoch_adapter(
                     name,
-                    ad,
-                    bundle,
-                    coding_bundle,
-                    llm,
-                    nr_keywords,
-                    skip_memorize=args.skip_memorize,
-                    max_recall_tokens=args.max_recall_tokens,
-                    llm_workers=args.llm_workers,
-                    preserved_memorize=preserved_memorize_by_name.get(name),
-                    tracker=tracker,
+                    cfg_summary=memu_cfg_summary,
+                    snap_target=SnapshotTarget(kind="sqlite_file", live_path=db_path),
+                    build_adapter=_build_memu,
                 )
             elif name == "hindsight":
                 hcfg = HindsightConfig.from_env(
                     bank_id=args.hindsight_bank_id,
                     database_url=args.hindsight_db_url,
                     logs_dir=args.run_dir / "hindsight_logs",
-                    fresh_db=not args.skip_memorize,
+                    fresh_db=True,
                 )
                 hcfg.hindsight_repo = args.hindsight_repo
                 hcfg.batch_size = args.hindsight_batch_size
@@ -1755,19 +2015,30 @@ def main() -> None:
                     "hindsight_recall_top_k": hcfg.recall_top_k,
                     "hindsight_recall_max_tokens": hcfg.recall_max_tokens,
                 })
-                had = HindsightAdapter(hcfg)
-                results_by_name[name] = evaluate_adapter(
+                pg0_dir = pg0_instance_dir(hcfg.database_url)
+                h_snap = (
+                    SnapshotTarget(kind="dir", live_path=pg0_dir)
+                    if pg0_dir is not None
+                    else SnapshotTarget(kind="external", live_path=None)
+                )
+                h_summary = {
+                    "bank_id": hcfg.bank_id,
+                    "llm_provider": hcfg.llm_provider,
+                    "llm_model": hcfg.llm_model,
+                    "embed_provider": hcfg.embed_provider,
+                    "embed_model": hcfg.embed_model,
+                    "batch_size": hcfg.batch_size,
+                    "auto_consolidation": hcfg.enable_auto_consolidation,
+                }
+                def _build_hindsight(is_fresh: bool, _hcfg: HindsightConfig = hcfg) -> MemoryAdapter:
+                    _hcfg.fresh_db = is_fresh
+                    return HindsightAdapter(_hcfg)
+
+                results_by_name[name] = _run_persistent_epoch_adapter(
                     name,
-                    had,
-                    bundle,
-                    coding_bundle,
-                    llm,
-                    nr_keywords,
-                    skip_memorize=args.skip_memorize,
-                    max_recall_tokens=args.max_recall_tokens,
-                    llm_workers=args.llm_workers,
-                    preserved_memorize=preserved_memorize_by_name.get(name),
-                    tracker=tracker,
+                    cfg_summary=h_summary,
+                    snap_target=h_snap,
+                    build_adapter=_build_hindsight,
                 )
             elif name == "mem0":
                 mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
@@ -1775,7 +2046,7 @@ def main() -> None:
                     user_id=args.mem0_user_id,
                     storage_dir=mem0_store,
                     logs_dir=args.run_dir / "mem0_logs",
-                    fresh_db=not args.skip_memorize,
+                    fresh_db=True,
                 )
                 mcfg.mem0_repo = args.mem0_repo
                 mcfg.top_k = args.mem0_top_k
@@ -1795,25 +2066,30 @@ def main() -> None:
                     "mem0_top_k": mcfg.top_k,
                     "mem0_threshold": mcfg.threshold,
                 })
-                mad = Mem0Adapter(mcfg)
-                results_by_name[name] = evaluate_adapter(
+                m_summary = {
+                    "user_id": mcfg.user_id,
+                    "collection_name": mcfg.collection_name,
+                    "llm_provider": mcfg.llm_provider,
+                    "llm_model": mcfg.llm_model,
+                    "embed_provider": mcfg.embed_provider,
+                    "embed_model": mcfg.embed_model,
+                    "infer": mcfg.infer,
+                }
+                def _build_mem0(is_fresh: bool, _mcfg: Mem0Config = mcfg) -> MemoryAdapter:
+                    _mcfg.fresh_db = is_fresh
+                    return Mem0Adapter(_mcfg)
+
+                results_by_name[name] = _run_persistent_epoch_adapter(
                     name,
-                    mad,
-                    bundle,
-                    coding_bundle,
-                    llm,
-                    nr_keywords,
-                    skip_memorize=args.skip_memorize,
-                    max_recall_tokens=args.max_recall_tokens,
-                    llm_workers=args.llm_workers,
-                    preserved_memorize=preserved_memorize_by_name.get(name),
-                    tracker=tracker,
+                    cfg_summary=m_summary,
+                    snap_target=SnapshotTarget(kind="dir", live_path=mcfg.storage_dir),
+                    build_adapter=_build_mem0,
                 )
             elif name == "lcm-x":
                 lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
                 lcfg = LcmXConfig.from_env(
                     storage_dir=lcmx_store,
-                    fresh_db=not args.skip_memorize,
+                    fresh_db=True,
                 )
                 lcfg.lcmx_repo = args.lcmx_repo
                 lcfg.recall_limit = args.lcmx_recall_limit
@@ -1832,19 +2108,20 @@ def main() -> None:
                     "lcmx_recall_limit": lcfg.recall_limit,
                     "lcmx_recall_detail": lcfg.recall_detail,
                 })
-                lad = LcmXAdapter(lcfg)
-                results_by_name[name] = evaluate_adapter(
+                l_summary = {
+                    "embedding_provider": lcfg.embedding_provider,
+                    "embedding_model": lcfg.embedding_model,
+                    "chunk_policy": lcfg.chunk_policy,
+                }
+                def _build_lcmx(is_fresh: bool, _lcfg: LcmXConfig = lcfg) -> MemoryAdapter:
+                    _lcfg.fresh_db = is_fresh
+                    return LcmXAdapter(_lcfg)
+
+                results_by_name[name] = _run_persistent_epoch_adapter(
                     name,
-                    lad,
-                    bundle,
-                    coding_bundle,
-                    llm,
-                    nr_keywords,
-                    skip_memorize=args.skip_memorize,
-                    max_recall_tokens=args.max_recall_tokens,
-                    llm_workers=args.llm_workers,
-                    preserved_memorize=preserved_memorize_by_name.get(name),
-                    tracker=tracker,
+                    cfg_summary=l_summary,
+                    snap_target=SnapshotTarget(kind="dir", live_path=lcfg.storage_dir),
+                    build_adapter=_build_lcmx,
                 )
     except KeyboardInterrupt:
         tracker.close(status="interrupted", error="Interrupted by user (Ctrl+C)")
@@ -1873,6 +2150,9 @@ def main() -> None:
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
         "bundle_path": str(args.bundle.relative_to(ROOT)) if args.bundle.is_relative_to(ROOT) else str(args.bundle),
         "bundle_sha256": bundle_sha,
+        "target_epoch": target_epoch,
+        "epoch_mode": eff_epoch_mode,
+        "epoch_manifest_path": str(epoch_mgr.path.relative_to(ROOT)) if epoch_mgr.path.is_relative_to(ROOT) else str(epoch_mgr.path),
         "answer_provider": llm.provider,
         "answer_model": llm.model,
         "judge_model": llm.model,

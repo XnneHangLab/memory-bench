@@ -775,6 +775,7 @@ class MemUConfig:
         resource_top_k: int = 5,
         tracks: tuple[str, ...] = ("memory",),
         memu_repo: Path | None = None,
+        fresh_db: bool = True,
     ) -> MemUConfig:
         """Isolated 100% local SQLite + local Ollama embedding preset (`mode=local`, zero cloud calls)."""
         v1_url = base_url.rstrip("/")
@@ -794,6 +795,7 @@ class MemUConfig:
             resource_top_k=resource_top_k,
             tracks=tracks,
             isolate_config=True,
+            fresh_db=fresh_db,
             extra_env={"NO_PROXY": "127.0.0.1,localhost"},
         )
 
