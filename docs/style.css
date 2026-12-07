@@ -34,13 +34,7 @@ nav { position: sticky; top: 64px; align-self: start; max-height: calc(100dvh - 
 .nav-group + .nav-group { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .nav-heading { margin: 0 0 6px; font-weight: 650; font-size: .9rem; }
 .nav-page { font-weight: 600; color: var(--ink); }
-nav .nav-page + .nav-page, nav .nav-sub + .nav-page, nav .nav-folder { margin-top: 10px; }
-nav .nav-folder + .nav-page, nav .nav-folder + .nav-folder { margin-top: 10px; }
-.nav-folder > summary { list-style: none; cursor: pointer; padding: 4px 0 4px 8px; display: flex; align-items: center; justify-content: space-between; user-select: none; }
-.nav-folder > summary::-webkit-details-marker { display: none; }
-.nav-folder > summary::after { content: "▸"; font-size: .78rem; color: var(--muted); transition: transform .15s ease; }
-.nav-folder[open] > summary::after { transform: rotate(90deg); }
-.nav-folder > summary:hover, .nav-folder > summary.is-active { color: var(--accent); }
+nav .nav-page + .nav-page, nav .nav-sub + .nav-page { margin-top: 10px; }
 .nav-sub { margin: 2px 0 4px; }
 .nav-sub a { padding-left: 20px; font-size: .88rem; }
 .nav-sub a.nav-sub-anchor { padding-left: 32px; font-size: .83rem; }

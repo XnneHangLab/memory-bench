@@ -63,11 +63,16 @@ def chrome(current, badge):
     lb_active = current in LEADERBOARD_SUITE
     topic_active = current in TOPICS_SUITE
     for file, nav_label, header_label in pages():
-        if file == "storytalk.html":
-            header_here = ' aria-current="page"' if topic_active else ""
-            header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
-            open_attr = " open" if topic_active else ""
-            active_cls = " is-active" if topic_active else ""
+        is_here = (
+            (file == current)
+            or (file == "storytalk.html" and topic_active)
+            or (file == "leaderboard.html" and lb_active)
+        )
+        here = ' aria-current="page"' if (file == current) else ""
+        header_here = ' aria-current="page"' if is_here else ""
+        header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
+        nav.append(f'  <a class="nav-page" href="{file}"{here}>{escape(nav_label)}</a>')
+        if file == "storytalk.html" and topic_active:
             sub_items = []
             for t_file, t_label in TOPIC_LINKS:
                 t_here = ' aria-current="page"' if t_file == current else ""
@@ -75,20 +80,8 @@ def chrome(current, badge):
                 if t_file == current:
                     for sec_id, sec_title in SECTIONS.get(current, []):
                         sub_items.append(f'<a class="nav-sub-anchor" href="#{sec_id}">· {escape(sec_title)}</a>')
-            nav.append(
-                f'  <details class="nav-folder"{open_attr}>'
-                f'<summary class="nav-page{active_cls}">🗂️ 题库（{len(TOPIC_LINKS)} Topic）</summary>'
-                f'<div class="nav-sub">{"".join(sub_items)}</div>'
-                "</details>"
-            )
-            continue
-
-        is_here = (file == current) or (file == "leaderboard.html" and lb_active)
-        here = ' aria-current="page"' if (file == current) else ""
-        header_here = ' aria-current="page"' if is_here else ""
-        header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
-        nav.append(f'  <a class="nav-page" href="{file}"{here}>{escape(nav_label)}</a>')
-        if file == "leaderboard.html" and lb_active:
+            nav.append('  <div class="nav-sub">' + "".join(sub_items) + "</div>")
+        elif file == "leaderboard.html" and lb_active:
             sub_items = [
                 f'<a href="{sub_f}"{(" aria-current=\"page\"" if sub_f == current else "")}>{escape(sub_t)}</a>'
                 for sub_f, sub_t in LEADERBOARD_LINKS
