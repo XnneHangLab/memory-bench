@@ -29,6 +29,13 @@ SECTIONS = {
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
 
+TOPICS_SUITE = ("storytalk.html", "coding.html", "music.html")
+TOPIC_LINKS = [
+    ("storytalk.html", "StoryTalk · 作品讨论"),
+    ("coding.html", "Coding · 工程检索"),
+    ("music.html", "Music · 音乐回忆"),
+]
+
 LEADERBOARD_SUITE = ("leaderboard.html", "protocol.html", "qa-compare.html", "whitebox.html")
 LEADERBOARD_LINKS = [
     ("leaderboard.html", "总榜视图"),
@@ -43,9 +50,7 @@ def pages():
     return [
         ("index.html", "📖 序章：为什么重做", "序章"),
         ("background.html", "🧭 项目背景：我们要做什么", "项目背景"),
-        ("storytalk.html", "🗂️ 题库：StoryTalk", "题库 · StoryTalk"),
-        ("coding.html", "💻 题库：Coding", "题库 · Coding"),
-        ("music.html", "🎵 题库：Music", "题库 · Music"),
+        ("storytalk.html", "🗂️ 题库：Topics", "题库"),
         ("rubrics.html", "📐 评分标准与 Rubrics", "评分与 Rubrics"),
         ("leaderboard.html", "🏆 跑分榜：Leaderboard", "跑分榜"),
         ("roadmap.html", "🗺️ 路线图：Roadmap", "Roadmap"),
@@ -56,7 +61,28 @@ def pages():
 def chrome(current, badge):
     header_links, nav = [], []
     lb_active = current in LEADERBOARD_SUITE
+    topic_active = current in TOPICS_SUITE
     for file, nav_label, header_label in pages():
+        if file == "storytalk.html":
+            header_here = ' aria-current="page"' if topic_active else ""
+            header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
+            open_attr = " open" if topic_active else ""
+            active_cls = " is-active" if topic_active else ""
+            sub_items = []
+            for t_file, t_label in TOPIC_LINKS:
+                t_here = ' aria-current="page"' if t_file == current else ""
+                sub_items.append(f'<a href="{t_file}"{t_here}>{escape(t_label)}</a>')
+                if t_file == current:
+                    for sec_id, sec_title in SECTIONS.get(current, []):
+                        sub_items.append(f'<a class="nav-sub-anchor" href="#{sec_id}">· {escape(sec_title)}</a>')
+            nav.append(
+                f'  <details class="nav-folder"{open_attr}>'
+                f'<summary class="nav-page{active_cls}">🗂️ 题库（{len(TOPIC_LINKS)} Topic）</summary>'
+                f'<div class="nav-sub">{"".join(sub_items)}</div>'
+                "</details>"
+            )
+            continue
+
         is_here = (file == current) or (file == "leaderboard.html" and lb_active)
         here = ' aria-current="page"' if (file == current) else ""
         header_here = ' aria-current="page"' if is_here else ""
@@ -69,7 +95,7 @@ def chrome(current, badge):
             ]
             for sec_id, sec_title in SECTIONS.get(current, []):
                 if sec_id not in ("qa-compare", "whitebox"):
-                    sub_items.append(f'<a href="#{sec_id}">· {escape(sec_title)}</a>')
+                    sub_items.append(f'<a class="nav-sub-anchor" href="#{sec_id}">· {escape(sec_title)}</a>')
             nav.append('  <div class="nav-sub">' + "".join(sub_items) + "</div>")
         elif file == current:
             sections = SECTIONS[file]
