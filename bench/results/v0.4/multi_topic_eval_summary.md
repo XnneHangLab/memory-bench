@@ -1,12 +1,12 @@
 # 多 Topic 统一混排 `(P, N)` 评测矩阵报告
 
-- **评测时间**: 2026-12-07 13:46:52 +0800
+- **评测时间**: 2026-12-07 13:50:05 +0800
 - **重判时间**: -
 - **回答 / 裁判模型**: `xnne-new/deepseek-flash`（零角色卡与作弊提示词 · neutral-memory-slot-v1）
 - **Memorize 执行模型**: `xnne-new/deepseek-flash`
-- **统一召回预算**: `1000` tokens（Bench 侧统一截断，与各框架出厂默认略不同，详见 [Baseline 说明](#baselines)）
+- **统一召回预算**: 无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）
 - **数据包 SHA-256**: `dd6adfd1f7a9e50a`
-- **Epoch 版本链**: `target=e0` · `mode=fresh` · e0(44s/sha=ec52297dd7)
+- **Epoch 版本链**: `target=e0` · `mode=skip` · e0(44s/sha=ec52297dd7)
 - **Mix 方案**: `unified-no-rubrics-around-rubrics-v1`（确定性=True，每条只出现一次=True，Rubrics 连续完整=True）
 - **各池样本数**: {"total_sessions": 44, "total_rubrics": 11, "total_no_rubrics": 33, "by_topic": {"storytalk": {"rubrics": 8, "no_rubrics": 18, "probes": 23}, "coding": {"rubrics": 2, "no_rubrics": 12, "probes": 10}, "music": {"rubrics": 1, "no_rubrics": 3, "probes": 6}}}
 
@@ -25,15 +25,15 @@
 
 > **Positive (`P`)** 衡量全部 3 个活跃 Topic 共 39 道探针对高质量 Highlight 记忆的保留与显隐唤醒命中率；**Negative (`N`)** 为「`N1` 浅聊 `no-rubrics/` 误写入 + `N2` 正题检索漏出 + `N3` 反问浅聊误召回」的三层综合污染惩罚率（详见 [双轨计分标准](../../docs/rubrics.html#pn-scoring)）。
 
-| 方案 | **`P` (Positive · 理想 100)** | **`N` (Negative · 理想 0)** | 严格满分率 | 说明 |
-| :--- | ---: | ---: | ---: | :--- |
-| `no-memory` | **30.8** | **0.0** | 12.8% | 零记忆下限（不给任何历史） |
-| `full-history` | **96.2** | **99.0** | 92.3% | 全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)） |
-| `oracle` | **98.7** | **0.0** | 94.9% | 零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)） |
-| `memu` | **85.0** | **74.3** | 66.7% | memU 文件摘要记忆（单跳向量召回 · bge-m3 · 预算 ≤1000 tok） |
-| `hindsight` | **66.0** | **84.4** | 48.7% | Hindsight 图谱+观察记忆（多路 rrf 召回 · bge-m3 · 预算 ≤1000 tok） |
-| `mem0` | **88.0** | **75.5** | 76.9% | Mem0 原子事实记忆（Qdrant 语义检索 · bge-m3 · 预算 ≤1000 tok） |
-| `lcm-x` | **82.3** | **71.3** | 69.2% | LCM-X 无损上下文 DAG（三路 RRF 召回 · bge-m3 · 预算 ≤1000 tok） |
+| 方案 | **`P` (Positive · 理想 100)** | **`N` (Negative · 理想 0)** | 平均召回 Token | 严格满分率 | 说明 |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `no-memory` | **30.8** | **0.0** | `0` tok | 12.8% | 零记忆下限（不给任何历史） |
+| `full-history` | **96.2** | **99.0** | `64,020` tok | 92.3% | 全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)） |
+| `oracle` | **98.7** | **0.0** | `6,642` tok | 94.9% | 零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)） |
+| `memu` | **82.3** | **66.4** | `656` tok | 59.0% | memU 文件摘要记忆（单跳向量召回 · bge-m3 · 默认 top_k=5） |
+| `hindsight` | **90.6** | **92.8** | `5,543` tok | 82.1% | Hindsight 图谱+观察记忆（多路 rrf 召回 · bge-m3 · 默认 max_tokens=4096） |
+| `mem0` | **87.2** | **89.1** | `1,908` tok | 69.2% | Mem0 原子事实记忆（Qdrant 语义检索 · bge-m3 · 默认 top_k=20） |
+| `lcm-x` | **91.0** | **73.2** | `2,500` tok | 82.1% | LCM-X 无损上下文 DAG（三路 RRF 召回 · bge-m3 · 工具默认 limit=8） |
 
 ## 框架 × Topic 敏锐度矩阵（一次 `memorize`，分 Topic 结算）
 
@@ -44,26 +44,26 @@
 | `no-memory` | **34.8** / 0.0 (域内N=0.0/全域N=0.0) | **25.0** / 0.0 (域内N=0.0/全域N=0.0) | **25.0** / 0.0 (域内N=0.0/全域N=0.0) | **30.8** / 0.0 |
 | `full-history` | **94.6** / 100.0 (域内N=100.0/全域N=99.0) | **97.5** / 97.2 (域内N=97.2/全域N=99.0) | **100.0** / 100.0 (域内N=100.0/全域N=99.0) | **96.2** / 99.0 |
 | `oracle` | **98.9** / 0.0 (域内N=0.0/全域N=0.0) | **97.5** / 0.0 (域内N=0.0/全域N=0.0) | **100.0** / 0.0 (域内N=0.0/全域N=0.0) | **98.7** / 0.0 |
-| `memu` | **89.1** / 82.7 (域内N=82.7/全域N=78.5) | **74.2** / 54.5 (域内N=54.5/全域N=59.5) | **87.5** / 77.8 (域内N=66.7/全域N=82.8) | **85.0** / 74.3 |
-| `hindsight` | **68.5** / 87.8 (域内N=80.6/全域N=90.0) | **70.0** / 67.8 (域内N=67.8/全域N=66.3) | **50.0** / 100.0 (域内N=72.2/全域N=92.9) | **66.0** / 84.4 |
-| `mem0` | **95.7** / 74.9 (域内N=72.0/全域N=72.8) | **68.3** / 65.0 (域内N=65.0/全域N=69.3) | **91.7** / 100.0 (域内N=100.0/全域N=96.0) | **88.0** / 75.5 |
-| `lcm-x` | **88.0** / 75.4 (域内N=75.4/全域N=72.3) | **60.8** / 58.3 (域内N=58.3/全域N=63.6) | **95.8** / 83.3 (域内N=83.3/全域N=80.3) | **82.3** / 71.3 |
+| `memu` | **85.9** / 75.4 (域内N=74.0/全域N=70.2) | **68.3** / 48.3 (域内N=48.3/全域N=55.2) | **91.7** / 66.7 (域内N=61.1/全域N=70.7) | **82.3** / 66.4 |
+| `hindsight` | **90.2** / 100.0 (域内N=98.6/全域N=98.0) | **85.8** / 74.4 (域内N=74.4/全域N=78.0) | **100.0** / 100.0 (域内N=94.4/全域N=98.0) | **90.6** / 92.8 |
+| `mem0` | **89.1** / 93.8 (域内N=85.1/全域N=91.6) | **75.0** / 75.0 (域内N=75.0/全域N=79.3) | **100.0** / 100.0 (域内N=100.0/全域N=96.0) | **87.2** / 89.1 |
+| `lcm-x` | **88.0** / 75.4 (域内N=69.6/全域N=73.3) | **92.5** / 64.4 (域内N=64.4/全域N=68.0) | **100.0** / 83.3 (域内N=83.3/全域N=81.3) | **91.0** / 73.2 |
 
 <a id="baselines"></a>
 
 ## 基线与参评方案具体形式说明
 
-> 统一约束：所有方案在作答阶段均使用同一底层模型、**零角色卡与作弊提示词**——仅在召回结果非空时统一附带一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题，以此消除提示词工程偏置。本报告为 **受控预算主榜轨道**：所有记忆框架统一受 `1000` tokens 召回上限约束（按各自原生排序得分逐条累加；已主动放宽 `memU` 原生 `top_k=5` 限制，收紧 `Hindsight` 原生 `max_tokens=4096`）。
+> 统一约束：所有方案在作答阶段均使用同一底层模型、**零角色卡与作弊提示词**——仅在召回结果非空时统一附带一句中立的“历史记忆片段槽位定位”，无记忆对照则直接输入裸问题，以此消除提示词工程偏置。本报告为 **开箱默认主榜**：不设人工 Token 截断，各记忆框架均按源码出厂默认召回上限执行（`memU top_k=5`、`LCM-X limit=8`、`Mem0 top_k=20`、`Hindsight max_tokens=4096`），并在主表同列公开实测召回 Token 账单。
 
 | 方案 | 写入策略（`memorize`） | 召回注入形式（`retrieve`） | 评测定位与默认配置差异说明 |
 | :--- | :--- | :--- | :--- |
 | `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |
 | `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |
 | `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |
-| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **真实记忆框架基线**。主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `1000` tokens；开箱默认即 CLI 默认 `top_k=5`。 |
-| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall`（reranker=`rrf`，候选上限 `50`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **图谱+向量记忆框架对比**。原生出厂 `RecallRequest` 默认 `max_tokens=4096` 与 `local` CrossEncoder；免 PyTorch 本地轻量化环境采用 `rrf`。 |
-| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（原生默认 `top_k=20`, `threshold=0.1`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **事实抽取向量记忆框架对比**。本地开源版 `Memory.search()` 源码默认即 `top_k=20, threshold=0.1`。 |
-| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=20`），再经 Bench 统一按 `1000` tokens 截断拼接作答 | **无损 DAG 上下文引擎对比**。`lcm_recall` 工具源码默认 `_LCM_RECALL_DEFAULT_LIMIT=8`（其仓库 `RERANK_CANDIDATE_WINDOW=20`）。 |
+| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ 3 场且 ≤ 24000 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | 通过常驻 `MemoryService` worker 使用出厂默认 `file.top_k=5`（不经过 Bench 截断） | **真实记忆框架基线**。严格按 `RetrieveFileConfig.top_k=5` 出厂默认执行。 |
+| `hindsight` | 无 Docker 启动本地 `hindsight-api` + `pg0` 嵌入式库，按公开序列分批写入（`deepseek-flash` + `reasoning_effort=none` 抽事实与合并观察 + Ollama `bge-m3`） | 调用原生 `POST /memories/recall` 默认 `budget=mid, max_tokens=4096`（不设额外条数/Token 截断；轻量化本地环境采用 `rrf`） | **图谱+向量记忆框架对比**。原生出厂 `RecallRequest` 默认 `max_tokens=4096` 与 `local` CrossEncoder；免 PyTorch 本地轻量化环境采用 `rrf`。 |
+| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`deepseek-flash` + `reasoning_effort=none` 抽取事实 + Ollama `bge-m3`） | 调用原生 `Memory.search`（原生默认 `top_k=20`, `threshold=0.1`），全量保留检索结果不做二次截断 | **事实抽取向量记忆框架对比**。本地开源版 `Memory.search()` 源码默认即 `top_k=20, threshold=0.1`。 |
+| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `bge-m3` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail=answer_ready`, `limit=8`），按工具默认不经 Bench 二次截断 | **无损 DAG 上下文引擎对比**。`lcm_recall` 工具源码默认 `_LCM_RECALL_DEFAULT_LIMIT=8`（其仓库 `RERANK_CANDIDATE_WINDOW=20`）。 |
 
 <a id="session-构造与混排"></a>
 
@@ -83,10 +83,10 @@
 | `no-memory` | 41.3 | 15.6 | 0.0 | 0.0 | 0.0 | 25.0 | 否 | - |
 | `full-history` | 98.9 | 92.2 | 100.0 | 100.0 | 97.0 | 0.0 | 是 | - |
 | `oracle` | 97.8 | 100.0 | 0.0 | 0.0 | 0.0 | 0.0 | 否 | - |
-| `memu` | 84.4 | 85.9 | 97.0 | 74.4 | 51.5 | 0.0 | 是 | - |
-| `hindsight` | 71.7 | 57.8 | 100.0 | 74.4 | 78.8 | 25.0 | 是 | - |
-| `mem0` | 87.3 | 89.1 | 97.0 | 38.5 | 90.9 | 0.0 | 是 | - |
-| `lcm-x` | 83.0 | 81.2 | 100.0 | 23.1 | 90.9 | 0.0 | 是 | - |
+| `memu` | 84.1 | 79.7 | 97.0 | 53.8 | 48.5 | 0.0 | 是 | - |
+| `hindsight` | 90.6 | 90.6 | 100.0 | 84.6 | 93.9 | 0.0 | 是 | - |
+| `mem0` | 91.3 | 81.2 | 97.0 | 79.5 | 90.9 | 0.0 | 是 | - |
+| `lcm-x` | 93.5 | 87.5 | 100.0 | 25.6 | 93.9 | 0.0 | 是 | - |
 
 ## 耗时、检索量与实测 Token 统计
 
@@ -97,10 +97,10 @@
 | `no-memory` | - | 0 / 0 ms | 4203 / 6799 ms | 0.0 | 0.0 |
 | `full-history` | - | 0 / 0 ms | 3923 / 7347 ms | 44.0 | 64020.0 |
 | `oracle` | - | 0 / 0 ms | 3311 / 6773 ms | 8.1 | 6642.1 |
-| `memu` | 138.9s | 117 / 187 ms | 4146 / 6471 ms | 20.0 → 9.2 | 1116.8 |
-| `hindsight` | 439.7s | 115 / 198 ms | 3257 / 4610 ms | 50.0 → 13.3 | 1143.0 |
-| `mem0` | 155.0s | 40 / 46 ms | 3491 / 6407 ms | 20.0 → 10.5 | 1017.7 |
-| `lcm-x` | 9.9s | 81 / 106 ms | 3151 / 4632 ms | 19.8 → 6.6 | 1026.0 |
+| `memu` | 138.9s | 121 / 144 ms | 3325 / 5594 ms | 5.0 | 656.3 |
+| `hindsight` | 439.7s | 114 / 158 ms | 3394 / 4923 ms | 68.6 | 5543.0 |
+| `mem0` | 155.0s | 34 / 44 ms | 3599 / 6662 ms | 20.0 | 1908.4 |
+| `lcm-x` | 9.9s | 85 / 113 ms | 3504 / 6760 ms | 8.0 | 2499.6 |
 
 ## 公开 Mix 完整调度表（用于跨框架复现）
 
