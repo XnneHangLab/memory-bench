@@ -24,7 +24,7 @@
     <a href="references.html">Bench 参考</a>
     <a href="https://github.com/XnneHangLab/memory-bench">GitHub ↗</a>
     <button id="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
-    <span class="badge">v0.5 · 路线图</span>
+    <span class="badge">v0.6 · 路线图</span>
   </div>
 </header>
 <div class="layout">
@@ -43,8 +43,8 @@
 
 <section class="page-hero" id="overview">
   <p class="eyebrow">ROADMAP · 推进路线图</p>
-  <h1>项目进度：<span>Epoch 1 (v0.5) 已发榜</span>，分 Epoch 透明演进测试场域</h1>
-  <p class="lead">目前已完成 <strong>Epoch 0（<code>v0.4</code> · 三域干净基线）</strong> 与 <strong>Epoch 1（<code>v0.5</code> · +Music 心流声景与跨会话分化）</strong> 增量发榜：各记忆框架复用 <code>Epoch 0</code> 快照零重跑追加 4 场新会话并全量重评 44 题；下一代 <code>Epoch 2</code> 将专攻“单场混杂长会话内去芜存菁”。</p>
+  <h1>项目进度：<span>Epoch 1 · v0.6 已发榜</span>，分 Epoch 透明演进测试场域</h1>
+  <p class="lead">目前已完成 <strong>Epoch 0（<code>v0.4</code> · 三域干净基线）</strong>、<strong>Epoch 1（<code>v0.5</code>）</strong> 及 <strong><code>v0.6</code>（<code>memU DirectTwoStep</code> 域命名与高保真拆分迭代）</strong> 发榜，并落地分段快照与 <code>--memorize-only</code> 避免中间代重复测题；下一代 <code>Epoch 2（v0.7）</code> 将专攻“单场混杂长会话内去芜存菁”。</p>
 
   <div class="cards">
     <article>
@@ -53,12 +53,12 @@
       <p>达成严格 <strong><code>11 : 33</code>（44 场 / 39 题）</strong>，确立“开箱默认单主榜 + 实测召回 Token 账单 + 三维含水量”规范并冻结 Epoch 0 快照。</p>
     </article>
     <article>
-      <p class="card-tag">已完成 · Epoch 1（v0.5）</p>
-      <h3>+Music 心流声景与场景分化</h3>
-      <p>追加 <code>Lo-Fi / ADHD</code> 长谈与 3 条近义百科（<strong><code>12 : 36</code> · 48 场 / 44 题</strong>），破除 <code>Music</code> 100 分天花板，同时让 <code>full-history</code> 跌至 <code>84.1</code>。</p>
+      <p class="card-tag">当前主榜 · Epoch 1（v0.6）</p>
+      <h3>+Music 分化 &amp; 域命名高保真重构</h3>
+      <p>延续 <strong><code>12 : 36</code>（48 场 / 44 题）</strong>，<code>memU</code> 引入 <code>&lt;domain&gt;-&lt;topic&gt;</code> 前缀、反压扁拆分与单遍快照重跑，升至 <code>P=88.4 / N=6.9</code>。</p>
     </article>
     <article>
-      <p class="card-tag">下一步 · Epoch 2（v0.6）</p>
+      <p class="card-tag">下一步 · Epoch 2（v0.7）</p>
       <h3>+单场混杂长会话提纯</h3>
       <p>保留未预先洗干净的真实混合长会话（高废话/报错栈/跑题掺杂 20% 核心决策），补齐“单场内去芜存菁”评测盲区。</p>
     </article>
@@ -68,8 +68,8 @@
     <thead><tr><th scope="col">Epoch</th><th scope="col">对应榜单</th><th scope="col">新增场域与核心考验</th><th scope="col">累计规模与状态</th></tr></thead>
     <tbody>
       <tr><th><code>Epoch 0</code></th><td><a href="leaderboard.html?board=v0.4-multi-topic"><code>v0.4</code></a></td><td><strong>三域干净基线</strong>：StoryTalk + Coding + Music 锚点，验证跨主题混排下显隐唤醒与防串台</td><td>44 场（11R / 33N · 39 题） · 已归档</td></tr>
-      <tr><th><code>Epoch 1</code></th><td><a href="leaderboard.html?board=v0.5-multi-topic"><code>v0.5</code></a></td><td><strong>+Music 心流声景与跨会话分化</strong>：平时听许嵩怀旧 vs 写代码禁听周杰伦/许嵩，破除 Music 100 分同分上限</td><td>48 场（12R / 36N · 44 题） · <strong>当前主榜</strong></td></tr>
-      <tr><th><code>Epoch 2</code></th><td><code>v0.6</code>（规划）</td><td><strong>+单场混杂长会话提纯</strong>：同一 session 内 80% 废话/工具排错栈掺杂 20% 真金决策，考验场内抽取能力</td><td>待扩充 · 规划中</td></tr>
+      <tr><th><code>Epoch 1</code></th><td><a href="leaderboard.html?board=v0.6-multi-topic"><code>v0.6</code></a>（<a href="leaderboard.html?board=v0.5-multi-topic"><code>v0.5</code></a> 归档）</td><td><strong>+Music 心流声景与域命名迭代</strong>：<code>&lt;domain&gt;-&lt;topic&gt;</code> 前缀 + 反压扁高保真拆分（<code>memU 88.4/6.9</code>）</td><td>48 场（12R / 36N · 44 题） · <strong>当前主榜</strong></td></tr>
+      <tr><th><code>Epoch 2</code></th><td><code>v0.7</code>（规划）</td><td><strong>+单场混杂长会话提纯</strong>：同一 session 内 80% 废话/工具排错栈掺杂 20% 真金决策，考验场内抽取能力</td><td>待扩充 · 规划中</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -129,9 +129,16 @@
       <p class="tags"><span>v0.5 发布</span><span>Epoch 1 增量</span><span>memU Two-Step 重建</span><span>场域透明度</span></p>
     </li>
 
+    <li class="tl-check">
+      <p class="tl-day">Phase 3.8 · 已完成（Epoch 1 域命名升级 · v0.6）</p>
+      <h3>引入 <code>&lt;domain&gt;-&lt;topic&gt;</code> 域命名规范、高保真拆分与单遍快照重跑</h3>
+      <p>针对 <code>v0.5</code> 暴露的命名边界模糊、合库压扁细节与跨语种描述偏差，在 <code>DirectTwoStep</code> 引入 <code>lit-/music-/blog-/proj-/profile-/ops-</code> 域前缀聚类、具体细节/因果链反压扁拆分及原语种对齐，并用 <code>stepped fresh</code> 分段存快照仅在 Epoch 1 执行唯一 1 遍全量探针测试：<code>memU</code> 升至 <strong><code>P=88.4 / N=6.9</code></strong>（隐性 P <code>88.9</code> · StoryTalk <code>87.0/1.4</code> · Music <code>97.7/6.1</code> · <code>877 tok</code> · 15 份正交文件）。</p>
+      <p class="tags"><span>v0.6 发布</span><span>domain-topic 命名</span><span>反压扁拆分</span><span>单遍测试</span></p>
+    </li>
+
     <li class="tl-event">
       <span class="tl-day">Phase 4 · 规划中</span>
-      <strong>Epoch 2 单场混杂提纯、锐评系列与 v1.0 冻结</strong>：先补齐“单场内高废话/报错栈掺杂真金决策”的 Epoch 2 样本与 CrossEncoder 精排对照，再结合主流 Bench 拆解发布“Memory Bench 锐评系列”视频并冻结 <code>v1.0</code>。
+      <strong>Epoch 2（<code>v0.7</code>）单场混杂提纯、文档产物透明化与 v1.0 冻结</strong>：先推进全框架白盒记忆产物可视化透明化，再补齐“单场内高废话/报错栈掺杂真金决策”的 Epoch 2 样本、新增 <code>travel</code> 线及 CrossEncoder 精排对照并冻结 <code>v1.0</code>。
     </li>
   </ol>
 </section>
