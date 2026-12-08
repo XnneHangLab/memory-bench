@@ -24,6 +24,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -43,6 +44,7 @@ from adapters import (  # noqa: E402
     MemUAdapter,
     MemUConfig,
     DirectLLMExecutor,
+    DirectTwoStepExecutor,
     MemoryAdapter,
     NoMemoryAdapter,
     OracleAdapter,
@@ -163,6 +165,7 @@ def call_responses_api(
     instructions: str | None = None,
     timeout: int = 90,
     retries: int = 4,
+    session_id: str | None = None,
 ) -> tuple[str, dict[str, Any], float]:
     """Call OpenAI Responses API; thread-safe with jittered backoff for 429/5xx under concurrency."""
     payload: dict[str, Any] = {
@@ -178,6 +181,13 @@ def call_responses_api(
 
     url = f"{cfg.base_url}/responses"
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {cfg.api_key}",
+        "User-Agent": "memory-bench/1.0",
+    }
+    if "opencode.ai" in cfg.base_url.lower() or session_id:
+        headers["x-opencode-session"] = session_id or f"memory-bench-{uuid.uuid4().hex[:12]}"
     last_exc: Exception | None = None
 
     for attempt in range(1, retries + 1):
@@ -185,10 +195,7 @@ def call_responses_api(
         req = urllib.request.Request(
             url,
             data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {cfg.api_key}",
-            },
+            headers=headers,
             method="POST",
         )
         try:
@@ -239,10 +246,17 @@ def call_json_object(
     *,
     timeout: int = 90,
     retries: int = 3,
+    session_id: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], float]:
     last_exc: Exception | None = None
     for attempt in range(1, retries + 1):
-        raw_text, usage, latency_ms = call_responses_api(cfg, prompt_text, timeout=timeout, retries=retries)
+        raw_text, usage, latency_ms = call_responses_api(
+            cfg,
+            prompt_text,
+            timeout=timeout,
+            retries=retries,
+            session_id=session_id,
+        )
         try:
             return extract_json_object(raw_text), usage, latency_ms
         except json.JSONDecodeError as exc:
@@ -303,6 +317,8 @@ def judge_probe_answer(
     llm: LLMConfig,
     probe: dict[str, Any],
     answer: str,
+    *,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate one answer against `must` (0.0/0.5/1.0 semantic tiers) and `must_not` criteria."""
     why = str(probe.get("why_needs_memory", "")).strip()
@@ -337,7 +353,7 @@ def judge_probe_answer(
         '  "must_not_violations": [true/false 布尔值数组，长度必须等于 must_not 条数]\n'
         "}"
     )
-    parsed, usage, latency_ms = call_json_object(llm, judge_prompt)
+    parsed, usage, latency_ms = call_json_object(llm, judge_prompt, session_id=session_id)
     raw_scores = parsed.get("must_scores", parsed.get("must_hits", []))
     must_scores = [_normalize_step_score(x) for x in raw_scores][: len(probe["must"])]
     while len(must_scores) < len(probe["must"]):
@@ -503,7 +519,7 @@ def audit_whitebox_memories(
             '  "summary": "不超过100字的审计结论"\n'
             "}"
         )
-    parsed, _, _ = call_json_object(llm, audit_prompt, timeout=120)
+    parsed, _, _ = call_json_object(llm, audit_prompt, timeout=120, session_id="memory-bench-wb-audit")
     valid_nr_ids = {s["node_id"] for s in no_rubric_sessions}
     leaked = [nid for nid in parsed.get("leaked_no_rubrics_ids", []) if nid in valid_nr_ids]
     if cross_rubric_sessions:
@@ -871,8 +887,10 @@ def _evaluate_adapter_impl(
         item: tuple[int, dict[str, Any], str, RetrieveResult, dict[str, int], list[str], list[str], list[str], str],
     ) -> dict[str, Any]:
         idx, probe, ptopic, ret, bmeta, leaked_terms, leaked_in_topic, leaked_cross_topic, prompt_text = item
-        answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text)
-        judgement = judge_probe_answer(llm, probe, answer)
+        ans_sess = f"memory-bench-{adapter_name}-{probe['id']}-ans"
+        judge_sess = f"memory-bench-{adapter_name}-{probe['id']}-judge"
+        answer, ans_usage, ans_latency_ms = call_responses_api(llm, prompt_text, session_id=ans_sess)
+        judgement = judge_probe_answer(llm, probe, answer, session_id=judge_sess)
         status_tag = "PASS" if judgement["strict_pass"] else f"score={judgement['score']:.2f}"
         with done_lock:
             done_counter[0] += 1
@@ -976,8 +994,17 @@ def _evaluate_adapter_impl(
 
         def _eval_coding_llm(citem: tuple[int, dict[str, Any], RetrieveResult, dict[str, int]]) -> dict[str, Any]:
             _, cprobe, cret, cbmeta = citem
-            c_ans, _, c_ms = call_responses_api(llm, build_prompt_free_query(cprobe["question"], cret))
-            c_j = judge_probe_answer(llm, cprobe, c_ans)
+            c_ans, _, c_ms = call_responses_api(
+                llm,
+                build_prompt_free_query(cprobe["question"], cret),
+                session_id=f"memory-bench-{adapter_name}-{cprobe['id']}-ans",
+            )
+            c_j = judge_probe_answer(
+                llm,
+                cprobe,
+                c_ans,
+                session_id=f"memory-bench-{adapter_name}-{cprobe['id']}-judge",
+            )
             with done_lock:
                 c_done[0] += 1
                 if tracker is not None:
@@ -1012,6 +1039,7 @@ def _evaluate_adapter_impl(
 
     out: dict[str, Any] = {
         "adapter": adapter_name,
+        "eval_llm": f"{llm.provider}/{llm.model}",
         "memorize": mem_info,
         "scores": scores,
         "whitebox_audit": write_audit,
@@ -1211,12 +1239,15 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     meta = report["meta"]
     mix = report["mix_plan"]
     max_tok = int(meta.get("max_recall_tokens") or 0)
+    memu_exec = meta.get("memu_executor") or "direct"
+    memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
+    memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
     if max_tok > 0:
         adapter_notes = {
             "no-memory": "零记忆下限（不给任何历史）",
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-            "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
@@ -1227,7 +1258,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "no-memory": "零记忆下限（不给任何历史）",
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-            "memu": f"memU 文件摘要记忆（单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}）",
+            "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
@@ -1286,8 +1317,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"- **评测时间**: {meta.get('generated_at', '')}",
         f"- **重判时间**: {meta.get('rejudged_at', '-')}",
-        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零角色卡与作弊提示词 · {meta.get('prompt_injection') or 'none'}）",
-        f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`",
+        f"- **回答 / 裁判模型**: `{meta.get('answer_provider', DEFAULT_PROVIDER)}/{meta['answer_model']}`（零角色卡与作弊提示词 · {meta.get('prompt_injection') or 'none'}" + (f"；`memu` 复建条目使用 `{meta['memu_eval_llm']}`" if meta.get("memu_eval_llm") else "") + "）",
+        f"- **Memorize 执行模型**: `{meta.get('pi_executor_model', DEFAULT_PI_MODEL)}`（executor=`{meta.get('memu_executor', 'direct')}`）",
         f"- **统一召回预算**: {budget_desc}",
         f"- **数据包 SHA-256**: `{meta['bundle_sha256']}`",
         *([epoch_line] if epoch_line else []),
@@ -1364,7 +1395,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| `no-memory` | 不写入任何历史 | 空上下文，仅输入当前问题原文 | **能力下限**。排除“仅凭大模型文学常识就能蒙对”的水题。 |",
         "| `full-history` | 不做筛选，按 [Session 构造与混排](#session-构造与混排) 原样保留全部独立会话 | 不做检索，每题把全部独立会话按时序带 `[session #N | topic/node_id]` 标题全文直塞进上下文 | **全量吞噪对照**。验证“不加筛选全塞多场混排会话”虽然能冲高 `P`，但穿插的干扰会话会让污染 `N` 爆到 `100.0`，且长噪声上下文会反向拉低隐性联想和纠错表现。 |",
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
-        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），由执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库 | {'通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `' + str(meta.get('memu_retrieve_top_k', 20)) + '`），再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '通过常驻 `MemoryService` worker 使用出厂默认 `file.top_k=' + str(meta.get('memu_retrieve_top_k', 5)) + '`（不经过 Bench 截断）'} | **真实记忆框架基线**。{'主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `' + str(max_tok) + '` tokens；开箱默认即 CLI 默认 `top_k=5`。' if max_tok > 0 else '严格按 `RetrieveFileConfig.top_k=5` 出厂默认执行。'} |",
+        f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），" + ("采用两阶段 `DirectTwoStep` 执行器（Stage 1 仅读 `filename + chars + description` + 反滚雪球防线，Stage 2 按需读全文补丁）生成隔离 SQLite 向量库" if memu_exec == "direct-twostep" else f"由 `{memu_exec}` 执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库") + f" | {'通过常驻 `MemoryService` worker 主动放宽内部默认限制（`file.top_k` 从原生 `5` 放宽至 `' + str(meta.get('memu_retrieve_top_k', 20)) + '`），再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '通过常驻 `MemoryService` worker 使用出厂默认 `file.top_k=' + str(meta.get('memu_retrieve_top_k', 5)) + '`（不经过 Bench 截断）'} | **真实记忆框架基线**。{'主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `' + str(max_tok) + '` tokens；开箱默认即 CLI 默认 `top_k=5`。' if max_tok > 0 else '严格按 `RetrieveFileConfig.top_k=5` 出厂默认执行。'} |",
     ])
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         htop = meta.get("hindsight_recall_top_k", 50)
@@ -1734,8 +1765,8 @@ def main() -> None:
     parser.add_argument(
         "--memu-executor",
         default=os.environ.get("MEMU_EXECUTOR", "direct"),
-        choices=("pi", "direct"),
-        help="Executor for memU self-evolve jobs: single-shot direct LLM (default) or upstream Pi ReAct agent",
+        choices=("pi", "pi-desc", "direct", "direct-twostep"),
+        help="Executor for memU self-evolve jobs: single-shot direct LLM (default), two-step index+read direct LLM, or upstream Pi ReAct agent (with or without description index)",
     )
     parser.add_argument(
         "--memu-tracks",
@@ -2013,6 +2044,21 @@ def main() -> None:
                             tracks=_cfg.tracks,
                             logs_dir=args.run_dir / "direct_executor_logs",
                         )
+                    elif args.memu_executor == "direct-twostep":
+                        executor = DirectTwoStepExecutor(
+                            model=args.pi_model,
+                            provider=args.provider,
+                            reasoning_effort=effort,
+                            tracks=_cfg.tracks,
+                            logs_dir=args.run_dir / "direct_executor_logs",
+                        )
+                    elif args.memu_executor == "pi-desc":
+                        executor = PiExecutor(
+                            model=args.pi_model,
+                            tracks=_cfg.tracks,
+                            logs_dir=args.run_dir / "pi_executor_logs",
+                            include_descriptions=True,
+                        )
                     else:
                         executor = PiExecutor(
                             model=args.pi_model,
@@ -2184,6 +2230,11 @@ def main() -> None:
             res["memorize"] = {**preserved_memorize_by_name[res["adapter"]], "reused_from_prior_run": True}
         res["performance"] = _compute_performance_summary(res, q_in_toks)
 
+    is_partial_merge = bool(args.merge_from is not None and prev_meta and set(selected) < set(results_by_name))
+    board_ans_provider = prev_meta.get("answer_provider") if is_partial_merge and prev_meta.get("answer_provider") else llm.provider
+    board_ans_model = prev_meta.get("answer_model") if is_partial_merge and prev_meta.get("answer_model") else llm.model
+    board_judge_model = prev_meta.get("judge_model") if is_partial_merge and prev_meta.get("judge_model") else llm.model
+
     merged_meta = {
         **prev_meta,
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S %z"),
@@ -2192,9 +2243,9 @@ def main() -> None:
         "target_epoch": target_epoch,
         "epoch_mode": eff_epoch_mode,
         "epoch_manifest_path": str(epoch_mgr.path.relative_to(ROOT)) if epoch_mgr.path.is_relative_to(ROOT) else str(epoch_mgr.path),
-        "answer_provider": llm.provider,
-        "answer_model": llm.model,
-        "judge_model": llm.model,
+        "answer_provider": board_ans_provider,
+        "answer_model": board_ans_model,
+        "judge_model": board_judge_model,
         "max_recall_tokens": args.max_recall_tokens,
         "llm_workers": max(1, int(args.llm_workers or 1)),
         **memu_embed_meta,
@@ -2204,6 +2255,8 @@ def main() -> None:
         merged_meta["pi_executor_model"] = args.pi_model
         merged_meta["memu_batch_size"] = args.batch_size
         merged_meta["memu_max_batch_chars"] = args.max_batch_chars
+        if is_partial_merge and (llm.provider != board_ans_provider or llm.model != board_ans_model):
+            merged_meta["memu_eval_llm"] = f"{llm.provider}/{llm.model}"
 
     full_report = {
         "meta": merged_meta,

@@ -33,6 +33,7 @@ from .mem0 import (
 )
 from .memu import (
     DirectLLMExecutor,
+    DirectTwoStepExecutor,
     MemUAdapter,
     MemUConfig,
     PiExecutor,
@@ -43,6 +44,7 @@ from .memu import (
 
 __all__ = [
     "DirectLLMExecutor",
+    "DirectTwoStepExecutor",
     "FullHistoryAdapter",
     "HindsightAdapter",
     "HindsightConfig",

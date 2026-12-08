@@ -125,8 +125,8 @@
     <li class="tl-check">
       <p class="tl-day">Phase 3.7 · 已完成（Epoch 1 · v0.5）</p>
       <h3>Epoch 1 增量发榜与 Epoch 场域透明度上线</h3>
-      <p>新增真实豆包语音长聊 <code>lofi-adhd-flow-companionship</code> 与 3 条 <code>Music no-rubrics</code>（保持 <code>12:36 = 1:3.00</code>），沿用 Epoch 0 快照增量入库并重评全部 44 题，打通跑分榜/题库/路线图的 Epoch 场域透明展示。</p>
-      <p class="tags"><span>v0.5 发布</span><span>Epoch 1 增量</span><span>Music 区分度</span><span>场域透明度</span></p>
+      <p>新增真实豆包语音长聊 <code>lofi-adhd-flow-companionship</code> 与 3 条 <code>Music no-rubrics</code>（保持 <code>12:36 = 1:3.00</code>），沿用 Epoch 0 快照增量入库并重评全部 44 题，打通跑分榜/题库/路线图的 Epoch 场域透明展示；并将 <code>memU</code> 切换为两阶段 <code>DirectTwoStep</code>（Stage 1 仅看 <code>filename + chars + description</code> + 反滚雪球防线，彻底去除 <code>Direct Full</code> 全读正文的“版本红利”）从 Epoch 0 全量重建至 Epoch 1（<code>861 tok</code> · <code>P=85.2 / N=9.8</code>）。</p>
+      <p class="tags"><span>v0.5 发布</span><span>Epoch 1 增量</span><span>memU Two-Step 重建</span><span>场域透明度</span></p>
     </li>
 
     <li class="tl-event">
@@ -141,7 +141,7 @@
   <h2>下一阶段具体推进清单（Epoch 2+ 演进）</h2>
   <div class="table-wrap"><table><thead><tr><th scope="col">任务项</th><th scope="col">为什么现在需要做</th><th scope="col">验收标准</th></tr></thead><tbody>
     <tr><td><strong>1. 以 Epoch 2 追加“单场混杂上下文”语料</strong></td><td>当前各场对话相对干净，尚未充分考验“同一 session 里 80% 跑题闲聊/无效排错噪声、仅 20% 核心决策”下的场内提纯能力。</td><td>从真实 Pi 会话与原始豆包记录保留高噪片段标为 <code>epoch=2</code>（维持 <code>1:3</code>），检验框架去芜存菁与 <code>N1</code> 过滤能力。</td></tr>
-    <tr><td><strong>2. 补测 <code>Hindsight</code> CrossEncoder 精排对照与 <code>memU</code> 提示词调优</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排，且 <code>memU Direct</code> 在写作分块粒度上仍有优化空间。</td><td>利用单库隔离（仅标记目标库 dirty 重跑）对比优化前后 <code>P / N</code> 变化。</td></tr>
+    <tr><td><strong>2. 补测 <code>Hindsight</code> CrossEncoder 精排对照与 <code>memU</code> 两阶段方案回流上游</strong></td><td>当前免 PyTorch 环境采用 <code>rrf</code> 重排；<code>memU DirectTwoStep</code> 已在 Bench 侧验证反滚雪球与按需补丁生效，待同步回 <code>memU</code> 主仓默认执行器。</td><td>利用单库隔离对比 <code>Hindsight CrossEncoder</code> 前后 <code>P / N</code> 变化，并将两阶段与反滚雪球策略回流上游。</td></tr>
   </tbody></table></div>
 </section>
 
