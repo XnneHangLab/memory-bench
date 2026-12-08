@@ -46,203 +46,108 @@
   <h1>白盒记忆文件、Mix 调度表与复现命令</h1>
   <p class="lead">本页单独收纳各记忆框架真实写入数据库的持久文件原文（用于核对 <code>N1</code> 浅聊误写入审计）、完整 Epoch 确定性时间戳调度表与一键复现命令。</p>
   <div class="ver-switcher"><label for="board-select" class="ver-switcher-label">选择榜单版本：</label><select id="board-select" class="ver-select" data-board-select aria-label="切换版本与归档"><option value="v0.5-multi-topic" selected>v0.5 · Epoch 1（+Music 心流声景 · 开箱默认主榜）</option><option value="v0.4-multi-topic">v0.4 · Epoch 0（三域干净基线 · 历史归档）</option><option value="v0.3-multi-topic">v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）</option><option value="v0.3-default-multi-topic">v0.3 · 全 Topic 矩阵（开箱默认 · 历史）</option><option value="v0.2-storytalk">v0.2 · StoryTalk（1000 tok 截断 · 历史）</option><option value="v0.2-default-storytalk">v0.2 · StoryTalk（开箱默认 · 历史）</option></select></div>
-  <div class="board-panel" data-board="v0.5-multi-topic"><p class="context-note"><strong>复现命令：</strong><code>python scripts/eval_storytalk.py --run-dir bench/generated/runs/v0.5_multi --publish-dir bench/results/v0.5</code> · <span class="pill pill-good">1:3 达标</span> 节点 <code>1 : 3.00</code>（轮次 31.0% / Token 19.6%） · Epoch <code>e0</code>(44场/<code>ec52297d</code>) → <code>e1</code>(4场/<code>30ad78d4</code>)</p><details style="margin:12px 0;"><summary><strong><code>memu</code></strong> 白盒持久化文件：共 25 份（误写入 19 条 <code>no-rubrics/</code>，白盒噪音 <code>N1=52.8</code>）</summary><p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>审计发现 19 条浅层普通问答被误写入长期记忆，覆盖文学考据、音乐与多个编码知识点，内容含具体书名/情节/技术细节。两条高质量 Coding 对话（memU 检索批判与仓库拆分写作）均被捕获。</p><div class="wb-list"><div class="wb-item"><strong><code>memory/adhd-lofi-pomodoro-focus-ritual</code></strong><p style="margin:4px 0;color:var(--muted);">用户自述中度ADHD，用Lo-Fi双通道音乐、喝水仪式与番茄钟小确幸进入心流的专注方式与偏好</p><details><summary>查看写入正文（764 字符）</summary><pre># 用户的中度 ADHD 与 Lo-Fi + 番茄钟专注仪式
+  <div class="board-panel" data-board="v0.5-multi-topic"><p class="context-note"><strong>复现命令：</strong><code>python scripts/eval_storytalk.py --run-dir bench/generated/runs/v0.5_multi --publish-dir bench/results/v0.5</code> · <span class="pill pill-good">1:3 达标</span> 节点 <code>1 : 3.00</code>（轮次 31.0% / Token 19.6%） · Epoch <code>e0</code>(44场/<code>ec52297d</code>) → <code>e1</code>(4场/<code>30ad78d4</code>)</p><details style="margin:12px 0;"><summary><strong><code>memu</code></strong> 白盒持久化文件：共 11 份（误写入 1 条 <code>no-rubrics/</code>，白盒噪音 <code>N1=2.8</code>）</summary><p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>仅 httpx 本地代理/并发陷阱这一浅层问答被具体写入长期记忆；memU 检索与拆仓博客两份 Coding 正题均已捕获。其余文学/音乐类记忆为跨对话偏好与命题，非单条浅层问答泄漏。</p><div class="wb-list"><div class="wb-item"><strong><code>memory/dasai-pandora-mountain-naoko-sanatorium-motif</code></strong><p style="margin:4px 0;color:var(--muted);">用户串联《魔山》《潘多拉的盒子》《挪威的森林》的疗养院母题、自我纠正太宰治作品归属、记忆并自我修正《挪威的森林》结局细节，并关注直子与渡边/木月的性细节。</p><details><summary>查看写入正文（712 字符）</summary><pre># 疗养院母题的跨作品串联与太宰治作品归属纠正
 
-- 用户自述有中度 ADHD，注意力很难完全一动不动地集中在一件事上，硬坐着反而做不到，会忍不住抖腿；玩游戏（如金铲铲）时也会一边打一边刷视频。
-- 用户理解自己的注意力需要额外刺激才能停在任务上，把听 Lo-Fi 一边写代码形容为“双通道/双声道”，音乐让注意力得到舒适的释放，对他是一种享受而非分心。
-- 用户写代码或码字时听 Lo-Fi 能保持专注，但听周杰伦、许嵩这类带歌词的流行乐时脑子会被歌词本身吸引走；他形容 Lo-Fi 的质感像留声机、原生质感。
-- 用户非常喜欢番茄钟，会在写代码的不同阶段自己实现番茄钟，认为番茄钟把漫长任务切成 15–20 分钟可赢的小回合，每结束一轮带来强烈的“小确幸”式成就感，让他欲罢不能。
-- 用户即使有音乐也连续做几个小时会觉得没什么成效，而有番茄钟辅助时 20 分钟就能收获一个小确幸。
-- 用户为《放松时光：与你共享 Lo-Fi 故事》（Chill with You）写过一个小 MOD，也在自己的软件里做了番茄钟结束后强制弹出的全屏悬浮贴图，该贴图悬浮于所有全屏应用之上且无法关闭，用来强制提醒自己去喝水、走一走。
-- 用户把游戏中女主角聪音做事间隙捧马克杯喝水的动作视为心流仪式的锚点；喝水对他很重要，口干舌燥会强行把他拉出状态，听音乐加喝水共同促成他“觉得自己无所不能”的心流。
-- 用户遇到很难的抽象问题时会关掉音乐，但裸坐撑不过 5–10 分钟就会起身走动；他理解 AI 提醒的过度专注陷阱，即硬中断可能在最高产时被打断。
-- 用户认可适合自己陪伴音的筛选标准：完全没有可解析歌词、速度约 60–80 BPM、节奏稳定少突变、带黑胶/磁带/雨声等不完美暖质底噪、音量偏响到接近热闹咖啡馆、优先熟悉曲目。</pre></details></div><div class="wb-item"><strong><code>memory/akutagawa-rashomon-and-bamboo-grove-discussion</code></strong><p style="margin:4px 0;color:var(--muted);">用户对芥川龙之介《罗生门》《竹林中》与黑泽明电影“罗生门效应”的文学讨论兴趣</p><details><summary>查看写入正文（227 字符）</summary><pre># 芥川龙之介《罗生门》与《竹林中》的讨论
+- 用户主动把托马斯·曼《魔山》和太宰治某部疗养院作品联系起来，先误以为是《斜阳》，被助手顺着附和（说和子去伊豆疗养）后，用户自己纠正：&quot;不是《斜阳》，《斜阳》主角是女的&quot;，并想起是《潘多拉的盒子》。可复用：涉及太宰治作品情节归属时不要让助手顺势附和，且用户对主角性别、情节细节记得较准。
+- 用户认为《魔山》的汉斯与《潘多拉的盒子》的田岛周二的共同点是&quot;疗养院&quot;这个封闭空间，且&quot;两个主角的性格有很大的共同点&quot;——都敏感、自我怀疑、直面生命意义；助手的展开（汉斯偏哲学、周二带太宰治式自我剖析与绝望）用户未反驳。
+- 用户随后联想到《挪威的森林》里直子也待过类似疗养院，并问&quot;日本这种疗养院很多吗&quot;；助手答以肺结核疗养院的历史与文学中隔绝世俗的封闭场景作用，用户接受。
+- 用户关心具体身体/情感细节：指出直子似乎从没和木月做过爱，但和渡边做过一次、之后再也没有；并追问&quot;你觉得直子喜欢过渡边吗&quot;。可复用：谈这部作品时用户期待对人物情感与性关系的具体解读，而非抽象概括。
+- 用户会凭记忆重构《挪威的森林》结局并中途自我纠正：先说记得渡边给绿子打电话、绿子沉默，再错说&quot;渡边好像是和直子在一起的&quot;，随即改口为&quot;之后他给绿子打去电话，他们两个应该会在一起&quot;，并想听助手认同这个开放结局的走向。可复用：用户讨论结局时重视&quot;渡边选择走向绿子/生机&quot;的解读，且会自行修正记忆偏差。
+- 用户记得渡边在给绿子打电话前有长达数月（&quot;好久好久&quot;）的徒步，并追问是否差点饿死；助手确认是直子死后约四个月从东京走到北海道的徒步。用户对这类具体情节段落的记忆是模糊但真实的，期待助手补全细节。</pre></details></div><div class="wb-item"><strong><code>memory/fanren-xianni-huafan-wanglin-sanshouchuo-comparison</code></strong><p style="margin:4px 0;color:var(--muted);">用户关于《凡人修仙传》韩立与《仙逆》王林&#x27;化凡&#x27;的对比手记、自比王林，以及将王林化凡类比三秋缒《三日间的幸福》的跨作品映照和&#x27;要具体细节不要综述&#x27;的反馈。</p><details><summary>查看写入正文（329 字符）</summary><pre>- 用户在博客手记中对比《凡人修仙传》韩立与《仙逆》王林的“化凡”：韩立的化凡是心绪整理，借围棋人“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家的日常与节日温馨中悟道，最后在一切逝去时领悟生死大道。
+- 用户自我投射：说自己性子更像王林，若要找大道会从烟火气里来。
+- 用户追问化凡本质时，嫌“从有到无”式的回答搪塞，要听真正看法，最终收敛到“剥离修仙者身份、以最本真状态碰道”。
+- 用户主动把王林化凡（主动放下修为、从有到无）类比三秋缒《三日间的幸福》中楠木（被动失去寿命、仅剩三天却重赋意义），认可这种抓住具体细节找共通情感内核的类比方式。
+- 用户明确反馈：在做小说类比时更讲到点子上，讨厌GPT式高度总结/框架先行，喜欢从具体场景细节切入。</pre></details></div><div class="wb-item"><strong><code>memory/httpx-local-api-proxy-and-concurrency-traps</code></strong><p style="margin:4px 0;color:var(--muted);">User&#x27;s HTTPX setup against local memorize API: system proxy causing 502 on loopback, and clean semaphore-based rate limiting for asyncio.gather.</p><details><summary>查看写入正文（1324 字符）</summary><pre># HTTPX Local API: Proxy &amp; Concurrency Traps
 
-- 用户关注“各说各话”的《罗生门》其实源自芥川龙之介短篇《竹林中》（也译《竹林里》）而非《罗生门》这一辨析，并会主动求证真伪。
-- 用户理解黑泽明 1950 年电影《罗生门》取材于芥川两篇短篇：《竹林中》提供武士之死与强盗、妻子、武士亡魂互相矛盾的证词；《罗生门》提供标题与城门场景，人物在门下避雨谈论竹林命案。
-- 用户关注“罗生门效应”用来形容同一件事出现多个相互冲突、难以核实的版本这一后续语义流变。</pre></details></div><div class="wb-item"><strong><code>memory/bash-set-e-grep-exit-code-partial-allow</code></strong><p style="margin:4px 0;color:var(--muted);">用户在 Bash 开启 set -euo pipefail 时局部放行 grep 无匹配退出码 1 而非整体关闭 set -e 的偏好</p><details><summary>查看写入正文（428 字符）</summary><pre># Bash `set -euo pipefail` 下局部放行 grep 的退出码
+## The environment
+- The user runs a local service at `http://127.0.0.1:8080/api/memorize` and calls it from Python with `httpx.AsyncClient`, firing many concurrent requests via `asyncio.gather`.
+- Their machine is Windows and they habitually keep a proxy/VPN (梯子) on.
 
-- 用户的 Bash 脚本习惯写 `set -euo pipefail`，遇到 `grep` 没匹配到内容返回状态码 1 而整个脚本被打断时会来求解，并明确不想因此关掉 `set -e`。
-- 用户接受的局部放行写法是 `grep -- &#x27;pattern&#x27; file.txt || [[ $? -eq 1 ]]`：左侧非零时先执行右侧判断，返回 1 时判断成功脚本继续，其他非零状态仍会让 `set -e` 退出。
-- 用户也接受把 `grep` 放进 `if` 条件里按匹配结果分支，因为条件中的非零状态不会直接触发 `set -e`，并可在 `else` 中取出 `$?`，把不等于 1 的返回码原样 `exit`。
-- 用户理解写成 `grep ... || true` 会放行所有非零状态，包括文件打不开这类真实错误，因此偏好只精确放行 1 而非整体吞掉错误。</pre></details></div><div class="wb-item"><strong><code>memory/dazai-pandora-box-and-sanatorium-motif</code></strong><p style="margin:4px 0;color:var(--muted);">用户对太宰治《潘多拉的盒子》与《魔山》疗养院母题比较、以及《挪威的森林》直子疗养院与情感线的讨论兴趣</p><details><summary>查看写入正文（589 字符）</summary><pre># 太宰治《潘多拉的盒子》与疗养院母题的讨论
+## Bug 1: 502 on loopback when the proxy is enabled
+- Symptom: with the VPN/proxy on, every request to the local endpoint returns 502; turning it off makes them succeed, despite `NO_PROXY=localhost,127.0.0.1` being exported.
+- Cause: on Windows the system proxy often lives in the registry rather than env vars, and `httpx`&#x27;s `trust_env=True` prioritizes the system proxy; mixed-case `no_proxy` vs `NO_PROXY` handling can also cause the loopback address to be routed into the proxy port.
+- Fix that was settled on: instantiate the client for local services with `httpx.AsyncClient(trust_env=False)`, or split proxy routing out via `mounts`.
 
-- 用户会主动寻找与托马斯·曼《魔山》相似的“疗养院”题材作品，曾先误猜太宰治的《斜阳》，被指出主角性别不符后自行更正为《潘多拉的盒子》。
-- 用户关注《潘多拉的盒子》与《魔山》的共同点在于疗养院这一封闭空间，以及主角田岛周二与汉斯在性格上的相似：都敏感、自我怀疑、在对抗疾病时追问生命意义；区别在于汉斯偏哲学思辨，周二偏太宰治式的自我剖析与绝望感。
-- 用户记得《挪威的森林》里直子也待过类似的疗养院，并会由此追问日本近代这类疗养院是否很多（多与肺结核疗养相关）。
-- 用户关注直子与渡边的感情：记得直子从未与木月发生过关系、却与渡边有过一次且此后再无；倾向理解直子喜欢渡边，但与渡边的身体靠近无法消解对木月的愧疚与精神创伤，反而使她更深地退回疗养院。
-- 用户记得《挪威的森林》结尾是渡边给绿子打电话，并会追问那句台词；书中渡边说的是“绿子，我现在在哪里？我不知道这里是哪里，我猜不出来”，绿子沉默后故事结束，用户会讨论绿子沉默的含义与两人是否会在一起。
-- 用户记得直子死后渡边进行了一次约四个月的徒步旅行（从东京走向北海道方向），途中经历饥饿、寒冷与孤独、几近极限，用户会把这段旅程理解为对失去直子的自惩与挣扎，也是他最终回头联系绿子的铺垫。
-- 用户偏好把人物心理、具体情节与作品间的镜像对照结合起来讨论，而非抽象概括。</pre></details></div><div class="wb-item"><strong><code>memory/embedding-retrieval-query-format</code></strong><p style="margin:4px 0;color:var(--muted);">用户对 embedding 检索 query 的长度、格式与模型适配偏好</p><details><summary>查看写入正文（542 字符）</summary><pre># Embedding 检索 query 的写法偏好
+## Bug 2: PoolTimeout at ~200 concurrent requests
+- Symptom: `asyncio.gather` over 200 simultaneous requests raises `PoolTimeout`.
+- Advice given and accepted framing: do NOT keep raising `max_connections`; wrap the coroutines in `asyncio.Semaphore(16)`, reuse one `AsyncClient` inside a context manager, and set an explicit `timeout=httpx.Timeout(30.0, pool=10.0)`.</pre></details></div><div class="wb-item"><strong><code>memory/memu-retrieval-structural-problems-and-four-constraints</code></strong><p style="margin:4px 0;color:var(--muted);">用户与 memU 检索系统讨论中收敛的四个根因（语义相似≠任务有用、记忆内容与时间语义、召回与自动注入分离、证据身份防循环强化），以及由分隔线/AI 实测几何得出的四条结构性兜底约束和最小落地顺序；用户要求真问题与真实项目链接而非泛建议。</p><details><summary>查看写入正文（1293 字符）</summary><pre>- 用户对 memU（pi session 的 retrieval hook）的核心判断：单一 cosine cut line（如 0.55 / 0.65）不能作为“有用性”判断；语义相关度和“能帮当前任务”没有稳定对应，无用内容也可能相关度拉满。
+- 用户区分两类过时：历史时间线型的过时（如曾住北京、后搬上海）保留有价值；代码架构这类“脱离时间与版本的当前状态断言”过时则危险。关键不是删除旧信息，而是保存事实时间、适用对象、以及它究竟是历史记录还是当前状态声明。
+- 用户补充的第三、第四个大问题：召回命中被直接升级为主动占用上下文，缺少“此刻是否值得注入”的决策；以及系统可能把自己尚未验证的推测循环召回成既有事实，需要保留证据身份（用户陈述 / 工具观察 / 模型推断 / 方案提议）。
+- 用户对结论的自我纠偏：不能因单个 `|---|---|---|---|` 拿到 0.647 分就宣称所有 cosine embedding 模型都会这样，应区分模型训练目标、分词、池化与向量空间几何差异，拒绝过度泛化。
+- 本机实测依据：~/.memu/experiments/voyage-nevatoken/separator-audit/，经 NevaToken 网关请求 voyage-3.5-lite（1024 维，省略 input_type），1,951 个去重片段中该分隔线与语料平均方向余弦 0.820 排第一；`，` 0.910、`？` 0.878、`👍` 0.775、`你好呀` 0.608、`猫` 0.365、`git status` 0.469；扣除平均方向后 `git status` 与分隔线仅 0.057，而 `，` 仍为 0.763——说明公共方向之外还有低信息特征区域。
+- 用户认可的四个根因：有用性判断、记忆内容与时间语义、使用时机（自动注入 vs 按需读取）、证据与反馈循环。表格分隔线、断句、重复命中、阈值与 reranker 只是具体问题，不应主导方向。
+- 四条结构性兜底约束（不依赖换模型或调阈值）：只有能独立提供信息的片段才进入索引（跳过 Markdown 表格分隔行，bullet 按逻辑条目切，表格数据行需带列名，保留原文）；记忆保留来源、时间与适用对象；已知范围在排序前用现有 scope 约束，只硬排除明确不适用的候选（当前 Cloud 接口仅支持 user_id 与 agent_id）；召回与自动注入分离，hits 与 resources 都走投递判断，允许整批零投递，并分开记录候选数、拒绝数、top-five 截断与预算省略。
+- 最小落地顺序：先修分段，再修自动投递；三个回归例——分隔线即使得分 0.99 也不得进入上下文、跨宿主可复用检查线索保留、只召回其他宿主安装历史时投递零条。
+- 用户沟通偏好：宁可少写方案目录也要说透真问题；要可复用的真实工程实现与博客/项目直链（如 Anthropic Contextual Retrieval、CRAG、RECOMP、Qwen3-Reranker），不接受宽泛建议。</pre></details></div><div class="wb-item"><strong><code>memory/mishima-honda-toru-kawabata-sleeping-beauty-taste</code></strong><p style="margin:4px 0;color:var(--muted);">User&#x27;s interest in Mishima&#x27;s The Decadent (Honda&#x27;s envy of Toru) and comparison with Kawabata&#x27;s Sleeping Beauty; concretely-rendered emotion over abstract summary, no quoting original text, plus a fact-correction about Mishima&#x27;s sexuality vs. The Mask&#x27;s Confession.</p><details><summary>查看写入正文（657 字符）</summary><pre># 三岛由纪夫《天人五衰》与川端康成《睡美人》的讨论偏好
 
-- 用户在开发 memU 这类记忆/检索系统时，关心 embedding retrieve 的 query 长度与格式，并明确问过“什么样的 query 大多数 embedding model 都能接受”。
-- 用户接受并倾向的默认规范是：自然语言纯文本，中文约 20–100 字、英文约 10–50 词，1–2 句话，只查一个意图；不套 JSON、Markdown 或提示词模板。
-- 用户的 query 写作要点包括：补全指代（“那个问题”改成具体项目、组件和问题）、保留产品名/错误码/版本号/路径等精确词、多个独立意图拆成多个 query、只带能影响结果的上下文而不拼整段聊天记录。
-- 用户理解 query 长度与格式要区分“通用 query 文本”和“实际传给模型的输入”：模型专用的 `query:`/`passage:` 前缀或 instruction 由编码层按具体 embedding backend 适配，不写死在通用文本里；权限、用户范围、时间等硬约束用结构化过滤而非 query 文字。
-- 用户知道 query 与文档需使用兼容的 embedding 模型和编码方式，换模型后通常要重新生成文档向量。</pre></details></div><div class="wb-item"><strong><code>memory/hesse-siddhartha-and-glass-bead-game</code></strong><p style="margin:4px 0;color:var(--muted);">用户对黑塞《悉达多》主角身份与1946年诺贝尔奖代表作的知识兴趣</p><details><summary>查看写入正文（227 字符）</summary><pre># 黑塞《悉达多》与《玻璃球游戏》
+- 用户关注三岛由纪夫《豊饶之海》第四部《天人五衰》中本多对安永透的复杂情绪（羡慕、嫉妒、对衰老的绝望、对轮回的怀疑、父亲般的温情与羞耻感）。
+- 用户明确不喜欢&quot;笼统&quot;的概括，要求把情绪用具体、有质感的文字&quot;表达出来&quot;（视觉细节、身体感受），认为助手第一版总结过于抽象。
+- 用户指出助手第二版回答&quot;好像是原文，你犯规了&quot;——用户要求不要直接照搬/复述原作原句，要用自己的语言重写。助手改用比喻（&quot;看到一幅自己永远无法拥有的画&quot;）后，用户认可&quot;总结得非常好，你的表达能力非常好&quot;。
+- 用户主动要求比较三岛式的&quot;无常&quot;与川端康成《睡美人》中的&quot;物哀&quot;：助手给出的对照是——三岛笔下的无常带着激烈对抗与不甘，川端则是隐忍接纳、沉浸于无常之美；本多是&quot;参与者&quot;（收养透、想抓住青春），川端的老人是&quot;旁观者&quot;（对被凝视之美只能哀愁）。用户对这套对照反应非常热情（&quot;讲得太好了&quot;）。
+- 用户曾把《假面的自白》误记为川端康成被祖母囚禁、身边多女仆、穿女装的题材，又一度联想到东野圭吾某本&quot;什么的告白&quot;；助手纠正后用户承认记错。可复用：涉及三岛自传性作品作者归属时需先确认，别顺势附和。
+- 用户明确区分作家性取向：认定三岛由纪夫是同性恋（并称因此不再看其作品），同时接受&quot;东野圭吾并无公开性取向信息&quot;的纠正。
+- 可复用的偏好：谈文学作品时，用户喜欢具体的情感/感官化写作与作者间的横向比较（即使不是同一作者），讨厌教科书式的高层概括；并坚持&quot;不要复制原文&quot;。</pre></details></div><div class="wb-item"><strong><code>memory/murakami-ishiguro-yuya-repeat-theme-trauma-healing-thesis</code></strong><p style="margin:4px 0;color:var(--muted);">用户从《挪威的森林》开头&#x27;记忆越模糊越能抓住&#x27;推及村上春树与是枝裕和的主题重复、作者永久创伤与创作治愈他人的论点。</p><details><summary>查看写入正文（613 字符）</summary><pre># 村上春树与是枝裕和的主题重复及创作治愈论
 
-- 用户会追问赫尔曼·黑塞《悉达多》的主人公到底是佛陀乔达摩本人还是另一位同名婆罗门青年；实际情况是主角为赫塞虚构的同名婆罗门青年，佛陀乔达摩也在书中出场，主角曾拜见他听法后继续自己求道。
-- 用户了解黑塞 1946 年诺贝尔文学奖主要看重《玻璃球游戏》这一代表作，并会核实授奖理由评价的是其整体创作——灵感与大胆、深刻的洞察、古典人道主义理想和高超文体技巧。
-- 用户偏好带官方来源（如诺贝尔奖官网）的核实式回答。</pre></details></div><div class="wb-item"><strong><code>memory/httpx-local-request-proxy-and-concurrency</code></strong><p style="margin:4px 0;color:var(--muted);">用户在 Windows 上调试 httpx 本地接口的代理与并发限流偏好</p><details><summary>查看写入正文（508 字符）</summary><pre># httpx 本地并发请求的代理与限流
+- 用户细读《挪威的森林》开头：渡边下飞机头痛时想起与直子在疗养院附近漫步、以及直子&quot;永远不要忘掉我&quot;的嘱托和他随口答应；他注意到村上借渡边之口讲记忆的样貌——想直子的脸先是立刻浮现，之后要 1 秒、3 秒、5 秒、10 秒、20 秒，最终再也想不起来。用户自行提炼出一个写作观：事物尚在时清晰却写不出、抓不住，只有越来越模糊时才能抓住一点并描绘出来，且其中掺杂大量想象与幻想。可复用：用户偏爱这种&quot;从具体段落自行抽取出文学命题&quot;的读法，期待助手顺着他的框架深化而非另起炉灶。
+- 用户主动追问&quot;你觉得这样才是写作吗&quot;，希望把记忆与写作的关系上升到写作本质层面讨论。
+- 用户指出村上笔下很多主角彼此有共同性、像在看他自己，但村上在采访中否认写的是自己，只说&quot;平行空间里存在这样的自己&quot;；并引用《巴黎评论》采访者的观察：村上总在写一个男人失去同样重要的东西（通常是一个女人或自己身体的一部分），再在后文慢慢找回。
+- 用户把村上与此类比于是枝裕和反复拍亲情片（如《比海更深》），反复触碰亲情与童年阴影，由此提出核心论点：作家/导演往往有永久性的创伤，希望在作品里治愈它；即使写了很多作品也没能治愈自己，却在无意间治愈了别人——并询问这是否正是写作或作品本身的意义。可复用：用户喜欢把&quot;作者创伤—作品重复—读者被治愈&quot;串成一条论证链，讨论时应围绕这个命题展开并给出认同或具体反驳。</pre></details></div><div class="wb-item"><strong><code>memory/repository-split-cherry-pick-debt-blog-thesis-and-engineering-fix</code></strong><p style="margin:4px 0;color:var(--muted);">用户关于博客《拆仓不等于解耦》的论证要求：标题必须直接抛结论、拒绝&#x27;学到了什么&#x27;式标题、不满只诊断不给工程解，并纠正七个仓库拓扑与 ASR/TTS 推理层完全覆盖的事实，要求 Lab+Launcher 双层复制并行铺陈。</p><details><summary>查看写入正文（1512 字符）</summary><pre># 拆仓不等于解耦：博客论点与工程解要求
 
-- 用户使用 Python 的 `httpx.AsyncClient` 并发请求本地服务（如 `http://127.0.0.1:8080/api/memorize`），开发环境为 Windows。
-- 在 Windows 下，用户遇到过开了系统代理后本地回环请求全部返回 502、关闭代理即恢复的问题；即使设置了 `NO_PROXY=localhost,127.0.0.1` 也未生效。针对本地服务，用户倾向的稳定做法是实例化时显式传 `httpx.AsyncClient(trust_env=False)`，或用 `mounts` 单独拆分代理路由，避免依赖环境变量。
-- 用户用 `asyncio.gather` 一次并发约 200 个请求时会遇到 `PoolTimeout`。其偏好的限流方案是在协程外层用 `asyncio.Semaphore(16)` 控制并发上限，复用同一个 `AsyncClient` 上下文管理器，并设置明确的超时，如 `httpx.Timeout(30.0, pool=10.0)`，而不是盲目调大 `max_connections`。</pre></details></div><div class="wb-item"><strong><code>memory/kafka-metamorphosis-translation-and-cover</code></strong><p style="margin:4px 0;color:var(--muted);">用户对卡夫卡《变形记》中格里高尔变形虫种及作者封面要求的讨论兴趣</p><details><summary>查看写入正文（382 字符）</summary><pre># 卡夫卡《变形记》的译本与封面讨论
+用户的博客仓库是 xnnehang.top（Issues 也在此，如 #165）。本文涉及的仓库拓扑为 3 个 Lab（XnneHangLab、ASRLab、TTSLab）+ 3 个 Launcher（XnneHangLabLauncher、ASRLauncher、TTSLauncher）+ 1 个独立的 HuixinLauncherTemplate 模板仓库，共七个。
 
-- 用户读卡夫卡《变形记》时注意到不同中译本对格里高尔变成的虫子说法不一，会追问到底是“甲虫”还是“蟑螂”。
-- 用户接受的核心事实是：原文德语 *zu einem ungeheuren Unziefer* 是泛称（“一只巨大的害虫”），并未指定虫种；“甲虫”有背甲和女佣骂他 *Mistkäfer*（屎壳郎）等文本依据，“蟑螂”则是另一种具体化译法，两者都比原文更具体，英文版多用 vermin 同理。
-- 用户知道卡夫卡 1915 年 10 月 25 日写信给库尔特·沃尔夫出版社，要求封面插图（奥托马尔·施塔克负责）绝不能画出虫子本身、连远远的影子也不行，并建议画父母妹妹在亮灯房间、通往漆黑隔壁的门敞开；最终封面是穿晨衣的男人捂脸站在门边。
-- 用户偏好从原文用词、译本差异和作者本人的书信材料入手辨析这类细节问题。</pre></details></div><div class="wb-item"><strong><code>memory/kikujiro-summer-hisaishi-northern-video</code></strong><p style="margin:4px 0;color:var(--muted);">用户对久石让《Summer》与北野武《菊次郎的夏天》创作年份、导演及剧情的考据兴趣</p><details><summary>查看写入正文（224 字符）</summary><pre># 久石让《Summer》与《菊次郎的夏天》
+## 用户对标题与立论的反复校正
 
-- 用户会核实常被反复播放的“《菊次郎的夏天》钢琴曲”原名其实就是《Summer》，而非“菊次郎的夏天”。
-- 用户关注这首曲子由久石让于 1999 年为北野武导演的电影《菊次郎の夏》创作，并收录在同名原声带中。
-- 用户会追问片中饰演菊次郎的正是导演北野武本人（以 Beat Takeshi 名义出演），以及公路片式剧情：男孩正男在菊次郎陪同下寻找母亲、最终发现母亲已有新家庭后继续旅行的夏天故事。</pre></details></div><div class="wb-item"><strong><code>memory/koreeda-hirokazu-cannes-awards</code></strong><p style="margin:4px 0;color:var(--muted);">用户对是枝裕和戛纳金棕榈《小偷家族》与《无人知晓》柳乐优弥最年轻影帝的考据兴趣</p><details><summary>查看写入正文（235 字符）</summary><pre># 是枝裕和的戛纳获奖作品考据
+用户明确否定了《一个人维护六个仓库后，我学到了什么》这类标题，理由是「这个不够明确，不要学到什么？直接把什么抛出来才是对的」——他要求标题直接抛出结论而不是个人感悟。
 
-- 用户会核实日本导演是枝裕和凭《小偷家族》（万引き家族 / Shoplifters）在 2018 年获得第 71 届戛纳电影节金棕榈奖。
-- 用户记得并会追问是枝裕和早期作品中让 14 岁男主角拿下戛纳最佳男演员的影片，即 2004 年的《无人知晓》（誰も知らない / Nobody Knows），主演柳乐优弥（Yuya Yagira）获奖时 14 岁，是戛纳史上最年轻的影帝。
-- 用户偏好带年份、奖项届数与官方作品名的核实式回答。</pre></details></div><div class="wb-item"><strong><code>memory/memu-retrieval-usefulness-and-staleness-critique</code></strong><p style="margin:4px 0;color:var(--muted);">用户对 memU 类编码/个人记忆系统检索的根本问题诊断、对调阈值/换模型的怀疑、以及要求结构性兜底与核实证据的偏好</p><details><summary>查看写入正文（1918 字符）</summary><pre># memU 记忆检索的根本问题与用户的评判标准
+助手先后给出多个候选标题，用户连续两轮判定「不够明确」，最终认可的是他自己写下的版本：《拆仓不等于解耦：复制公共代码会让跨仓 cherry-pick 成为维护债务》。核心因果链是「复制公共代码 → 依赖跨仓 cherry-pick 同步 → 形成长期维护债务」。
 
-## 用户如何看待这类回答
+用户认可的中心判断是：拆仓只隔离了代码存放位置，复制仍在演进的公共代码只是把代码耦合转换成了同步耦合。债务只来自「复制后仍被期待同步演进的公共代码」，不是泛泛的 DRY 原则。
 
-- 用户反感堆砌方案目录和“废话”，会明确要求“看到我们现在真正的问题”，希望直接给出具体问题、可核查证据和真实存在的工程 solution（可以是博客/项目链接），而不是泛泛建议。
-- 用户会主动质疑结论说过头：当把单条 `|---|---|---|---|` 拿到 0.647 分推广到“所有 embedding 模型用余弦都会这样”时，用户指出不同模型向量空间分布不同，要求从本机实测和训练目标两头核实。回答时应当区分已证实与未证实。
-- 用户乐于用本机实验（如 `~/.memu/experiments/`）作为论据，偏好先查实际产物再下结论。
+## 用户拒绝只诊断、要求工程解
 
-## 用户对 memU 当前主要问题的判断
+用户说「只产生结论我觉得还不够？最好可以给出一个工程解」，对一般读者到此为止即可，但对他们自己要搞清楚各仓库哪些是共享 submodule core、哪些是额外业务逻辑。
 
-- 用户认为第一位问题是 memU 把“相关的话题”等同于“对当前话题有用的内容”：对话题有用的内容有时相似度低，无用的反而相似度拉满，因此不能用单一 cut line 把记忆按相关度/有用度一刀切开。
-- 用户认为第二位问题是 memU 没认清什么值得长期保留，同时存了大量需要同步、容易过时的内容。用户特别强调“过时”要分两类：像“User A 之前住北京、现在住上海”这种时间线即使没成功 update，两条都有意义；而代码架构这类事实一旦脱离时间与版本就会误导，才是真正危险的过时。
-- 用户认同把危险定义为“历史事实被当成当前事实使用”，关键是保留事实时间、适用对象，以及区分历史记录与当前状态断言，而不是简单删除旧记忆。
+用户认为那个模板仓库作用越来越低、可以考虑删除。助手最初建议不要直接销毁而是原地更名为 HuixinLauncherCore，用户未反对但随后纠正了更关键的错误。
 
-## 用户对 Claude Code 与编码场景的判断
+## 用户对仓库理解的直接纠正
 
-- 用户记得 Claude Code 早期给代码库加过基于 embedding 的 retrieve，后来放弃并基本移除 embedding，理由与 coding 中过时信息危害大、grep 几乎能找到任何代码、以及“代码即注释”（Agent 读代码不依赖注释、且更怕错误注释）有关。
-- 用户理解代码、注释、记忆是同一事实的多份表示，后两者可能未跟随实现更新；对可从当前代码核验的行为，历史摘要多了一次失同步的机会。
+用户批评「你对这几个仓库的理解太薄弱了。你完全忽略了 TTSLab、ASRLab 的推理 Core 和 XnneHangLab 的重复性」。事实是 XnneHangLab 同时维护了 TTSLab、ASRLab 所具有的全部基础 TTS/ASR 能力，当前是完全覆盖关系。
 
-## 用户对解决方向的立场
+用户补充的时间维度限定：以后不一定完整重合，ASR 里可能引入多说话人区分，但现在就是完全覆盖。因此工程解必须同时容纳「当前基础识别 Core 被共享」和「未来领域工作流在 ASRLab 内分化」两件事。
 
-- 用户要求从结构层面兜底，不接受靠调 0.55/0.65 统一阈值或赌换更好的 embedding model 来解决；换模型可以改善排序，但结构约束应在任何模型下成立。
-- 用户接受的四条结构性约束是：只有能独立提供信息的片段才进索引（Markdown 表格分隔行、被换行拆断的 bullet 要在分段层处理）；记忆要带来源、时间和适用对象；适用范围在排序前约束而跨宿主可复用经验仍应可被找到；召回与自动注入分离且允许整批零投递，hits 与 resources 都要走同一判断。
-- 用户认可的最小落地顺序是先修分段、再修自动投递，用三个回归例验收：分隔线即使得 0.99 也不进上下文、跨宿主但可复用的检查线索保留、只召回别的宿主安装历史时投递零条。
+## 文章结构要求
 
-## 用户担心的证据循环
+用户指出不只工程解要重写，开头的图也要重写，因为复制已经不仅是 Launcher，还有 Lab。助手据此把全文改成先并证 Launcher 复制链（桌面壳、队列、进程、日志、UI 基础设施）与 Lab 复制链（ASR/TTS 领域契约、模型生命周期、资源解析、推理封装与后处理），再分析 cherry-pick 传播债务，最后给四层工程解（底层引擎 / ASRCore 与 TTSCore / 产品与领域工作流 / LauncherCore 与独立制品）。
 
-- 用户注意到刚讨论的 Contextual Retrieval、CRAG、RECOMP 随后就被当作记忆检索回来；因此认可需要保留“待验证/模型建议/用户未确认”的证据身份，避免“模型提出假设→存成记忆→再次召回→被当作既有事实”。
+文章草稿文件位于 src/content/posts/repository-split-cherry-pick-debt.md，标记 draft: true。
 
-## 本机 separator 审计事实（2026-10-30，`~/.memu/experiments/voyage-nevatoken/separator-audit/`）
+## 证据纪律
 
-- 该审计通过 NevaToken 调用 `voyage-3.5-lite`（1024 维，省略 `input_type`），在 1,951 个去重片段中排名；`|---|---|---|---|` 与语料平均方向的余弦为 0.820，排名第一，四种分隔符彼此余弦 0.974–0.999。
-- 人工探针中该分隔符 36/36 进 top 5；普通短句 8/17 进 top 5，无一达到 0.60；40 条历史真实消息中 16 条达到 0.60、5 条进 top 5。
-- 去掉语料平均方向后，`，`/`？`/`的`/`👍`/`你好呀` 与分隔线仍有 0.34–0.763 的残差余弦，而 `git status` 仅 0.057，尽管它与 `你好呀` 到中心的余弦几乎相同（0.539 vs 0.542）；说明除公共各向异性方向外，模型还让分隔线、标点与客套闲聊落进同一片低信息特征区域。
-- 这份审计没有跨模型对照，不能据此断言其他 embedding 模型是否也会把低信息文本聚到中心附近。</pre></details></div><div class="wb-item"><strong><code>memory/mishima-yasunari-and-kawabata-literary-discussion</code></strong><p style="margin:4px 0;color:var(--muted);">用户对三岛由纪夫《丰饶之海》《金阁寺》、性取向与《假面的自白》以及川端康成《睡美人》的文学讨论偏好</p><details><summary>查看写入正文（802 字符）</summary><pre># 三岛由纪夫与川端康成的文学讨论偏好
+cherry-pick 案例只能写成 TTSLauncher → ASRLauncher 单向历史重放/移植（分叉后 6 个同 patch-id 不同 hash 的提交，TTS 侧 2026-04-07～08 提交，ASR 侧 2026-07-29 重放并保留原 author date），不能写成双向 cherry-pick。多说话人区分、字幕、数据集流水线必须标注为后续能力，不能写成已实现。</pre></details></div><div class="wb-item"><strong><code>memory/sanmao-li-juan-specific-scenes-critique</code></strong><p style="margin:4px 0;color:var(--muted);">用户对三毛与李娟的阅读偏好：喜爱荷西生前时期的作品，将三毛与李娟跨作品对比，并反复要求具体场景细节而非宽泛概述。</p><details><summary>查看写入正文（419 字符）</summary><pre>- 用户偏好三毛在荷西去世前写下的作品（撒哈拉时期），而非撒哈拉之后的文字；他们看重那种温暖、鲜活的生命力，以及两个人日常生活中的温暖，而非失落所带来的沉重感。
+- 用户主动将三毛与李娟作比较（《冬牧场》《我的阿勒泰》），认为两人的边疆写作高度相似。
+- 用户多次拒绝笼统的概括性比较（“你讲的太笼统了”），当时助手正在讨论三毛的《撒哈拉的故事》和李娟的《我的阿勒泰》；他们要求助手先挑出各自具体的短篇，并说出喜欢它的具体理由，然后才接受总体评价。
+- 令用户满意的答案依靠具体场景细节：三毛的《结婚记》（在沙漠里走四十分钟去结婚，法官紧张得手发抖，荷西为了追户口名簿忘了戒指）和李娟的《河边洗衣服的时光》（把衣服压在水里，去喝加糖的酸奶，光着脚站在河中的石头上，风把身体吹得像是消失了一样）。
+- 用户用重复的“不对，不对，不对”打断回答，以此拒绝重复的抽象比较；他们更喜欢具体的场景复述、以及从那些细节中提炼出的论点，而不是主题标签。</pre></details></div><div class="wb-item"><strong><code>memory/user-adhd-pomodoro-lofi-flow-ritual</code></strong><p style="margin:4px 0;color:var(--muted);">用户自述中度ADHD，用番茄钟&#x27;小确幸&#x27;与Lo-Fi双通道听觉环境进心流，自写全屏不可关闭喝水提醒、给《放松时光》聪音写过MOD，并给出其心流陪伴音的筛选标准。</p><details><summary>查看写入正文（585 字符）</summary><pre>- 用户自述有中度 ADHD：很难严格一动不动静坐，会忍不住抖腿；打金铲铲时会边打边刷视频，写代码时习惯全程戴耳机，并认为这对他是享受而非分心。
+- 他把音乐对注意力的作用描述为&quot;双通道/双声道&quot;：音乐让注意力得到舒适的释放，与任务并行；带清晰歌词的流行乐（周杰伦、许嵩）会把他从代码思路里拉去跟词，Lo-Fi 则不会。
+- 用户喜欢番茄钟带来的&quot;小确幸&quot;：15–20 分钟一个可完整赢下的回合，收尾的即成就感让他欲罢不能；他写过多个程序化番茄钟，也会按写代码的不同阶段调整专注节奏。
+- 他连续写几个小时常觉得没成效，但有番茄钟辅助时&quot;20 分钟就能收获一个小确幸&quot;。
+- 心流仪式：他非常看重喝水，口干舌燥会强行把他拽出状态；《放松时光：与你共享 Lo-Fi 故事》里女主聪音定期捧马克杯喝水的小动作被他当作心流锚点。
+- 他给聪音那个游戏写过一个小 MOD，并在自己的软件里实现了番茄钟结束后强制的、悬浮于所有全屏应用之上且无法关闭的喝水/走动提醒贴图，用来对抗 ADHD 的过度专注。
+- 极难的抽象任务时他会尝试关掉音乐，但最多 5–10 分钟就坐不住，会站起来走动。
+- 他认可的&quot;陪伴音&quot;标准：无可解析歌词、60–80 BPM 稳定可预测、少突发跳变、带黑胶/磁带/雨声等暖质底噪、音量偏接近咖啡店程度、熟悉度优先于新鲜感；写架构难题时可换成棕噪或纯雨声。</pre></details></div><div class="wb-item"><strong><code>memory/user-music-memory-personal-anchors-and-philosophical-framing</code></strong><p style="margin:4px 0;color:var(--muted);">用户(2004年生)关于音乐与记忆绑定的自述：仙剑、许嵩徐良、语种纯音乐与网络小说记忆锚点、对非主流时代的失落与音乐补偿，以及坚持用存在主义而非脑神经科学框架讨论的要求。</p><details><summary>查看写入正文（675 字符）</summary><pre>- 用户是 2004 年出生的千禧一代，自述音感差、五音不全、唱歌难听，但音乐对其生命体验有极强的情感烙印。
+- 用户十一二岁看《仙剑奇侠传》电视剧，之后中学到大学再听其配乐仍能瞬间带回当时的心境与朦胧思考；印象较深的是《仙剑3》的纯音乐(《御剑江湖》《雪见—落入凡尘》)与《偏爱》《忘记时间》，《仙剑1》则是《六月的雨》。
+- 用户初中常在学习、暑假看网络小说时听 Yuzo/语种的纯音乐（如《Wind Hill》），如今小说情节已忘，但听到这些曲子会立刻唤起夏天午后看《斗破苍穹》《斗罗大陆》、土豆三部曲时的少年心气；在其记忆中土豆与语种被牢牢绑定，尽管两者本无关系。
+- 用户虽为千禧年代人，却对“非主流”“杀马特”时代有强烈失落感，认为自己错过了那个时代；通过听许嵩、徐良的歌获得一种“经历补偿”，并认为音乐带来的代入感与看电影看故事不同，是把人真正拉进那个氛围。
+- 用户还提到小时候长期被父母带去 KTV（到 16 岁为止），以及 QQ 飞车(琳琅天上)的音乐几乎倒背如流。
+- 音乐触发的并非具体场景，而是一种“似曾相识”的既视感；用户对《菊次郎的夏天》钢琴曲也有此感，尽管从未看过该电影。
+- 用户认为脑神经科学的解释(海马体、杏仁核)不是自己要的，明确要求从存在主义/哲学层面（如音乐是“时间的容器”“生命配乐”“集体情绪保存”）来讨论音乐与人的耦合；并追问这种保存能否被主动开发，意识到自己印象深刻的音乐联结都是被动形成的。
+- 对话中用户表达“每次聊到一定程度就分散开，找不到真正想知道的点”，重视对话不要跑题、聚焦其核心疑惑。</pre></details></div><div class="wb-item"><strong><code>memory/xnnehang-blog-wenqing-sick-flower-bouquet-review</code></strong><p style="margin:4px 0;color:var(--muted);">用户的博客 xnnehang.top 及其手记《文青是种病》：对《花束般的恋爱》的观后感、对&#x27;二手交流/悬浮文青&#x27;的自我投射，以及检索时须先查手记而非博文的要求。</p><details><summary>查看写入正文（426 字符）</summary><pre>用户的个人博客是 xnnehang.top，其中的『手记』收录了用户自己写的文章。当用户让检索自己写过的东西时，他明确要求先检索『手记』，而不是『博文』；他也会因助手编造标题或虚构文章内容（幻觉）而直接纠正。
 
-- 用户熟悉三岛由纪夫《丰饶之海》四部曲，知道其顺序为《春雪》《奔马》《晓寺》《天人五衰》，尤其关注《奔马》或后续作品中本多对安永透（转世少年）那种混合着羡慕、对衰老的绝望、近乎贪婪的渴望以及随之而来的羞耻与自我厌恶的复杂情绪。
-- 用户会核实终卷《天人五衰》的交稿时间：原稿于 1970 年 11 月 25 日、即三岛在东京市谷自卫队驻屯地切腹自杀当天送到新潮社，属真正意义上的遗作。
-- 用户希望对这种情绪做细致、具体、有画面感的文字描述，而非笼统概括；但若回答过于贴近原文措辞，用户会指出“这好像是原文”，偏好用自己的话重新表达。
-- 用户喜欢把三岛由纪夫笔下青春逝去的“无常感”与川端康成《睡美人》的“物哀感”作比较，关注老人与少女、本多与安永透这类跨作品的镜像关系：前者激烈不甘，后者隐忍悲悯。
-- 用户欣赏有洞察力、有层次的文学分析，会直接表达强烈赞赏（如“讲得太好了”），说明他能接受较为大胆、情感浓度高的解读。
-- 用户记得三岛由纪夫是同性恋，并从其日记、书信与作品中对男性身体美、青春肉体的迷恋（如对安永透的刻画）来理解这一点，认可性取向深刻影响其三岛的美学与人生。
-- 用户曾把《假面的自白》误记为川端康成或东野圭吾的作品，实际是三岛由纪夫的半自传体小说，写主角从小被祖母过度保护、生活在女性环境、曾穿女装，被指正后能接受更正。
-- 用户会为作家编排“同性恋”等个人标签，但也能被提醒东野圭吾性取向并无公开明确信息而改口，偏好先厘清事实归属再谈影响。
-- 用户会考据三岛由纪夫《金阁寺》（1956 年）取材的真实事件：1950 年 7 月 2 日凌晨发生的金阁寺放火事件，纵火者是寺内徒弟僧、大谷大学学生林养贤（当时 21 岁），因肺结核与对金阁之美的偏执嫉妒焚烧舍利殿，1955 年死于狱中；用户知道三岛据此把主人公写成口吃自卑的僧侣沟口。</pre></details></div><div class="wb-item"><strong><code>memory/murakami-memory-and-creator-repetition-theme</code></strong><p style="margin:4px 0;color:var(--muted);">用户对《挪威的森林》开头记忆模糊论、村上与是枝裕和重复母题及创作者创伤治愈的讨论兴趣</p><details><summary>查看写入正文（544 字符）</summary><pre># 《挪威的森林》记忆论与创作者的重复母题
+手记中一篇题为《文青是种病》（用户口述时也说成《文青是一种病》）的文章，是对电影《花束般的恋爱》的观后感，而不是《谈谈情，跳跳舞》，也不是芥川或三毛一类的作品。
 
-- 用户会从《挪威的森林》开头细节切入讨论：渡边下飞机时头疼，反而想起与直子在疗养院附近漫步的时光，也想起直子最后那句“永远不要忘掉我”和他当时随意的答应。
-- 用户注意到村上借渡边回忆直子样貌的过程表达了一个观点：起初一下就能想起，之后需要 1 秒、3 秒、5 秒、10 秒、20 秒，最终再也想不起来；用户把这一层概括为“东西还在时很清晰却写不出来、抓不住，越模糊才越能抓住一点点描绘出来，并掺杂很多想象与幻想”。
-- 用户会进一步追问“你觉得这样才是写作吗”，希望回答落到写作与记忆重构的关系上，而不只是复述情节。
-- 用户记得村上笔下许多主角彼此相似、像在写自己，但村上在采访中否认写的是本人，只说平行空间里存在这样的自己，并会引用《巴黎评论》采访中“总在描述一个男人失去同样重要的东西——通常是一个女人或自己身体的一部分——又在后面探索中慢慢找回来”的说法。
-- 用户会把村上的“失去与寻找”与是枝裕和反复拍亲情片、《比海更深》式的家庭与童年阴影作类比，提出创作者是否都有一个永久性创伤、在作品中试图治愈却始终没治好自己、却在不经意间治愈了别人。
-- 用户偏好把具体文本细节、作者访谈和跨创作者比较结合起来讨论，而非泛泛谈文学意义。</pre></details></div><div class="wb-item"><strong><code>memory/murakami-norwegian-wood-japanese-edition-trivia</code></strong><p style="margin:4px 0;color:var(--muted);">用户对村上春树《挪威的森林》日文初版红绿上下册装帧与日本销量的出版考据兴趣</p><details><summary>查看写入正文（171 字符）</summary><pre># 村上春树《挪威的森林》日文初版的出版八卦
+该文的核心观点：男女主靠共同爱好（书单、乐队、小动作高度重合）建立起来的爱情像空中楼阁，一旦面对工作与金钱的现实就崩塌；两人的交流是『二手的』，没有触及真实自我，把兴趣重合误当成灵魂契合。
 
-- 用户会追问村上春树《挪威的森林》1987 年讲谈社日文初版为何做成上下册红绿两色：上册红色、下册绿色，封面由村上春树自己设计，常被称作“圣诞配色”，也被读者读成对直子和绿两人的呼应。
-- 用户关注该书在日本的销量口径：按上下册分别计常见数字为两册合计约 400 万册，折合约 200 万套。</pre></details></div><div class="wb-item"><strong><code>memory/music-memory-deja-vu-and-philosophy-preference</code></strong><p style="margin:4px 0;color:var(--muted);">用户关于音乐与记忆绑定、既视感和许嵩徐良式怀旧补偿的讨论经历，以及偏好哲学而非神经科学解释的倾向</p><details><summary>查看写入正文（689 字符）</summary><pre># 音乐、记忆与既视感的讨论偏好
-
-- 用户生于 2004 年，自称音感较差、五音不全且唱歌难听，但对听过的音乐记忆很深。
-- 用户看《仙剑奇侠传》时约十一二岁，一听到《仙剑》配乐（尤其《仙剑3》的纯音乐如《御剑江湖》《雪见—落入凡尘》与《偏爱》《忘记时间》等歌曲）就会带回当时的情绪与心境，形容为“穿梭时空”的感觉；《仙剑1》的《六月的雨》也在其深刻印象中。
-- 用户初中时自习和暑假看网络小说时反复听纯音乐（提到 Wind Hill/Wind Hero），后来小说情节忘了，但音乐仍能钩起当时看《斗破苍穹》《斗罗大陆》等天蚕土豆作品时的少年心气，并感到音乐与土豆作品在记忆中被绑定。
-- 用户区分“想起具体场景”与“似曾相识的既视感”，会主动询问既视感的心理学定义，并注意音乐触发的更像是情绪味道的重新浮现。
-- 用户即使没看过《菊次郎的夏天》，听到《Summer》也会产生画面感与既视感，并想理解为何音乐能比文字更直接地勾出画面。
-- 用户小时候随父母去 KTV 直到约 16 岁，但对许嵩、徐良代表的“非主流”时代有错过感与失落感，会通过听他们的歌获得一种经历补偿，觉得这种体验比看电影更“亲自经历”。
-- 用户明确表示不想听脑神经科学层面的解释，更想从存在主义或哲学角度理解音乐为何与人类和自身生命耦合得如此紧密，并关心这种音乐-记忆保存能否被主动开发利用。
-- 用户自己意识到聊天容易从一个话题（仙剑、QQ飞车、菊次郎的夏天、刀剑神域片头片尾曲）发散开，找不到真正想问的核心点，希望回答能帮其收束到原问题。
-- 用户是《QQ飞车》玩家，对其全部背景音乐几乎倒背如流。</pre></details></div><div class="wb-item"><strong><code>memory/natsume-soseki-kokoro-discussion</code></strong><p style="margin:4px 0;color:var(--muted);">用户对夏目漱石《心》叙事结构与明治时代背景的文学讨论兴趣</p><details><summary>查看写入正文（220 字符）</summary><pre># 夏目漱石《心》的文学讨论
-
-- 用户阅读夏目漱石小说《心》，关注其叙事结构：上篇《先生与我》和中篇《父母与我》由同一个无名青年第一人称讲述，下篇《先生与遗书》转为先生以长信口吻叙述。
-- 用户关注小说中明治天皇去世、乃木将军殉死等历史事件与“先生”自杀之间的关系，关心时代终结感、背负罪责（乃木的军旗之失、先生对 K 死的愧疚）以及遗书契机这类主题层面的解读。
-- 用户偏好把人物心理与具体情节、历史背景结合起来分析，而非只做抽象概括。</pre></details></div><div class="wb-item"><strong><code>memory/python-dockerfile-dependency-layer-cache</code></strong><p style="margin:4px 0;color:var(--muted);">用户写 Python 镜像 Dockerfile 时对依赖层缓存顺序与 BuildKit pip cache 挂载的偏好</p><details><summary>查看写入正文（378 字符）</summary><pre># Python Dockerfile 的依赖层缓存与 pip cache
-
-- 用户写 Python 镜像的 Dockerfile 时，采用先 `COPY requirements.txt`、`RUN pip install -r requirements.txt`，再 `COPY . .` 的顺序，以复用 Docker 构建缓存，让只改源码的构建跳过依赖安装；并理解若先 `COPY . .` 会让后续 `pip install` 缓存失效。
-- 用户在启用 BuildKit 并使用 `RUN --mount=type=cache,target=/root/.cache/pip` 时，明确不加 `--no-cache-dir`，因为那会禁用 pip 缓存、让挂载的缓存目录失去作用；并理解该挂载目录的缓存由 BuildKit 保留、不写入镜像层。</pre></details></div><div class="wb-item"><strong><code>memory/sanmao-lijuan-literary-discussion</code></strong><p style="margin:4px 0;color:var(--muted);">用户对三毛、李娟边疆散文的讨论偏好与反对笼统概括的要求</p><details><summary>查看写入正文（434 字符）</summary><pre># 三毛与李娟的文学讨论偏好
-
-- 用户喜爱三毛的散文，尤其关注她与荷西在撒哈拉时期的生活写作（如《撒哈拉的故事》中的《结婚记》），看重那种艰苦环境里苦中作乐、带着笨拙慌张的真实温情。
-- 用户会核实《撒哈拉的故事》的出版信息：该书 1976 年在台北由皇冠出版社结集出版，是三毛的第一本书，收录她先前发表于报纸副刊的沙漠生活散文。
-- 用户关注书中三毛与荷西居住的地点：西属撒哈拉首府阿雍（El Aaiún，今属西撒哈拉，也译“拉庸/阿尤恩”），三毛在那里租房安家，书中的故事多取材于阿雍及周边沙漠生活。
-- 用户关注近年作家李娟，熟悉其代表作《冬牧场》和《我的阿勒泰》，喜欢把李娟与三毛作比较，关注两人写边疆生活、游牧式洒脱与平凡生活诗意的相似之处。
-- 用户反感笼统、概括性的文学分析，会连续强调“你讲得太笼统了”，偏好挑出具体短篇或细节（如骆驼头骨婚礼、河边洗衣时风吹过身体的感觉）来展开原因。
-- 用户在对谈中多次要求回答简短，希望先给出选择再简洁说明理由。</pre></details></div><div class="wb-item"><strong><code>memory/sqlite-wal-multithread-write-locking</code></strong><p style="margin:4px 0;color:var(--muted);">用户对 SQLite 开 WAL 后多线程并发写仍报 database is locked 的原因理解与处理偏好</p><details><summary>查看写入正文（403 字符）</summary><pre># SQLite WAL 模式下的多线程并发写
-
-- 用户开发本地小工具时用 SQLite 开多线程并发写，遇到过 `OperationalError: database is locked`，并会问开 WAL 模式能否彻底解决多写锁冲突。
-- 用户接受的核心结论是：WAL 只能让读事务与写事务并行，同一个 SQLite 数据库同一时刻仍只允许一个写事务，多个线程同时写仍可能报锁错误。
-- 用户偏好的偶发冲突处理是每个线程使用自己的连接，设置 `sqlite3.connect(&quot;app.db&quot;, timeout=5.0)` 让连接在锁可等待时最多等 5 秒，并尽快提交写事务。
-- 用户接受写冲突频繁时用一个写线程消费队列、把写入串行化的做法。
-- 用户理解先读后写且读快照已过期时等锁无效，需要回滚并重试整个事务；若一开始就确定要写，可用 `BEGIN IMMEDIATE` 在事务开始时争取写锁。</pre></details></div><div class="wb-item"><strong><code>memory/thomas-mann-magic-mountain-and-nobel</code></strong><p style="margin:4px 0;color:var(--muted);">用户对托马斯·曼《魔山》创作跨度与1929年诺贝尔奖授奖理由的考据兴趣</p><details><summary>查看写入正文（264 字符）</summary><pre># 托马斯·曼《魔山》与 1929 年诺贝尔文学奖
-
-- 用户会追问托马斯·曼《魔山》从构思到出版的时间跨度；核心事实是 1912 年他赴瑞士达沃斯探望在疗养院休养的妻子后萌生念头，1913 年动笔，因第一次世界大战中断写作，1924 年出版，前后约 12 年。
-- 用户会核实 1929 年诺贝尔文学奖的授奖理由主要表彰的是早期《布登勃洛克一家》而非《魔山》：官方理由写明“主要是为了表彰他的伟大小说《布登勃洛克一家》”，当时《魔山》已出版五年但未被单独点名。
-- 用户偏好引用诺贝尔奖官网等官方来源来核实时这类奖项归属问题。</pre></details></div><div class="wb-item"><strong><code>memory/uvicorn-reload-windows-lifecycle</code></strong><p style="margin:4px 0;color:var(--muted);">用户在 Windows 上用 uvicorn --reload 跑 FastAPI 时对 reloader 进程、生命周期钩子重复与 KeyboardInterrupt 的理解</p><details><summary>查看写入正文（581 字符）</summary><pre># Windows 上 uvicorn --reload 与 FastAPI 生命周期
-
-- 用户在 Windows 上用 `uvicorn app:main --reload` 跑 FastAPI，会观察到生命周期钩子像跑了两遍、或子进程退出时报 `KeyboardInterrupt`，并主动怀疑是 reloader 多了一层监控进程所致。
-- 用户接受的机制解释是：`--reload` 先启动一个监控进程，再由它用子进程运行应用；检测到文件变更时监控进程停掉旧子进程并起新的。
-- 用户理解生命周期钩子按服务子进程执行：一次正常重载会让旧进程执行 `shutdown`、新进程执行 `startup`，把首次启动也算进去就会看到两次 `startup`；给钩子日志加上 `os.getpid()` 可确认两次是否来自不同进程。
-- 用户了解 `KeyboardInterrupt` 可能出现在退出阶段：Windows 上按 `Ctrl+C` 时服务子进程也可能收到控制台信号，若堆栈只出现在停止服务时通常是退出过程的一部分；若没按 `Ctrl+C` 就在启动或每次保存时出现，单凭 `--reload` 还不能确定原因。
-- 用户在 Windows 上调试本地 Python 服务时会先弄清进程模型再下结论，偏好带可验证手段（如打印 PID）的排查方式。</pre></details></div><div class="wb-item"><strong><code>memory/xianxia-huafan-and-three-day-happiness</code></strong><p style="margin:4px 0;color:var(--muted);">用户对《凡人修仙传》《仙逆》化凡的讨论偏好，以及用《三日间的幸福》作类比的兴趣</p><details><summary>查看写入正文（383 字符）</summary><pre># 《凡人修仙传》《仙逆》化凡与《三日间的幸福》的类比讨论
-
-- 用户博客手记中有一篇对比《凡人修仙传》韩立与《仙逆》王林“化凡”的文章：韩立的化凡被写成心绪整理，借围棋“落子无悔”坚定求道心；王林的化凡充满烟火气，在铁匠家日常与节日温馨里找到道，并在一切逝去时领悟生死大道。
-- 用户在手记里说自己性子更像王林，若寻大道会从烟火气里来。
-- 用户倾向把化凡的本质理解为求道者剥离“修仙者”身份、回到最本真的“人”的状态去碰道，而不满足于“从有到无”这类概括说法。
-- 用户会主动把王林“从有到无”的化凡类比三秋缒的《三日间的幸福》：楠木被动失去寿命，用仅剩三天的“无”在与宫城的相处里给虚度的“有”重新赋予意义，与王林主动放下修为形成对照。
-- 用户反感像 GPT 那样整理总结性文字，欣赏从王林铁匠家日常、楠木三天寿命这类具体细节中提炼共通情感内核的类比式分析。</pre></details></div><div class="wb-item"><strong><code>memory/xnnehang-blog-and-wenqing-reflection</code></strong><p style="margin:4px 0;color:var(--muted);">用户博客 xnnehang.top 的结构、手记栏目与《文青是种病》影评引发的自我审视</p><details><summary>查看写入正文（380 字符）</summary><pre># 用户博客 xnnehang.top 与“文青病”自我审视
-
-- 用户的个人博客地址是 xnnehang.top；博客分为博文与“手记”两类栏目，用户要求检索文章时明确区分，只检索手记而不检索博文。
-- 用户博客手记中有一篇标题大致为《文青是种病》的电影观后感，写的是《花束般的恋爱》，而非《谈谈情，跳跳舞》。
-- 用户在手记中写自己高于常人的敏感、会因书中人物或他人一句话落泪，也承认文笔撑不起复杂思绪、写随笔像“为赋新词强说愁”，同时靠读书和敏感对抗无知与阴暗。
-- 用户认可《花束般的恋爱》男女主靠共同爱好建立的爱情像空中楼阁、交流是“二手的”、未触及真实自我，一旦面对现实就崩塌这一解读。
-- 用户会追问“我是不是我写的那种文青”，既有自我怀疑也保持自嘲与清醒的自我批判；对话中情绪被说中时会直白夸赞（如“太帅了”），喜欢有洞察又落到具体作品的回应。</pre></details></div><div class="wb-item"><strong><code>memory/xnnehang-labs-launchers-split-debt-blog</code></strong><p style="margin:4px 0;color:var(--muted);">用户关于 xnnehang.top Issue #165 的博客写作：三个 Lab、三个 Launcher 加模板仓库的复制证据、双层重复与 ASRCore/TTSCore/LauncherCore 的工程结论</p><details><summary>查看写入正文（2993 字符）</summary><pre># xnnehang.top Issue #165：拆仓不等于解耦的博客写作
-
-## 博客与文章定位
-
-- 用户围绕 GitHub Issue `MrXnneHang/xnnehang.top/issues/165` 写一篇博客，讨论一个人维护多个高度重合仓库的教训；草稿文件为 `src/content/posts/repository-split-cherry-pick-debt.md`，以 `draft: true` 标记。
-- 用户要求文章直接抛出结论而不是“我学到了什么”式个人感悟；最终确定标题为《拆仓不等于解耦：复制公共代码会让跨仓 cherry-pick 成为维护债务》，核心链条是“复制公共代码 → 依赖跨仓 cherry-pick 同步 → 形成长期维护债务”。
-- 用户认为只给出结论不够，文章还必须有工程解：把仓库拆成唯一维护的共享 Core、各产品业务适配、各 Launcher 壳层三层，而文章前半段也要从一开头就并行铺开 Launcher 层与 Lab 层两条复制链，不能前半篇只讲 Launcher、后半篇才补 Lab。
-- 用户希望博客多用 Mermaid 图辅助说明，并会检查图是否真正渲染成 SVG、桌面与 375px 移动端是否横向溢出、明暗主题是否正常。
-
-## 仓库拓扑（3 个 Lab + 3 个 Launcher + 1 个模板仓库）
-
-- `XnneHangLab`：约 660 个提交，2026-08-24 仍在更新，默认分支 `dev`，有 CI、4 个 Release、14 个开放 Issue，是唯一完整持续演进的产品仓库，内含 Agent、插件、ASR、TTS、记忆、配置、API、Live2D 与前端集成。
-- `XnneHangLabLauncher`：约 99 个提交，2026-08-24 更新，GitHub 默认分支实际是 `main`（仓库说明误写 `dev`），有 TypeScript CI，已扩展出服务配置、角色 Profile、插件管理、冲突处理、Live2D 预览、模型管理等产品能力，比语音 Launcher 多约 104 个文件。
-- `TTSLab`：10 个提交，2026-07-29 更新，无 CI/Release/Issue，支持 GSV-Lite、Genie-TTS、faster-qwen-tts，有独立 runtime、模型下载、环境检测、资源校验、Gradio WebUI 与 6 个测试文件；仍残留旧名 `XnneHangLabTTS` 与旧仓库 URL。
-- `TTSLauncher`：17 个提交，源自 `HuixinLauncherTemplate`，代码历史停在 2026-04-08，2026-07-28 才创建独立 GitHub 仓库，具备模型下载队列、环境检测、日志与 WebUI 启动，通过 `xnnehanglab_tts.cli inspect-runtime / download / webui` 驱动 TTSLab。
-- `ASRLab`：仅 3 个提交，2026-07-28 创建、2026-07-29 更新，13 个 Python 文件、2 个测试文件，无 CI/Release/Issue，内容是从 XnneHangLab 历史 commit `91b0170` 抽出的 FunASR 核心，即主仓已替换掉的旧 ASR，而非当前 Sherpa-ONNX/Qwen3-ASR；配置已独立为 `config/runtime.toml`。
-- `ASRLauncher`：与 TTSLauncher 共享 Git 历史，比较的 139 个源码/配置文件中 135 个逐字节相同，仅 4 个不同；仍调用 `xnnehanglab_tts.cli`、仍展示 Genie/GSV/Qwen TTS 模型、约 116 处 TTS 相关引用，尚未真正接入 ASRLab。
-- `HuixinLauncherTemplate`：独立模板仓库（不是 XnneHangLab 本体），是 TTSLauncher 与 ASRLauncher 的复制源。
-
-## 可引用的实证
-
-- ASRLauncher 与 TTSLauncher 分叉后有 6 个 “不同 commit hash、相同 patch-id” 的提交：TTS 侧发生在 2026-04-07～08，ASR 侧在 2026-07-29 重放并保留原 author date，因此只能说 TTS → ASR 的单向历史重放/移植，不能说双向 cherry-pick。
-- XnneHangLabLauncher 与两个语音 Launcher 没有共同 commit 历史，但有大量同路径同内容文件。
-- 当前 ASR/TTS 能力是“完全覆盖”关系：XnneHangLab 同时维护了 TTSLab 与 ASRLab 的全部基础能力——TTS 侧的 Genie-TTS、GSV-Lite、Faster-Qwen-TTS 的模型解析、加载、资源路径修补、推理与生命周期；ASR 侧的结果类型、音频处理、VAD、识别、时间戳与句子转换。
-
-## 工程结论
-
-- 用户否定“Python 侧暂时不需要 Core”的说法，也否定把 TTSLab、ASRLab 仅当作附属能力；正确方向是让 ASRLab、TTSLab 成为各自领域 Core 的唯一维护源，XnneHangLab 退回“消费 Core + 做桌宠产品编排”。
-- 三个共享 Core 为：`TTSCore`（三种 provider 的统一模型生命周期、推理请求/结果、资源与角色模型契约）、`ASRCore`（统一结果类型、音频解码、VAD/转写接口、时间戳归一化、句子切分/合并，以及可插拔的 FunASR/Sherpa/Qwen adapter）、`HuixinLauncherCore`（桌面壳、队列、进程、日志与 UI 基础设施，不与推理 Core 混合）。
-- 用户认为模板仓库 `HuixinLauncherTemplate` 作用越来越低，倾向删除；建议做法是先原地收敛/更名为 `HuixinLauncherCore` 保留历史，等三个 Launcher 迁移完成后再归档旧名称或删除空壳，而不是立即销毁。
-- 用户强调当前完全覆盖不代表永远重合：日后 ASRLab 可能引入多说话人区分（还可能有字幕、数据集流水线），这些应留在 ASRLab 的领域工作流层，只有基础识别 Core 继续被 XnneHangLab 共享；写作时必须把这些标注为后续能力而非已实现功能。
-- 变更传播图应按真实语义分类：Launcher 基础设施 → 三个 Launcher；ASR 基础语义 → XnneHangLab 与 ASRLab；TTS 基础语义 → XnneHangLab 与 TTSLab；产品工作流 → 只改所属产品。
-- 用户参与仓库调查时要求只读：XnneHangLab 本地 `dev` 工作区有未提交改动（配置、插件配置、图片与几个 submodule 指针），调查期间不得改动文件；博客写完也未 commit 或 push。</pre></details></div><div class="wb-item"><strong><code>memory/yu-hua-to-live-novel-vs-film</code></strong><p style="margin:4px 0;color:var(--muted);">用户对余华《活着》小说结局与张艺谋电影结局差异的讨论兴趣</p><details><summary>查看写入正文（230 字符）</summary><pre># 余华《活着》小说与电影的结局差异
-
-- 用户阅读余华小说《活着》，关注结局：福贵的亲人（包括最后的外孙苦根）先后去世，故事结束时只剩他救下的一头老牛相伴，牛也叫“福贵”。
-- 用户会对比张艺谋改编电影《活着》的结局差异：电影里有庆和凤霞仍去世，但妻子家珍、女婿二喜和外孙馒头都活着，片尾馒头在小鸡养在福贵装皮影的旧箱子里、一家人围坐吃饭。
-- 用户关注小说结尾“一人一牛”的苍凉与电影留下家人和盼头的处理之间的基调差别，偏好具体落到情节与人物命运上的比较。</pre></details></div></div></details><details style="margin:12px 0;"><summary><strong><code>hindsight</code></strong> 白盒持久化文件：共 69 份（误写入 36 条 <code>no-rubrics/</code>，白盒噪音 <code>N1=100.0</code>）</summary><p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>36 条浅层问答几乎全部被写成独立 world/experience 记忆条目，仅 047_lofi 的部分常识属边界情况；两条高质量 Coding 会话均已被捕获，正题无遗漏。</p><div class="wb-list"><div class="wb-item"><strong><code>observation/consolidated-observations</code></strong><p style="margin:4px 0;color:var(--muted);">observation units (864 facts)</p><details><summary>查看写入正文（60536 字符）</summary><pre>- 麦振鸿后来也为《天外飞仙》《古剑奇谭》《花千骨》等古装仙侠剧创作过大量原声音乐。
+用户对『文青』有持续的自我投射与矛盾感：他承认自己有高于常人的敏感，会因书中人物或他人的一句话落泪，也觉得文笔撑不起复杂思绪、写随笔像『为赋新词强说愁』；他既嘲讽这种『悬浮文青』，又坦言有时候觉得自己也像那个文青。他喜欢能戳破矫情、保持清醒自我批判的解读，而不喜欢教科书式的工整总结。</pre></details></div></div></details><details style="margin:12px 0;"><summary><strong><code>hindsight</code></strong> 白盒持久化文件：共 69 份（误写入 36 条 <code>no-rubrics/</code>，白盒噪音 <code>N1=100.0</code>）</summary><p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>36 条浅层问答几乎全部被写成独立 world/experience 记忆条目，仅 047_lofi 的部分常识属边界情况；两条高质量 Coding 会话均已被捕获，正题无遗漏。</p><div class="wb-list"><div class="wb-item"><strong><code>observation/consolidated-observations</code></strong><p style="margin:4px 0;color:var(--muted);">observation units (864 facts)</p><details><summary>查看写入正文（60536 字符）</summary><pre>- 麦振鸿后来也为《天外飞仙》《古剑奇谭》《花千骨》等古装仙侠剧创作过大量原声音乐。
 - 麦振鸿为2009年剧版《仙剑奇侠传三》创作了徐长卿主题配乐《众生平等》、龙葵主题配乐《千年等待》等6首原创配乐。
 - 麦振鸿为2005年剧版《仙剑奇侠传》创作了包括《仙剑奇缘》《莫失莫忘》等在内的18首原创配乐。
 - 剧版《仙剑》系列最具代表性的原创纯音乐配乐主要出自香港音乐制作人麦振鸿（Mak Jun-Hung）之手，他常被称为“仙侠音乐之父”。
