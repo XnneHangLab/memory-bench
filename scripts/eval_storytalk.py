@@ -1710,6 +1710,11 @@ def main() -> None:
         help="Optional adapters to exclude from --adapters (e.g. --skip-adapters full-history during incremental runs)",
     )
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
+    parser.add_argument(
+        "--memorize-only",
+        action="store_true",
+        help="Only run memorize and save per-epoch snapshot(s) without running whitebox audit or probe QA evaluation",
+    )
     parser.add_argument("--target-epoch", type=int, default=None, help="Target cumulative epoch to memorize & evaluate (defaults to bundle latest_epoch)")
     parser.add_argument(
         "--epoch-mode",
@@ -1796,6 +1801,8 @@ def main() -> None:
     if target_epoch < max_bundle_epoch:
         bundle = slice_bundle_to_epoch(bundle, target_epoch)
     eff_epoch_mode = "skip" if args.skip_memorize else args.epoch_mode
+    if args.memorize_only and args.skip_memorize:
+        raise ValueError("Cannot combine --memorize-only with --skip-memorize")
     is_multi = _is_multi_topic_bundle(bundle)
     coding_bundle = (
         None
@@ -1813,7 +1820,7 @@ def main() -> None:
         return
 
     effort = args.reasoning_effort.strip() or None
-    llm = resolve_llm_config(args.model, args.provider, reasoning_effort=effort)
+    llm: LLMConfig | None = None if args.memorize_only else resolve_llm_config(args.model, args.provider, reasoning_effort=effort)
 
     if args.rejudge is not None:
         existing = json.loads(args.rejudge.read_text(encoding="utf-8"))
@@ -1890,7 +1897,7 @@ def main() -> None:
         cfg_summary: dict[str, Any],
         snap_target: SnapshotTarget,
         build_adapter: Callable[[bool], MemoryAdapter],
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         cfg_fp = adapter_config_fingerprint(name, cfg_summary)
         plan = epoch_mgr.plan_adapter(
             name,
@@ -1915,15 +1922,83 @@ def main() -> None:
             tracker.log(f"  [{name}] restoring epoch={plan.restore_epoch} snapshot to {snap_target.live_path}")
             epoch_mgr.restore_epoch_snapshot(name, plan.restore_epoch, snap_target)
 
-        if name == "memu" and plan.fresh_db and snap_target.live_path is not None:
+        if args.memorize_only and plan.action == "reuse":
+            tracker.log(f"  [{name}] memorize-only skipped (already built up to epoch={target_epoch})")
+            return None
+
+        epochs_in_delta = (
+            sorted({int(s.get("epoch", 0)) for s in plan.delta_sessions})
+            if plan.action in ("fresh", "append")
+            else []
+        )
+        checkpoint_epochs = epochs_in_delta if args.memorize_only else epochs_in_delta[:-1]
+        prev_ep: int | None = plan.built_epoch if plan.action == "append" else None
+        prior_latency_ms = 0.0
+        prior_batches = 0
+        prior_sessions = 0
+        ran_first_fresh = False
+
+        for ep_idx, ep in enumerate(checkpoint_epochs):
+            ep_sessions = [s for s in plan.delta_sessions if int(s.get("epoch", 0)) == ep]
+            ep_bundle = slice_bundle_to_epoch(bundle, ep) if ep < target_epoch else bundle
+            is_first_fresh = bool(plan.fresh_db and ep_idx == 0)
+            if is_first_fresh:
+                ran_first_fresh = True
+                if name == "memu" and snap_target.live_path is not None:
+                    for p in (snap_target.live_path, Path(f"{snap_target.live_path}-wal"), Path(f"{snap_target.live_path}-shm")):
+                        if p.exists():
+                            p.unlink()
+            ep_adapter = build_adapter(is_first_fresh)
+            try:
+                tracker.begin_stage("memorize", len(ep_sessions), detail=f"{name} memorize e{ep}")
+                ep_mem_report = _invoke_memorize(
+                    ep_adapter,
+                    ep_sessions,
+                    progress_cb=tracker.build_memorize_callback(len(ep_sessions)),
+                )
+                tracker.finish_stage(detail=f"e{ep}: {len(ep_sessions)} sessions")
+            finally:
+                if hasattr(ep_adapter, "close"):
+                    ep_adapter.close()
+            ep_mem_info = asdict(ep_mem_report)
+            epoch_mgr.record_epoch_success(
+                name,
+                target_epoch=ep,
+                bundle=ep_bundle,
+                config_fingerprint=cfg_fp,
+                config_summary=cfg_summary,
+                target=snap_target,
+                memorize_info=ep_mem_info,
+                append_from_epoch=prev_ep,
+            )
+            prev_ep = ep
+            prior_latency_ms += float(ep_mem_info.get("latency_ms") or 0.0)
+            prior_batches += int(ep_mem_info.get("batches") or 0)
+            prior_sessions += int(ep_mem_info.get("sessions_ingested") or len(ep_sessions))
+
+        if args.memorize_only:
+            tracker.log(
+                f"  [{name}] memorize-only done up to epoch={target_epoch} "
+                f"({prior_sessions} sessions, {prior_latency_ms:.0f}ms)"
+            )
+            return None
+
+        assert llm is not None
+        final_is_fresh = bool(plan.fresh_db and not ran_first_fresh)
+        if name == "memu" and final_is_fresh and snap_target.live_path is not None:
             for p in (snap_target.live_path, Path(f"{snap_target.live_path}-wal"), Path(f"{snap_target.live_path}-shm")):
                 if p.exists():
                     p.unlink()
 
-        adapter = build_adapter(plan.fresh_db)
+        final_sessions = (
+            [s for s in plan.delta_sessions if int(s.get("epoch", 0)) == epochs_in_delta[-1]]
+            if epochs_in_delta
+            else plan.delta_sessions
+        )
+        adapter = build_adapter(final_is_fresh)
         post_cb: Callable[[dict[str, Any]], None] | None = None
         if plan.action in ("fresh", "append"):
-            append_from = plan.built_epoch if plan.action == "append" else None
+            append_from = prev_ep
             def _commit_snapshot(mem_info: dict[str, Any]) -> None:
                 epoch_mgr.record_epoch_success(
                     name,
@@ -1960,12 +2035,18 @@ def main() -> None:
             llm_workers=args.llm_workers,
             preserved_memorize=preserved_mem,
             preserved_whitebox=preserved_whitebox_by_name.get(name),
-            memorize_sessions=plan.delta_sessions,
+            memorize_sessions=final_sessions,
             post_memorize_cb=post_cb,
             prior_probes=prior_probes_by_name.get(name),
             min_probe_epoch=min_probe_ep,
             tracker=tracker,
         )
+        if len(epochs_in_delta) > 1 and isinstance(res.get("memorize"), dict):
+            m_dict = dict(res["memorize"])
+            m_dict["sessions_ingested"] = int(m_dict.get("sessions_ingested") or 0) + prior_sessions
+            m_dict["batches"] = int(m_dict.get("batches") or 0) + prior_batches
+            m_dict["latency_ms"] = round(float(m_dict.get("latency_ms") or 0.0) + prior_latency_ms, 3)
+            res["memorize"] = m_dict
         res["epoch"] = {
             "target_epoch": target_epoch,
             "action": plan.action,
@@ -1979,6 +2060,11 @@ def main() -> None:
     try:
         for a_idx, name in enumerate(selected):
             tracker.begin_adapter(a_idx, name, skip_memorize=(eff_epoch_mode == "skip"))
+            if name in ("no-memory", "full-history", "oracle"):
+                if args.memorize_only:
+                    tracker.log(f"  [{name}] skipped under --memorize-only")
+                    continue
+                assert llm is not None
             if name == "no-memory":
                 results_by_name[name] = evaluate_adapter(name, NoMemoryAdapter(), bundle, coding_bundle, llm, nr_keywords, max_recall_tokens=args.max_recall_tokens, llm_workers=args.llm_workers, tracker=tracker)
             elif name == "full-history":
@@ -2067,12 +2153,14 @@ def main() -> None:
                         )
                     return MemUAdapter(_cfg, executor=executor)
 
-                results_by_name[name] = _run_persistent_epoch_adapter(
+                _res = _run_persistent_epoch_adapter(
                     name,
                     cfg_summary=memu_cfg_summary,
                     snap_target=SnapshotTarget(kind="sqlite_file", live_path=db_path),
                     build_adapter=_build_memu,
                 )
+                if _res is not None:
+                    results_by_name[name] = _res
             elif name == "hindsight":
                 hcfg = HindsightConfig.from_env(
                     bank_id=args.hindsight_bank_id,
@@ -2119,12 +2207,14 @@ def main() -> None:
                     _hcfg.fresh_db = is_fresh
                     return HindsightAdapter(_hcfg)
 
-                results_by_name[name] = _run_persistent_epoch_adapter(
+                _res = _run_persistent_epoch_adapter(
                     name,
                     cfg_summary=h_summary,
                     snap_target=h_snap,
                     build_adapter=_build_hindsight,
                 )
+                if _res is not None:
+                    results_by_name[name] = _res
             elif name == "mem0":
                 mem0_store = args.mem0_storage_dir or (args.run_dir / "mem0_db")
                 mcfg = Mem0Config.from_env(
@@ -2164,12 +2254,14 @@ def main() -> None:
                     _mcfg.fresh_db = is_fresh
                     return Mem0Adapter(_mcfg)
 
-                results_by_name[name] = _run_persistent_epoch_adapter(
+                _res = _run_persistent_epoch_adapter(
                     name,
                     cfg_summary=m_summary,
                     snap_target=SnapshotTarget(kind="dir", live_path=mcfg.storage_dir),
                     build_adapter=_build_mem0,
                 )
+                if _res is not None:
+                    results_by_name[name] = _res
             elif name == "lcm-x":
                 lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
                 lcfg = LcmXConfig.from_env(
@@ -2202,12 +2294,14 @@ def main() -> None:
                     _lcfg.fresh_db = is_fresh
                     return LcmXAdapter(_lcfg)
 
-                results_by_name[name] = _run_persistent_epoch_adapter(
+                _res = _run_persistent_epoch_adapter(
                     name,
                     cfg_summary=l_summary,
                     snap_target=SnapshotTarget(kind="dir", live_path=lcfg.storage_dir),
                     build_adapter=_build_lcmx,
                 )
+                if _res is not None:
+                    results_by_name[name] = _res
     except KeyboardInterrupt:
         tracker.close(status="interrupted", error="Interrupted by user (Ctrl+C)")
         raise
@@ -2215,6 +2309,12 @@ def main() -> None:
         tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")
         raise
 
+    if args.memorize_only:
+        tracker.close(status="done", summary=f"memorize-only e{target_epoch}")
+        print(f"\nMEMORIZE-ONLY DONE: target_epoch={target_epoch}, adapters={selected}, manifest={epoch_mgr.path}")
+        return
+
+    assert llm is not None
     tracker.begin_stage("reporting", 1, detail="汇总与写入报告")
 
     order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6}

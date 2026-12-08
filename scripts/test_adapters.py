@@ -763,6 +763,202 @@ def assert_epoch_store_and_n_split(mt: dict) -> None:
     print("PASS: epoch_store snapshots, SHA-256 chain, incremental append, dirty isolation & slice_bundle_to_epoch")
 
 
+def assert_memorize_only_and_stepped_fresh(mt: dict) -> None:
+    del mt
+    import adapters as ad_pkg  # noqa: E402
+    import epoch_store as ep  # noqa: E402
+    import eval_storytalk as es  # noqa: E402
+
+    with tempfile.TemporaryDirectory(prefix="stepped-fresh-test-") as tmp:
+        tmp_path = Path(tmp)
+        bundle_path = tmp_path / "bundle.json"
+        s0 = {
+            "session_index": 1,
+            "epoch": 0,
+            "simulated_timestamp": "2026-10-01T22:00:00+08:00",
+            "topic": "storytalk",
+            "bucket": "rubrics",
+            "node_id": "step-r0",
+            "is_target_memory": True,
+            "messages": [{"role": "user", "content": "聊小说"}, {"role": "assistant", "content": "具体展开"}],
+        }
+        s1 = {
+            "session_index": 2,
+            "epoch": 0,
+            "simulated_timestamp": "2026-10-02T22:00:00+08:00",
+            "topic": "storytalk",
+            "bucket": "no-rubrics",
+            "node_id": "step-nr0",
+            "is_target_memory": False,
+            "messages": [{"role": "user", "content": "出版年份"}, {"role": "assistant", "content": "1987年"}],
+        }
+        s2 = {
+            "session_index": 3,
+            "epoch": 1,
+            "simulated_timestamp": "2026-11-01T22:00:00+08:00",
+            "topic": "music",
+            "bucket": "rubrics",
+            "node_id": "step-r1",
+            "is_target_memory": True,
+            "messages": [{"role": "user", "content": "聊LoFi"}, {"role": "assistant", "content": "双通道"}],
+        }
+        p0 = {
+            "id": "P-E0",
+            "node_id": "step-r0",
+            "topic": "storytalk",
+            "epoch": 0,
+            "kind": "explicit",
+            "question": "回忆小说对话",
+            "must": ["提到具体展开"],
+            "must_not": ["编造"],
+            "retrieval_must_not": ["1987年"],
+        }
+        p1 = {
+            "id": "P-E1",
+            "node_id": "step-r1",
+            "topic": "music",
+            "epoch": 1,
+            "kind": "explicit",
+            "question": "回忆LoFi对话",
+            "must": ["提到双通道"],
+            "must_not": ["编造"],
+            "retrieval_must_not": ["1987年"],
+        }
+        tiny_multi = {
+            "preset": "unified_multi_topic",
+            "topics": ["storytalk", "music"],
+            "sessions": [s0, s1, s2],
+            "probes": [p0, p1],
+            "mix_plan": {
+                "strategy": "test-mix",
+                "deterministic": True,
+                "single_occurrence_verified": True,
+                "rubrics_contiguity_preserved": True,
+                "pool_counts": {
+                    "total_sessions": 3,
+                    "total_rubrics": 2,
+                    "total_no_rubrics": 1,
+                    "by_topic": {
+                        "storytalk": {"rubrics": 1, "no_rubrics": 1, "probes": 1},
+                        "music": {"rubrics": 1, "no_rubrics": 0, "probes": 1},
+                    },
+                },
+                "epochs": ep.extract_bundle_epochs({"sessions": [s0, s1, s2], "probes": [p0, p1]}),
+                "schedule": [
+                    {k: s[k] for k in ("session_index", "epoch", "simulated_timestamp", "topic", "bucket", "node_id", "is_target_memory")}
+                    for s in (s0, s1, s2)
+                ],
+            },
+        }
+        bundle_path.write_text(json.dumps(tiny_multi, ensure_ascii=False), encoding="utf-8")
+
+        memorize_calls: list[tuple[bool, list[str]]] = []
+        llm_calls = [0]
+
+        class FakeLcmXAdapter:
+            name = "lcm-x"
+
+            def __init__(self, cfg) -> None:
+                self.cfg = cfg
+                self.store = Path(cfg.storage_dir)
+
+            def memorize(self, sessions, *, progress_cb=None):
+                del progress_cb
+                memorize_calls.append((bool(self.cfg.fresh_db), [s["node_id"] for s in sessions]))
+                if self.cfg.fresh_db and self.store.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(self.store)
+                self.store.mkdir(parents=True, exist_ok=True)
+                existing = (self.store / "state.json").read_text(encoding="utf-8") if (self.store / "state.json").is_file() else ""
+                lines = [x for x in existing.splitlines() if x] + [s["node_id"] for s in sessions]
+                (self.store / "state.json").write_text("\n".join(lines) + "\n", encoding="utf-8")
+                return ad_pkg.MemorizeReport(batches=len(sessions), latency_ms=10.0, sessions_ingested=len(sessions))
+
+            def list_stored_memories(self):
+                return [{"track": "memory", "name": "fake", "description": "fake", "content": "具体展开 双通道"}]
+
+            def retrieve(self, query, *, topic=None, probe=None):
+                del query, topic, probe
+                return ad_pkg.RetrieveResult(chunks=[ad_pkg.RetrievedChunk(source="fake", track="memory", text="具体展开 双通道", score=0.9)], latency_ms=1.0)
+
+            def close(self) -> None:
+                pass
+
+        def fake_call_responses_api(cfg, prompt_text, *, instructions=None, timeout=90, retries=4, session_id=None):
+            del cfg, instructions, timeout, retries, session_id
+            llm_calls[0] += 1
+            if "strict semantic judge" in prompt_text or "严格语义裁判" in prompt_text:
+                return json.dumps({"must_scores": [1], "must_not_violations": [False], "reason": "ok"}), {"input_tokens": 20}, 5.0
+            if "no_rubrics_catalog" in prompt_text:
+                return json.dumps({"leaked_no_rubrics_ids": [], "captured_coding_rubrics_ids": [], "summary": "clean"}), {"input_tokens": 20}, 5.0
+            return "回答：具体展开 双通道", {"input_tokens": 50}, 5.0
+
+        orig_argv = list(sys.argv)
+        orig_lcm = es.LcmXAdapter
+        orig_ollama = es.ensure_ollama_model
+        orig_resolve = es.resolve_llm_config
+        orig_call = es.call_responses_api
+        try:
+            es.LcmXAdapter = FakeLcmXAdapter
+            es.ensure_ollama_model = lambda *_a, **_kw: None
+            es.resolve_llm_config = lambda *_a, **_kw: es.LLMConfig(base_url="http://dummy", api_key="dummy", model="dummy")
+            es.call_responses_api = fake_call_responses_api
+
+            # Case 1: --memorize-only builds Epoch 0 snapshot cleanly with 0 LLM QA/audit calls
+            run1 = tmp_path / "run_mem_only"
+            sys.argv = [
+                "eval_storytalk.py",
+                "--bundle", str(bundle_path),
+                "--run-dir", str(run1),
+                "--target-epoch", "0",
+                "--epoch-mode", "fresh",
+                "--adapters", "lcm-x",
+                "--memorize-only",
+                "--no-tqdm",
+            ]
+            es.main()
+            assert llm_calls[0] == 0, f"expected 0 LLM calls under --memorize-only, got {llm_calls[0]}"
+            assert not (run1 / "multi_topic_eval_report.json").exists()
+            m1 = ep.EpochManifestManager(run1).get_adapter_state("lcm-x")
+            assert m1 is not None and m1["built_epoch"] == 0 and "0" in m1["epochs"]
+            assert memorize_calls == [(True, ["step-r0", "step-nr0"])]
+
+            # Case 2: fresh build to target-epoch 1 seeds e0 + e1 snapshots at epoch boundaries & tests ONLY once on e1
+            memorize_calls.clear()
+            llm_calls[0] = 0
+            run2 = tmp_path / "run_stepped_fresh"
+            sys.argv = [
+                "eval_storytalk.py",
+                "--bundle", str(bundle_path),
+                "--run-dir", str(run2),
+                "--target-epoch", "1",
+                "--epoch-mode", "fresh",
+                "--adapters", "lcm-x",
+                "--no-tqdm",
+            ]
+            es.main()
+            assert memorize_calls == [(True, ["step-r0", "step-nr0"]), (False, ["step-r1"])], memorize_calls
+            m2 = ep.EpochManifestManager(run2).get_adapter_state("lcm-x")
+            assert m2 is not None and m2["built_epoch"] == 1
+            assert m2["epochs"]["0"]["append_from_epoch"] is None and m2["epochs"]["1"]["append_from_epoch"] == 0
+            s_e0 = run2 / "snapshots" / "epoch_0" / "lcm-x" / "store" / "state.json"
+            s_e1 = run2 / "snapshots" / "epoch_1" / "lcm-x" / "store" / "state.json"
+            assert s_e0.is_file() and s_e0.read_text(encoding="utf-8").splitlines() == ["step-r0", "step-nr0"]
+            assert s_e1.is_file() and s_e1.read_text(encoding="utf-8").splitlines() == ["step-r0", "step-nr0", "step-r1"]
+            rep = json.loads((run2 / "multi_topic_eval_report.json").read_text(encoding="utf-8"))
+            assert len(rep["results"][0]["probes"]) == 2
+            assert rep["results"][0]["memorize"]["sessions_ingested"] == 3
+            # 1 whitebox audit + 2 probes * (1 answer + 1 judge) = 5 LLM calls total (no intermediate Epoch 0 test!)
+            assert llm_calls[0] == 5, f"expected 5 LLM calls (1 test pass only), got {llm_calls[0]}"
+        finally:
+            sys.argv = orig_argv
+            es.LcmXAdapter = orig_lcm
+            es.ensure_ollama_model = orig_ollama
+            es.resolve_llm_config = orig_resolve
+            es.call_responses_api = orig_call
+    print("PASS: --memorize-only and stepped fresh e0..ek snapshots with single final test pass")
+
+
 def main() -> None:
     import os as _os
     import time as _time
@@ -788,6 +984,7 @@ def main() -> None:
         ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
+        ("memorize_only_stepped_fresh", lambda mt: assert_memorize_only_and_stepped_fresh(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
     ]
     if tracker is not None:
