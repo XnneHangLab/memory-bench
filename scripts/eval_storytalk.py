@@ -830,6 +830,11 @@ def _evaluate_adapter_impl(
     else:
         recall_files = adapter.list_stored_memories()
         write_audit = audit_whitebox_memories(llm, recall_files, bundle)
+        list_eg = getattr(adapter, "list_entity_graph", None)
+        if callable(list_eg):
+            eg = list_eg()
+            if eg:
+                write_audit["entity_graph"] = eg
         if tracker is not None:
             tracker.finish_stage(detail=f"files={write_audit['total_recall_files']}")
     log_fn(
@@ -1249,7 +1254,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
-            "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
         }
         budget_desc = f"`{max_tok}` tokens（定向预算截断消融，详见 [Baseline 说明](#baselines)）"
@@ -1260,7 +1265,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
-            "mem0": f"Mem0 原子事实记忆（Qdrant 语义检索 · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
+            "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
         }
         budget_desc = "无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）"
@@ -2227,6 +2232,12 @@ def main() -> None:
                 mcfg.top_k = args.mem0_top_k
                 mcfg.threshold = args.mem0_threshold
                 mcfg.embed_model = args.ollama_model
+                if llm is not None and not os.environ.get("MEM0_LLM_API_KEY") and not os.environ.get("MEM0_LLM_BASE_URL"):
+                    mcfg.llm_provider = "openai"
+                    mcfg.llm_base_url = llm.base_url
+                    mcfg.llm_model = llm.model
+                    mcfg.llm_api_key = llm.api_key
+                    mcfg.llm_reasoning_effort = llm.reasoning_effort
                 ollama_v1 = args.ollama_base_url.rstrip("/")
                 if not ollama_v1.endswith("/v1"):
                     ollama_v1 = f"{ollama_v1}/v1"
@@ -2240,6 +2251,7 @@ def main() -> None:
                     "mem0_embed_model": mcfg.embed_model,
                     "mem0_top_k": mcfg.top_k,
                     "mem0_threshold": mcfg.threshold,
+                    "mem0_hybrid_mode": "semantic+bm25+entity",
                 })
                 m_summary = {
                     "user_id": mcfg.user_id,
@@ -2249,6 +2261,7 @@ def main() -> None:
                     "embed_provider": mcfg.embed_provider,
                     "embed_model": mcfg.embed_model,
                     "infer": mcfg.infer,
+                    "hybrid_mode": "semantic+bm25+entity",
                 }
                 def _build_mem0(is_fresh: bool, _mcfg: Mem0Config = mcfg) -> MemoryAdapter:
                     _mcfg.fresh_db = is_fresh

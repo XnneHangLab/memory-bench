@@ -45,8 +45,8 @@ def _build_memory(cfg: dict[str, Any]) -> Any:
     # Prevent `scripts/adapters/mem0.py` in `sys.path[0]` from shadowing the real `mem0` package.
     script_dir = Path(__file__).resolve().parent
     sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != script_dir]
-    # Suppress noisy optional-extras warnings (`spaCy`, `fastembed`) in benchmark worker logs.
-    logging.getLogger("mem0").setLevel(logging.ERROR)
+    # Keep Mem0 warnings visible in worker stderr log (never on stdout JSON-RPC).
+    logging.getLogger("mem0").setLevel(logging.WARNING)
 
     from mem0 import Memory
     from mem0.configs.base import MemoryConfig
@@ -90,7 +90,42 @@ def _build_memory(cfg: dict[str, Any]) -> Any:
             "config": llm_cfg,
         },
     )
-    return Memory(mem_cfg)
+    memory = Memory(mem_cfg)
+    if (
+        "opencode.ai" in str(cfg.get("llm_base_url") or "").lower()
+        and hasattr(memory, "llm")
+        and hasattr(memory.llm, "client")
+        and hasattr(memory.llm.client, "with_options")
+    ):
+        memory.llm.client = memory.llm.client.with_options(
+            default_headers={
+                "x-opencode-session": str(cfg.get("session_id") or "memory-bench-mem0"),
+                "User-Agent": "memory-bench/1.0",
+            }
+        )
+    return memory
+
+
+def _read_entity_rows(memory: Any, user_id: str, top_k: int = 5000) -> list[dict[str, Any]]:
+    try:
+        listed = memory.entity_store.list(filters={"user_id": user_id}, top_k=top_k)
+    except Exception:
+        return []
+    rows = listed[0] if isinstance(listed, (list, tuple)) and listed and isinstance(listed[0], list) else listed
+    out: list[dict[str, Any]] = []
+    for row in rows or []:
+        payload = getattr(row, "payload", None) or {}
+        name = str(payload.get("data") or "").strip()
+        if not name:
+            continue
+        linked = [str(mid) for mid in (payload.get("linked_memory_ids") or []) if mid]
+        out.append({
+            "id": str(getattr(row, "id", "") or ""),
+            "name": name,
+            "entity_type": str(payload.get("entity_type") or "").strip(),
+            "linked_memory_ids": linked,
+        })
+    return out
 
 
 def _close_memory(memory: Any) -> None:
@@ -152,6 +187,12 @@ def main() -> int:
                             filters={"user_id": req["user_id"]},
                             top_k=int(req.get("top_k", 5000)),
                         )
+                        if isinstance(res, dict):
+                            res["entities"] = _read_entity_rows(
+                                memory,
+                                req["user_id"],
+                                top_k=int(req.get("entity_limit", 5000)),
+                            )
                     elif cmd == "search":
                         res = memory.search(
                             query=req["query"],

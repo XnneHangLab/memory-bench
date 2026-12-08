@@ -172,6 +172,7 @@ class Mem0Adapter(MemoryAdapter):
         self._proc: subprocess.Popen[str] | None = None
         self._log_fh: Any = None
         self._lock = threading.Lock()
+        self._last_get_all: dict[str, Any] | None = None
         atexit.register(self.close)
 
     def _build_env(self) -> dict[str, str]:
@@ -288,6 +289,7 @@ class Mem0Adapter(MemoryAdapter):
     def reset_db(self) -> None:
         """Close worker handles and delete isolated local Qdrant + SQLite directory before fresh runs."""
         self.close()
+        self._last_get_all = None
         target = self.config.storage_dir
         if target.exists():
             shutil.rmtree(target)
@@ -384,6 +386,7 @@ class Mem0Adapter(MemoryAdapter):
                 "top_k": self.config.get_all_limit,
             }
         )
+        self._last_get_all = res if isinstance(res, dict) else {"results": [], "entities": []}
         grouped: dict[str, list[dict[str, Any]]] = {}
         for item in (res or {}).get("results") or []:
             meta = item.get("metadata") or {}
@@ -409,6 +412,85 @@ class Mem0Adapter(MemoryAdapter):
                 "content": "\n".join(lines),
             })
         return out
+
+    def list_entity_graph(self) -> dict[str, Any] | None:
+        """Build entity <-> session links & co-occurrence edges from Mem0's `entity_store`."""
+        res = self._last_get_all
+        if res is None:
+            res = self._rpc({
+                "cmd": "get_all",
+                "user_id": self.config.user_id,
+                "top_k": self.config.get_all_limit,
+            })
+            self._last_get_all = res if isinstance(res, dict) else {"results": [], "entities": []}
+
+        raw_entities = list((res or {}).get("entities") or [])
+        if not raw_entities:
+            return None
+
+        mem_to_doc: dict[str, str] = {}
+        for item in (res or {}).get("results") or []:
+            mid = str(item.get("id") or "").strip()
+            meta = item.get("metadata") or {}
+            doc_id = str(meta.get("document_id") or "mem0")
+            if mid:
+                mem_to_doc[mid] = doc_id
+
+        doc_entities_map: dict[str, dict[str, dict[str, str]]] = {}
+        entities_out: list[dict[str, Any]] = []
+        total_links = 0
+        mem_to_ents: dict[str, list[str]] = {}
+        doc_to_ents: dict[str, list[str]] = {}
+
+        for ent in raw_entities:
+            ename = str(ent.get("name") or "").strip()
+            etype = str(ent.get("entity_type") or "").strip()
+            linked_mids = [str(m) for m in (ent.get("linked_memory_ids") or []) if m]
+            if not ename or not linked_mids:
+                continue
+            total_links += len(linked_mids)
+            doc_ids_set: set[str] = set()
+            for mid in linked_mids:
+                mem_to_ents.setdefault(mid, []).append(ename)
+                did = mem_to_doc.get(mid)
+                if did:
+                    doc_ids_set.add(did)
+                    doc_to_ents.setdefault(did, []).append(ename)
+                    doc_entities_map.setdefault(did, {})[ename] = {"name": ename, "entity_type": etype}
+            entities_out.append({
+                "name": ename,
+                "entity_type": etype,
+                "linked_memory_count": len(linked_mids),
+                "doc_ids": sorted(doc_ids_set),
+            })
+
+        if not entities_out:
+            return None
+
+        entities_out.sort(key=lambda x: (-x["linked_memory_count"], -len(x["doc_ids"]), x["name"]))
+        pair_weights: dict[tuple[str, str], int] = {}
+        source_map = mem_to_ents if any(len(v) > 1 for v in mem_to_ents.values()) else doc_to_ents
+        for ents in source_map.values():
+            uniq = sorted(dict.fromkeys(ents))
+            for i in range(len(uniq)):
+                for j in range(i + 1, len(uniq)):
+                    pair_weights[(uniq[i], uniq[j])] = pair_weights.get((uniq[i], uniq[j]), 0) + 1
+
+        co_edges = [
+            {"source": a, "target": b, "weight": w}
+            for (a, b), w in sorted(pair_weights.items(), key=lambda kv: (-kv[1], kv[0]))
+        ]
+        doc_entities_clean = {
+            did: sorted(emap.values(), key=lambda x: x["name"])
+            for did, emap in sorted(doc_entities_map.items())
+        }
+        return {
+            "total_entities": len(entities_out),
+            "total_memory_links": total_links,
+            "entities": entities_out,
+            "co_edges": co_edges,
+            "doc_entities": doc_entities_clean,
+        }
 
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
         started = time.monotonic()

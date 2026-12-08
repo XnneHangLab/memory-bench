@@ -433,6 +433,29 @@ def assert_mem0_adapter(mt: dict) -> None:
         else:
             print("PASS: offline Mem0Adapter checks (C:\\lab\\mem0\\.venv not present)")
 
+        # Offline check for list_entity_graph() mapping memory IDs -> doc_ids and entity co-occurrence edges
+        ad._last_get_all = {
+            "results": [
+                {"id": "m1", "memory": "User uses FastAPI with PostgreSQL", "metadata": {"document_id": "001_s1"}},
+                {"id": "m2", "memory": "User dislikes SQLite locks", "metadata": {"document_id": "001_s1"}},
+            ],
+            "entities": [
+                {"id": "e1", "name": "FastAPI", "entity_type": "PROPER", "linked_memory_ids": ["m1"]},
+                {"id": "e2", "name": "PostgreSQL", "entity_type": "PROPER", "linked_memory_ids": ["m1", "m2"]},
+            ],
+        }
+        eg = ad.list_entity_graph()
+        assert eg is not None
+        assert eg["total_entities"] == 2
+        assert eg["total_memory_links"] == 3
+        assert eg["doc_entities"] == {
+            "001_s1": [
+                {"name": "FastAPI", "entity_type": "PROPER"},
+                {"name": "PostgreSQL", "entity_type": "PROPER"},
+            ]
+        }
+        assert eg["co_edges"] == [{"source": "FastAPI", "target": "PostgreSQL", "weight": 1}]
+
 
 def assert_lcmx_adapter(mt: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="lcmx-adapter-test-") as tmp:
