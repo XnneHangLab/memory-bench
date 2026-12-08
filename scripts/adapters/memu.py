@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -298,6 +299,37 @@ class PiExecutor:
     tracks: tuple[str, ...] = ("memory",)
     timeout_seconds: int = 360
     logs_dir: Path | None = None
+    include_descriptions: bool = False
+
+    def _inject_description_index(self, kept_jobs: list[str], workspace: Path, enabled_tracks: tuple[str, ...]) -> None:
+        existing = _read_existing_recall_mirrors(workspace, tracks=enabled_tracks)
+        catalog_lines: list[str] = []
+        for track in enabled_tracks:
+            for item in existing.get(track, []):
+                desc = item.get("description") or "(no description)"
+                catalog_lines.append(
+                    f"- `{track}/{item['filename']}` | name: `{item['name']}` | description: {desc}"
+                )
+        catalog_block = "\n".join(catalog_lines) if catalog_lines else "(no existing files yet)"
+        replacement = (
+            "Existing files index (`filename` + `description` as of batch start; also run `ls` to spot any files "
+            "created or updated by earlier jobs in this batch):\n\n"
+            f"{catalog_block}\n\n"
+            "Review the **file names and descriptions first**. Only read a memory's full body if its name or "
+            "description looks related to what the session covers — skip the rest."
+        )
+        old_pattern = re.compile(
+            r"Read the \*\*file names first\*\*\. Only read a memory's full body if its name looks\s+"
+            r"related to what the session covers — skip the rest\."
+        )
+        for raw_path in kept_jobs:
+            jpath = Path(raw_path)
+            if not jpath.is_file():
+                continue
+            text = jpath.read_text(encoding="utf-8")
+            updated, count = old_pattern.subn(replacement, text, count=1)
+            if count > 0:
+                jpath.write_text(updated, encoding="utf-8", newline="\n")
 
     def __call__(self, prepared: dict[str, Any], env: dict[str, str]) -> None:
         enabled_tracks = _normalize_memu_tracks(self.tracks)
@@ -309,6 +341,8 @@ class PiExecutor:
         # Ensure empty track directories exist on batch 1 so `ls` / `read` jobs do not fail.
         for track_dir in enabled_tracks:
             (workspace / track_dir).mkdir(parents=True, exist_ok=True)
+        if self.include_descriptions:
+            self._inject_description_index(kept_jobs, workspace, enabled_tracks)
 
         exec_env = dict(env)
         extra_path_dirs: list[str] = []
@@ -641,7 +675,13 @@ class DirectLLMExecutor:
         )
         return instructions, user_prompt
 
-    def _call_llm_json(self, instructions: str, prompt_text: str) -> tuple[dict[str, Any], dict[str, Any], float]:
+    def _call_llm_json(
+        self,
+        instructions: str,
+        prompt_text: str,
+        *,
+        session_id: str | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any], float]:
         _pname, model_id, base_url, api_key = _resolve_direct_llm_endpoint(
             self.model, provider_override=self.provider
         )
@@ -654,16 +694,20 @@ class DirectLLMExecutor:
             payload["reasoning"] = {"effort": self.reasoning_effort}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         url = f"{base_url}/responses"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "memory-bench/1.0",
+        }
+        if "opencode.ai" in base_url.lower() or session_id:
+            headers["x-opencode-session"] = session_id or f"memory-bench-{uuid.uuid4().hex[:12]}"
         last_exc: Exception | None = None
         for attempt in range(1, self.retries + 1):
             started = time.monotonic()
             req = urllib.request.Request(
                 url,
                 data=body,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}",
-                },
+                headers=headers,
                 method="POST",
             )
             try:
@@ -693,7 +737,12 @@ class DirectLLMExecutor:
 
         started = time.monotonic()
         instructions, prompt_text = self._build_batch_prompt(workspace)
-        parsed, usage, llm_ms = self._call_llm_json(instructions, prompt_text)
+        run_tag = str(prepared.get("run_id") or uuid.uuid4().hex[:12])
+        parsed, usage, llm_ms = self._call_llm_json(
+            instructions,
+            prompt_text,
+            session_id=f"memory-bench-memu-{run_tag}",
+        )
         written = _apply_direct_recall_writes(
             workspace, list(parsed.get("files") or []), allowed_tracks=enabled
         )
@@ -718,6 +767,349 @@ class DirectLLMExecutor:
         }
         self.cumulative_stats["batches"] += 1
         self.cumulative_stats["llm_calls"] += 1
+        self.cumulative_stats["input_tokens"] += in_tok
+        self.cumulative_stats["output_tokens"] += out_tok
+        self.cumulative_stats["cached_tokens"] += cached_tok
+        self.cumulative_stats["total_tokens"] += tot_tok
+        self.cumulative_stats["files_written"] += len(written)
+
+        if self.logs_dir is not None:
+            self.logs_dir.mkdir(parents=True, exist_ok=True)
+            log_file = self.logs_dir / f"{prepared['run_id']}.json"
+            log_file.write_text(json.dumps(self.last_stats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+@dataclass
+class DirectTwoStepExecutor(DirectLLMExecutor):
+    """Two-step direct-LLM executor using only `filename + description + chars` for routing.
+
+    Stage 1 sees ONLY `(track, filename, name, chars, description)` of existing files plus the new
+    batch sessions and selects `read_files` (existing files whose body is needed for patching/inspection).
+    If `read_files` is empty, Stage 1 finishes in 1 call (no-op or pure new creates).
+    Otherwise Stage 2 loads ONLY the requested files' full content and outputs all Patches + Creates
+    together in one final JSON response, with an automatic repair pass if `decisions` conflicts with
+    an empty `files` array.
+    """
+
+    soft_file_chars: int = 1200
+    hard_split_chars: int = 1500
+    memory_contract: str | None = None
+
+    def _collect_batch_sessions(self, workspace: Path, enabled: tuple[str, ...]) -> list[str]:
+        include_skill = "skill" in enabled
+        input_dir = workspace / "input"
+        pattern = "*_full.jsonl" if include_skill else "[0-9]*.jsonl"
+        transcript_files = sorted(
+            (p for p in input_dir.glob(pattern) if include_skill or not p.stem.endswith("_full")),
+            key=lambda p: int(p.stem.split("_", 1)[0]) if p.stem.split("_", 1)[0].isdigit() else 9999,
+        )
+        sessions_text: list[str] = []
+        for idx, tpath in enumerate(transcript_files, start=1):
+            mem_path = input_dir / f"{idx}.jsonl"
+            formatted, _has_tools = _format_jsonl_session(tpath)
+            if not formatted and mem_path.is_file() and tpath != mem_path:
+                formatted, _ = _format_jsonl_session(mem_path)
+            if formatted:
+                sessions_text.append(f"### Session {idx}\n{formatted}")
+        return sessions_text
+
+    def _track_rule_lines(self, enabled: tuple[str, ...]) -> list[str]:
+        lines = []
+        if "memory" in enabled:
+            lines.append(
+                "- `memory` track: extract durable, reusable USER-SPECIFIC memory across ALL domains "
+                "(engineering/projects, literary/film/music tastes & personal motifs, communication/style feedback, "
+                "personal background/habits, and explicit fact or premise corrections).\n"
+                "  * CAPTURE (`created` / `patched` / `need_read`) when the user reveals their own signal: "
+                "shares personal aesthetic tastes, cross-work comparisons/self-projections, or sustained multi-turn critique; "
+                "interrupts or pushes back against vague or generic answers (e.g., rejecting textbook/high-level summaries "
+                "or pivoting to a preferred framing); confuses or corrects an author/plot/fact attribution; "
+                "or establishes real project architecture, debugging traps, or workflow habits.\n"
+                "  * MUST BE `no-op` for plain 1–2 turn objective encyclopedia/plot/syntax lookups where the user ONLY asks a factual question "
+                "and reveals no personal stance, pushback, mistake/correction, or project constraint — EVEN IF the topic involves literature, "
+                "music, or a famous creator already in memory (e.g., asking publication dates, award citations, synopses, prototypes, or background trivia -> `no-op`).\n"
+                f"  * ANTI-SNOWBALLING & GRANULARITY: keep each file focused on ONE cohesive topic/work/bug-family (~300–{self.soft_file_chars} chars). "
+                "NEVER create catch-all umbrella names like `user-literary-discussion-tastes`, `user-coding-preferences`, or `misc-notes`. "
+                f"NEVER patch unrelated works, creators, or subsystems into the same file, and if an existing file is already >= {self.soft_file_chars} chars "
+                f"(or patching would push it past ~{self.hard_split_chars} chars), leave it untouched and create a dedicated new kebab-case file instead."
+            )
+            if self.memory_contract and self.memory_contract.strip():
+                lines.append(
+                    "- `memory_contract` (user-defined preferences for what to keep vs skip):\n"
+                    f"  {self.memory_contract.strip()}"
+                )
+        if "skill" in enabled:
+            lines.append(
+                "- `skill` track: mine repeatable workflows for a task family into durable, reusable skills. "
+                "Do nothing (no-op) if the session just fulfilled a one-off request without a repeatable new workflow."
+            )
+        return lines
+
+    def _build_stage1_prompt(
+        self,
+        all_existing: list[dict[str, str]],
+        sessions_text: list[str],
+        enabled: tuple[str, ...],
+    ) -> tuple[str, str]:
+        index_items = [
+            {
+                "track": it["track"],
+                "name": it["name"],
+                "chars": len(it["content"]),
+                "description": it["description"],
+            }
+            for it in all_existing
+        ]
+        index_block = json.dumps(index_items, ensure_ascii=False, indent=2)
+        track_union = "|".join(enabled)
+        instructions = (
+            "You are Stage 1 (Memory Worthiness & File Lookup) of the self-evolve memory pass for a personal companion & engineering workspace.\n"
+            "First evaluate EACH session in this batch independently for user-specific durable memory value, using ONLY the "
+            f"`filename + chars + description` index of existing files ({', '.join(f'`{t}`' for t in enabled)}) to check what already exists.\n\n"
+            "Rules:\n"
+            + "\n".join(self._track_rule_lines(enabled))
+            + "\n"
+            "- IMPORTANT (`description` is only an index, NOT proof of coverage): you have NOT seen existing file bodies. "
+            "Never mark a valuable session `no-op` by guessing that 'an existing file probably already covers this'. "
+            f"Whenever a valuable session belongs to the SAME specific work/subject/project as an existing index entry whose `chars` < {self.soft_file_chars}, "
+            "add its exact `name` to `read_files` and set that session's status to `need_read` so Stage 2 can inspect and patch it.\n"
+            f"- If an existing entry is already >= {self.soft_file_chars} chars OR the valuable session is about a DIFFERENT work/author/module, "
+            "do NOT request `read_files` just to bloat it — plan a dedicated new focused file (`create`) instead.\n"
+            "- CRITICAL CONSISTENCY: Every session marked `create` MUST have a corresponding object in `files` when `read_files` is empty (`[]`). "
+            "If `read_files` is non-empty, leave `files` as `[]` and Stage 2 will emit ALL patched and created files together.\n"
+            "- Never put an existing file's `name` inside `files` in Stage 1 (its full body is not loaded yet).\n"
+            "- Style for any emitted `files`: use prose or bullet points (not Markdown tables). Write each fact on one physical line as a complete statement with its subject, meaning, and necessary scope or conditions. Include dates only to establish validity/scope or historical recall. Avoid bare references such as 'same as above'.\n"
+            "- Output ONLY a valid JSON object matching:\n"
+            '{"decisions":[{"session":1,"status":"no-op|create|need_read","note":"short summary"}],'
+            '"read_files":["existing-kebab-case-name"],'
+            f'"files":[{{"track":"{track_union}","name":"new-kebab-case-name","description":"one-line summary","content":"full markdown body"}}]}}'
+        )
+        user_prompt = (
+            f"## Existing Recall Index ({len(index_items)} files — filename, chars & description only; bodies NOT loaded)\n"
+            f"{index_block}\n\n"
+            f"## New Sessions in This Batch ({len(sessions_text)} sessions)\n"
+            + "\n\n".join(sessions_text)
+        )
+        return instructions, user_prompt
+
+    def _build_stage2_prompt(
+        self,
+        all_existing: list[dict[str, str]],
+        loaded_names: set[tuple[str, str]],
+        sessions_text: list[str],
+        enabled: tuple[str, ...],
+    ) -> tuple[str, str]:
+        loaded_files = [
+            {
+                "track": it["track"],
+                "name": it["name"],
+                "chars": len(it["content"]),
+                "description": it["description"],
+                "content": it["content"],
+            }
+            for it in all_existing
+            if (it["track"], it["name"]) in loaded_names
+        ]
+        unloaded_index = [
+            {
+                "track": it["track"],
+                "name": it["name"],
+                "chars": len(it["content"]),
+                "description": it["description"],
+                "content": "(not loaded; do NOT overwrite)",
+            }
+            for it in all_existing
+            if (it["track"], it["name"]) not in loaded_names
+        ]
+        track_union = "|".join(enabled)
+        instructions = (
+            "You are Stage 2 (Final Memory Merge & Create) of the self-evolve memory pass for a personal companion & engineering workspace.\n"
+            "Full contents of the requested existing files are now loaded below. Re-evaluate the whole batch cleanly and emit ALL Patch and Create updates in ONE JSON response.\n\n"
+            "Rules:\n"
+            + "\n".join(self._track_rule_lines(enabled))
+            + "\n"
+            "- For each session, pick `no-op`, `patched` (re-using the exact `name` of a file from `Loaded Full Files` below, preserving unrelated content), or `created` (a genuinely new focused kebab-case `name` not in the existing index).\n"
+            "- CRITICAL: NEVER emit an unloaded file in `files` — only patch files in `Loaded Full Files`. If no loaded file actually matches a valuable session's specific work or topic (distinct creators, works, or subsystems), DO NOT mark `patched` — mark `created` and emit a new dedicated file in `files`!\n"
+            f"- ANTI-SNOWBALLING: keep each patched file <= ~{self.hard_split_chars} chars. If patching a loaded file would mix distinct works or exceed ~{self.hard_split_chars} chars, keep the loaded file untouched and emit a new dedicated file (`created`) instead.\n"
+            "- MANDATORY OUTPUT CHECK: For EVERY session whose final `decisions[].status` is `created` or `patched`, you MUST include its actual file object in `"
+            '"files"` (never output `decisions` with `created`/`patched` while leaving `"files": []`).\n'
+            "- Style: use prose or bullet points (not Markdown tables). Write each fact on one physical line as a complete statement with its subject, meaning, and necessary scope or conditions. Include dates only to establish validity/scope or historical recall. Avoid bare references such as 'same as above'.\n"
+            "- Output ONLY a valid JSON object matching:\n"
+            '{"decisions":[{"session":1,"status":"no-op|patched|created","note":"short summary"}],'
+            f'"files":[{{"track":"{track_union}","name":"kebab-case-name","description":"one-line summary","content":"full markdown body"}}]}}'
+        )
+        user_prompt = (
+            f"## Loaded Full Files for Inspection / Patching ({len(loaded_files)} files)\n"
+            f"{json.dumps(loaded_files, ensure_ascii=False, indent=2)}\n\n"
+            f"## Other Existing Files Index ({len(unloaded_index)} files — content not loaded)\n"
+            f"{json.dumps(unloaded_index, ensure_ascii=False, indent=2)}\n\n"
+            f"## New Sessions in This Batch ({len(sessions_text)} sessions)\n"
+            + "\n\n".join(sessions_text)
+        )
+        return instructions, user_prompt
+
+    def __call__(self, prepared: dict[str, Any], env: dict[str, str]) -> None:
+        del env
+        enabled = _normalize_memu_tracks(self.tracks)
+        workspace = Path(prepared["workspace"])
+        for track_dir in enabled:
+            (workspace / track_dir).mkdir(parents=True, exist_ok=True)
+
+        started = time.monotonic()
+        existing = _read_existing_recall_mirrors(workspace, tracks=enabled)
+        all_existing = [
+            {"track": track, **item}
+            for track in enabled
+            for item in existing.get(track, [])
+        ]
+        sessions_text = self._collect_batch_sessions(workspace, enabled)
+
+        run_tag = str(prepared.get("run_id") or uuid.uuid4().hex[:12])
+        memu_sess_id = f"memory-bench-memu-{run_tag}"
+
+        inst1, prompt1 = self._build_stage1_prompt(all_existing, sessions_text, enabled)
+        parsed1, usage1, llm_ms1 = self._call_llm_json(inst1, prompt1, session_id=memu_sess_id)
+
+        existing_lookup: dict[str, tuple[str, str]] = {}
+        for it in all_existing:
+            key_pair = (it["track"], it["name"])
+            existing_lookup[it["name"].lower()] = key_pair
+            existing_lookup[it["filename"].lower()] = key_pair
+            existing_lookup[_sanitize_kebab_name(it["name"])] = key_pair
+
+        requested_raw = [str(x).strip() for x in (parsed1.get("read_files") or []) if str(x).strip()]
+        # Safety: if Stage 1 tried to emit an existing file directly without requesting read_files, force Stage 2 load.
+        for op in (parsed1.get("files") or []):
+            if isinstance(op, dict):
+                cand = _sanitize_kebab_name(str(op.get("name") or ""))
+                if cand in existing_lookup:
+                    requested_raw.append(cand)
+
+        loaded_names: set[tuple[str, str]] = set()
+        loaded_display: list[str] = []
+        for req in requested_raw:
+            norm = req.lower()
+            if norm.endswith(".md"):
+                norm_stem = norm[:-3]
+            else:
+                norm_stem = norm
+            matched = (
+                existing_lookup.get(norm)
+                or existing_lookup.get(norm_stem)
+                or existing_lookup.get(_sanitize_kebab_name(norm_stem))
+            )
+            if matched and matched not in loaded_names:
+                loaded_names.add(matched)
+                loaded_display.append(matched[1])
+
+        llm_calls = 1
+        llm_ms2 = 0.0
+        usage2: dict[str, Any] = {}
+        final_parsed = parsed1
+        if loaded_names:
+            inst2, prompt2 = self._build_stage2_prompt(all_existing, loaded_names, sessions_text, enabled)
+            final_parsed, usage2, llm_ms2 = self._call_llm_json(inst2, prompt2, session_id=memu_sess_id)
+            llm_calls = 2
+
+        existing_keys = {(it["track"], it["name"]) for it in all_existing}
+
+        def _extract_safe_ops(parsed_obj: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+            ops: list[dict[str, Any]] = []
+            skipped: list[str] = []
+            for op in (parsed_obj.get("files") or []):
+                if not isinstance(op, dict):
+                    continue
+                tr = str(op.get("track") or "").strip().lower()
+                if tr not in enabled:
+                    if len(enabled) == 1:
+                        tr = enabled[0]
+                    else:
+                        continue
+                raw_name = str(op.get("name") or "").strip()
+                if raw_name.lower().endswith(".md"):
+                    raw_name = raw_name[:-3]
+                sname = _sanitize_kebab_name(raw_name)
+                if sname.endswith("-md") and (tr, sname[:-3]) in existing_keys:
+                    sname = sname[:-3]
+                if not sname:
+                    continue
+                content = str(op.get("content") or "").strip()
+                if not content and not (tr == "memory" and bool(op.get("empty"))):
+                    continue
+                if (tr, sname) in existing_keys and (tr, sname) not in loaded_names:
+                    skipped.append(sname)
+                    continue
+                op_clean = dict(op)
+                op_clean["track"] = tr
+                op_clean["name"] = sname
+                ops.append(op_clean)
+            return ops, skipped
+
+        safe_ops, skipped_unloaded = _extract_safe_ops(final_parsed)
+        has_write_decision = any(
+            str(d.get("status") or "").strip().lower() in ("create", "created", "patch", "patched")
+            for d in (final_parsed.get("decisions") or [])
+            if isinstance(d, dict)
+        )
+        repair_usage: dict[str, Any] = {}
+        repair_ms = 0.0
+        repaired = False
+        if has_write_decision and not safe_ops:
+            repaired = True
+            rep_inst, rep_prompt = self._build_stage2_prompt(all_existing, loaded_names, sessions_text, enabled)
+            rep_prompt += (
+                "\n\n## REPAIR NOTICE (Consistency Error)\n"
+                "Your previous output marked one or more sessions as `created` or `patched`, yet returned `files: []` "
+                "(or targeted unloaded files: " + (", ".join(skipped_unloaded) or "none") + "). "
+                "Do NOT drop `files`: if a session needs memory and no Loaded Full File matches it, emit a brand-new "
+                "focused file (`created`) in `files`; if a Loaded Full File matches (and chars < "
+                f"{self.hard_split_chars}), emit the full patched file in `files`."
+            )
+            rep_parsed, repair_usage, repair_ms = self._call_llm_json(rep_inst, rep_prompt, session_id=memu_sess_id)
+            llm_calls += 1
+            rep_ops, rep_skipped = _extract_safe_ops(rep_parsed)
+            if rep_ops or not rep_skipped:
+                final_parsed = rep_parsed
+                safe_ops = rep_ops
+                skipped_unloaded = rep_skipped
+
+        written = _apply_direct_recall_writes(workspace, safe_ops, allowed_tracks=enabled)
+        elapsed_ms = (time.monotonic() - started) * 1000.0
+
+        def _u(u: dict[str, Any]) -> tuple[int, int, int, int]:
+            det = u.get("input_tokens_details") if isinstance(u.get("input_tokens_details"), dict) else {}
+            i = int(u.get("input_tokens") or 0)
+            o = int(u.get("output_tokens") or 0)
+            c = int(det.get("cached_tokens") or 0)
+            t = int(u.get("total_tokens") or (i + o))
+            return i, o, c, t
+
+        i1, o1, c1, t1 = _u(usage1)
+        i2, o2, c2, t2 = _u(usage2)
+        i3, o3, c3, t3 = _u(repair_usage)
+        in_tok, out_tok, cached_tok, tot_tok = i1 + i2 + i3, o1 + o2 + o3, c1 + c2 + c3, t1 + t2 + t3
+
+        self.last_stats = {
+            "run_id": prepared.get("run_id"),
+            "llm_calls": llm_calls,
+            "stage1_llm_ms": round(llm_ms1, 1),
+            "stage2_llm_ms": round(llm_ms2, 1),
+            "repair_llm_ms": round(repair_ms, 1),
+            "repaired": repaired,
+            "llm_ms": round(llm_ms1 + llm_ms2 + repair_ms, 1),
+            "elapsed_ms": round(elapsed_ms, 1),
+            "read_files_requested": requested_raw,
+            "loaded_files": loaded_display,
+            "skipped_unloaded": skipped_unloaded,
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "cached_tokens": cached_tok,
+            "total_tokens": tot_tok,
+            "written": written,
+            "decisions": final_parsed.get("decisions") or [],
+        }
+        self.cumulative_stats["batches"] += 1
+        self.cumulative_stats["llm_calls"] += llm_calls
         self.cumulative_stats["input_tokens"] += in_tok
         self.cumulative_stats["output_tokens"] += out_tok
         self.cumulative_stats["cached_tokens"] += cached_tok

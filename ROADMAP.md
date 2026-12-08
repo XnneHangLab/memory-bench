@@ -36,7 +36,7 @@
 
 ### Phase 3.5 · 严格 1:3 混排、Epoch 增量发榜与单场提纯演进（进行中）
 - [x] **Epoch 0（`v0.4`）三域干净基线**：达成 `11R : 33N`（44 场 / 39 题）严格 `1:3.00` 混排，收拢开箱默认单一主榜、实测 Token 账单与三维含水量，冻结 Epoch 0 持久化快照
-- [x] **Epoch 1（`v0.5`）+Music 心流声景与跨会话分化**：增量追加 `lofi-adhd-flow-companionship` 与 3 条 `Music no-rubrics`（`12R : 36N` · 48 场 / 44 题），破除 `Music` 100 分同分上限并在网页看板/题库/路线图透明展示各 Epoch 分工
+- [x] **Epoch 1（`v0.5`）+Music 心流声景与 `memU Two-Step` 公平重建**：增量追加 `lofi-adhd-flow-companionship` 与 3 条 `Music no-rubrics`（`12R : 36N` · 48 场 / 44 题），破除 `Music` 100 分同分上限；同时将 `memU` 从读全量正文的 `Direct Full` 重建为两阶段 `DirectTwoStep`（仅看 `filename + chars + description` + 反滚雪球防线，实测 `861 tok` 下 `P=85.2 / N=9.8`），并在网页看板/题库/路线图透明展示各 Epoch 分工
 - [ ] **Epoch 2（`v0.6`）+单场混杂长会话提纯**：保留真实会话内 80% 废话/报错栈/跑题掺杂 20% 真金决策的高噪单场样本，考验场内抽取与 `N1` 过滤能力
 
 ### Phase 4 · 锐评系列视频与 v1.0 冻结

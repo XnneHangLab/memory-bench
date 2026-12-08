@@ -543,8 +543,8 @@ def assert_progress_and_overlay(mt: dict) -> None:
     peak_calls = [0]
     orig_call = es.call_responses_api
 
-    def fake_call_responses_api(cfg, prompt_text, *, instructions=None, timeout=90, retries=4):
-        del cfg, instructions, timeout, retries
+    def fake_call_responses_api(cfg, prompt_text, *, instructions=None, timeout=90, retries=4, session_id=None):
+        del cfg, instructions, timeout, retries, session_id
         with active_lock:
             active_calls[0] += 1
             peak_calls[0] = max(peak_calls[0], active_calls[0])

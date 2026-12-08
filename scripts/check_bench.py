@@ -1561,9 +1561,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
+            memu_exec = meta.get("memu_executor") or "direct"
+            memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
+            memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
             if max_tok > 0:
                 if aname == "memu":
-                    note = f"memU（{meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_badge}{memu_model_tag}）"
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mem0":
@@ -1572,7 +1575,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
             else:
                 if aname == "memu":
-                    note = f"memU（{meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}）"
+                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）"
                 elif aname == "mem0":
@@ -1669,10 +1672,15 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f'</tr></thead><tbody>{"".join(matrix_rows)}</tbody></table></div>'
             )
         mix_inline_html, mix_detail_html = _render_mix_health_parts(mix, pool_counts, meta)
+        memu_override_html = (
+            f'（<code>memu</code> 复建：<code>{esc(meta["memu_eval_llm"])}</code> · <code>{esc(meta.get("memu_executor", "direct"))}</code>）'
+            if meta.get("memu_eval_llm")
+            else ""
+        )
         score_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
             f'<div class="notice"><strong>{esc(board["label"])}：</strong>'
-            f'<code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code> · '
+            f'<code>{esc(meta.get("answer_provider", ""))}/{esc(meta.get("answer_model", ""))}</code>{memu_override_html} · '
             f'前置人设 <code>None</code>{budget_notice} · 池（{esc(pool_str)}）{mix_inline_html} · '
             f'<a href="qa-compare.html?board={esc(bid)}">问答 →</a> · '
             f'<a href="whitebox.html?board={esc(bid)}">白盒 →</a> · '
@@ -1865,7 +1873,7 @@ def render_protocol_html(tree: dict | None = None) -> str:
       <tr><th><code>no-memory</code></th><td>不保存任何历史</td><td>空上下文，直接输入用户原问题</td><td><strong>能力下限</strong>：剔除不靠记忆、仅凭大模型文学通识就能蒙对的水题。</td></tr>
       <tr><th><code>full-history</code></th><td>不做筛选，按 <a href="#session-mix">Session 混排</a> 原样保留全部独立会话</td><td>不做检索，每题把{active_sessions}独立会话按时序带 <code>[session #N | topic/node_id]</code> 全文直塞</td><td><strong>全量吞噪对照</strong>：污染 <code>N≈99.0</code>、实测 <code>64k</code> tok，验证全塞既昂贵又容易在长噪声下绕晕。</td></tr>
       <tr><th><code>oracle</code></th><td>仅索引各 Topic 的 <code>rubrics/</code> 高质量会话，跳过全部 <code>no-rubrics/</code></td><td>按题直查所属那 1 场黄金正题，拆成 <code>用户：/助手：</code> 原文注入（隐藏 <code>node_id</code> 暗示）</td><td><strong>零干扰原文参考上限</strong>：测零漏记、零漏召回前提下的原生对话上限（原文仍含口误过程，并非理论不可超越）。</td></tr>
-      <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>，生成隔离 SQLite 库</td><td>通过常驻 <code>MemoryService</code> worker 使用源码默认 <code>file.top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（每轮 Hook 自动注入定位，Epoch 0 实测仅 ~656 tok）。</small></td></tr>
+      <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>；<code>v0.5</code> 重建采用两阶段 <code>DirectTwoStep</code>（Stage 1 仅读 <code>filename + chars + description</code> 索引 + 反滚雪球防线，Stage 2 按需读全文补丁），消除早期全读正文的“版本红利”</td><td>通过常驻 <code>MemoryService</code> worker 使用源码默认 <code>file.top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（<code>v0.5</code> 实测 ~861 tok；<code>v0.4</code> 旧版 Direct Full ~656 tok）。</small></td></tr>
       <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code> · <code>max_tokens=4096</code>）</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~68 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
       <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite，逐条抽取并去重写入原子事实</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>）</td><td><strong>原子事实提取对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>（实测 ~1.9k tok）。</small></td></tr>
       <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF · <code>limit=8</code>）</td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重，实测 ~2.5k tok）。</small></td></tr>
