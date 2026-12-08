@@ -1573,7 +1573,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mem0":
-                    note = f"Mem0（Qdrant · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    mem0_tag = "Semantic+BM25+Entity" if meta.get("mem0_hybrid_mode") else "Qdrant"
+                    note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
             else:
@@ -1582,7 +1583,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）"
                 elif aname == "mem0":
-                    note = f"Mem0（Qdrant · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）"
+                    mem0_tag = "Semantic+BM25+Entity" if meta.get("mem0_hybrid_mode") else "Qdrant"
+                    note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）"
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）"
 
@@ -1878,7 +1880,7 @@ def render_protocol_html(tree: dict | None = None) -> str:
       <tr><th><code>oracle</code></th><td>仅索引各 Topic 的 <code>rubrics/</code> 高质量会话，跳过全部 <code>no-rubrics/</code></td><td>按题直查所属那 1 场黄金正题，拆成 <code>用户：/助手：</code> 原文注入（隐藏 <code>node_id</code> 暗示）</td><td><strong>零干扰原文参考上限</strong>：测零漏记、零漏召回前提下的原生对话上限（原文仍含口误过程，并非理论不可超越）。</td></tr>
       <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>；<code>v0.5/v0.6</code> 采用两阶段 <code>DirectTwoStep</code>（Stage 1 仅读 <code>filename + chars + description</code> + <code>&lt;domain&gt;-&lt;topic&gt;</code> 域命名与反压扁防线，Stage 2 按需读全文补丁），消除早期全读正文的“版本红利”</td><td>通过常驻 <code>MemoryService</code> worker 使用源码默认 <code>file.top_k=5</code></td><td><strong>端到端框架基线</strong>：<small><code>memu/app/settings.py</code> 源码默认 <code>RetrieveFileConfig.top_k=5</code>（<code>v0.6</code> 实测 ~877 tok；<code>v0.5</code> ~861 tok；<code>v0.4</code> Direct Full ~656 tok）。</small></td></tr>
       <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code> · <code>max_tokens=4096</code>）</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~68 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
-      <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite，逐条抽取并去重写入原子事实</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>）</td><td><strong>原子事实提取对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源版 <code>Memory.search()</code> 默认即 <code>top_k=20, threshold=0.1</code>（实测 ~1.9k tok）。</small></td></tr>
+      <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite + spaCy Entity Store + fastembed BM25，单次 ADD-only 抽取原子事实与实体链接</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>，Semantic + BM25 + Entity Matching 三路融合）</td><td><strong>三路混合事实记忆对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源 v2.2.1（算法 v3 已移除外部 Graph Store，改用 <code>entity_store</code> 链接+混合召回；<code>v0.6</code> 已补全 <code>spacy+fastembed</code>）。</small></td></tr>
       <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF · <code>limit=8</code>）</td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重，实测 ~2.5k tok）。</small></td></tr>
     </tbody>
   </table></div>
@@ -2275,6 +2277,46 @@ def _extract_hindsight_graph(stored_full: list[dict], sched_by_node: dict[str, d
     return {"nodes": top_nodes, "edges": edges}
 
 
+def _extract_mem0_graph(eg: dict | None, sched_by_node: dict[str, dict]) -> dict | None:
+    if not isinstance(eg, dict):
+        return None
+    raw_entities = eg.get("entities") or []
+    if not raw_entities:
+        return None
+    nodes_out = []
+    for ent in raw_entities:
+        ename = str(ent.get("name") or "").strip()
+        if not ename or len(ename) > 28:
+            continue
+        doc_ids = [str(d) for d in (ent.get("doc_ids") or []) if d]
+        r_cnt = 0
+        nr_cnt = 0
+        for did in doc_ids:
+            matched = _match_schedule_item(did, sched_by_node)
+            bkt = matched.get("bucket") if matched else "unknown"
+            if bkt == "rubrics":
+                r_cnt += 1
+            elif bkt == "no-rubrics":
+                nr_cnt += 1
+        nodes_out.append({
+            "name": ename,
+            "entity_type": str(ent.get("entity_type") or ""),
+            "count": int(ent.get("linked_memory_count") or len(doc_ids) or 1),
+            "doc_count": len(doc_ids),
+            "rubrics": r_cnt,
+            "no_rubrics": nr_cnt,
+        })
+        if len(nodes_out) >= 18:
+            break
+    top_names = {n["name"] for n in nodes_out}
+    edges_out = [
+        {"source": e["source"], "target": e["target"], "weight": int(e.get("weight") or 1)}
+        for e in (eg.get("co_edges") or [])
+        if e.get("source") in top_names and e.get("target") in top_names
+    ][:32]
+    return {"nodes": nodes_out, "edges": edges_out}
+
+
 def _build_whitebox_board_payload(board: dict) -> dict | None:
     rep = board["report"]
     meta = rep.get("meta", {})
@@ -2290,6 +2332,8 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
             continue
         aname = str(r.get("adapter") or "")
         leaked_ids = [str(x) for x in (wb.get("leaked_no_rubrics_ids") or [])]
+        mem0_eg = wb.get("entity_graph") if aname == "mem0" else None
+        mem0_doc_ents = (mem0_eg or {}).get("doc_entities") or {}
         files_out = []
         rubric_count = 0
         noise_count = 0
@@ -2329,7 +2373,7 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
             else:
                 cross_count += 1
 
-            files_out.append({
+            f_entry = {
                 "track": track,
                 "name": name,
                 "description": desc,
@@ -2339,12 +2383,18 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
                 "topic": topic,
                 "node_id": node_id,
                 "session_index": s_idx,
-            })
+            }
+            if aname == "mem0" and name in mem0_doc_ents:
+                f_entry["entities"] = mem0_doc_ents[name]
+            files_out.append(f_entry)
 
+        ad_kind = _WHITEBOX_ADAPTER_META.get(aname, (aname, ""))[1]
+        if aname == "mem0" and mem0_eg:
+            ad_kind = "Entity Link + 原子事实"
         ad_entry = {
             "adapter": aname,
             "title": _WHITEBOX_ADAPTER_META.get(aname, (aname, ""))[0],
-            "kind_label": _WHITEBOX_ADAPTER_META.get(aname, (aname, ""))[1],
+            "kind_label": ad_kind,
             "eval_llm": r.get("eval_llm") or f"{meta.get('answer_provider', '')}/{meta.get('answer_model', '')}",
             "n_noise_write": float(wb.get("n_noise_write") or 0.0),
             "leaked_no_rubrics_ids": leaked_ids,
@@ -2358,6 +2408,14 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
         }
         if aname == "hindsight":
             ad_entry["graph"] = _extract_hindsight_graph(stored_full, sched_by_node)
+        elif aname == "mem0" and mem0_eg:
+            m_graph = _extract_mem0_graph(mem0_eg, sched_by_node)
+            if m_graph:
+                ad_entry["graph"] = m_graph
+            ad_entry["entity_stats"] = {
+                "total_entities": int(mem0_eg.get("total_entities") or 0),
+                "total_memory_links": int(mem0_eg.get("total_memory_links") or 0),
+            }
         adapters_out.append(ad_entry)
 
     if not adapters_out:
@@ -2612,25 +2670,85 @@ _WHITEBOX_JS = """<script>
       graphHtml + subTabs + bodyHtml;
   }
 
+  function renderMem0Svg(graph, entityStats, selectedEnt) {
+    if (!graph || !graph.nodes || !graph.nodes.length) return '';
+    var nodes = graph.nodes;
+    var edges = graph.edges || [];
+    var W = 760, H = 290, cx = W / 2, cy = H / 2;
+    var pos = {};
+    nodes.forEach(function (n, idx) {
+      var ang = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+      var rx = (idx % 2 === 0) ? 285 : 195;
+      var ry = (idx % 2 === 0) ? 112 : 76;
+      pos[n.name] = { x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry };
+    });
+    var edgeSvg = edges.map(function (e) {
+      var p1 = pos[e.source], p2 = pos[e.target];
+      if (!p1 || !p2) return '';
+      var hi = selectedEnt && (e.source === selectedEnt || e.target === selectedEnt);
+      return '<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="' + (hi ? 'var(--accent)' : 'var(--line)') + '" stroke-width="' + (hi ? 2.2 : 1) + '" opacity="' + (selectedEnt && !hi ? '0.22' : '0.8') + '"/>';
+    }).join('');
+    var nodeSvg = nodes.map(function (n) {
+      var p = pos[n.name];
+      var r = Math.min(22, Math.max(10, 8 + Math.sqrt(n.count) * 2.5));
+      var isSel = selectedEnt === n.name;
+      var stroke = n.no_rubrics > n.rubrics ? 'var(--bad-ink)' : (n.rubrics > 0 ? '#1f9d78' : 'var(--brand)');
+      var fill = isSel ? 'var(--brand)' : 'var(--paper)';
+      return '<g class="wb-entity-node" data-mem0-ent="' + esc(n.name) + '">' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 3 : 2) + '"/>' +
+        '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + r + 13).toFixed(1) + '" text-anchor="middle" font-size="11" fill="var(--ink)" font-weight="' + (isSel ? '700' : '500') + '">' + esc(n.name) + ' (' + n.count + ')</text>' +
+        '<title>' + esc(n.name) + ' [' + esc(n.entity_type || 'ENTITY') + ']: 关联 ' + n.count + ' 条记忆（rubrics ' + n.rubrics + ' / no-rubrics ' + n.no_rubrics + ' 场）</title>' +
+        '</g>';
+    }).join('');
+    var statText = entityStats ? ('（共 ' + entityStats.total_entities + ' 实体 / ' + entityStats.total_memory_links + ' 条 <code>linked_memory_ids</code> · 展示 Top ' + nodes.length + ' · 点击节点筛选下方事实）') : '';
+    return '<div class="wb-graph-wrap">' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.82rem;">' +
+      '<span><strong>Mem0 Entity Store 实体关联网络</strong>' + statText + '</span>' +
+      (selectedEnt ? '<button type="button" class="filter-btn" data-mem0-ent-clear>清除实体筛选：' + esc(selectedEnt) + ' ×</button>' : '') +
+      '</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mem0 Entity Store 实体共现与关联图">' + edgeSvg + nodeSvg + '</svg>' +
+      '</div>';
+  }
+
   function renderMem0View(ad, state) {
     var q = state.query.toLowerCase();
     var filtered = ad.files.filter(function (f) {
       if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
-      if (q && (f.name + ' ' + f.content).toLowerCase().indexOf(q) === -1) return false;
+      if (state.mem0Entity) {
+        var ents = f.entities || [];
+        var hitEnt = ents.some(function (e) { return e.name === state.mem0Entity; });
+        if (!hitEnt) return false;
+      }
+      if (q) {
+        var entStr = (f.entities || []).map(function (e) { return e.name; }).join(' ');
+        if ((f.name + ' ' + f.content + ' ' + entStr).toLowerCase().indexOf(q) === -1) return false;
+      }
       return true;
     });
+    var graphHtml = renderMem0Svg(ad.graph, ad.entity_stats, state.mem0Entity);
     var cards = filtered.map(function (f) {
       var cls = 'wb-unit-card' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
+      var entChips = (f.entities || []).slice(0, 8).map(function (e) {
+        var isAct = state.mem0Entity === e.name;
+        var prefix = e.entity_type ? (e.entity_type + ': ') : '';
+        var disp = e.name.length > 24 ? (e.name.slice(0, 22) + '…') : e.name;
+        return '<button type="button" class="wb-chip wb-chip-btn' + (isAct ? ' is-active' : '') + '" data-mem0-ent="' + esc(e.name) + '" title="' + esc(prefix + e.name) + '">' + esc(prefix + disp) + '</button>';
+      }).join('');
       var bullets = f.content.split(/\\r?\\n/).filter(Boolean).map(function (ln) {
         return '<li>' + esc(ln.replace(/^-\\s*/, '')) + '</li>';
       }).join('');
       return '<article class="' + cls + '">' +
         '<div class="wb-unit-head"><code>' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
         '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.topic || '-') + ' · ' + esc(f.description) + '</div>' +
+        (entChips ? '<div style="margin-top:4px;">' + entChips + '</div>' : '') +
         '<ul class="wb-unit-list">' + bullets + '</ul>' +
         '</article>';
     }).join('');
-    return '<p class="wb-pane-note"><code>Mem0</code> 开源嵌入式本地版（Qdrant + SQLite，未启用图数据库）按会话逐条抽取原子事实（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 组</strong>），几乎不对浅聊一问一答做 <code>no-op</code> 拦截。</p>' +
+    var headNote = ad.entity_stats
+      ? '<code>Mem0</code> 开源嵌入式本地版（Qdrant + SQLite + spaCy Entity Store + fastembed BM25）已启用三路混合检索与实体链接（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 组</strong> · <code>' + ad.entity_stats.total_entities + '</code> 实体 / <code>' + ad.entity_stats.total_memory_links + '</code> 关联边；注意开源 v2/v3 仅含 <code>Entity↔Memory</code> 匹配而非 Neo4j 多跳关系图，且 <code>en_core_web_sm</code> 对英文实体抽取更充分）。'
+      : '<code>Mem0</code> 开源嵌入式本地版历史归档（Qdrant + SQLite，未启用 <code>spaCy</code> 实体索引与 <code>fastembed</code> BM25，仅按会话抽取原子事实；当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 组</strong>）。';
+    return '<p class="wb-pane-note">' + headNote + '</p>' +
+      graphHtml +
       '<div class="wb-cards-grid">' + (cards || '<p class="wb-pane-note">无匹配事实分组</p>') + '</div>';
   }
 
@@ -2757,6 +2875,20 @@ _WHITEBOX_JS = """<script>
         renderBoard(mount, data, state);
       });
     }
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-mem0-ent]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var eName = btn.getAttribute('data-mem0-ent');
+        state.mem0Entity = (state.mem0Entity === eName) ? '' : eName;
+        renderBoard(mount, data, state);
+      });
+    });
+    var mClrBtn = mount.querySelector('[data-mem0-ent-clear]');
+    if (mClrBtn) {
+      mClrBtn.addEventListener('click', function () {
+        state.mem0Entity = '';
+        renderBoard(mount, data, state);
+      });
+    }
     var moreBtn = mount.querySelector('[data-obs-more]');
     if (moreBtn) {
       moreBtn.addEventListener('click', function () {
@@ -2769,7 +2901,7 @@ _WHITEBOX_JS = """<script>
   function ensureBoardLoaded(mount) {
     var bid = mount.getAttribute('data-wb-board');
     if (!bid || mount.getAttribute('data-wb-loaded') === 'true') return;
-    var state = { adapter: 'memu', bucket: 'all', query: '', memuFile: '', hsTrack: 'world', hsEntity: '', obsLimit: 50 };
+    var state = { adapter: 'memu', bucket: 'all', query: '', memuFile: '', hsTrack: 'world', hsEntity: '', mem0Entity: '', obsLimit: 50 };
     if (window.__WB_DATA[bid]) {
       mount.setAttribute('data-wb-loaded', 'true');
       renderBoard(mount, window.__WB_DATA[bid], state);
