@@ -2214,40 +2214,623 @@ def render_qa_compare_html(boards: list[dict]) -> str:
 """
 
 
-def render_whitebox_html(boards: list[dict]) -> str:
+_WHITEBOX_ADAPTER_META = {
+    "memu": ("memU", "分域 Markdown 文件树"),
+    "hindsight": ("Hindsight", "实体关联图 + 三层单元"),
+    "mem0": ("Mem0", "会话时间线 × 原子事实流"),
+    "lcm-x": ("LCM-X", "无损原文 + 摘要 DAG"),
+}
+
+_GENERIC_ENTITY_SKIP = {"用户", "助手", "user", "assistant", "agent", "ai"}
+
+
+def _match_schedule_item(name: str, sched_by_node: dict[str, dict]) -> dict | None:
+    if name in sched_by_node:
+        return sched_by_node[name]
+    m = re.match(r"^\d+_(.+)$", name)
+    if m and m.group(1) in sched_by_node:
+        return sched_by_node[m.group(1)]
+    return None
+
+
+def _extract_hindsight_graph(stored_full: list[dict], sched_by_node: dict[str, dict]) -> dict:
+    entity_stats: dict[str, dict] = {}
+    pair_weights: dict[tuple[str, str], int] = {}
+    for sf in stored_full:
+        track = str(sf.get("track") or "")
+        if track not in ("world", "experience"):
+            continue
+        matched = _match_schedule_item(str(sf.get("name") or ""), sched_by_node)
+        bucket = matched.get("bucket") if matched else "unknown"
+        for line in str(sf.get("content") or "").splitlines():
+            if "Involving:" not in line:
+                continue
+            inv_part = line.split("Involving:", 1)[1].split(" | ", 1)[0]
+            ents = []
+            for raw_e in re.split(r"[、,，]+", inv_part):
+                ent = raw_e.strip()
+                if not ent or ent.lower() in _GENERIC_ENTITY_SKIP or len(ent) > 36:
+                    continue
+                if ent not in ents:
+                    ents.append(ent)
+            for ent in ents:
+                st = entity_stats.setdefault(ent, {"name": ent, "count": 0, "rubrics": 0, "no_rubrics": 0})
+                st["count"] += 1
+                if bucket == "rubrics":
+                    st["rubrics"] += 1
+                elif bucket == "no-rubrics":
+                    st["no_rubrics"] += 1
+            for i in range(len(ents)):
+                for j in range(i + 1, len(ents)):
+                    a, b = sorted((ents[i], ents[j]))
+                    pair_weights[(a, b)] = pair_weights.get((a, b), 0) + 1
+
+    top_nodes = sorted(entity_stats.values(), key=lambda x: (-x["count"], x["name"]))[:16]
+    top_names = {n["name"] for n in top_nodes}
+    edges = [
+        {"source": a, "target": b, "weight": w}
+        for (a, b), w in sorted(pair_weights.items(), key=lambda kv: (-kv[1], kv[0]))
+        if a in top_names and b in top_names
+    ][:28]
+    return {"nodes": top_nodes, "edges": edges}
+
+
+def _build_whitebox_board_payload(board: dict) -> dict | None:
+    rep = board["report"]
+    meta = rep.get("meta", {})
+    mix = rep.get("mix_plan", {})
+    sched = mix.get("schedule") or []
+    sched_by_node = {str(item.get("node_id") or ""): item for item in sched if item.get("node_id")}
+
+    adapters_out = []
+    for r in rep.get("results", []):
+        wb = r.get("whitebox_audit") or {}
+        stored_full = wb.get("stored_files_full") or []
+        if not stored_full:
+            continue
+        aname = str(r.get("adapter") or "")
+        leaked_ids = [str(x) for x in (wb.get("leaked_no_rubrics_ids") or [])]
+        files_out = []
+        rubric_count = 0
+        noise_count = 0
+        cross_count = 0
+        total_chars = 0
+
+        for sf in stored_full:
+            name = str(sf.get("name") or "")
+            track = str(sf.get("track") or "")
+            desc = str(sf.get("description") or "")
+            content = str(sf.get("content") or "")
+            ch_len = len(content)
+            total_chars += ch_len
+            matched = _match_schedule_item(name, sched_by_node)
+            if matched is not None:
+                bucket = str(matched.get("bucket") or "unknown")
+                topic = str(matched.get("topic") or "")
+                node_id = str(matched.get("node_id") or name)
+                s_idx = matched.get("session_index")
+            else:
+                bucket = "cross"
+                topic = ""
+                node_id = ""
+                s_idx = None
+                if aname == "memu":
+                    # Only flag files specifically originating from leaked no-rubrics (or ops- files when leaked_ids exist)
+                    low_blob = f"{name} {desc}".lower()
+                    if any(lid.lower() in low_blob for lid in leaked_ids) or (leaked_ids and name.startswith("ops-")):
+                        bucket = "no-rubrics"
+                    else:
+                        bucket = "rubrics"
+
+            if bucket == "rubrics":
+                rubric_count += 1
+            elif bucket == "no-rubrics":
+                noise_count += 1
+            else:
+                cross_count += 1
+
+            files_out.append({
+                "track": track,
+                "name": name,
+                "description": desc,
+                "content": content,
+                "chars": ch_len,
+                "bucket": bucket,
+                "topic": topic,
+                "node_id": node_id,
+                "session_index": s_idx,
+            })
+
+        ad_entry = {
+            "adapter": aname,
+            "title": _WHITEBOX_ADAPTER_META.get(aname, (aname, ""))[0],
+            "kind_label": _WHITEBOX_ADAPTER_META.get(aname, (aname, ""))[1],
+            "eval_llm": r.get("eval_llm") or f"{meta.get('answer_provider', '')}/{meta.get('answer_model', '')}",
+            "n_noise_write": float(wb.get("n_noise_write") or 0.0),
+            "leaked_no_rubrics_ids": leaked_ids,
+            "audit_summary": str(wb.get("audit_summary") or ""),
+            "total_files": len(files_out),
+            "total_chars": total_chars,
+            "rubric_units": rubric_count,
+            "noise_units": noise_count,
+            "cross_units": cross_count,
+            "files": files_out,
+        }
+        if aname == "hindsight":
+            ad_entry["graph"] = _extract_hindsight_graph(stored_full, sched_by_node)
+        adapters_out.append(ad_entry)
+
+    if not adapters_out:
+        return None
+    return {
+        "board_id": board["board_id"],
+        "version": board["version"],
+        "label": board["label"],
+        "adapters": adapters_out,
+    }
+
+
+_WHITEBOX_JS = """<script>
+(function () {
+  var mounts = Array.prototype.slice.call(document.querySelectorAll('.wb-explorer-mount[data-wb-board]'));
+  if (!mounts.length) return;
+  window.__WB_DATA = window.__WB_DATA || {};
+  var loading = {};
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderInline(s) {
+    var out = esc(s);
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');
+    return out;
+  }
+
+  function renderMd(md) {
+    var lines = String(md || '').split(/\\r?\\n/);
+    var html = [];
+    var inList = false;
+    lines.forEach(function (ln) {
+      var s = ln.trim();
+      if (!s) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        return;
+      }
+      if (/^#{1,3}\\s+/.test(s)) {
+        if (inList) { html.push('</ul>'); inList = false; }
+        var lvl = Math.min(3, s.match(/^#+/)[0].length);
+        html.push('<h' + lvl + '>' + renderInline(s.replace(/^#{1,3}\\s+/, '')) + '</h' + lvl + '>');
+      } else if (/^[-*]\\s+/.test(s)) {
+        if (!inList) { html.push('<ul>'); inList = true; }
+        html.push('<li>' + renderInline(s.replace(/^[-*]\\s+/, '')) + '</li>');
+      } else {
+        if (inList) { html.push('</ul>'); inList = false; }
+        html.push('<p>' + renderInline(s) + '</p>');
+      }
+    });
+    if (inList) html.push('</ul>');
+    return html.join('');
+  }
+
+  function bucketPill(b) {
+    if (b === 'rubrics') return '<span class="pill pill-good">rubrics 正题</span>';
+    if (b === 'no-rubrics') return '<span class="pill pill-bad">no-rubrics 误写入</span>';
+    return '<span class="pill">跨会话整合</span>';
+  }
+
+  function domainOf(name) {
+    var m = String(name || '').match(/^([a-z0-9]+)-/);
+    return m ? m[1] : 'memory';
+  }
+
+  function formatKB(chars) {
+    if (chars < 1024) return chars + ' c';
+    return (chars / 1024).toFixed(1) + ' KB';
+  }
+
+  function parseHindsightLine(ln) {
+    var raw = String(ln || '').replace(/^-\\s*/, '').trim();
+    var parts = raw.split(' | ');
+    var text = parts[0] || raw;
+    var when = '', where = '', involving = [], ctx = [];
+    for (var i = 1; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (p.indexOf('When:') === 0) when = p.slice(5).trim();
+      else if (p.indexOf('Where:') === 0) where = p.slice(6).trim();
+      else if (p.indexOf('Involving:') === 0) {
+        involving = p.slice(10).split(/[、,，]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      } else if (p) ctx.push(p);
+    }
+    return { text: text, when: when, where: where, involving: involving, ctx: ctx.join(' · ') };
+  }
+
+  function renderMemuView(ad, state, rerender) {
+    var q = state.query.toLowerCase();
+    var filtered = ad.files.filter(function (f) {
+      if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
+      if (q && (f.name + ' ' + f.description + ' ' + f.content).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    if (!filtered.length) return '<p class="wb-pane-note">当前筛选条件下没有匹配的 memU 记忆文件。</p>';
+    var activeFile = filtered.find(function (f) { return f.name === state.memuFile; }) || filtered[0];
+    state.memuFile = activeFile.name;
+
+    var groups = {};
+    filtered.forEach(function (f) {
+      var d = domainOf(f.name);
+      if (!groups[d]) groups[d] = [];
+      groups[d].push(f);
+    });
+    var treeHtml = Object.keys(groups).sort().map(function (dom) {
+      var btns = groups[dom].map(function (f) {
+        var isSel = f.name === activeFile.name;
+        var mark = f.bucket === 'no-rubrics' ? ' · ⚠' : '';
+        return '<button type="button" class="wb-tree-btn' + (isSel ? ' is-active' : '') + '" data-memu-file="' + esc(f.name) + '">' +
+          '<span class="wb-tree-name">' + esc(f.name) + '</span>' +
+          '<span class="wb-tree-meta">' + f.chars + 'c' + mark + '</span>' +
+          '</button>';
+      }).join('');
+      return '<div class="wb-domain-group"><p class="wb-domain-title">' + esc(dom) + ' (' + groups[dom].length + ')</p>' + btns + '</div>';
+    }).join('');
+
+    var pct = Math.min(100, Math.round((activeFile.chars / 1500) * 100));
+    var readerHtml =
+      '<div class="wb-reader">' +
+      '<div class="wb-reader-head">' +
+      '<h3 class="wb-reader-title"><code>' + esc(activeFile.track) + '/' + esc(activeFile.name) + '.md</code> ' + bucketPill(activeFile.bucket) + '</h3>' +
+      '<p style="margin:4px 0 0;font-size:.86rem;color:var(--muted);">' + esc(activeFile.description) + '</p>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:6px;font-size:.78rem;color:var(--muted);">' +
+      '<span>正文长度：<strong>' + activeFile.chars + '</strong> / 1,500 chars 拆分阈值</span>' +
+      '<div class="wb-budget-bar" style="flex:1;margin:0;"><div class="wb-budget-fill" style="width:' + pct + '%;"></div></div>' +
+      '</div></div>' +
+      '<div class="wb-md">' + renderMd(activeFile.content) + '</div>' +
+      '</div>';
+
+    return '<p class="wb-pane-note"><code>memU</code> 存储为按域聚类的独立 Markdown 文件（<strong>' + filtered.length + ' / ' + ad.files.length + ' 份</strong>），每份严格控制主题单一与 1500 字拆分边界。</p>' +
+      '<div class="wb-memu-shell"><div class="wb-file-tree">' + treeHtml + '</div>' + readerHtml + '</div>';
+  }
+
+  function renderHindsightSvg(graph, selectedEnt) {
+    if (!graph || !graph.nodes || !graph.nodes.length) return '';
+    var nodes = graph.nodes;
+    var edges = graph.edges || [];
+    var W = 760, H = 290, cx = W / 2, cy = H / 2;
+    var pos = {};
+    nodes.forEach(function (n, idx) {
+      var ang = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+      var rx = (idx % 2 === 0) ? 285 : 195;
+      var ry = (idx % 2 === 0) ? 112 : 76;
+      pos[n.name] = { x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry };
+    });
+    var edgeSvg = edges.map(function (e) {
+      var p1 = pos[e.source], p2 = pos[e.target];
+      if (!p1 || !p2) return '';
+      var hi = selectedEnt && (e.source === selectedEnt || e.target === selectedEnt);
+      return '<line x1="' + p1.x.toFixed(1) + '" y1="' + p1.y.toFixed(1) + '" x2="' + p2.x.toFixed(1) + '" y2="' + p2.y.toFixed(1) + '" stroke="' + (hi ? 'var(--accent)' : 'var(--line)') + '" stroke-width="' + (hi ? 2.2 : 1) + '" opacity="' + (selectedEnt && !hi ? '0.22' : '0.8') + '"/>';
+    }).join('');
+    var nodeSvg = nodes.map(function (n) {
+      var p = pos[n.name];
+      var r = Math.min(22, Math.max(10, 8 + Math.sqrt(n.count) * 2.5));
+      var isSel = selectedEnt === n.name;
+      var stroke = n.no_rubrics > n.rubrics ? 'var(--bad-ink)' : (n.rubrics > 0 ? '#1f9d78' : 'var(--brand)');
+      var fill = isSel ? 'var(--brand)' : 'var(--paper)';
+      var tColor = isSel ? '#fff' : 'var(--ink)';
+      return '<g class="wb-entity-node" data-hs-ent="' + esc(n.name) + '">' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 3 : 2) + '"/>' +
+        '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + r + 13).toFixed(1) + '" text-anchor="middle" font-size="11" fill="var(--ink)" font-weight="' + (isSel ? '700' : '500') + '">' + esc(n.name) + ' (' + n.count + ')</text>' +
+        '<title>' + esc(n.name) + ': 共 ' + n.count + ' 次提及（rubrics ' + n.rubrics + ' / no-rubrics ' + n.no_rubrics + '）</title>' +
+        '</g>';
+    }).join('');
+    return '<div class="wb-graph-wrap">' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.82rem;">' +
+      '<span><strong>高频实体关联网络</strong>（源自 <code>Involving</code> 共现 · 点击节点可过滤下方记忆单元 · 绿框偏正题 / 红框偏浅聊噪音）</span>' +
+      (selectedEnt ? '<button type="button" class="filter-btn" data-hs-ent-clear>清除实体筛选：' + esc(selectedEnt) + ' ×</button>' : '') +
+      '</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Hindsight 实体共现关系图">' + edgeSvg + nodeSvg + '</svg>' +
+      '</div>';
+  }
+
+  function renderHindsightView(ad, state) {
+    var q = state.query.toLowerCase();
+    var track = state.hsTrack || 'world';
+    var graphHtml = renderHindsightSvg(ad.graph, state.hsEntity);
+
+    var counts = { world: 0, experience: 0, observation: 0 };
+    ad.files.forEach(function (f) {
+      if (f.track === 'observation') counts.observation += f.content.split(/\\r?\\n/).filter(Boolean).length;
+      else if (counts[f.track] !== undefined) counts[f.track] += 1;
+    });
+
+    var subTabs =
+      '<div class="wb-subtabs">' +
+      '<button type="button" class="filter-btn" data-hs-track="world" aria-pressed="' + (track === 'world') + '">World 事实 (' + counts.world + ' 场)</button>' +
+      '<button type="button" class="filter-btn" data-hs-track="experience" aria-pressed="' + (track === 'experience') + '">Experience 经验 (' + counts.experience + ' 场)</button>' +
+      '<button type="button" class="filter-btn" data-hs-track="observation" aria-pressed="' + (track === 'observation') + '">Consolidated Observations (' + counts.observation + ' 条)</button>' +
+      '</div>';
+
+    var bodyHtml = '';
+    if (track === 'observation') {
+      var obsFile = ad.files.find(function (f) { return f.track === 'observation'; });
+      var lines = obsFile ? obsFile.content.split(/\\r?\\n/).filter(Boolean) : [];
+      var entLow = state.hsEntity ? state.hsEntity.toLowerCase() : '';
+      var matched = lines.filter(function (ln) {
+        var low = ln.toLowerCase();
+        if (entLow && low.indexOf(entLow) === -1) return false;
+        if (q && low.indexOf(q) === -1) return false;
+        return true;
+      });
+      var limit = state.obsLimit || 50;
+      var shown = matched.slice(0, limit);
+      var rowsHtml = shown.map(function (ln, idx) {
+        return '<div class="wb-obs-row"><span style="color:var(--muted);margin-right:6px;">#' + (idx + 1) + '</span>' + esc(ln.replace(/^-\\s*/, '')) + '</div>';
+      }).join('');
+      var moreBtn = matched.length > limit
+        ? '<p style="margin-top:10px;"><button type="button" class="ver-tab" data-obs-more>展开更多（已显示 ' + shown.length + ' / ' + matched.length + ' 条）</button></p>'
+        : '';
+      bodyHtml = '<p class="wb-pane-note">合并后的高密度观察池（共 <strong>' + matched.length + '</strong> 条匹配），默认分页展示避免页面卡顿。</p>' +
+        '<div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;">' + (rowsHtml || '<p class="wb-pane-note" style="padding:12px;">无匹配观察条目</p>') + '</div>' + moreBtn;
+    } else {
+      var filtered = ad.files.filter(function (f) {
+        if (f.track !== track) return false;
+        if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
+        if (state.hsEntity && f.content.indexOf(state.hsEntity) === -1) return false;
+        if (q && (f.name + ' ' + f.content).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      var cards = filtered.map(function (f) {
+        var parsedLines = f.content.split(/\\r?\\n/).filter(Boolean).map(parseHindsightLine);
+        var entsSeen = {};
+        parsedLines.forEach(function (pl) { pl.involving.forEach(function (e) { entsSeen[e] = true; }); });
+        var entChips = Object.keys(entsSeen).slice(0, 8).map(function (e) {
+          var isAct = state.hsEntity === e;
+          return '<button type="button" class="wb-chip wb-chip-btn' + (isAct ? ' is-active' : '') + '" data-hs-ent="' + esc(e) + '">' + esc(e) + '</button>';
+        }).join('');
+        var bullets = parsedLines.map(function (pl) {
+          var extra = [pl.when, pl.where, pl.ctx].filter(Boolean).join(' · ');
+          return '<li>' + esc(pl.text) + (extra ? ' <small style="color:var(--muted);">(' + esc(extra) + ')</small>' : '') + '</li>';
+        }).join('');
+        var cls = 'wb-unit-card' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
+        return '<article class="' + cls + '">' +
+          '<div class="wb-unit-head"><code>' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
+          '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + ' · ' + f.chars + 'c</div>' +
+          (entChips ? '<div style="margin-top:4px;">' + entChips + '</div>' : '') +
+          '<ul class="wb-unit-list">' + bullets + '</ul>' +
+          '</article>';
+      }).join('');
+      bodyHtml = '<p class="wb-pane-note">当前 <code>' + esc(track) + '</code> 轨道命中 <strong>' + filtered.length + '</strong> 组。</p>' +
+        '<div class="wb-cards-grid">' + (cards || '<p class="wb-pane-note">无匹配条目</p>') + '</div>';
+    }
+
+    return '<p class="wb-pane-note"><code>Hindsight</code> 将每场对话拆成 <code>world</code> 客观事实与 <code>experience</code> 交互经验，再统一合并成 <code>observation</code> 观察池（共 <code>' + formatKB(ad.total_chars) + '</code>）。</p>' +
+      graphHtml + subTabs + bodyHtml;
+  }
+
+  function renderMem0View(ad, state) {
+    var q = state.query.toLowerCase();
+    var filtered = ad.files.filter(function (f) {
+      if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
+      if (q && (f.name + ' ' + f.content).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    var cards = filtered.map(function (f) {
+      var cls = 'wb-unit-card' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
+      var bullets = f.content.split(/\\r?\\n/).filter(Boolean).map(function (ln) {
+        return '<li>' + esc(ln.replace(/^-\\s*/, '')) + '</li>';
+      }).join('');
+      return '<article class="' + cls + '">' +
+        '<div class="wb-unit-head"><code>' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
+        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.topic || '-') + ' · ' + esc(f.description) + '</div>' +
+        '<ul class="wb-unit-list">' + bullets + '</ul>' +
+        '</article>';
+    }).join('');
+    return '<p class="wb-pane-note"><code>Mem0</code> 开源嵌入式本地版（Qdrant + SQLite，未启用图数据库）按会话逐条抽取原子事实（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 组</strong>），几乎不对浅聊一问一答做 <code>no-op</code> 拦截。</p>' +
+      '<div class="wb-cards-grid">' + (cards || '<p class="wb-pane-note">无匹配事实分组</p>') + '</div>';
+  }
+
+  function renderLcmView(ad, state) {
+    var q = state.query.toLowerCase();
+    var filtered = ad.files.filter(function (f) {
+      if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
+      if (q && (f.name + ' ' + f.description + ' ' + f.content).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    var cards = filtered.map(function (f) {
+      var cls = 'wb-dag-node' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
+      return '<article class="' + cls + '">' +
+        '<div class="wb-unit-head"><code>[' + esc(f.track) + '] ' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
+        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + ' · 摘要 ' + f.chars + 'c</div>' +
+        '<div class="wb-dag-body">' + esc(f.content) + '</div>' +
+        '</article>';
+    }).join('');
+    return '<p class="wb-pane-note"><code>LCM-X</code> 无损引擎将全部原始消息保留在 SQLite <code>messages</code>，同时按会话生成 <code>SummaryDAG</code> 摘要节点并建立三路 RRF 索引（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 个节点</strong>）。</p>' +
+      '<div class="wb-dag-grid">' + (cards || '<p class="wb-pane-note">无匹配 DAG 节点</p>') + '</div>';
+  }
+
+  function renderBoard(mount, data, state) {
+    if (!data || !data.adapters || !data.adapters.length) {
+      mount.innerHTML = '<p class="context-note">当前榜单内暂无持久化白盒文件记录。</p>';
+      return;
+    }
+    var activeAd = data.adapters.find(function (a) { return a.adapter === state.adapter; }) || data.adapters[0];
+    state.adapter = activeAd.adapter;
+
+    var xrayCards = data.adapters.map(function (ad) {
+      var tot = Math.max(1, ad.total_files);
+      var wGood = (ad.rubric_units * 100 / tot).toFixed(1);
+      var wCross = (ad.cross_units * 100 / tot).toFixed(1);
+      var wBad = (ad.noise_units * 100 / tot).toFixed(1);
+      var isAct = ad.adapter === activeAd.adapter;
+      return '<button type="button" class="wb-stat-card' + (isAct ? ' is-active' : '') + '" data-wb-ad="' + esc(ad.adapter) + '">' +
+        '<div class="wb-stat-top"><span class="wb-stat-name"><code>' + esc(ad.adapter) + '</code></span><span class="pill ' + (ad.n_noise_write <= 10 ? 'pill-good' : 'pill-bad') + '">N1 ' + ad.n_noise_write.toFixed(1) + '</span></div>' +
+        '<div class="wb-stat-num">' + ad.total_files + ' 组/份 · ' + formatKB(ad.total_chars) + ' · ' + esc(ad.kind_label) + '</div>' +
+        '<div class="wb-stack-bar" title="正题 ' + ad.rubric_units + ' / 跨场 ' + ad.cross_units + ' / 误写入 ' + ad.noise_units + '">' +
+        '<div class="wb-stack-good" style="width:' + wGood + '%"></div>' +
+        '<div class="wb-stack-mixed" style="width:' + wCross + '%"></div>' +
+        '<div class="wb-stack-bad" style="width:' + wBad + '%"></div>' +
+        '</div></button>';
+    }).join('');
+
+    var xrayHtml =
+      '<div class="wb-xray">' +
+      '<div class="wb-xray-head"><h2>四框架记忆产物 X 光对比（规模与信噪构成 · 点卡片切换视图）</h2><span style="font-size:.8rem;color:var(--muted);">点击下方各框架查看专属结构</span></div>' +
+      '<div class="wb-xray-grid">' + xrayCards + '</div>' +
+      '<div class="wb-stack-legend">' +
+      '<span><i class="chart-dot" style="background:#1f9d78"></i>正题信号（<code>rubrics/</code>）</span>' +
+      '<span><i class="chart-dot" style="background:var(--brand)"></i>跨会话综合池</span>' +
+      '<span><i class="chart-dot" style="background:var(--bad-ink)"></i>浅聊误写入（<code>no-rubrics/</code> 噪音）</span>' +
+      '</div></div>';
+
+    var toolbarHtml =
+      '<div class="wb-toolbar">' +
+      '<input type="search" class="wb-search" placeholder="搜索文件名、实体、摘要或正文关键词…" value="' + esc(state.query) + '" data-wb-search>' +
+      '<div class="filter-group">' +
+      '<button type="button" class="filter-btn" data-wb-bucket="all" aria-pressed="' + (state.bucket === 'all') + '">全部产物</button>' +
+      '<button type="button" class="filter-btn" data-wb-bucket="rubrics" aria-pressed="' + (state.bucket === 'rubrics') + '">仅正题 rubrics</button>' +
+      '<button type="button" class="filter-btn" data-wb-bucket="no-rubrics" aria-pressed="' + (state.bucket === 'no-rubrics') + '">仅误写入 no-rubrics</button>' +
+      '</div></div>';
+
+    var auditHtml = '<p class="context-note" style="margin:6px 0 12px;"><strong><code>' + esc(activeAd.adapter) + '</code> 白盒审计（模型 <code>' + esc(activeAd.eval_llm) + '</code>）：</strong>' + esc(activeAd.audit_summary) + '</p>';
+
+    var bodyHtml = '';
+    if (activeAd.adapter === 'memu') bodyHtml = renderMemuView(activeAd, state);
+    else if (activeAd.adapter === 'hindsight') bodyHtml = renderHindsightView(activeAd, state);
+    else if (activeAd.adapter === 'mem0') bodyHtml = renderMem0View(activeAd, state);
+    else bodyHtml = renderLcmView(activeAd, state);
+
+    mount.innerHTML = xrayHtml + toolbarHtml + auditHtml + bodyHtml;
+
+    var searchEl = mount.querySelector('[data-wb-search]');
+    if (searchEl) {
+      searchEl.addEventListener('input', function () {
+        state.query = searchEl.value || '';
+        var pos = searchEl.selectionStart || state.query.length;
+        renderBoard(mount, data, state);
+        var nextInput = mount.querySelector('[data-wb-search]');
+        if (nextInput) { nextInput.focus(); try { nextInput.setSelectionRange(pos, pos); } catch (e) {} }
+      });
+    }
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-wb-ad]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.adapter = btn.getAttribute('data-wb-ad');
+        state.obsLimit = 50;
+        renderBoard(mount, data, state);
+      });
+    });
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-wb-bucket]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.bucket = btn.getAttribute('data-wb-bucket');
+        renderBoard(mount, data, state);
+      });
+    });
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-memu-file]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.memuFile = btn.getAttribute('data-memu-file');
+        renderBoard(mount, data, state);
+      });
+    });
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-hs-track]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.hsTrack = btn.getAttribute('data-hs-track');
+        state.obsLimit = 50;
+        renderBoard(mount, data, state);
+      });
+    });
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-hs-ent]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var eName = btn.getAttribute('data-hs-ent');
+        state.hsEntity = (state.hsEntity === eName) ? '' : eName;
+        state.obsLimit = 50;
+        renderBoard(mount, data, state);
+      });
+    });
+    var clrBtn = mount.querySelector('[data-hs-ent-clear]');
+    if (clrBtn) {
+      clrBtn.addEventListener('click', function () {
+        state.hsEntity = '';
+        renderBoard(mount, data, state);
+      });
+    }
+    var moreBtn = mount.querySelector('[data-obs-more]');
+    if (moreBtn) {
+      moreBtn.addEventListener('click', function () {
+        state.obsLimit = (state.obsLimit || 50) + 120;
+        renderBoard(mount, data, state);
+      });
+    }
+  }
+
+  function ensureBoardLoaded(mount) {
+    var bid = mount.getAttribute('data-wb-board');
+    if (!bid || mount.getAttribute('data-wb-loaded') === 'true') return;
+    var state = { adapter: 'memu', bucket: 'all', query: '', memuFile: '', hsTrack: 'world', hsEntity: '', obsLimit: 50 };
+    if (window.__WB_DATA[bid]) {
+      mount.setAttribute('data-wb-loaded', 'true');
+      renderBoard(mount, window.__WB_DATA[bid], state);
+      return;
+    }
+    if (loading[bid]) return;
+    loading[bid] = true;
+    mount.innerHTML = '<p class="context-note">正在按需加载该版本记忆产物快照…</p>';
+    var sc = document.createElement('script');
+    sc.src = 'data/whitebox/' + encodeURIComponent(bid) + '.js';
+    sc.async = true;
+    sc.onload = function () {
+      mount.setAttribute('data-wb-loaded', 'true');
+      renderBoard(mount, window.__WB_DATA[bid], state);
+    };
+    sc.onerror = function () {
+      mount.innerHTML = '<p class="context-note">未能加载记忆产物数据文件（<code>data/whitebox/' + esc(bid) + '.js</code>）。</p>';
+    };
+    document.body.appendChild(sc);
+  }
+
+  function checkVisibleMounts() {
+    mounts.forEach(function (m) {
+      var panel = m.closest('.board-panel');
+      if (!panel || !panel.hasAttribute('hidden')) ensureBoardLoaded(m);
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('[data-board-target]')) {
+      setTimeout(checkVisibleMounts, 0);
+    }
+  });
+  var sel = document.querySelector('[data-board-select]');
+  if (sel) sel.addEventListener('change', function () { setTimeout(checkVisibleMounts, 0); });
+  checkVisibleMounts();
+})();
+</script>"""
+
+
+def render_whitebox_bundle(boards: list[dict]) -> tuple[str, list[tuple[Path, str]]]:
     chrome = site_nav.chrome("whitebox.html", site_nav.BADGES["whitebox.html"])
     wb_panels = []
+    shard_targets: list[tuple[Path, str]] = []
     for b_idx, board in enumerate(boards):
         bid = board["board_id"]
         ver = board["version"]
         rep = board["report"]
         meta = rep.get("meta", {})
         mix = rep.get("mix_plan", {})
-        results = rep.get("results", [])
         hidden_attr = "" if b_idx == 0 else " hidden"
 
-        wb_blocks = []
-        for r in results:
-            wb = r.get("whitebox_audit", {})
-            stored_full = wb.get("stored_files_full") or []
-            if not stored_full:
-                continue
-            leaked_ids = wb.get("leaked_no_rubrics_ids") or []
-            cards = []
-            for sf in stored_full:
-                cards.append(
-                    f'<div class="wb-item">'
-                    f'<strong><code>{esc(sf.get("track"))}/{esc(sf.get("name"))}</code></strong>'
-                    f'<p style="margin:4px 0;color:var(--muted);">{esc(sf.get("description") or "")}</p>'
-                    f'<details><summary>查看写入正文（{len(sf.get("content", ""))} 字符）</summary>'
-                    f'<pre>{esc(sf.get("content", ""))}</pre></details>'
-                    f'</div>'
-                )
-            wb_blocks.append(
-                f'<details style="margin:12px 0;"><summary><strong><code>{esc(r["adapter"])}</code></strong> 白盒持久化文件：共 {len(stored_full)} 份（误写入 {len(leaked_ids)} 条 <code>no-rubrics/</code>，白盒噪音 <code>N1={wb.get("n_noise_write", 0.0)}</code>）</summary>'
-                f'<p style="margin:8px 0;font-size:.9rem;color:var(--muted);"><strong>审计摘要：</strong>{esc(wb.get("audit_summary", ""))}</p>'
-                f'<div class="wb-list">{"".join(cards)}</div></details>'
-            )
+        payload = _build_whitebox_board_payload(board)
+        if payload is not None:
+            payload_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+            shard_js = f'(window.__WB_DATA=window.__WB_DATA||{{}})[{json.dumps(bid)}]={payload_json};\n'
+            shard_targets.append((DOCS / "data" / "whitebox" / f"{bid}.js", shard_js))
+            explorer_html = f'<div class="wb-explorer-mount" data-wb-board="{esc(bid)}"></div>'
+        else:
+            explorer_html = '<p class="context-note">当前榜单内暂无持久化白盒文件记录。</p>'
+
         sched_rows = "".join(
             f"<tr><td>{item['session_index']}</td><td><code>e{item.get('epoch', 0)}</code></td>"
             f"<td><code>{esc(item['simulated_timestamp'])}</code></td>"
@@ -2264,24 +2847,24 @@ def render_whitebox_html(boards: list[dict]) -> str:
         wb_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
             f'<p class="context-note"><strong>复现命令：</strong><code>{esc(repro_cmd)}</code>{wb_inline}</p>'
-            f'{"".join(wb_blocks) if wb_blocks else "<p class=\"context-note\">当前榜单内暂无持久化白盒文件记录。</p>"}'
-            f'<details style="margin-top:12px;"><summary>展开公开 Mix 完整调度表（{len(mix.get("schedule", []))} 条时间线）</summary>'
+            f'{explorer_html}'
+            f'<details style="margin-top:14px;"><summary>展开公开 Mix 完整调度表（{len(mix.get("schedule", []))} 条时间线）</summary>'
             f'{wb_detail}'
             f'<div class="table-wrap"><table><thead><tr><th>#</th><th>Epoch</th><th>模拟时间戳</th><th>Topic</th><th>分池</th><th>Node ID</th><th>计入 P</th></tr></thead>'
             f'<tbody>{sched_rows}</tbody></table></div></details>'
             f'</div>'
         )
 
-    return f"""<!doctype html>
+    html_doc = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 白盒写入审计、各框架实际落盘记忆原文、公开 Mix 调度时间表与复现命令。">
-  <title>Companion Memory · 白盒记忆与 Mix 调度</title>
+  <meta name="description" content="Companion Memory · 全框架记忆产物可视化浏览器、白盒写入审计、公开 Mix 调度时间表与复现命令。">
+  <title>Companion Memory · 白盒记忆产物可视化与 Mix 调度</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -2289,9 +2872,9 @@ def render_whitebox_html(boards: list[dict]) -> str:
 <main id="main">
 
 <section class="page-hero" id="whitebox">
-  <p class="eyebrow">WHITE-BOX &amp; REPRODUCIBILITY · 白盒审计与调度</p>
-  <h1>白盒记忆文件、Mix 调度表与复现命令</h1>
-  <p class="lead">本页单独收纳各记忆框架真实写入数据库的持久文件原文（用于核对 <code>N1</code> 浅聊误写入审计）、完整 Epoch 确定性时间戳调度表与一键复现命令。</p>
+  <p class="eyebrow">WHITE-BOX ARTIFACTS &amp; REPRODUCIBILITY · 全框架记忆产物可视化</p>
+  <h1>全框架记忆产物解剖台与 Mix 调度</h1>
+  <p class="lead">按各框架原生数据结构分别可视化（<code>memU</code> 分域文件树、<code>Hindsight</code> 实体共现图+三层记忆单元、<code>Mem0</code> 会话事实瀑布流、<code>LCM-X</code> 无损摘要 DAG），支持跨框架规模/信噪 X 光对比与懒加载检索。</p>
   {_render_board_tabs(boards)}
   {"".join(wb_panels)}
 </section>
@@ -2301,12 +2884,18 @@ def render_whitebox_html(boards: list[dict]) -> str:
   <a href="leaderboard.html">返回跑分总榜 →</a>
 </div>
 
-<footer>Companion Memory · 白盒记忆与调度表（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · 白盒记忆产物与调度表（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 {_BOARD_SWITCH_JS}
+{_WHITEBOX_JS}
 </body>
 </html>
 """
+    return html_doc, shard_targets
+
+
+def render_whitebox_html(boards: list[dict]) -> str:
+    return render_whitebox_bundle(boards)[0]
 
 
 def _interleave_proportional(groups: dict[str, list[tuple[str, str]]]) -> list[tuple[str, str]]:
@@ -2562,6 +3151,7 @@ def main() -> None:
 
     if args.render:
         boards = discover_result_boards()
+        wb_html, wb_shards = render_whitebox_bundle(boards)
         targets = [
             (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
@@ -2569,7 +3159,8 @@ def main() -> None:
             (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
             (DOCS / "protocol.html", render_protocol_html(tree)),
             (DOCS / "qa-compare.html", render_qa_compare_html(boards)),
-            (DOCS / "whitebox.html", render_whitebox_html(boards)),
+            (DOCS / "whitebox.html", wb_html),
+            *wb_shards,
         ]
         for out_path, rendered in targets:
             rel_out = out_path.relative_to(ROOT).as_posix()
@@ -2579,6 +3170,7 @@ def main() -> None:
                     fail(f"{rel_out} is out of date; run python scripts/check_bench.py --render")
                 print(f"PASS: {rel_out} is up to date")
             else:
+                out_path.parent.mkdir(parents=True, exist_ok=True)
                 out_path.write_text(rendered, encoding="utf-8", newline="\n")
                 print(f"RENDERED: {rel_out}")
 
