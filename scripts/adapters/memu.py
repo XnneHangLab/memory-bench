@@ -828,10 +828,17 @@ class DirectTwoStepExecutor(DirectLLMExecutor):
                 "  * MUST BE `no-op` for plain 1–2 turn objective encyclopedia/plot/syntax lookups where the user ONLY asks a factual question "
                 "and reveals no personal stance, pushback, mistake/correction, or project constraint — EVEN IF the topic involves literature, "
                 "music, or a famous creator already in memory (e.g., asking publication dates, award citations, synopses, prototypes, or background trivia -> `no-op`).\n"
-                f"  * ANTI-SNOWBALLING & GRANULARITY: keep each file focused on ONE cohesive topic/work/bug-family (~300–{self.soft_file_chars} chars). "
-                "NEVER create catch-all umbrella names like `user-literary-discussion-tastes`, `user-coding-preferences`, or `misc-notes`. "
-                f"NEVER patch unrelated works, creators, or subsystems into the same file, and if an existing file is already >= {self.soft_file_chars} chars "
-                f"(or patching would push it past ~{self.hard_split_chars} chars), leave it untouched and create a dedicated new kebab-case file instead."
+                "  * DOMAIN-TOPIC NAMING CONVENTION: keep `name` as lowercase ASCII kebab-case prefixed by `<domain>-<topic>-<anchor>` "
+                "(e.g., `lit-<author-or-work>-<focus>`, `music-<topic>`, `blog-<site>-<topic>`, `proj-<project>-<area>`, `profile-<area>`, `ops-<tool>-<issue>`) "
+                "so related files cluster together alphabetically and Stage 1 can easily spot sibling entries in the same domain/topic. "
+                "NEVER create catch-all umbrella names like `lit-misc`, `user-literary-discussion-tastes`, `user-coding-preferences`, or `misc-notes`.\n"
+                f"  * ANTI-SNOWBALLING & FIDELITY SPLIT: keep each file focused on ONE cohesive topic/work/sub-problem (~300–{self.soft_file_chars} chars). "
+                "NEVER summarize away concrete scenes, specific counter-corrections, quantitative evidence/paths, or explicit causal/trigger links "
+                "(what triggers what vs nearby habits) just to save length. If adding new content to an existing file would mix distinct works or push it "
+                f"past ~{self.hard_split_chars} chars, keep the existing file untouched and create a dedicated sibling file sharing the same "
+                "`<domain>-<topic>` prefix (e.g. `<domain>-<topic>-<subfocus>`) instead of bloating or lossy compression.\n"
+                "  * LANGUAGE PARITY: write both `description` and `content` in the primary natural language of the conversation "
+                "(keep `name` ASCII kebab-case, and for Chinese conversations write Chinese descriptions/content rather than translating titles or concepts into English)."
             )
             if self.memory_contract and self.memory_contract.strip():
                 lines.append(
