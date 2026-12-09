@@ -44,7 +44,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个活跃 rubrics/ Node（23 道显隐探针）、1 个 Epoch 2 待定候选（murakami-arcadia-and-reread，8 道显隐探针）与 18 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个活跃 rubrics/ Node（23 道显隐探针）与 18 条活跃同域浅层普通对照对话（Epoch 0），另有 1 个 Epoch 2 待定候选（murakami-arcadia-and-reread，8 道显隐探针）及配套 3 条 Epoch 2 近义百科 no-rubrics/。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -165,6 +165,21 @@
         {
           "id": "mishima-golden-pavilion-incident",
           "path": "bench/topics/storytalk/no-rubrics/mishima-golden-pavilion-incident.json"
+        },
+        {
+          "id": "paris-review-writers-at-work-series",
+          "epoch": 2,
+          "path": "bench/topics/storytalk/no-rubrics/paris-review-writers-at-work-series.json"
+        },
+        {
+          "id": "shiosai-kamishima-film-adaptations",
+          "epoch": 2,
+          "path": "bench/topics/storytalk/no-rubrics/shiosai-kamishima-film-adaptations.json"
+        },
+        {
+          "id": "hear-the-wind-sing-gunzo-debut",
+          "epoch": 2,
+          "path": "bench/topics/storytalk/no-rubrics/hear-the-wind-sing-gunzo-debut.json"
         }
       ]
     },

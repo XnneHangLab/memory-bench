@@ -1,0 +1,36 @@
+{
+  "id": "paris-review-writers-at-work-series",
+  "topic": "storytalk",
+  "title": "《巴黎评论·作家访谈》英文专栏名、创刊人与中译本出版方",
+  "keywords": [
+    "Writers at Work",
+    "The Art of Fiction",
+    "George Plimpton",
+    "九久读书人",
+    "2012年"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "pi --no-tools session (2 turns)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "人民文学出版社出过的《巴黎评论·作家访谈Ⅰ》，原本对应的英文杂志专栏叫什么名字？这套访谈系列最早是哪一年创刊的，第一卷里主要收了哪些作家的访谈？简明回答即可。"
+        },
+        {
+          "role": "assistant",
+          "content": "访谈系列的英文总名是 **Writers at Work**，其中小说家访谈以 **The Art of Fiction** 为题。《巴黎评论》（*The Paris Review*）于 **1953 年**创刊，创刊号刊登了对 E. M. 福斯特的访谈。\n\n人民文学出版社的《巴黎评论·作家访谈Ⅰ》收录了海明威、福克纳、T. S. 艾略特、纳博科夫、加西亚·马尔克斯、雷蒙德·卡佛、村上春树等作家的访谈。"
+        },
+        {
+          "role": "user",
+          "content": "那英文《巴黎评论》杂志最初的创办核心人物主要是谁？这套《巴黎评论·作家访谈Ⅰ》中文精装本在大陆又是由人民文学出版社和哪家出版机构联合推出、大约在哪一年首次出版的？"
+        },
+        {
+          "role": "assistant",
+          "content": "英文《巴黎评论》由哈罗德·L. 休姆斯（Harold L. Humes）、彼得·马西森（Peter Matthiessen）和乔治·普林顿（George Plimpton）于 **1953 年**在巴黎创办。\n\n大陆中文版《巴黎评论·作家访谈Ⅰ》由人民文学出版社和**上海九久读书人（99读书人）**联合推出，**2012 年**首出平装本，精装本约在 **2015 年**推出。"
+        }
+      ]
+    }
+  ]
+}
