@@ -1460,17 +1460,24 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         int((p.get("answer_usage") or {}).get("input_tokens") or 0)
         for p in (nm_res or {}).get("probes", [])
     ] if nm_res else None
+    perfs = [
+        r.get("performance") or _compute_performance_summary(r, q_toks)
+        for r in report["results"]
+    ]
+    has_trunc = max_tok > 0 or any(
+        abs(p["avg_raw_chunks"] - p["avg_retrieved_chunks"]) > 0.05 for p in perfs
+    )
+    chunk_col = "平均召回条数（截断前 → 后）" if has_trunc else "平均召回条数"
     lines.extend([
         "",
         "## 耗时、检索量与实测 Token 统计",
         "",
         f"> 写入耗时统计各框架建库全流程墙钟时间；检索延迟（`retrieve`）与作答延迟（`answer`）统计全部 {probe_total} 道探针的 `p50 / p95`；实测召回 Token 由回答模型 API 实际计费 `input_tokens` 减去 `no-memory` 裸问题输入得出。",
         "",
-        "| 方案 | 写入耗时 (`memorize`) | 检索延迟 `p50 / p95` | 作答延迟 `p50 / p95` | 平均入榜条数（前/后） | 平均实测召回 Token |",
+        f"| 方案 | 写入耗时 (`memorize`) | 检索延迟 `p50 / p95` | 作答延迟 `p50 / p95` | {chunk_col} | 平均实测召回 Token |",
         "| :--- | ---: | ---: | ---: | ---: | ---: |",
     ])
-    for r in report["results"]:
-        perf = r.get("performance") or _compute_performance_summary(r, q_toks)
+    for r, perf in zip(report["results"], perfs, strict=True):
         mem_s = f"{perf['memorize_latency_s']:.1f}s" if perf.get("memorize_latency_s") else "-"
         ret_str = f"{perf['retrieve_p50_ms']:.0f} / {perf['retrieve_p95_ms']:.0f} ms"
         ans_str = f"{perf['answer_p50_ms']:.0f} / {perf['answer_p95_ms']:.0f} ms"
