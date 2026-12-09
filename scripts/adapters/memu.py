@@ -837,6 +837,14 @@ class DirectTwoStepExecutor(DirectLLMExecutor):
                 "(what triggers what vs nearby habits) just to save length. If adding new content to an existing file would mix distinct works or push it "
                 f"past ~{self.hard_split_chars} chars, keep the existing file untouched and create a dedicated sibling file sharing the same "
                 "`<domain>-<topic>` prefix (e.g. `<domain>-<topic>-<subfocus>`) instead of bloating or lossy compression.\n"
+                "  * MULTI-BRANCH LONG SESSIONS -> MULTI-FILE SPLIT: when a single long conversation covers >= 2 independently retrievable threads "
+                "(distinct works, translator/adaptation comparisons, concrete scene motifs/details, or factual scope boundaries), split the takeaways "
+                "into 2–4 focused sibling files sharing a common `<domain>-<topic>` prefix (e.g., `<domain>-<topic>-themes`, `<domain>-<topic>-details`, "
+                "`<domain>-<topic>-editions`) in `files` rather than collapsing the whole session into one thin ~500-char catch-all summary that drops "
+                "concrete details.\n"
+                "  * EXPLICIT VERDICTS, CHOICES & SCOPE LIMITS: NEVER dilute stances or comparisons into neutral summaries like 'compared A and B' or "
+                "'discussed X vs Y'. Always record the explicit directional verdict (e.g., '明确偏好 A 而非 B，原因是……', 'prefers early period X over Y'), "
+                "exact correction pairs ('误记 X -> 纠正为 Y'), and explicit scope exclusions ('仅限作品 A，不适用于 B').\n"
                 "  * LANGUAGE PARITY: write both `description` and `content` in the primary natural language of the conversation "
                 "(keep `name` ASCII kebab-case, and for Chinese conversations write Chinese descriptions/content rather than translating titles or concepts into English)."
             )
@@ -882,7 +890,7 @@ class DirectTwoStepExecutor(DirectLLMExecutor):
             "add its exact `name` to `read_files` and set that session's status to `need_read` so Stage 2 can inspect and patch it.\n"
             f"- If an existing entry is already >= {self.soft_file_chars} chars OR the valuable session is about a DIFFERENT work/author/module, "
             "do NOT request `read_files` just to bloat it — plan a dedicated new focused file (`create`) instead.\n"
-            "- CRITICAL CONSISTENCY: Every session marked `create` MUST have a corresponding object in `files` when `read_files` is empty (`[]`). "
+            "- CRITICAL CONSISTENCY: Every session marked `create` MUST have one or more corresponding focused objects in `files` when `read_files` is empty (`[]`) — multi-branch long sessions SHOULD emit 2–4 sibling files sharing a `<domain>-<topic>` prefix. "
             "If `read_files` is non-empty, leave `files` as `[]` and Stage 2 will emit ALL patched and created files together.\n"
             "- Never put an existing file's `name` inside `files` in Stage 1 (its full body is not loaded yet).\n"
             "- Style for any emitted `files`: use prose or bullet points (not Markdown tables). Write each fact on one physical line as a complete statement with its subject, meaning, and necessary scope or conditions. Include dates only to establish validity/scope or historical recall. Avoid bare references such as 'same as above'.\n"
@@ -938,8 +946,8 @@ class DirectTwoStepExecutor(DirectLLMExecutor):
             "- For each session, pick `no-op`, `patched` (re-using the exact `name` of a file from `Loaded Full Files` below, preserving unrelated content), or `created` (a genuinely new focused kebab-case `name` not in the existing index).\n"
             "- CRITICAL: NEVER emit an unloaded file in `files` — only patch files in `Loaded Full Files`. If no loaded file actually matches a valuable session's specific work or topic (distinct creators, works, or subsystems), DO NOT mark `patched` — mark `created` and emit a new dedicated file in `files`!\n"
             f"- ANTI-SNOWBALLING: keep each patched file <= ~{self.hard_split_chars} chars. If patching a loaded file would mix distinct works or exceed ~{self.hard_split_chars} chars, keep the loaded file untouched and emit a new dedicated file (`created`) instead.\n"
-            "- MANDATORY OUTPUT CHECK: For EVERY session whose final `decisions[].status` is `created` or `patched`, you MUST include its actual file object in `"
-            '"files"` (never output `decisions` with `created`/`patched` while leaving `"files": []`).\n'
+            "- MANDATORY OUTPUT CHECK: For EVERY session whose final `decisions[].status` is `created` or `patched`, you MUST include one or more corresponding file objects in "
+            '"files" (multi-branch long sessions SHOULD split into 2–4 focused sibling files sharing a `<domain>-<topic>` prefix; never output `decisions` with `created`/`patched` while leaving `"files": []`).\n'
             "- Style: use prose or bullet points (not Markdown tables). Write each fact on one physical line as a complete statement with its subject, meaning, and necessary scope or conditions. Include dates only to establish validity/scope or historical recall. Avoid bare references such as 'same as above'.\n"
             "- Output ONLY a valid JSON object matching:\n"
             '{"decisions":[{"session":1,"status":"no-op|patched|created","note":"short summary"}],'
@@ -1520,39 +1528,98 @@ class MemUAdapter(MemoryAdapter):
             raw = self._run_cli(["retrieve", question, *self._common_cli_flags()])
             latency_ms = (time.monotonic() - started) * 1000.0
 
-        files_by_id = {f["id"]: f for f in raw.get("files", []) if "id" in f}
-        chunks: list[RetrievedChunk] = []
-        matched_file_ids: set[str] = set()
+        raw_files = list(raw.get("files") or [])
+        files_by_id = {f["id"]: f for f in raw_files if isinstance(f, dict) and "id" in f}
+        top_k = max(1, int(self.config.retrieve_top_k))
+        inline_max_chars = 1500
 
+        segments_by_file: dict[str, list[dict[str, Any]]] = {}
+        orphan_segments: list[dict[str, Any]] = []
         for seg in raw.get("segments", []):
+            if not isinstance(seg, dict):
+                continue
             fid = seg.get("recall_file_id")
-            fmeta = files_by_id.get(fid, {})
+            if fid and fid in files_by_id:
+                segments_by_file.setdefault(str(fid), []).append(seg)
+            else:
+                orphan_segments.append(seg)
+
+        chunks: list[RetrievedChunk] = []
+        selected_file_ids: set[str] = set()
+
+        # Primary path: roll up segment candidates into up to `retrieve_top_k` distinct files,
+        # preserving descending max-segment score order returned by MemoryService._collect_files.
+        for fmeta in raw_files:
+            if len(chunks) >= top_k:
+                break
+            fid = str(fmeta.get("id") or "")
+            if fid and fid in selected_file_ids:
+                continue
+            segs = sorted(
+                segments_by_file.get(fid, []),
+                key=lambda s: float(s.get("score") or 0.0),
+                reverse=True,
+            )
+            desc = str(fmeta.get("description") or "").strip()
+            content = str(fmeta.get("content") or "").strip()
+            if content and (len(content) <= inline_max_chars or not segs):
+                body = content
+            else:
+                seg_texts: list[str] = []
+                for seg in segs[:2]:
+                    stext = str(seg.get("text") or "").strip()
+                    if stext and stext not in seg_texts:
+                        seg_texts.append(stext)
+                body = "\n".join(seg_texts) or content or desc
+            if not body:
+                continue
             if fid:
-                matched_file_ids.add(fid)
-            source = fmeta.get("name") or fmeta.get("description") or str(fid or "")
-            desc = fmeta.get("description")
-            text = f"[{desc}]\n{seg.get('text', '')}" if desc else str(seg.get("text", ""))
+                selected_file_ids.add(fid)
+            source = str(fmeta.get("name") or desc or fid)
+            score = fmeta.get("score")
+            if score is None and segs:
+                score = segs[0].get("score")
+            track = str(fmeta.get("track") or (segs[0].get("track") if segs else "") or "")
+            text = f"[{desc}]\n{body}" if (desc and body != desc and not body.startswith(f"[{desc}]")) else body
             chunks.append(
                 RetrievedChunk(
                     text=text,
                     source=source,
-                    score=seg.get("score"),
-                    track=str(seg.get("track") or fmeta.get("track") or ""),
-                    metadata={"updated_at": fmeta.get("updated_at"), "created_at": fmeta.get("created_at")},
+                    score=score,
+                    track=track,
+                    metadata={
+                        "updated_at": fmeta.get("updated_at"),
+                        "created_at": fmeta.get("created_at"),
+                        "file_id": fid or None,
+                        "segments_matched": len(segs),
+                    },
                 )
             )
 
-        for fid, fmeta in files_by_id.items():
-            if fid in matched_file_ids:
-                continue
-            body = fmeta.get("content") or fmeta.get("description") or ""
-            if body:
+        # Fallback for callers/tests providing only `segments` without `files` metadata:
+        # group orphan segments by `recall_file_id` (or unique key) without exceeding `top_k` files.
+        if orphan_segments and len(chunks) < top_k:
+            orphan_groups: dict[str, list[dict[str, Any]]] = {}
+            for idx, seg in enumerate(orphan_segments):
+                key = str(seg.get("recall_file_id") or f"__seg_{idx}")
+                orphan_groups.setdefault(key, []).append(seg)
+            for key, segs in orphan_groups.items():
+                if len(chunks) >= top_k:
+                    break
+                if key in selected_file_ids:
+                    continue
+                segs_sorted = sorted(segs, key=lambda s: float(s.get("score") or 0.0), reverse=True)
+                seg_texts = [str(s.get("text") or "").strip() for s in segs_sorted[:2] if str(s.get("text") or "").strip()]
+                body = "\n".join(seg_texts)
+                if not body:
+                    continue
+                selected_file_ids.add(key)
                 chunks.append(
                     RetrievedChunk(
-                        text=str(body),
-                        source=str(fmeta.get("name") or fid),
-                        score=fmeta.get("score"),
-                        track=str(fmeta.get("track") or ""),
+                        text=body,
+                        source=key,
+                        score=segs_sorted[0].get("score"),
+                        track=str(segs_sorted[0].get("track") or ""),
                     )
                 )
 

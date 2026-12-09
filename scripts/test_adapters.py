@@ -285,6 +285,55 @@ def assert_memu_adapter(mt: dict) -> None:
         assert (direct_ws / "memory" / "existing-topic.md").read_text(encoding="utf-8").startswith("---\nname: existing-topic\n")
         assert not (direct_ws / "skill" / "literary-style.md").exists()
 
+        # 2c. DirectTwoStepExecutor enforces multi-branch split + explicit verdicts + retrieve rolls up to top_k distinct files
+        from adapters.memu import DirectTwoStepExecutor  # noqa: E402
+
+        two_exec = DirectTwoStepExecutor(tracks=("memory",))
+        s1_inst, _ = two_exec._build_stage1_prompt([], ["### Session 1\nuser: test"], ("memory",))
+        assert "MULTI-BRANCH LONG SESSIONS -> MULTI-FILE SPLIT" in s1_inst
+        assert "EXPLICIT VERDICTS, CHOICES & SCOPE LIMITS" in s1_inst
+        assert "one or more corresponding focused objects" in s1_inst
+
+        top5_adapter = MemUAdapter(MemUConfig(db_path=tmp_dir / "rollup.sqlite3", retrieve_top_k=5))
+        fake_raw = {
+            "files": [
+                {
+                    "id": f"f{i}",
+                    "name": f"topic-file-{i}",
+                    "description": f"desc {i}",
+                    "content": ("oversize-seg-A\n" * 160 if i == 2 else f"full body {i}"),
+                    "score": 0.95 - i * 0.05,
+                    "track": "memory",
+                }
+                for i in range(1, 8)
+            ],
+            "segments": [
+                {"recall_file_id": "f1", "text": "seg f1-a", "score": 0.95, "track": "memory"},
+                {"recall_file_id": "f1", "text": "seg f1-b", "score": 0.92, "track": "memory"},
+                {"recall_file_id": "f1", "text": "seg f1-c", "score": 0.91, "track": "memory"},
+                {"recall_file_id": "f2", "text": "top2-hit-A", "score": 0.90, "track": "memory"},
+                {"recall_file_id": "f2", "text": "top2-hit-B", "score": 0.88, "track": "memory"},
+                {"recall_file_id": "f2", "text": "top2-hit-C-dropped", "score": 0.70, "track": "memory"},
+                {"recall_file_id": "f3", "text": "seg f3-a", "score": 0.85, "track": "memory"},
+                {"recall_file_id": "f4", "text": "seg f4-a", "score": 0.80, "track": "memory"},
+                {"recall_file_id": "f5", "text": "seg f5-a", "score": 0.75, "track": "memory"},
+                {"recall_file_id": "f6", "text": "seg f6-a-over-cap", "score": 0.70, "track": "memory"},
+            ],
+        }
+        import unittest.mock as _um  # noqa: E402
+
+        with _um.patch.object(top5_adapter, "_run_cli", return_value=fake_raw):
+            top5_adapter.config.memory_mode = "remote"
+            res5 = top5_adapter.retrieve("test query")
+        assert [c.source for c in res5.chunks] == [f"topic-file-{i}" for i in range(1, 6)]
+        assert "full body 1" in res5.chunks[0].text
+        assert "top2-hit-A" in res5.chunks[1].text and "top2-hit-B" in res5.chunks[1].text
+        assert "top2-hit-C-dropped" not in res5.chunks[1].text
+
+        # Verify _memu_worker segment_top_k oversampling helper matches >= 20 candidate segments for file_top_k=5
+        worker_src = (ROOT / "scripts" / "adapters" / "_memu_worker.py").read_text(encoding="utf-8")
+        assert "segment_top_k = max(file_top_k * 4, 20)" in worker_src
+
         # 3. Validate against real C:\lab\memU Pydantic MemorizeInput + isolated CLI prepare/discard if present
         memu_py = Path(r"C:\lab\memU\.venv\Scripts\python.exe")
         if memu_py.is_file():
