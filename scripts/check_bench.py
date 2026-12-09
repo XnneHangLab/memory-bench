@@ -543,6 +543,14 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
     total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in storytalk_entries)
     explicit_count = sum(1 for e in storytalk_entries for p in rubric_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
     implicit_count = total_probes - explicit_count
+    pending_count = sum(1 for e in storytalk_entries if rubric_nodes[e["id"]].get("rubrics_status") == "pending")
+    active_count = len(storytalk_entries) - pending_count
+    active_probes = sum(
+        len(rubric_nodes[e["id"]]["probes"])
+        for e in storytalk_entries
+        if rubric_nodes[e["id"]].get("rubrics_status") != "pending"
+    )
+    pending_probes = total_probes - active_probes
 
     node_blocks = []
     for idx, entry in enumerate(storytalk_entries, start=1):
@@ -551,12 +559,24 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
         probes_html = render_probes_html(node["probes"], kind_labels)
         ep_tag = _format_node_epoch_tag(entry, by_ep)
+        is_pending = node.get("rubrics_status") == "pending"
+        status_badge = " · 待定 Rubrics（未入当前主榜）" if is_pending else ""
+
+        takeaway_html = ""
+        if node.get("conclusions") or node.get("reusable_experience"):
+            concl_lis = "".join(f'<li><span class="check-kind">结论</span>{esc(c)}</li>' for c in node.get("conclusions", []))
+            reusable_lis = "".join(f'<li><span class="check-kind">经验</span>{esc(r)}</li>' for r in node.get("reusable_experience", []))
+            takeaway_html = (
+                f'<details style="margin:8px 0;"><summary>提炼结论与可复用经验</summary>'
+                f'<ul class="checks">{concl_lis}{reusable_lis}</ul></details>'
+            )
 
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}</p>'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(entry["goal"])}</p>'
+            f'{takeaway_html}'
             f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮）</summary>'
             f'<div style="margin-top:10px;">{msgs_html}</div></details>'
             f'{"".join(probes_html)}'
@@ -656,13 +676,14 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
                     f'</li>'
                 )
 
+    pending_notice = f"（另有 {pending_count} 个待定候选 / {pending_probes} 题）" if pending_count else ""
     chrome = site_nav.chrome("storytalk.html", site_nav.BADGES["storytalk.html"])
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 {len(storytalk_entries)} 个对话 Node、{total_probes} 道显隐探针，并与 Coding 同池统一回放。">
+  <meta name="description" content="Companion Memory · StoryTalk 作品讨论 Topic：rubrics/ 下 {active_count} 个活跃 Node（{active_probes} 道探针）{pending_notice}，并与 Coding、Music 同池统一回放。">
   <title>Companion Memory · 题库 StoryTalk</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -675,9 +696,9 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 
 <section class="page-hero">
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论</p>
-  <h1>StoryTalk：<span>{len(storytalk_entries)} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
+  <h1>StoryTalk：<span>{active_count} 个活跃 Rubrics Node 与 {active_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。在当前统一多 Topic 设计下，全部活跃 Topic 的 <code>rubrics/</code>（包括 <strong>StoryTalk</strong> 与 <strong>Coding</strong>）共同构成主干，而全部 <code>no-rubrics/</code> 浅层普通数据围绕着 <code>rubrics/</code> 均匀穿插、<strong>一次 <code>memorize</code> 后分 Topic 结算 <code>(P_t, N_t)</code> 矩阵</strong>（不再把其他 Topic 的 <code>rubrics/</code> 假想成垃圾干扰）。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> {len(storytalk_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 活跃 {active_count} 个高质量 Node（{active_probes} 题）{pending_notice}（共 {explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
 </section>
 
 <section id="card">
@@ -691,7 +712,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
 
 <section id="nodes">
   <p class="eyebrow">02 / STORYTALK RUBRICS NODES</p>
-  <h2>StoryTalk · rubrics/ 下的八个对话 Node</h2>
+  <h2>StoryTalk · rubrics/ 下的对话 Node</h2>
   <p>历史会话语料中的对话双方记作用户（“你”）与伴侣（“大肥鱼”），<strong>但在评测作答时已不再注入角色卡提示词</strong>。每个 Node 既挂着<strong>显性探针</strong>（一跳或简单多跳，每题只问一件事），也挂着<strong>隐性探针</strong>（不提原作品、不提上次聊过，在开放闲聊中测试主动联想）。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
@@ -713,7 +734,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <div class="table-wrap"><table>
     <thead><tr><th>目录与类别</th><th>条目</th><th>数量</th></tr></thead>
     <tbody>
-      <tr><th><code>topics/storytalk/rubrics/</code></th><td>StoryTalk 高质量对话 Nodes（计入 <code>P_storytalk</code>）</td><td>{len(storytalk_entries)}</td></tr>
+      <tr><th><code>topics/storytalk/rubrics/</code></th><td>StoryTalk 高质量对话 Nodes（已定 Rubrics：{active_count}；待定候选：{pending_count}，计入 <code>P_storytalk</code>）</td><td>{len(storytalk_entries)}</td></tr>
       <tr><th>显性探针</th><td>Explicit（一跳聚焦核心要点与边界）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不指名道姓的开放联想）</td><td>{implicit_count}</td></tr>
       <tr><th><code>topics/storytalk/no-rubrics/</code></th><td>同域浅层一问一答普通数据（围绕混入，计入 <code>N_storytalk</code>）</td><td>{len(in_topic_no_rubrics)}</td></tr>
@@ -814,6 +835,9 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
                 msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
                 kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
                 goal_html = f'<p>{esc(entry["goal"])}</p>' if entry.get("goal") else ""
+                ep_tag = _format_node_epoch_tag(entry, by_ep)
+                is_pending = node.get("rubrics_status") == "pending"
+                status_tag = "（待定 Rubrics）" if is_pending else ""
                 else_desc = (
                     f"同流并测的高质量 Topic：结算它自己的 {t_label} P，不再当成 Coding 的垃圾干扰"
                     if bucket_name == "rubrics"
@@ -821,7 +845,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
                 )
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · {esc(ep_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
                     f'{goal_html}'
                     f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，{else_desc}）</summary>'
@@ -1007,6 +1031,9 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
                 msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
                 kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
                 goal_html = f'<p>{esc(entry["goal"])}</p>' if entry.get("goal") else ""
+                ep_tag = _format_node_epoch_tag(entry, by_ep)
+                is_pending = node.get("rubrics_status") == "pending"
+                status_tag = "（待定 Rubrics）" if is_pending else ""
                 else_desc = (
                     f"同流并测的高质量 Topic：结算它自己的 {t_label} P，不再当成 Music 的垃圾干扰"
                     if bucket_name == "rubrics"
@@ -1014,7 +1041,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
                 )
                 other_topic_blocks.append(
                     f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/ · Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · {esc(ep_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
                     f'<strong>{esc(node["title"])}</strong>'
                     f'{goal_html}'
                     f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，{else_desc}）</summary>'
@@ -1818,16 +1845,22 @@ def render_leaderboard_html(boards: list[dict]) -> str:
 """
 
 
-def render_protocol_html(tree: dict | None = None) -> str:
+def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict] | None = None) -> str:
     chrome = site_nav.chrome("protocol.html", site_nav.BADGES["protocol.html"])
     active_sessions = "全部"
     if isinstance(tree, dict):
-        u_topics = (tree.get("unified_replay") or {}).get("topics") or []
-        cnt = sum(
-            len((tree.get("topics", {}).get(tid) or {}).get("rubrics", []))
-            + len((tree.get("topics", {}).get(tid) or {}).get("no_rubrics", []))
-            for tid in u_topics
-        )
+        u_cfg = tree.get("unified_replay") or {}
+        u_topics = u_cfg.get("topics") or []
+        include_pending = bool(u_cfg.get("include_pending_rubrics", False))
+        cnt = 0
+        for tid in u_topics:
+            tcfg = tree.get("topics", {}).get(tid) or {}
+            for r_entry in tcfg.get("rubrics", []):
+                r_node = (rubric_nodes or {}).get(r_entry["id"], {})
+                if not include_pending and r_node.get("rubrics_status") == "pending":
+                    continue
+                cnt += 1
+            cnt += len(tcfg.get("no_rubrics", []))
         if cnt > 0:
             active_sessions = f"全部 {cnt} 场"
     return f"""<!doctype html>
@@ -3290,7 +3323,7 @@ def main() -> None:
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "music.html", render_music_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
-            (DOCS / "protocol.html", render_protocol_html(tree)),
+            (DOCS / "protocol.html", render_protocol_html(tree, rubric_nodes)),
             (DOCS / "qa-compare.html", render_qa_compare_html(boards)),
             (DOCS / "whitebox.html", wb_html),
             *wb_shards,
