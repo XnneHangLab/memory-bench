@@ -1,8 +1,9 @@
 """Persistent JSON-line stdio worker driving native `memU` `MemoryService` in its isolated `.venv`.
 
 Runs inside `C:\\lab\\memU\\.venv` so:
-1. Retrieval `file.top_k` can be raised beyond CLI's hardcoded default of 5 (e.g., to 20 candidates
-   before the shared benchmark token-budget trimmer packs up to 1,000 tokens).
+1. Segment vector search can oversample candidates (`max(file_top_k * 4, 20)`) before `MemUAdapter.retrieve()`
+   rolls segments up into up to `file_top_k` (default 5) distinct files — preventing one multi-segment file
+   from starving sibling files out of top-5 recall.
 2. Repeated queries measure true SQLite + vector retrieval latency without subprocess cold-starts.
 
 Protocol:
@@ -56,12 +57,14 @@ def _build_service(cfg: dict[str, Any]) -> Any:
     if cfg.get("api_key"):
         profile["api_key"] = cfg["api_key"]
 
-    file_top_k = max(1, int(cfg.get("retrieve_top_k", 20)))
+    file_top_k = max(1, int(cfg.get("retrieve_top_k", 5)))
+    # Oversample segment hits so a single multi-segment file cannot crowd out sibling distinct files.
+    segment_top_k = max(file_top_k * 4, 20)
     resource_top_k = max(1, int(cfg.get("resource_top_k", 5)))
     raw_tracks = cfg.get("tracks")
     tracks = [str(t) for t in raw_tracks] if raw_tracks else None
     resource_enabled = bool(cfg.get("resource_enabled", True if tracks is None else ("skill" in tracks)))
-    file_cfg: dict[str, Any] = {"enabled": True, "top_k": file_top_k}
+    file_cfg: dict[str, Any] = {"enabled": True, "top_k": segment_top_k}
     if tracks is not None:
         file_cfg["tracks"] = tracks
     pr_cfg = ProgressiveRetrieveConfig(
