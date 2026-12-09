@@ -34,6 +34,15 @@
     {
       "epoch": 2,
       "version": "v0.7",
+      "status": "published",
+      "title": "+StoryTalk 文学纵深对谈与重读纠偏",
+      "focus_short": "+StoryTalk 文学重读",
+      "focus": "《挪威的森林》《雪国》《潮骚》虚无与地面 / 阿尔卡迪亚 + 3 条近义百科（+1R / +3N → 52 场 / 52 题）",
+      "summary": "补强长程文学多线对谈的评论家级对比提炼（两场失火与三部曲锚法）、“凉席”细节纠偏与《且听风吟》范围限定，并引入 3 条同实体近义出版百科干扰。"
+    },
+    {
+      "epoch": 3,
+      "version": "v0.8",
       "status": "planned",
       "title": "+单场混杂长会话提纯",
       "focus_short": "+单场混杂提纯",
@@ -44,7 +53,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个活跃 rubrics/ Node（23 道显隐探针）与 18 条活跃同域浅层普通对照对话（Epoch 0），另有 1 个 Epoch 2 待定候选（murakami-arcadia-and-reread，8 道显隐探针）及配套 3 条 Epoch 2 近义百科 no-rubrics/。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 9 个活跃 rubrics/ Node（Epoch 0 的 8 条 23 探针 + Epoch 2 新增 1 条 8 探针，共 31 道显隐探针）与 21 条同域浅层普通对照对话（Epoch 0 18 条 + Epoch 2 3 条近义百科）。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -90,7 +99,7 @@
           "id": "murakami-arcadia-and-reread",
           "epoch": 2,
           "path": "bench/topics/storytalk/rubrics/murakami-arcadia-and-reread.json",
-          "goal": "Epoch 2 候选节点（pending）：围绕《巴黎评论》村上篇英文转译范围限定（《且听风吟》非《挪威的森林》）、绿子失火拿坐垫/啤酒/吉他（非凉席）vs《雪国》茧仓失火的相反指向、日本文学“虚无与地面”三部曲及《潮骚》歌岛阿尔卡迪亚双层性（排除无血肉《桃花源记》）、林少华 vs 施小炜锚点及成年重读《挪威的森林》开放结尾，检验 8 道单焦点显隐探针。"
+          "goal": "验证《巴黎评论》村上篇英文转译范围限定（《且听风吟》非《挪威的森林》）、绿子失火拿坐垫/啤酒/吉他（纠正凉席）vs《雪国》茧仓失火相反指向、日本文学“虚无与地面”三部曲及《潮骚》歌岛阿尔卡迪亚双层性（排除无血肉《桃花源记》）、林少华 vs 施小炜锚点及成年重读《挪威的森林》开放结尾的 8 道单焦点显隐探针。"
         }
       ],
       "no_rubrics": [
@@ -307,6 +316,6 @@
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条追加式分 Epoch 统一时间线：Epoch 0 为 storytalk 8 + coding 2 + music 1（11R / 33N = 44 场），Epoch 1 追加 music 1R + 3N（累计 storytalk 8 + coding 2 + music 2 = 12 场 rubrics，storytalk 18 + coding 12 + music 6 = 36 场 no-rubrics，共 48 场独立会话，全局严格 1:3.00）；每场只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条追加式分 Epoch 统一时间线：Epoch 0 为 storytalk 8 + coding 2 + music 1（11R / 33N = 44 场），Epoch 1 追加 music 1R + 3N（48 场 / 44 题），Epoch 2 追加 storytalk 1R + 3N（累计 storytalk 9 + coding 2 + music 2 = 13 场 rubrics，storytalk 21 + coding 12 + music 6 = 39 场 no-rubrics，共 52 场独立会话 / 52 题，全局严格 1:3.00）；每场只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }

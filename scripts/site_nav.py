@@ -17,7 +17,7 @@ HAND_WRITTEN = ("index.html", "background.html", "rubrics.html", "roadmap.html",
 SECTIONS = {
     "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "评测树与三层判分")],
     "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "多线评测树：Tree · Line · Node"), ("probes-contamination", "显隐探针与混合干扰"), ("calibration", "有效题底线与三层判分")],
-    "storytalk.html": [("card", "零前置角色卡口径"), ("nodes", "rubrics/ 八个对话 Node"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
+    "storytalk.html": [("card", "零前置角色卡口径"), ("nodes", "rubrics/ 高质量 Node"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "coding.html": [("rubric-scope", "Coding Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "music.html": [("rubric-scope", "Music Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
@@ -121,18 +121,18 @@ def chrome(current, badge):
 
 
 BADGES = {
-    "index.html": "v0.6 · 序章",
-    "background.html": "v0.6 · 背景规范",
-    "storytalk.html": "v0.6 · StoryTalk",
-    "coding.html": "v0.6 · Coding",
-    "music.html": "v0.6 · Music",
-    "rubrics.html": "v0.6 · 评分规范",
-    "leaderboard.html": "v0.6 · 跑分榜",
-    "protocol.html": "v0.6 · 评测口径",
-    "qa-compare.html": "v0.6 · 问答对照",
-    "whitebox.html": "v0.6 · 白盒审计",
-    "roadmap.html": "v0.6 · 路线图",
-    "references.html": "v0.6 · 参考",
+    "index.html": "v0.7 · 序章",
+    "background.html": "v0.7 · 背景规范",
+    "storytalk.html": "v0.7 · StoryTalk",
+    "coding.html": "v0.7 · Coding",
+    "music.html": "v0.7 · Music",
+    "rubrics.html": "v0.7 · 评分规范",
+    "leaderboard.html": "v0.7 · 跑分榜",
+    "protocol.html": "v0.7 · 评测口径",
+    "qa-compare.html": "v0.7 · 问答对照",
+    "whitebox.html": "v0.7 · 白盒审计",
+    "roadmap.html": "v0.7 · 路线图",
+    "references.html": "v0.7 · 参考",
 }
 
 

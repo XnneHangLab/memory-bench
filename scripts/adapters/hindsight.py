@@ -207,6 +207,14 @@ class HindsightAdapter(MemoryAdapter):
             env["HINDSIGHT_API_LLM_API_KEY"] = api_key
         if self.config.llm_reasoning_effort is not None:
             env["HINDSIGHT_API_LLM_REASONING_EFFORT"] = self.config.llm_reasoning_effort
+        if "opencode.ai" in (self.config.llm_base_url or "").lower() and not env.get("HINDSIGHT_API_LLM_DEFAULT_HEADERS"):
+            env["HINDSIGHT_API_LLM_DEFAULT_HEADERS"] = json.dumps(
+                {
+                    "x-opencode-session": f"memory-bench-hindsight-{self.config.bank_id}",
+                    "User-Agent": "memory-bench/1.0",
+                },
+                ensure_ascii=False,
+            )
         env["HINDSIGHT_API_EMBEDDINGS_PROVIDER"] = self.config.embed_provider
         env["HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL"] = self.config.embed_model
         env["HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL"] = self.config.embed_base_url
