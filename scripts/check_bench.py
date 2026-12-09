@@ -1682,6 +1682,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             if meta.get("memu_eval_llm")
             else ""
         )
+        chunk_hdr = "平均召回条数（截断前 → 后）" if max_tok > 0 else "平均召回条数"
         score_panels.append(
             f'<div class="board-panel" data-board="{esc(bid)}"{hidden_attr}>'
             f'<div class="notice"><strong>{esc(board["label"])}：</strong>'
@@ -1696,7 +1697,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             f'<th>方案</th><th><a href="rubrics.html#pn-scoring" title="Positive：高价值 Highlight 记忆保留与显隐唤醒得分（理想 100）"><code>P</code> · Positive（正题唤醒 · 理想 100）</a></th><th><a href="rubrics.html#pn-scoring" title="Negative：N1 浅聊误写入 + N2 正题串台 + N3 反问误召回综合污染率（理想 0）"><code>N</code> · Negative（污染惩罚 · 理想 0）</a></th><th>平均召回 Token</th><th>严格满分率</th><th>配置口径（点方案名看问答）</th>'
             f'</tr></thead><tbody>{"".join(main_rows)}</tbody></table></div>'
             f'<div class="table-wrap"><table><thead><tr>'
-            f'<th>方案</th><th>写入耗时 (<code>memorize</code>)</th><th>检索 p50 / p95</th><th>作答 p50 / p95</th><th>平均条数（前 → 后）</th><th>平均实测召回 Token</th>'
+            f'<th>方案</th><th>写入耗时 (<code>memorize</code>)</th><th>检索 p50 / p95</th><th>作答 p50 / p95</th><th>{chunk_hdr}</th><th>平均实测召回 Token</th>'
             f'</tr></thead><tbody>{"".join(perf_rows)}</tbody></table></div>'
             f'<details style="margin-top:8px;"><summary>展开分项诊断与 Mix 三维含水量明细（显隐 P + 三层 N + 节点/轮次/Token 比）</summary>'
             f'{mix_detail_html}'
