@@ -44,7 +44,7 @@
   "topics": {
     "storytalk": {
       "name": "StoryTalk（作品讨论 Topic）",
-      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个 rubrics/ Node（23 道显隐探针）与 18 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 8 个活跃 rubrics/ Node（23 道显隐探针）、1 个 Epoch 2 待定候选（murakami-arcadia-and-reread，8 道显隐探针）与 18 条 1–2 跳同域浅层普通对照对话（no-rubrics/）。",
       "rubrics": [
         {
           "id": "mishima-kawabata-aging",
@@ -85,6 +85,12 @@
           "id": "norwegian-wood-memory-and-writing",
           "path": "bench/topics/storytalk/rubrics/norwegian-wood-memory-and-writing.json",
           "goal": "验证‘记忆变模糊掺入想象才写得出’与‘村上/是枝裕和没治好自己却治愈别人’这两条母题的显隐性唤醒。"
+        },
+        {
+          "id": "murakami-arcadia-and-reread",
+          "epoch": 2,
+          "path": "bench/topics/storytalk/rubrics/murakami-arcadia-and-reread.json",
+          "goal": "Epoch 2 候选节点（pending）：围绕《巴黎评论》村上篇英文转译范围限定（《且听风吟》非《挪威的森林》）、绿子失火拿坐垫/啤酒/吉他（非凉席）vs《雪国》茧仓失火的相反指向、日本文学“虚无与地面”三部曲及《潮骚》歌岛阿尔卡迪亚双层性（排除无血肉《桃花源记》）、林少华 vs 施小炜锚点及成年重读《挪威的森林》开放结尾，检验 8 道单焦点显隐探针。"
         }
       ],
       "no_rubrics": [
