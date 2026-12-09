@@ -1853,14 +1853,19 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
         u_topics = u_cfg.get("topics") or []
         include_pending = bool(u_cfg.get("include_pending_rubrics", False))
         cnt = 0
+        active_epochs = {0}
         for tid in u_topics:
             tcfg = tree.get("topics", {}).get(tid) or {}
             for r_entry in tcfg.get("rubrics", []):
                 r_node = (rubric_nodes or {}).get(r_entry["id"], {})
                 if not include_pending and r_node.get("rubrics_status") == "pending":
                     continue
+                active_epochs.add(_node_epoch(r_entry))
                 cnt += 1
-            cnt += len(tcfg.get("no_rubrics", []))
+            for nr_entry in tcfg.get("no_rubrics", []):
+                if _node_epoch(nr_entry) not in active_epochs:
+                    continue
+                cnt += 1
         if cnt > 0:
             active_sessions = f"全部 {cnt} 场"
     return f"""<!doctype html>
@@ -3106,15 +3111,21 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                 r_items.append((tid, e["id"]))
                 rubrics_by_epoch_topic.setdefault(ep, {}).setdefault(tid, []).append((tid, e["id"]))
             rubrics_by_topic[tid] = r_items
-            if include_no_rubrics:
+        # Second pass: only emit no-rubrics/ belonging to active epochs when pending rubrics are excluded.
+        if include_no_rubrics:
+            for tid in topics:
+                tcfg = tree["topics"][tid]
                 nr_items: list[tuple[str, str]] = []
                 for e in tcfg.get("no_rubrics", []):
                     ep = _node_epoch(e)
+                    if not include_pending and ep not in epochs_set:
+                        continue
                     epochs_set.add(ep)
                     nr_items.append((tid, e["id"]))
                     no_rubrics_by_epoch_topic.setdefault(ep, {}).setdefault(tid, []).append((tid, e["id"]))
                 no_rubrics_by_topic[tid] = nr_items
-            else:
+        else:
+            for tid in topics:
                 no_rubrics_by_topic[tid] = []
 
         epochs_present = sorted(epochs_set)
