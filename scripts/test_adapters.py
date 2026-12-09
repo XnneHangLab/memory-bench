@@ -60,7 +60,7 @@ def assert_replay_bundle() -> dict:
     assert len(rubrics_sessions) >= 11 and all(s["is_target_memory"] is True for s in rubrics_sessions)
     assert len(no_rubrics_sessions) >= 33 and all(s["is_target_memory"] is False for s in no_rubrics_sessions)
     assert [s["topic"] for s in rubrics_sessions].count("coding") >= 2
-    assert [s["topic"] for s in rubrics_sessions].count("storytalk") == 8
+    assert [s["topic"] for s in rubrics_sessions].count("storytalk") >= 9
     assert [s["topic"] for s in rubrics_sessions].count("music") >= 1
     assert [s["topic"] for s in no_rubrics_sessions].count("music") >= 3
 
@@ -76,7 +76,7 @@ def assert_replay_bundle() -> dict:
     st_probes = [p for p in probes if p["topic"] == "storytalk"]
     cd_probes = [p for p in probes if p["topic"] == "coding"]
     mu_probes = [p for p in probes if p["topic"] == "music"]
-    assert len(st_probes) == 23 and len(cd_probes) >= 8 and len(mu_probes) >= 6
+    assert len(st_probes) >= 31 and len(cd_probes) >= 8 and len(mu_probes) >= 6
     for probe in probes:
         assert probe["retrieval_must_not"], f"probe {probe['id']} missing derived retrieval_must_not"
     for cp in cd_probes:
@@ -349,6 +349,17 @@ def assert_hindsight_adapter_and_dotenv(mt: dict) -> None:
         assert env["HINDSIGHT_API_LLM_MODEL"] == "deepseek-flash"
         assert env["HINDSIGHT_API_LLM_REASONING_EFFORT"] == "none"
         assert "127.0.0.1" in env["NO_PROXY"] and "localhost" in env["NO_PROXY"]
+
+        oc_cfg = HindsightConfig(
+            bank_id="oc-bank",
+            llm_provider="openai",
+            llm_base_url="https://opencode.ai/zen/go/v1",
+            llm_model="deepseek-v4.1-flash",
+            llm_api_key="oc_dummy",
+        )
+        oc_env = HindsightAdapter(oc_cfg)._build_env()
+        oc_headers = json.loads(oc_env["HINDSIGHT_API_LLM_DEFAULT_HEADERS"])
+        assert oc_headers["x-opencode-session"] == "memory-bench-hindsight-oc-bank"
 
         # Verify session conversion produces Hindsight JSON conversation array without bench labels
         for sess in mt["sessions"]:

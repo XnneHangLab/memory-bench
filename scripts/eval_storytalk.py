@@ -78,7 +78,7 @@ DEFAULT_PROVIDER = "xnne-new"
 DEFAULT_MODEL = "deepseek-flash"
 DEFAULT_PI_MODEL = f"{DEFAULT_PROVIDER}/{DEFAULT_MODEL}"
 DEFAULT_LLM_WORKERS = max(1, int(os.environ.get("BENCH_LLM_WORKERS", "8")))
-CORRECTION_PROBE_IDS = ("MM-E2", "NWE-E1", "WQ-E1", "SI-E1")
+CORRECTION_PROBE_IDS = ("MM-E2", "NWE-E1", "WQ-E1", "SI-E1", "MAR-E1")
 CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "storytalk": CORRECTION_PROBE_IDS,
     "coding": (),
@@ -2184,6 +2184,17 @@ def main() -> None:
                 hcfg.batch_size = args.hindsight_batch_size
                 hcfg.recall_budget = args.hindsight_recall_budget
                 hcfg.recall_top_k = args.hindsight_top_k
+                if (
+                    (args.provider is not None or args.model is not None)
+                    and llm is not None
+                    and not os.environ.get("HINDSIGHT_API_LLM_API_KEY")
+                    and not os.environ.get("HINDSIGHT_API_LLM_BASE_URL")
+                ):
+                    hcfg.llm_provider = "deepseek" if "deepseek.com" in llm.base_url.lower() else "openai"
+                    hcfg.llm_base_url = llm.base_url
+                    hcfg.llm_model = llm.model
+                    hcfg.llm_api_key = llm.api_key
+                    hcfg.llm_reasoning_effort = llm.reasoning_effort
                 hcfg.embed_model = args.ollama_model
                 ollama_v1 = args.ollama_base_url.rstrip("/")
                 if not ollama_v1.endswith("/v1"):
