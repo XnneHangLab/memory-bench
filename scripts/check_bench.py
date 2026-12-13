@@ -1405,7 +1405,7 @@ def _render_single_overview(boards: list[dict]) -> str:
 
     # Chart 2 (SVG horizontal bars for avg billed context tokens)
     w2, h2 = 440, 225
-    pad2_l, pad2_r, pad2_t, pad2_b = 70, 118, 16, 26
+    pad2_l, pad2_r, pad2_t, pad2_b = 70, 132, 16, 26
     plot2_w, plot2_h = w2 - pad2_l - pad2_r, h2 - pad2_t - pad2_b
     max_tok_axis = max([1200.0] + [it["tok"] for it in items]) * 1.1
 
@@ -1415,11 +1415,15 @@ def _render_single_overview(boards: list[dict]) -> str:
     svg_t: list[str] = [
         f'<svg viewBox="0 0 {w2} {h2}" role="img" aria-label="各框架平均实测召回 Token 与 P / N 对照">',
     ]
-    for tick in (0, 1000, 2000, 4000, 5500):
-        if tick > max_tok_axis:
-            continue
+    if max_tok_axis > 12000:
+        ticks = tuple(t for t in (0, 5000, 10000, 15000, 20000, 25000) if t <= max_tok_axis)
+    elif max_tok_axis > 6500:
+        ticks = tuple(t for t in (0, 2000, 4000, 6000, 8000, 10000) if t <= max_tok_axis)
+    else:
+        ticks = tuple(t for t in (0, 1000, 2000, 4000, 5500) if t <= max_tok_axis)
+    for tick in ticks:
         xt = x_t(tick)
-        dash = ' stroke-dasharray="4 3" stroke-opacity="0.35"' if tick == 1000 else ' stroke-opacity="0.12"'
+        dash = ' stroke-dasharray="4 3" stroke-opacity="0.35"' if tick in (1000, 5000) else ' stroke-opacity="0.12"'
         svg_t.append(f'<line x1="{xt:.1f}" y1="{pad2_t}" x2="{xt:.1f}" y2="{h2 - pad2_b}" stroke="currentColor"{dash} stroke-width="1"/>')
         lbl = f"{tick / 1000:.0f}k" if tick >= 1000 and tick % 1000 == 0 else (f"{tick / 1000:.1f}k" if tick >= 1000 else "0")
         svg_t.append(f'<text x="{xt:.1f}" y="{h2 - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">{lbl}</text>')
@@ -1824,7 +1828,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
     </a>
     <a class="card-link" href="protocol.html">
       <h3>⚖️ Baseline 口径与混排规则 →</h3>
-      <p>说明开箱默认主榜口径、7 个方案接入形式、源码默认参数核对及统一 1:3 混排与 Epoch 增量协议。</p>
+      <p>说明开箱默认主榜口径、8 个方案接入形式、源码默认参数核对及统一 1:3 混排与 Epoch 增量协议。</p>
     </a>
   </div>
 </section>
@@ -1879,7 +1883,7 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · 开箱默认单一主榜口径、7 个 Baseline 接入细节、出厂默认核对与 Session 构造混排。">
+  <meta name="description" content="Companion Memory · 开箱默认单一主榜口径、8 个 Baseline 接入细节、出厂默认核对与 Session 构造混排。">
   <title>Companion Memory · 评测口径与混排规则</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
@@ -1899,7 +1903,7 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
       <h4>单一主榜：严格尊重各框架出厂默认</h4>
       <ul>
         <li>同一底座 LLM（<code>deepseek-flash</code>）+ 同一向量模型（<code>bge-m3</code>）。</li>
-        <li>不做人为 Bench 截断或强行改大 <code>top_k</code>，直接还原源码默认召回（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code>）。</li>
+        <li>不做人为 Bench 截断或强行改大 <code>top_k</code>，直接还原源码默认召回（<code>memU top_k=5</code> / <code>LCM-X limit=8</code> / <code>Mem0 top_k=20</code> / <code>Hindsight max_tokens=4096</code> / <code>MIRIX limit=10</code>）。</li>
         <li>既保住各框架原本的检索编排设计，也让榜单结构一眼看懂，不再维护分裂的“1k / 默认”两张表。</li>
       </ul>
     </article>
@@ -1916,7 +1920,7 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
 
 <section id="baselines">
   <p class="eyebrow">01 / BASELINES &amp; SOURCE DEFAULTS</p>
-  <h2>七个方案具体接入方式与源码默认核对</h2>
+  <h2>八个方案具体接入方式与源码默认核对</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>方案</th><th>写入阶段（<code>memorize</code>）</th><th>召回阶段（<code>retrieve</code>）</th><th>源码默认参数核对与定位</th></tr></thead>
     <tbody>
@@ -1927,6 +1931,7 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
       <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code> · <code>max_tokens=4096</code>）</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~68 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
       <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite + spaCy Entity Store + fastembed BM25，单次 ADD-only 抽取原子事实与实体链接</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>，Semantic + BM25 + Entity Matching 三路融合）</td><td><strong>三路混合事实记忆对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源 v2.2.1（算法 v3 已移除外部 Graph Store，改用 <code>entity_store</code> 链接+混合召回；<code>v0.6</code> 已补全 <code>spacy+fastembed</code>）。</small></td></tr>
       <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF · <code>limit=8</code>）</td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重，实测 ~2.5k tok）。</small></td></tr>
+      <tr><th><code>mirix</code></th><td>免 Docker 本地 SQLite（<code>mirix.server.rest_api</code> + <code>MetaMemoryAgent</code>），每场逐次调用 <code>add_sync(chaining=True)</code> 分发六大记忆子智能体写入</td><td>原生 <code>POST /memory/retrieve/conversation</code>（每轮先调 LLM 抽主题再按组件取 <code>limit=10</code> 返回 Core / Episodic / Semantic / Procedural / Resource / Knowledge Vault）</td><td><strong>六组件多智能体记忆对比</strong>：<small><code>MirixClient</code> 默认 <code>chaining=True, limit=10/组件</code>（<code>Core</code> 常驻块每轮全量注入，实测 ~21k tok / 检索 ~7.8s）。</small></td></tr>
     </tbody>
   </table></div>
 </section>
@@ -2370,6 +2375,37 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
     sched = mix.get("schedule") or []
     sched_by_node = {str(item.get("node_id") or ""): item for item in sched if item.get("node_id")}
 
+    sched_by_utc: dict[str, dict] = {}
+    distinct_nr_kws: dict[str, tuple[str, list[str]]] = {}
+    if any(str(r.get("adapter") or "") == "mirix" for r in rep.get("results", [])) and TREE_PATH.is_file():
+        for it in sched:
+            ts_raw = str(it.get("simulated_timestamp") or "")
+            if ts_raw:
+                try:
+                    dt_utc = datetime.fromisoformat(ts_raw).astimezone(timezone.utc)
+                    sched_by_utc[dt_utc.strftime("%Y-%m-%d %H:%M")] = it
+                except Exception:
+                    pass
+        tree_obj = load_json(TREE_PATH)
+        r_blobs: list[str] = []
+        nr_raw: dict[str, tuple[str, list[str]]] = {}
+        for tid_t, tcfg_t in (tree_obj.get("topics") or {}).items():
+            for e_r in tcfg_t.get("rubrics", []):
+                rp = ROOT / str(e_r.get("path") or "")
+                if rp.is_file():
+                    r_blobs.append(rp.read_text(encoding="utf-8").lower())
+            for e_nr in tcfg_t.get("no_rubrics", []):
+                np = ROOT / str(e_nr.get("path") or "")
+                if np.is_file():
+                    nd = load_json(np)
+                    nr_raw[str(e_nr.get("id") or "")] = (
+                        str(tid_t),
+                        [str(k).strip().lower() for k in (nd.get("keywords") or []) if len(str(k).strip()) >= 2],
+                    )
+        r_blob_joined = "\n".join(r_blobs)
+        for nid_k, (tid_k, kws_k) in nr_raw.items():
+            distinct_nr_kws[nid_k] = (tid_k, [kw for kw in kws_k if kw not in r_blob_joined])
+
     adapters_out = []
     for r in rep.get("results", []):
         wb = r.get("whitebox_audit") or {}
@@ -2411,6 +2447,39 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
                         bucket = "no-rubrics"
                     else:
                         bucket = "rubrics"
+                elif aname == "mirix":
+                    if track == "core":
+                        bucket = "cross"
+                    elif track == "episodic":
+                        m_ep = re.match(r"^\[([^\]]+)\]", content)
+                        ep_it = None
+                        if m_ep:
+                            try:
+                                ep_dt = datetime.fromisoformat(m_ep.group(1)).astimezone(timezone.utc)
+                                ep_it = sched_by_utc.get(ep_dt.strftime("%Y-%m-%d %H:%M"))
+                            except Exception:
+                                ep_it = None
+                        if ep_it is not None:
+                            bucket = str(ep_it.get("bucket") or "cross")
+                            topic = str(ep_it.get("topic") or "")
+                            node_id = str(ep_it.get("node_id") or "")
+                            s_idx = ep_it.get("session_index")
+                    else:
+                        low_blob = f"{name}\n{desc}\n{content}".lower()
+                        hit_nid = ""
+                        hit_tid = ""
+                        for lid in leaked_ids:
+                            tid_nr, dkws_nr = distinct_nr_kws.get(lid, ("", []))
+                            if dkws_nr and any(kw in low_blob for kw in dkws_nr):
+                                hit_nid = lid
+                                hit_tid = tid_nr
+                                break
+                        if hit_nid:
+                            bucket = "no-rubrics"
+                            topic = hit_tid
+                            node_id = hit_nid
+                        else:
+                            bucket = "rubrics"
 
             if bucket == "rubrics":
                 rubric_count += 1
@@ -2798,6 +2867,77 @@ _WHITEBOX_JS = """<script>
       '<div class="wb-cards-grid">' + (cards || '<p class="wb-pane-note">无匹配事实分组</p>') + '</div>';
   }
 
+  function renderMirixView(ad, state) {
+    var q = state.query.toLowerCase();
+    var track = state.mxTrack || 'all';
+    var order = ['core', 'semantic', 'episodic', 'knowledge_vault', 'resource', 'procedural'];
+    var meta = {
+      core: { label: 'Core 画像', desc: '全局人物档案块（每轮问答必全量注入）' },
+      semantic: { label: 'Semantic 百科', desc: '抽成概念词条的语义知识点' },
+      episodic: { label: 'Episodic 事件', desc: '按模拟时间戳记录的对话事件流' },
+      knowledge_vault: { label: 'Knowledge Vault 碎片', desc: 'URL、路径、配置值等 KV 备忘条目' },
+      resource: { label: 'Resource 长文', desc: '工程盘点与随笔分析长篇存档' },
+      procedural: { label: 'Procedural 技能', desc: '仅 task 会话触发蒸馏的操作技能表' }
+    };
+    var counts = { all: ad.files.length, core: 0, semantic: 0, episodic: 0, knowledge_vault: 0, resource: 0, procedural: 0 };
+    ad.files.forEach(function (f) {
+      if (counts[f.track] !== undefined) counts[f.track] += 1;
+    });
+
+    var subTabs = '<div class="wb-subtabs">' +
+      '<button type="button" class="filter-btn" data-mx-track="all" aria-pressed="' + (track === 'all') + '">全部 (' + counts.all + ')</button>' +
+      order.map(function (k) {
+        return '<button type="button" class="filter-btn" data-mx-track="' + k + '" aria-pressed="' + (track === k) + '">' +
+          esc(meta[k].label) + ' (' + counts[k] + ')</button>';
+      }).join('') +
+      '</div>';
+
+    var filtered = ad.files.filter(function (f) {
+      if (track !== 'all' && f.track !== track) return false;
+      if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
+      if (q && (f.track + ' ' + f.name + ' ' + f.description + ' ' + f.content + ' ' + (f.node_id || '')).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+
+    var coreHtml = '';
+    var listCards = [];
+    filtered.forEach(function (f) {
+      if (f.track === 'core') {
+        coreHtml += '<article class="wb-reader" style="margin-bottom:14px;">' +
+          '<div class="wb-reader-head">' +
+          '<h3 class="wb-reader-title"><code>[core] ' + esc(f.name) + '</code> ' + bucketPill(f.bucket) + '</h3>' +
+          '<p style="margin:4px 0 0;font-size:.82rem;color:var(--muted);">' + esc(f.description) + ' · <strong>' + f.chars + '</strong> chars（单块跨所有主题持续演化，每次问答均全量注入）</p>' +
+          '</div>' +
+          '<div class="wb-dag-body" style="max-height:300px;">' + esc(f.content) + '</div>' +
+          '</article>';
+        return;
+      }
+      var cls = 'wb-unit-card' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
+      var tagBits = [esc((meta[f.track] && meta[f.track].label) || f.track), f.chars + 'c'];
+      if (f.topic && f.node_id) tagBits.push(esc(f.topic + '/' + f.node_id));
+      var body = f.track === 'resource'
+        ? '<div class="wb-md" style="max-height:240px;overflow-y:auto;margin-top:6px;">' + renderMd(f.content) + '</div>'
+        : '<div class="wb-dag-body">' + esc(f.content) + '</div>';
+      listCards.push('<article class="' + cls + '">' +
+        '<div class="wb-unit-head"><code>' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
+        '<div style="font-size:.76rem;color:var(--muted);">' + tagBits.join(' · ') + (f.description ? ' — ' + esc(f.description) : '') + '</div>' +
+        body +
+        '</article>');
+    });
+
+    var emptyMsg = track === 'procedural' && counts.procedural === 0
+      ? '<p class="wb-pane-note"><code>procedural_memory</code> 为 0 条：MIRIX 源码设计限定普通聊天不会自动蒸馏技能（仅在 <code>task</code> 会话结束后触发），因此纯对话评测下该表为空。</p>'
+      : '<p class="wb-pane-note">当前筛选条件下无匹配 MIRIX 记忆条目。</p>';
+
+    var gridHtml = listCards.length ? '<div class="wb-cards-grid">' + listCards.join('') + '</div>' : (coreHtml ? '' : emptyMsg);
+    var trackNote = track === 'all'
+      ? '六组件分工写入 SQLite 单库（共 <strong>' + filtered.length + ' / ' + ad.files.length + ' 条</strong> · <code>' + formatKB(ad.total_chars) + '</code>）。'
+      : '<strong>' + esc(meta[track].label) + '</strong>：' + esc(meta[track].desc) + '（当前匹配 <strong>' + filtered.length + '</strong> 条）。';
+
+    return '<p class="wb-pane-note"><code>MIRIX</code> 由 <code>MetaMemoryAgent</code> 将对话分发给六类记忆子智能体：' + trackNote + '</p>' +
+      subTabs + coreHtml + gridHtml;
+  }
+
   function renderLcmView(ad, state) {
     var q = state.query.toLowerCase();
     var filtered = ad.files.filter(function (f) {
@@ -2843,7 +2983,7 @@ _WHITEBOX_JS = """<script>
 
     var xrayHtml =
       '<div class="wb-xray">' +
-      '<div class="wb-xray-head"><h2>四框架记忆产物 X 光对比（规模与信噪构成 · 点卡片切换视图）</h2><span style="font-size:.8rem;color:var(--muted);">点击下方各框架查看专属结构</span></div>' +
+      '<div class="wb-xray-head"><h2>' + data.adapters.length + ' 框架记忆产物 X 光对比（规模与信噪构成 · 点卡片切换视图）</h2><span style="font-size:.8rem;color:var(--muted);">点击下方各框架查看专属结构</span></div>' +
       '<div class="wb-xray-grid">' + xrayCards + '</div>' +
       '<div class="wb-stack-legend">' +
       '<span><i class="chart-dot" style="background:#1f9d78"></i>正题信号（<code>rubrics/</code>）</span>' +
@@ -2866,6 +3006,7 @@ _WHITEBOX_JS = """<script>
     if (activeAd.adapter === 'memu') bodyHtml = renderMemuView(activeAd, state);
     else if (activeAd.adapter === 'hindsight') bodyHtml = renderHindsightView(activeAd, state);
     else if (activeAd.adapter === 'mem0') bodyHtml = renderMem0View(activeAd, state);
+    else if (activeAd.adapter === 'mirix') bodyHtml = renderMirixView(activeAd, state);
     else bodyHtml = renderLcmView(activeAd, state);
 
     mount.innerHTML = xrayHtml + toolbarHtml + auditHtml + bodyHtml;
@@ -2903,6 +3044,12 @@ _WHITEBOX_JS = """<script>
       btn.addEventListener('click', function () {
         state.hsTrack = btn.getAttribute('data-hs-track');
         state.obsLimit = 50;
+        renderBoard(mount, data, state);
+      });
+    });
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-mx-track]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.mxTrack = btn.getAttribute('data-mx-track');
         renderBoard(mount, data, state);
       });
     });
@@ -2947,7 +3094,7 @@ _WHITEBOX_JS = """<script>
   function ensureBoardLoaded(mount) {
     var bid = mount.getAttribute('data-wb-board');
     if (!bid || mount.getAttribute('data-wb-loaded') === 'true') return;
-    var state = { adapter: 'memu', bucket: 'all', query: '', memuFile: '', hsTrack: 'world', hsEntity: '', mem0Entity: '', obsLimit: 50 };
+    var state = { adapter: 'memu', bucket: 'all', query: '', memuFile: '', hsTrack: 'world', hsEntity: '', mem0Entity: '', mxTrack: 'all', obsLimit: 50 };
     if (window.__WB_DATA[bid]) {
       mount.setAttribute('data-wb-loaded', 'true');
       renderBoard(mount, window.__WB_DATA[bid], state);
@@ -3052,7 +3199,7 @@ def render_whitebox_bundle(boards: list[dict]) -> tuple[str, list[tuple[Path, st
 <section class="page-hero" id="whitebox">
   <p class="eyebrow">WHITE-BOX ARTIFACTS &amp; REPRODUCIBILITY · 全框架记忆产物可视化</p>
   <h1>全框架记忆产物解剖台与 Mix 调度</h1>
-  <p class="lead">按各框架原生数据结构分别可视化（<code>memU</code> 分域文件树、<code>Hindsight</code> 实体共现图+三层记忆单元、<code>Mem0</code> 会话事实瀑布流、<code>LCM-X</code> 无损摘要 DAG），支持跨框架规模/信噪 X 光对比与懒加载检索。</p>
+  <p class="lead">按各框架原生数据结构分别可视化（<code>memU</code> 分域文件树、<code>Hindsight</code> 实体共现图+三层记忆单元、<code>Mem0</code> 会话事实瀑布流、<code>LCM-X</code> 无损摘要 DAG、<code>MIRIX</code> 六组件多智能体记忆库），支持跨框架规模/信噪 X 光对比与懒加载检索。</p>
   {_render_board_tabs(boards)}
   {"".join(wb_panels)}
 </section>
