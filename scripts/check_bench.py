@@ -1342,8 +1342,9 @@ def _render_single_overview(boards: list[dict]) -> str:
         "memu": f"top_k={meta.get('memu_retrieve_top_k', 5)}",
         "lcm-x": f"limit={meta.get('lcmx_recall_limit', 8)}",
         "hindsight": f"{meta.get('hindsight_recall_max_tokens', 4096)} tok",
+        "mirix": f"limit={meta.get('mirix_retrieve_limit', 10)}",
     }
-    for aname in ("lcm-x", "hindsight", "mem0", "memu"):
+    for aname in ("lcm-x", "hindsight", "mem0", "memu", "mirix"):
         rm = m_res.get(aname)
         if not rm:
             continue
@@ -1530,8 +1531,9 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         "hindsight": "Hindsight 图谱+观察记忆",
         "mem0": "Mem0 原子事实记忆",
         "lcm-x": "LCM-X 无损上下文 DAG",
+        "mirix": "MIRIX 六组件多智能体记忆",
     }
-    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"]
+    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"]
     seen_adapters = [a for a in canonical_order if any(r.get("adapter") == a for b in boards for r in b["report"].get("results", []))]
     for b in boards:
         for r in b["report"].get("results", []):
@@ -1604,6 +1606,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                elif aname == "mirix":
+                    note = f"MIRIX（SQLite 六组件 · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
             else:
                 if aname == "memu":
                     note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
@@ -1614,6 +1618,8 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）"
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）"
+                elif aname == "mirix":
+                    note = f"MIRIX（SQLite 六组件 · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}）"
 
             if aname in ("full-history", "oracle"):
                 note_html = f'{esc(note)}（<a href="protocol.html#baselines">口径 ↗</a>）'
@@ -2260,6 +2266,7 @@ _WHITEBOX_ADAPTER_META = {
     "hindsight": ("Hindsight", "实体关联图 + 三层单元"),
     "mem0": ("Mem0", "会话时间线 × 原子事实流"),
     "lcm-x": ("LCM-X", "无损原文 + 摘要 DAG"),
+    "mirix": ("MIRIX", "六组件多智能体记忆库"),
 }
 
 _GENERIC_ENTITY_SKIP = {"用户", "助手", "user", "assistant", "agent", "ai"}

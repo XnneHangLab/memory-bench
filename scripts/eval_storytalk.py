@@ -43,6 +43,8 @@ from adapters import (  # noqa: E402
     Mem0Config,
     MemUAdapter,
     MemUConfig,
+    MirixAdapter,
+    MirixConfig,
     DirectLLMExecutor,
     DirectTwoStepExecutor,
     MemoryAdapter,
@@ -1256,6 +1258,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "mirix": f"MIRIX 六组件多智能体记忆（SQLite · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
         }
         budget_desc = f"`{max_tok}` tokens（定向预算截断消融，详见 [Baseline 说明](#baselines)）"
     else:
@@ -1267,6 +1270,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
+            "mirix": f"MIRIX 六组件多智能体记忆（SQLite · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}/组件）",
         }
         budget_desc = "无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）"
     is_multi = _is_multi_topic_report(report)
@@ -1415,6 +1419,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     if any(r.get("adapter") == "lcm-x" for r in report["results"]):
         lines.append(
             f"| `lcm-x` | 无 Docker 本地 SQLite 引擎（`MessageStore` 全量无损存储 + `SummaryDAG` 确定性会话摘要 + `iter_message_chunks` 分块 + Ollama `{meta.get('lcmx_embed_model', 'bge-m3')}` 向量化） | 调用原生 `tools.lcm_recall`（FTS + Summary KNN + Chunk KNN 三路 RRF，`detail={meta.get('lcmx_recall_detail', 'answer_ready')}`, `limit={meta.get('lcmx_recall_limit', 20)}`）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，按工具默认不经 Bench 二次截断'} | **无损 DAG 上下文引擎对比**。`lcm_recall` 工具源码默认 `_LCM_RECALL_DEFAULT_LIMIT=8`（其仓库 `RERANK_CANDIDATE_WINDOW=20`）。 |"
+        )
+    if any(r.get("adapter") == "mirix" for r in report["results"]):
+        lines.append(
+            f"| `mirix` | 无 Docker 本地 SQLite 引擎（`mirix.server.rest_api` + `MetaMemoryAgent` 六组件分工写入；`{meta.get('mirix_llm_model', 'deepseek-v4.1-flash')}` + `chaining={meta.get('mirix_chaining', True)}` + Ollama `{meta.get('mirix_embed_model', 'bge-m3')}`） | 调用原生 `POST /memory/retrieve/conversation`（LLM 抽主题 + 默认 `limit={meta.get('mirix_retrieve_limit', 10)}` 返回 Core / Episodic(relevant+recent) / Semantic / Procedural / Resource / Knowledge Vault）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，全量保留六组件召回不做二次截断'} | **六组件多智能体记忆框架对比**。按源码 `MirixClient.add(chaining=True)` 与 `retrieve_with_conversation(limit=10)` 出厂默认运行（关闭 Neo4j/Redis，本地 SQLite 持久化）。 |"
         )
     lines.extend([
         "",
@@ -1711,14 +1719,14 @@ def main() -> None:
         "--adapters",
         nargs="+",
         default=["no-memory", "full-history", "oracle", "memu"],
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"),
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
     parser.add_argument(
         "--skip-adapters",
         nargs="*",
         default=(),
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x"),
+        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"),
         help="Optional adapters to exclude from --adapters (e.g. --skip-adapters full-history during incremental runs)",
     )
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
@@ -1774,6 +1782,11 @@ def main() -> None:
         default=os.environ.get("LCMX_RECALL_DETAIL", "answer_ready"),
         choices=("answer_ready", "snippets"),
     )
+    parser.add_argument("--mirix-repo", type=Path, default=Path(os.environ.get("MIRIX_REPO", r"C:\lab\MIRIX")))
+    parser.add_argument("--mirix-storage-dir", type=Path, default=None, help="Isolated local directory for MIRIX SQLite DB")
+    parser.add_argument("--mirix-user-id", default=os.environ.get("MIRIX_USER_ID", "storytalk"))
+    parser.add_argument("--mirix-limit", type=int, default=int(os.environ.get("MIRIX_RETRIEVE_LIMIT", "10")))
+    parser.add_argument("--mirix-chaining", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
@@ -2333,6 +2346,57 @@ def main() -> None:
                 )
                 if _res is not None:
                     results_by_name[name] = _res
+            elif name == "mirix":
+                mirix_store = args.mirix_storage_dir or (args.run_dir / "mirix_db")
+                mxcfg = MirixConfig.from_env(
+                    user_id=args.mirix_user_id,
+                    storage_dir=mirix_store,
+                    logs_dir=args.run_dir / "mirix_logs",
+                    fresh_db=True,
+                )
+                mxcfg.mirix_repo = args.mirix_repo
+                mxcfg.retrieve_limit = args.mirix_limit
+                mxcfg.chaining = bool(args.mirix_chaining)
+                mxcfg.embed_model = args.ollama_model
+                if llm is not None and not os.environ.get("MIRIX_LLM_API_KEY") and not os.environ.get("MIRIX_LLM_BASE_URL"):
+                    mxcfg.llm_endpoint_type = "openai"
+                    mxcfg.llm_base_url = llm.base_url
+                    mxcfg.llm_model = llm.model
+                    mxcfg.llm_api_key = llm.api_key
+                ollama_root = args.ollama_base_url.rstrip("/")
+                if ollama_root.endswith("/v1"):
+                    ollama_root = ollama_root[:-3]
+                mxcfg.embed_endpoint_type = "ollama"
+                mxcfg.embed_base_url = ollama_root
+                ensure_ollama_model(mxcfg.embed_model, args.ollama_base_url)
+                memu_embed_meta.update({
+                    "mirix_storage_dir": str(mxcfg.storage_dir),
+                    "mirix_llm_provider": mxcfg.llm_endpoint_type,
+                    "mirix_llm_model": mxcfg.llm_model,
+                    "mirix_embed_model": mxcfg.embed_model,
+                    "mirix_retrieve_limit": mxcfg.retrieve_limit,
+                    "mirix_chaining": mxcfg.chaining,
+                })
+                mx_summary = {
+                    "user_id": mxcfg.user_id,
+                    "llm_endpoint_type": mxcfg.llm_endpoint_type,
+                    "llm_model": mxcfg.llm_model,
+                    "embed_endpoint_type": mxcfg.embed_endpoint_type,
+                    "embed_model": mxcfg.embed_model,
+                    "chaining": mxcfg.chaining,
+                }
+                def _build_mirix(is_fresh: bool, _mxcfg: MirixConfig = mxcfg) -> MemoryAdapter:
+                    _mxcfg.fresh_db = is_fresh
+                    return MirixAdapter(_mxcfg)
+
+                _res = _run_persistent_epoch_adapter(
+                    name,
+                    cfg_summary=mx_summary,
+                    snap_target=SnapshotTarget(kind="dir", live_path=mxcfg.storage_dir),
+                    build_adapter=_build_mirix,
+                )
+                if _res is not None:
+                    results_by_name[name] = _res
     except KeyboardInterrupt:
         tracker.close(status="interrupted", error="Interrupted by user (Ctrl+C)")
         raise
@@ -2348,7 +2412,7 @@ def main() -> None:
     assert llm is not None
     tracker.begin_stage("reporting", 1, detail="汇总与写入报告")
 
-    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6}
+    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6, "mirix": 7}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
     nm_res = results_by_name.get("no-memory")
