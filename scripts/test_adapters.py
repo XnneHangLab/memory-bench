@@ -25,6 +25,8 @@ from adapters import (  # noqa: E402
     Mem0Adapter,
     Mem0Config,
     MemUAdapter,
+    MirixAdapter,
+    MirixConfig,
     NoMemoryAdapter,
     OracleAdapter,
     RetrieveResult,
@@ -36,6 +38,7 @@ from adapters import (  # noqa: E402
     session_to_hindsight_item,
     session_to_lcmx_item,
     session_to_mem0_item,
+    session_to_mirix_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
 
@@ -739,6 +742,129 @@ def assert_progress_and_overlay(mt: dict) -> None:
         print(f"PASS: EvalProgressTracker checks (Pillow not installed in current Python: {exc})")
 
 
+def assert_mirix_adapter(mt: dict) -> None:
+    st_session = next(s for s in mt["sessions"] if s["topic"] == "storytalk" and s["is_target_memory"])
+    payload = session_to_mirix_item(st_session)
+    assert payload["session_id"].startswith(f"{st_session['session_index']:03d}_")
+    assert len(payload["session_id"]) <= 64
+    assert payload["occurred_at"] == st_session["simulated_timestamp"]
+    assert payload["messages"] and all(
+        m["role"] in ("user", "assistant") and isinstance(m["content"], list) and m["content"][0]["type"] == "text"
+        for m in payload["messages"]
+    )
+    rendered = json.dumps(payload, ensure_ascii=False)
+    assert st_session["bucket"] not in rendered
+
+    with tempfile.TemporaryDirectory(prefix="mirix-unit-") as tmp:
+        cfg = MirixConfig(
+            mirix_repo=Path(r"C:\lab\MIRIX"),
+            storage_dir=Path(tmp) / "mirix_db",
+            llm_api_key="dummy-key",
+            embed_base_url="http://127.0.0.1:11434/v1",
+        )
+        assert cfg.embed_base_url == "http://127.0.0.1:11434"
+        assert cfg.retrieve_limit == 10 and cfg.chaining is True
+        ad = MirixAdapter(cfg)
+
+        calls: list[dict] = []
+
+        def fake_rpc(req: dict, *, timeout_s: float | None = None):
+            del timeout_s
+            calls.append(req)
+            cmd = req["cmd"]
+            if cmd == "memorize_session":
+                return {"success": True, "status": "processed"}
+            if cmd == "list_components":
+                return {
+                    "success": True,
+                    "memories": {
+                        "core": {
+                            "total_count": 2,
+                            "scopes": {
+                                "read_write": {
+                                    "items": [
+                                        {"id": "b1", "label": "persona", "value": "I am a helpful assistant."},
+                                        {"id": "b2", "label": "human", "value": "Prefers Lin Shaohua's Murakami translation"},
+                                    ]
+                                }
+                            },
+                        },
+                        "episodic": {
+                            "total_count": 1,
+                            "items": [
+                                {
+                                    "id": "ep1",
+                                    "occurred_at": "2026-10-01T22:00:00+08:00",
+                                    "summary": "Norwegian Wood translation taste",
+                                    "details": "Prefers Lin Shaohua over Shi Xiaowei",
+                                }
+                            ],
+                        },
+                        "semantic": {
+                            "total_count": 1,
+                            "items": [
+                                {
+                                    "id": "sm1",
+                                    "name": "Norwegian Wood translator preference",
+                                    "summary": "Lin Shaohua is Murakami",
+                                    "details": "Shi Xiaowei feels lacking in flavor.",
+                                }
+                            ],
+                        },
+                        "procedural": {"total_count": 0, "items": []},
+                        "resource": {"total_count": 0, "items": []},
+                        "knowledge_vault": {"total_count": 0, "items": []},
+                    },
+                }
+            if cmd == "retrieve":
+                return {
+                    "success": True,
+                    "memories": {
+                        "core": {
+                            "total_count": 2,
+                            "scopes": {
+                                "read_write": {
+                                    "items": [
+                                        {"id": "b1", "label": "persona", "value": "I am a helpful assistant."},
+                                        {"id": "b2", "label": "human", "value": "Prefers Lin Shaohua"},
+                                    ]
+                                }
+                            },
+                        },
+                        "episodic": {
+                            "relevant": [{"id": "ep1", "timestamp": "2026-10-01", "summary": "Lin translation", "details": "Detailed note"}],
+                            "recent": [
+                                {"id": "ep1", "timestamp": "2026-10-01", "summary": "Lin translation", "details": "Detailed note"},
+                                {"id": "ep2", "timestamp": "2026-10-02", "summary": "Recent event", "details": "Another turn"},
+                            ],
+                        },
+                        "semantic": {
+                            "items": [{"id": "sm1", "name": "Lin Shaohua", "summary": "Favorite translator", "details": "Feels like Murakami"}]
+                        },
+                        "procedural": {"items": []},
+                        "resource": {"items": []},
+                        "knowledge_vault": {"items": []},
+                    },
+                }
+            raise AssertionError(f"unexpected cmd: {cmd}")
+
+        ad._rpc = fake_rpc  # type: ignore[method-assign]
+        rep = ad.memorize([st_session])
+        assert rep.sessions_ingested == 1 and calls[0]["cmd"] == "memorize_session"
+        stored = ad.list_stored_memories()
+        assert len(stored) == 3  # persona boilerplate filtered, human + episodic + semantic kept
+        assert {x["track"] for x in stored} == {"core", "episodic", "semantic"}
+        ret = ad.retrieve("Which translation?", probe={"id": "MAR-E1"})
+        assert len(ret.chunks) == 4  # core(human) + episodic(ep1 relevant, ep2 dedup recent) + semantic(sm1)
+        assert [c.source for c in ret.chunks] == [
+            "core/read_write/human",
+            "episodic/relevant/ep1",
+            "episodic/recent/ep2",
+            "semantic/Lin Shaohua",
+        ]
+    print("PASS: MirixAdapter payload sanitization, component listing, and retrieval chunk parsing verified")
+
+
 def assert_epoch_store_and_n_split(mt: dict) -> None:
     import epoch_store as ep  # noqa: E402
 
@@ -1066,6 +1192,7 @@ def main() -> None:
         ("hindsight_dotenv", lambda mt: assert_hindsight_adapter_and_dotenv(mt)),
         ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
+        ("mirix_adapter", lambda mt: assert_mirix_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
         ("memorize_only_stepped_fresh", lambda mt: assert_memorize_only_and_stepped_fresh(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),

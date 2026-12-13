@@ -41,6 +41,12 @@ from .memu import (
     load_memu_embed_env,
     session_to_memu_input,
 )
+from .mirix import (
+    MirixAdapter,
+    MirixConfig,
+    resolve_mirix_python,
+    session_to_mirix_item,
+)
 
 __all__ = [
     "DirectLLMExecutor",
@@ -56,6 +62,8 @@ __all__ = [
     "MemUConfig",
     "MemorizeReport",
     "MemoryAdapter",
+    "MirixAdapter",
+    "MirixConfig",
     "NoMemoryAdapter",
     "OracleAdapter",
     "PiExecutor",
@@ -72,8 +80,10 @@ __all__ = [
     "resolve_deepseek_api_key",
     "resolve_hindsight_command",
     "resolve_mem0_python",
+    "resolve_mirix_python",
     "session_to_hindsight_item",
     "session_to_lcmx_item",
     "session_to_mem0_item",
     "session_to_memu_input",
+    "session_to_mirix_item",
 ]
