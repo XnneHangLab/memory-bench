@@ -1249,16 +1249,18 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     memu_exec = meta.get("memu_executor") or "direct"
     memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
     memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
+    memu_ret_tag = "向量 + CJK 2-gram BM25 RRF" if meta.get("memu_bm25_hybrid") else "单跳向量召回"
+    mirix_ret_tag = "SQLite + CJK 2-gram BM25 & 同语言抽取" if meta.get("mirix_zh_bm25_patch") else "SQLite"
     if max_tok > 0:
         adapter_notes = {
             "no-memory": "零记忆下限（不给任何历史）",
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-            "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
+            "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
-            "mirix": f"MIRIX 六组件多智能体记忆（SQLite · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "mirix": f"MIRIX 六组件多智能体记忆（{mirix_ret_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
         }
         budget_desc = f"`{max_tok}` tokens（定向预算截断消融，详见 [Baseline 说明](#baselines)）"
     else:
@@ -1266,13 +1268,16 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "no-memory": "零记忆下限（不给任何历史）",
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
-            "memu": f"memU 文件摘要记忆（{memu_exec_tag}单跳向量召回 · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)} 文件{memu_model_tag}）",
+            "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)} 文件{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
-            "mirix": f"MIRIX 六组件多智能体记忆（SQLite · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}/组件）",
+            "mirix": f"MIRIX 六组件多智能体记忆（{mirix_ret_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}/组件）",
         }
-        budget_desc = "无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）"
+        if meta.get("memu_bm25_hybrid") or meta.get("mirix_zh_bm25_patch"):
+            budget_desc = "无统一截断（**CJK 2-gram BM25 检索对照**：复用 `v0.7.2` 同库，开启中文 BM25 外挂/混合检索实验开关）"
+        else:
+            budget_desc = "无统一截断（**开箱默认主榜**：各框架按各自原生召回默认执行，主表公开实测召回 Token 账单）"
     is_multi = _is_multi_topic_report(report)
     matrix_topics: list[str] = []
     for t in mix.get("topics", []):
@@ -1760,6 +1765,7 @@ def main() -> None:
     parser.add_argument("--ollama-model", default=os.environ.get("OLLAMA_EMBED_MODEL", "bge-m3"))
     parser.add_argument("--memu-db", type=Path, default=None, help="Isolated SQLite path for MemUAdapter (defaults to <run-dir>/memu_storytalk.sqlite3)")
     parser.add_argument("--memu-top-k", type=int, default=int(os.environ.get("MEMU_RETRIEVE_TOP_K", "5")), help="Candidate file.top_k for memU worker retrieval")
+    parser.add_argument("--memu-bm25-hybrid", action="store_true", help="Experimental: fuse CJK 2-gram BM25 with memU vector retrieval via RRF")
     parser.add_argument("--memu-env-file", type=Path, default=Path.home() / ".memu" / "voyage-nevatoken.env")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--max-batch-chars", type=int, default=24000)
@@ -2109,6 +2115,7 @@ def main() -> None:
                         batch_size=args.batch_size,
                         max_batch_chars=args.max_batch_chars,
                         retrieve_top_k=args.memu_top_k,
+                        bm25_hybrid=bool(args.memu_bm25_hybrid),
                         tracks=memu_tracks,
                     )
                 else:
@@ -2123,6 +2130,7 @@ def main() -> None:
                         batch_size=args.batch_size,
                         max_batch_chars=args.max_batch_chars,
                         retrieve_top_k=args.memu_top_k,
+                        bm25_hybrid=bool(args.memu_bm25_hybrid),
                         tracks=memu_tracks,
                     )
                 memu_embed_meta = {
@@ -2133,6 +2141,7 @@ def main() -> None:
                     "memu_embed_base_url": cfg.base_url,
                     "memu_isolated_db": str(db_path),
                     "memu_retrieve_top_k": cfg.retrieve_top_k,
+                    "memu_bm25_hybrid": cfg.bm25_hybrid,
                     "memu_tracks": list(cfg.tracks),
                     "memu_executor": args.memu_executor,
                 }
@@ -2146,6 +2155,8 @@ def main() -> None:
                     "batch_size": args.batch_size,
                     "max_batch_chars": args.max_batch_chars,
                 }
+                if cfg.bm25_hybrid:
+                    memu_cfg_summary["bm25_hybrid"] = True
                 def _build_memu(is_fresh: bool, _cfg: MemUConfig = cfg) -> MemoryAdapter:
                     _cfg.fresh_db = is_fresh
                     if args.memu_executor == "direct":
