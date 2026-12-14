@@ -145,6 +145,57 @@ async def _serve_and_loop(proto_out: Any, init_req: dict[str, Any]) -> int:
 
         mirix_openai_client.OpenAIClient._prepare_client_kwargs = _patched_prepare  # type: ignore[method-assign]
 
+    if cfg.get("zh_bm25_patch"):
+        import re as _re
+
+        from mirix.services import (
+            episodic_memory_manager as _ep_mod,
+            knowledge_vault_manager as _kv_mod,
+            resource_memory_manager as _res_mod,
+            semantic_memory_manager as _sem_mod,
+            topic_extraction as _te_mod,
+        )
+
+        _cjk_run_re = _re.compile(r"[\u4e00-\u9fff]+")
+        _ascii_word_re = _re.compile(r"[a-z0-9]{2,}")
+
+        def _zh_bm25_tokenize(_self: Any, text: str) -> list[str]:
+            if not text:
+                return []
+            toks = _ascii_word_re.findall(text.lower())
+            for run in _cjk_run_re.findall(text):
+                if len(run) == 1:
+                    toks.append(run)
+                else:
+                    toks.extend(run[i : i + 2] for i in range(len(run) - 1))
+            return toks
+
+        for _cls in (
+            _ep_mod.EpisodicMemoryManager,
+            _sem_mod.SemanticMemoryManager,
+            _res_mod.ResourceMemoryManager,
+            _kv_mod.KnowledgeVaultManager,
+        ):
+            _cls._preprocess_text_for_bm25 = _zh_bm25_tokenize  # type: ignore[method-assign]
+
+        _lang_rule = (
+            " CRITICAL LANGUAGE RULE: Emit `goal`, `key_objects`, and `operations` strictly in the "
+            "primary language of the conversation (e.g. Simplified Chinese for Chinese conversations; "
+            "keep code/technical identifiers intact). Never translate Chinese descriptions or motifs into English."
+        )
+        _te_mod.EXTRACTION_SYSTEM_PROMPT = _te_mod.EXTRACTION_SYSTEM_PROMPT + _lang_rule
+        _te_mod.EXTRACTION_INSTRUCTION = (
+            _te_mod.EXTRACTION_INSTRUCTION
+            + "\nCRITICAL: Keep `goal`, `key_objects`, and `operations` in the conversation's primary language "
+            "(do NOT translate Chinese phrases into English)."
+        )
+        _props = _te_mod.EXTRACTION_TOOL.get("parameters", {}).get("properties", {})
+        for _field in ("goal", "operations", "key_objects"):
+            if _field in _props and isinstance(_props[_field], dict):
+                _props[_field]["description"] = str(_props[_field].get("description") or "") + _lang_rule
+
+        logging.getLogger("mirix_worker").warning("Experimental MIRIX zh_bm25_patch ENABLED (CJK 2-gram + same-lang topic extraction)")
+
     port = _find_free_port("127.0.0.1")
     uv_cfg = uvicorn.Config(rest_api.app, host="127.0.0.1", port=port, log_level="warning")
     uv_srv = uvicorn.Server(uv_cfg)
