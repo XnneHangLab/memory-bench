@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import atexit
 import json
+import math
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -23,6 +25,63 @@ from typing import Any
 from .base import MemorizeReport, MemoryAdapter, RetrieveResult, RetrievedChunk
 
 _MEMU_WORKER_SCRIPT = Path(__file__).resolve().with_name("_memu_worker.py")
+_CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]+")
+_ASCII_WORD_RE = re.compile(r"[a-z0-9]{2,}")
+
+
+def _tokenize_cjk_bm25(text: str) -> list[str]:
+    """Mixed ASCII-word + CJK bigram tokenizer (zero external dict dependencies)."""
+    if not text:
+        return []
+    tokens = _ASCII_WORD_RE.findall(text.lower())
+    for run in _CJK_RUN_RE.findall(text):
+        if len(run) == 1:
+            tokens.append(run)
+        else:
+            tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
+    return tokens
+
+
+class _SimpleBM25Okapi:
+    """Minimal Okapi BM25 scorer matching rank_bm25.BM25Okapi defaults (k1=1.5, b=0.75)."""
+
+    def __init__(self, corpus: list[list[str]], *, k1: float = 1.5, b: float = 0.75) -> None:
+        self.k1 = k1
+        self.b = b
+        self.corpus_size = len(corpus)
+        self.doc_freqs: list[dict[str, int]] = []
+        self.doc_lens: list[int] = []
+        df: dict[str, int] = {}
+        for doc in corpus:
+            self.doc_lens.append(len(doc))
+            freqs: dict[str, int] = {}
+            for tok in doc:
+                freqs[tok] = freqs.get(tok, 0) + 1
+            self.doc_freqs.append(freqs)
+            for tok in freqs:
+                df[tok] = df.get(tok, 0) + 1
+        self.avgdl = (sum(self.doc_lens) / self.corpus_size) if self.corpus_size else 1.0
+        self.idf: dict[str, float] = {
+            tok: math.log(((self.corpus_size - cnt + 0.5) / (cnt + 0.5)) + 1.0)
+            for tok, cnt in df.items()
+        }
+
+    def get_scores(self, query_tokens: list[str]) -> list[float]:
+        if not self.corpus_size or not query_tokens:
+            return [0.0] * self.corpus_size
+        scores = [0.0] * self.corpus_size
+        for q_tok in query_tokens:
+            idf = self.idf.get(q_tok)
+            if idf is None or idf <= 0.0:
+                continue
+            for idx, freqs in enumerate(self.doc_freqs):
+                tf = freqs.get(q_tok, 0)
+                if not tf:
+                    continue
+                dl = self.doc_lens[idx]
+                denom = tf + self.k1 * (1.0 - self.b + self.b * (dl / self.avgdl))
+                scores[idx] += idf * (tf * (self.k1 + 1.0) / denom)
+        return scores
 
 MAX_MEMORIZE_SESSIONS = 10  # mirrors memu.cli.MAX_MEMORIZE_SESSIONS
 VALID_MEMU_TRACKS = ("memory", "skill")
@@ -1152,6 +1211,7 @@ class MemUConfig:
     max_batch_chars: int | None = None
     retrieve_top_k: int = 20
     resource_top_k: int = 5
+    bm25_hybrid: bool = False
     tracks: tuple[str, ...] = ("memory",)
     isolate_config: bool = True
     fresh_db: bool = True
@@ -1180,6 +1240,7 @@ class MemUConfig:
         max_batch_chars: int | None = None,
         retrieve_top_k: int = 20,
         resource_top_k: int = 5,
+        bm25_hybrid: bool = False,
         tracks: tuple[str, ...] = ("memory",),
         memu_repo: Path | None = None,
         fresh_db: bool = True,
@@ -1200,6 +1261,7 @@ class MemUConfig:
             max_batch_chars=max_batch_chars,
             retrieve_top_k=retrieve_top_k,
             resource_top_k=resource_top_k,
+            bm25_hybrid=bm25_hybrid,
             tracks=tracks,
             isolate_config=True,
             fresh_db=fresh_db,
@@ -1224,6 +1286,7 @@ class MemUAdapter(MemoryAdapter):
         self.executor = executor
         self._proc: subprocess.Popen[str] | None = None
         self._lock = threading.Lock()
+        self._bm25_cache: dict[str, Any] | None = None
         atexit.register(self.close)
 
     def _build_env(self) -> dict[str, str]:
@@ -1419,6 +1482,7 @@ class MemUAdapter(MemoryAdapter):
     def reset_db(self) -> None:
         """Delete the isolated SQLite store (plus WAL/SHM sidecars) so every rerun starts spotless."""
         self.close()
+        self._bm25_cache = None
         for p in (self.config.db_path, Path(f"{self.config.db_path}-wal"), Path(f"{self.config.db_path}-shm")):
             if p.exists():
                 p.unlink()
@@ -1443,6 +1507,8 @@ class MemUAdapter(MemoryAdapter):
         self.config.db_path.parent.mkdir(parents=True, exist_ok=True)
         if self.config.fresh_db:
             self.reset_db()
+        else:
+            self._bm25_cache = None
         env = self._build_env()
         flags = self._common_cli_flags()
         started = time.monotonic()
@@ -1495,6 +1561,7 @@ class MemUAdapter(MemoryAdapter):
                     raise
 
         elapsed_ms = (time.monotonic() - started) * 1000.0
+        self._bm25_cache = None
         return MemorizeReport(
             sessions_ingested=len(sessions),
             batches=len(batches),
@@ -1511,6 +1578,94 @@ class MemUAdapter(MemoryAdapter):
             res = self._run_cli(["list-files", *self._common_cli_flags()])
             files = list(res.get("recall_files", []))
         return [f for f in files if f.get("track") in allowed]
+
+    def _ensure_bm25_index(self) -> dict[str, Any] | None:
+        if self._bm25_cache is not None:
+            return self._bm25_cache
+        db_path = self.config.db_path
+        if not db_path.is_file():
+            return None
+        allowed = set(self.config.tracks)
+        try:
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        except Exception:
+            conn = sqlite3.connect(str(db_path))
+        try:
+            files_meta: dict[str, dict[str, Any]] = {}
+            for row in conn.execute(
+                "SELECT id, name, track, description, content, updated_at, created_at FROM memu_recall_files"
+            ).fetchall():
+                fid, name, track, desc, content, updated_at, created_at = row
+                if str(track or "") not in allowed:
+                    continue
+                files_meta[str(fid)] = {
+                    "id": str(fid),
+                    "name": str(name or ""),
+                    "track": str(track or ""),
+                    "description": str(desc or ""),
+                    "content": str(content or ""),
+                    "updated_at": updated_at,
+                    "created_at": created_at,
+                }
+            if not files_meta:
+                return None
+
+            doc_entries: list[tuple[str, str, list[str]]] = []
+            for fid, fmeta in files_meta.items():
+                hdr = f"{fmeta['name']} {fmeta['description']}".strip()
+                htoks = _tokenize_cjk_bm25(hdr)
+                if htoks:
+                    doc_entries.append((fid, fmeta["description"] or fmeta["name"], htoks))
+
+            for row in conn.execute(
+                "SELECT recall_file_id, track, text FROM memu_recall_file_segments"
+            ).fetchall():
+                rfid, track, text = row
+                fid = str(rfid or "")
+                if fid not in files_meta:
+                    continue
+                if track and str(track) not in allowed:
+                    continue
+                stext = str(text or "").strip()
+                if not stext:
+                    continue
+                fmeta = files_meta[fid]
+                stoks = _tokenize_cjk_bm25(f"{fmeta['name']} {fmeta['description']}\n{stext}")
+                if stoks:
+                    doc_entries.append((fid, stext, stoks))
+        finally:
+            conn.close()
+
+        if not doc_entries:
+            return None
+        bm25 = _SimpleBM25Okapi([toks for _, _, toks in doc_entries])
+        self._bm25_cache = {"files": files_meta, "docs": doc_entries, "bm25": bm25}
+        return self._bm25_cache
+
+    def _bm25_rank_files(self, query: str, *, max_files: int) -> tuple[list[str], dict[str, float], dict[str, list[str]]]:
+        cache = self._ensure_bm25_index()
+        if not cache:
+            return [], {}, {}
+        q_toks = _tokenize_cjk_bm25(query)
+        if not q_toks:
+            return [], {}, {}
+        scores = cache["bm25"].get_scores(q_toks)
+        best_by_file: dict[str, float] = {}
+        segs_by_file: dict[str, list[tuple[float, str]]] = {}
+        for sc, (fid, stext, _) in zip(scores, cache["docs"]):
+            if sc <= 0.0:
+                continue
+            if sc > best_by_file.get(fid, 0.0):
+                best_by_file[fid] = float(sc)
+            segs_by_file.setdefault(fid, []).append((float(sc), stext))
+
+        ranked = sorted(best_by_file.items(), key=lambda kv: (-kv[1], kv[0]))[:max_files]
+        file_order = [fid for fid, _ in ranked]
+        top_segs = {
+            fid: [txt for _, txt in sorted(segs_by_file.get(fid, []), key=lambda x: -x[0]) if txt]
+            for fid in file_order
+        }
+        return file_order, dict(ranked), top_segs
 
     def retrieve(self, question: str, *, topic: str = "", probe: dict[str, Any] | None = None) -> RetrieveResult:
         if self.config.memory_mode == "local" and _MEMU_WORKER_SCRIPT.is_file():
@@ -1544,12 +1699,43 @@ class MemUAdapter(MemoryAdapter):
             else:
                 orphan_segments.append(seg)
 
+        bm25_segs_by_file: dict[str, list[str]] = {}
+        bm25_scores: dict[str, float] = {}
+        if self.config.bm25_hybrid:
+            b_started = time.monotonic()
+            bm25_order, bm25_scores, bm25_segs_by_file = self._bm25_rank_files(
+                question, max_files=max(top_k * 4, 20)
+            )
+            latency_ms += (time.monotonic() - b_started) * 1000.0
+            if self._bm25_cache:
+                for fid, fmeta in self._bm25_cache["files"].items():
+                    files_by_id.setdefault(fid, fmeta)
+
+            vec_order = [str(f["id"]) for f in raw_files if isinstance(f, dict) and f.get("id")]
+            vec_ranks = {fid: idx for idx, fid in enumerate(vec_order)}
+            bm25_ranks = {fid: idx for idx, fid in enumerate(bm25_order)}
+            rrf_k = 60.0
+            candidates = list(dict.fromkeys([*vec_order, *bm25_order]))
+            fused_rows: list[tuple[float, float, str]] = []
+            for fid in candidates:
+                rrf = 0.0
+                if fid in vec_ranks:
+                    rrf += 1.0 / (rrf_k + vec_ranks[fid])
+                if fid in bm25_ranks:
+                    rrf += 1.0 / (rrf_k + bm25_ranks[fid])
+                fused_rows.append((rrf, bm25_scores.get(fid, 0.0), fid))
+            fused_rows.sort(key=lambda item: (-item[0], -item[1], item[2]))
+            ordered_files = [files_by_id[fid] for _, _, fid in fused_rows if fid in files_by_id]
+        else:
+            ordered_files = raw_files
+
         chunks: list[RetrievedChunk] = []
         selected_file_ids: set[str] = set()
 
         # Primary path: roll up segment candidates into up to `retrieve_top_k` distinct files,
-        # preserving descending max-segment score order returned by MemoryService._collect_files.
-        for fmeta in raw_files:
+        # preserving descending max-segment score order returned by MemoryService._collect_files
+        # (or RRF-fused vector + BM25 order when bm25_hybrid=True).
+        for fmeta in ordered_files:
             if len(chunks) >= top_k:
                 break
             fid = str(fmeta.get("id") or "")
@@ -1562,7 +1748,7 @@ class MemUAdapter(MemoryAdapter):
             )
             desc = str(fmeta.get("description") or "").strip()
             content = str(fmeta.get("content") or "").strip()
-            if content and (len(content) <= inline_max_chars or not segs):
+            if content and (len(content) <= inline_max_chars or (not segs and not bm25_segs_by_file.get(fid))):
                 body = content
             else:
                 seg_texts: list[str] = []
@@ -1570,6 +1756,11 @@ class MemUAdapter(MemoryAdapter):
                     stext = str(seg.get("text") or "").strip()
                     if stext and stext not in seg_texts:
                         seg_texts.append(stext)
+                for btext in bm25_segs_by_file.get(fid, [])[:2]:
+                    if len(seg_texts) >= 2:
+                        break
+                    if btext and btext not in seg_texts:
+                        seg_texts.append(btext)
                 body = "\n".join(seg_texts) or content or desc
             if not body:
                 continue
@@ -1579,6 +1770,8 @@ class MemUAdapter(MemoryAdapter):
             score = fmeta.get("score")
             if score is None and segs:
                 score = segs[0].get("score")
+            if score is None and fid in bm25_scores:
+                score = bm25_scores[fid]
             track = str(fmeta.get("track") or (segs[0].get("track") if segs else "") or "")
             text = f"[{desc}]\n{body}" if (desc and body != desc and not body.startswith(f"[{desc}]")) else body
             chunks.append(

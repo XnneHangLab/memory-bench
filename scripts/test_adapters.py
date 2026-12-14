@@ -288,6 +288,30 @@ def assert_memu_adapter(mt: dict) -> None:
         assert (direct_ws / "memory" / "existing-topic.md").read_text(encoding="utf-8").startswith("---\nname: existing-topic\n")
         assert not (direct_ws / "skill" / "literary-style.md").exists()
 
+        # 2c. Verify CJK 2-gram BM25 tokenizer & memU SQLite segment BM25 ranking
+        import sqlite3  # noqa: E402
+        from adapters.memu import _SimpleBM25Okapi, _tokenize_cjk_bm25  # noqa: E402
+
+        toks = _tokenize_cjk_bm25("读《挪威的森林》与httpx 502报错")
+        assert "挪威" in toks and "森林" in toks and "httpx" in toks and "502" in toks
+        bm = _SimpleBM25Okapi([_tokenize_cjk_bm25("三毛结婚记写沙漠走四十分钟"), _tokenize_cjk_bm25("httpx 代理劫持 502")])
+        sc = bm.get_scores(_tokenize_cjk_bm25("沙漠走四十分钟"))
+        assert sc[0] > sc[1] == 0.0
+
+        bm_db = tmp_dir / "bm25_memu.sqlite3"
+        conn = sqlite3.connect(str(bm_db))
+        conn.execute("CREATE TABLE memu_recall_files (id TEXT, created_at TEXT, updated_at TEXT, name TEXT, track TEXT, description TEXT, embedding BLOB, content TEXT, user_id TEXT, agent_id TEXT)")
+        conn.execute("CREATE TABLE memu_recall_file_segments (id TEXT, created_at TEXT, updated_at TEXT, recall_file_id TEXT, track TEXT, text TEXT, embedding BLOB, user_id TEXT, agent_id TEXT)")
+        conn.execute("INSERT INTO memu_recall_files VALUES ('f1','','','lit-sanmao','memory','三毛结婚记','','沙漠四十分钟法官手抖','','')")
+        conn.execute("INSERT INTO memu_recall_files VALUES ('f2','','','ops-httpx','memory','httpx报错','','trust_env proxy 502','','')")
+        conn.execute("INSERT INTO memu_recall_file_segments VALUES ('s1','','','f1','memory','结婚记走四十分钟沙漠法官手抖','','','')")
+        conn.execute("INSERT INTO memu_recall_file_segments VALUES ('s2','','','f2','memory','httpx trust_env=False 502','','','')")
+        conn.commit()
+        conn.close()
+        hy_ad = MemUAdapter(MemUConfig(db_path=bm_db, bm25_hybrid=True, retrieve_top_k=5))
+        order, scores, _ = hy_ad._bm25_rank_files("走四十分钟沙漠", max_files=5)
+        assert order and order[0] == "f1" and scores["f1"] > 0.0
+
         # 2c. DirectTwoStepExecutor enforces multi-branch split + explicit verdicts + retrieve rolls up to top_k distinct files
         from adapters.memu import DirectTwoStepExecutor  # noqa: E402
 

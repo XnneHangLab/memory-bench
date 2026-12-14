@@ -1154,9 +1154,10 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 
 def _version_sort_key(version_name: str) -> tuple[tuple[int, ...], int, str]:
-    nums = tuple(int(n) for n in re.findall(r"\d+", version_name))
-    # Put primary controlled track (e.g. "v0.2") ahead of variant suffixes (e.g. "v0.2-default") under reverse=True
-    is_primary = 1 if "-" not in version_name else 0
+    base, _, suffix = version_name.partition("-")
+    nums = tuple(int(n) for n in re.findall(r"\d+", base))
+    # Put primary controlled track (e.g. "v0.7.2") ahead of variant suffixes (e.g. "v0.7.2-bm25") under reverse=True
+    is_primary = 1 if not suffix else 0
     return (nums, is_primary, version_name)
 
 
@@ -1193,6 +1194,9 @@ def discover_result_boards() -> list[dict]:
             if vdir.name.endswith("-default"):
                 track_tag = "开箱默认 · 历史"
                 base_ver = vdir.name.removesuffix("-default")
+            elif vdir.name.endswith("-bm25"):
+                track_tag = "CJK 2-gram BM25 对照 · 实验"
+                base_ver = vdir.name
             elif max_tok <= 0:
                 if latest_unbounded_ver is None:
                     latest_unbounded_ver = vdir.name
@@ -1600,9 +1604,11 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             memu_exec = meta.get("memu_executor") or "direct"
             memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
             memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
+            memu_bm25_tag = " + CJK 2-gram BM25 RRF" if meta.get("memu_bm25_hybrid") else ""
+            mirix_bm25_tag = " + CJK 2-gram BM25 & 同语言抽取" if meta.get("mirix_zh_bm25_patch") else ""
             if max_tok > 0:
                 if aname == "memu":
-                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')} · 预算 {tok_badge}{memu_model_tag}）"
+                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 预算 {tok_badge}{memu_model_tag}）"
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mem0":
@@ -1611,10 +1617,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mirix":
-                    note = f"MIRIX（SQLite 六组件 · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
             else:
                 if aname == "memu":
-                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
+                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
                 elif aname == "hindsight":
                     note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）"
                 elif aname == "mem0":
@@ -1623,7 +1629,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 elif aname == "lcm-x":
                     note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）"
                 elif aname == "mirix":
-                    note = f"MIRIX（SQLite 六组件 · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}）"
+                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}）"
 
             if aname in ("full-history", "oracle"):
                 note_html = f'{esc(note)}（<a href="protocol.html#baselines">口径 ↗</a>）'
@@ -1700,7 +1706,12 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                 f"跨题正题 {pool_counts.get('cross_topic_rubrics', '-')} · "
                 f"跨题干扰 {pool_counts.get('cross_topic_no_rubrics', '-')}"
             )
-        budget_notice = f' · 截断消融 <code>{max_tok} tok</code>' if max_tok > 0 else ' · <code>开箱默认（无截断，Token 账单直出）</code>'
+        if max_tok > 0:
+            budget_notice = f' · 截断消融 <code>{max_tok} tok</code>'
+        elif meta.get("memu_bm25_hybrid") or meta.get("mirix_zh_bm25_patch"):
+            budget_notice = ' · <code>CJK 2-gram BM25 检索对照（无截断，复用 v0.7.2 同库对比）</code>'
+        else:
+            budget_notice = ' · <code>开箱默认（无截断，Token 账单直出）</code>'
         matrix_html = ""
         if matrix_topics and matrix_rows:
             t_hdrs = "".join(
@@ -3163,10 +3174,15 @@ def render_whitebox_bundle(boards: list[dict]) -> tuple[str, list[tuple[Path, st
             f"<td><code>{esc(item['node_id'])}</code></td><td>{'是' if item.get('is_target_memory') else '否'}</td></tr>"
             for item in mix.get("schedule", [])
         )
+        bm25_flags = ""
+        if meta.get("memu_bm25_hybrid"):
+            bm25_flags += " --memu-bm25-hybrid"
+        if meta.get("mirix_zh_bm25_patch"):
+            bm25_flags += " --mirix-zh-bm25-patch"
         repro_cmd = (
-            f"python scripts/eval_storytalk.py --run-dir bench/generated/runs/{ver}_multi --publish-dir {board['dir_rel']}"
+            f"python scripts/eval_storytalk.py --run-dir bench/generated/runs/{ver}_multi --publish-dir {board['dir_rel']}{bm25_flags}"
             if board["topic"] == "multi-topic"
-            else f"python scripts/eval_storytalk.py --bundle bench/generated/{board['topic']}-high-contamination.json --run-dir bench/generated/runs/{ver}_{board['topic']} --publish-dir {board['dir_rel']}"
+            else f"python scripts/eval_storytalk.py --bundle bench/generated/{board['topic']}-high-contamination.json --run-dir bench/generated/runs/{ver}_{board['topic']} --publish-dir {board['dir_rel']}{bm25_flags}"
         )
         wb_inline, wb_detail = _render_mix_health_parts(mix, mix.get("pool_counts", {}), meta)
         wb_panels.append(
