@@ -1339,6 +1339,9 @@ def _render_single_overview(boards: list[dict]) -> str:
     m_res = {r["adapter"]: r for r in main_b["report"].get("results", [])}
     mq = _board_q_toks(main_b["report"].get("results", []))
     meta = main_b["report"].get("meta", {})
+    bm25_b = next((b for b in boards if b["version"] == f'{main_b["version"]}-bm25' and b["topic"] == main_b["topic"]), None)
+    bm25_res = {r["adapter"]: r for r in bm25_b["report"].get("results", [])} if bm25_b else {}
+    bm25_q = _board_q_toks(bm25_b["report"].get("results", [])) if bm25_b else None
 
     items: list[dict] = []
     default_cfg_labels = {
@@ -1355,25 +1358,37 @@ def _render_single_overview(boards: list[dict]) -> str:
         pm = _board_perf(rm, mq)
         items.append({
             "name": aname,
-            "cfg": default_cfg_labels.get(aname, "default"),
+            "base": aname,
+            "tag": default_cfg_labels.get(aname, "default"),
             "p": float(rm["scores"].get("P_overall", rm["scores"].get("P_story", 0.0))),
             "n": float(rm["scores"]["N_composite"]),
             "tok": float(pm.get("avg_billed_context_tokens") or 0.0),
         })
+        if aname in ("memu", "mirix") and aname in bm25_res:
+            rb = bm25_res[aname]
+            pb = _board_perf(rb, bm25_q)
+            items.append({
+                "name": f"{aname}[cn-bm25]",
+                "base": aname,
+                "tag": "cn-bm25",
+                "p": float(rb["scores"].get("P_overall", rb["scores"].get("P_story", 0.0))),
+                "n": float(rb["scores"]["N_composite"]),
+                "tok": float(pb.get("avg_billed_context_tokens") or 0.0),
+            })
     items.sort(key=lambda x: (-x["p"], x["n"]))
     if not items:
         return ""
 
     # Chart 1 (SVG grouped vertical bars for P vs N)
-    w1, h1 = 440, 225
-    pad_l, pad_r, pad_t, pad_b = 34, 16, 18, 34
+    w1, h1 = (520, 236) if len(items) > 5 else (440, 225)
+    pad_l, pad_r, pad_t, pad_b = 34, 14, 18, 36
     plot_w, plot_h = w1 - pad_l - pad_r, h1 - pad_t - pad_b
 
     def y_p(val: float) -> float:
         return pad_t + plot_h * (1.0 - max(0.0, min(100.0, val)) / 100.0)
 
     svg_p: list[str] = [
-        f'<svg viewBox="0 0 {w1} {h1}" role="img" aria-label="各框架开箱默认 P 与 N 对比">',
+        f'<svg viewBox="0 0 {w1} {h1}" role="img" aria-label="各框架 P 与 N 对比">',
     ]
     for tick in (0, 25, 50, 75, 100):
         yt = y_p(tick)
@@ -1391,8 +1406,8 @@ def _render_single_overview(boards: list[dict]) -> str:
     svg_p.append(f'<line x1="{pad_l}" y1="{yf:.1f}" x2="{w1 - pad_r}" y2="{yf:.1f}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.2"/>')
 
     group_w = plot_w / len(items)
-    bar_w = 24
-    gap = 6
+    bar_w = 20 if len(items) > 5 else 24
+    gap = 4 if len(items) > 5 else 6
     base_y = y_p(0)
     for idx, it in enumerate(items):
         cx = pad_l + group_w * (idx + 0.5)
@@ -1400,16 +1415,17 @@ def _render_single_overview(boards: list[dict]) -> str:
         x2 = cx + gap / 2
         yp, yn = y_p(it["p"]), y_p(it["n"])
         svg_p.append(f'<rect x="{x1:.1f}" y="{yp:.1f}" width="{bar_w}" height="{max(2.0, base_y - yp):.1f}" rx="4" fill="#5672cd"/>')
-        svg_p.append(f'<text x="{x1 + bar_w / 2:.1f}" y="{yp - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["p"]:.1f}</text>')
+        svg_p.append(f'<text x="{x1 + bar_w / 2:.1f}" y="{yp - 4:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">{it["p"]:.1f}</text>')
         svg_p.append(f'<rect x="{x2:.1f}" y="{yn:.1f}" width="{bar_w}" height="{max(2.0, base_y - yn):.1f}" rx="4" fill="#d9534f"/>')
-        svg_p.append(f'<text x="{x2 + bar_w / 2:.1f}" y="{yn - 4:.1f}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">{it["n"]:.1f}</text>')
-        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
-        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 3}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">({esc(it["cfg"])})</text>')
+        svg_p.append(f'<text x="{x2 + bar_w / 2:.1f}" y="{yn - 4:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">{it["n"]:.1f}</text>')
+        sub_lbl = "[cn-bm25]" if it["tag"] == "cn-bm25" else f'({it["tag"]})'
+        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">{esc(it["base"])}</text>')
+        svg_p.append(f'<text x="{cx:.1f}" y="{h1 - 3}" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.72">{esc(sub_lbl)}</text>')
     svg_p.append("</svg>")
 
     # Chart 2 (SVG horizontal bars for avg billed context tokens)
-    w2, h2 = 440, 225
-    pad2_l, pad2_r, pad2_t, pad2_b = 70, 132, 16, 26
+    w2, h2 = (520, 236) if len(items) > 5 else (440, 225)
+    pad2_l, pad2_r, pad2_t, pad2_b = (106, 134, 16, 26) if len(items) > 5 else (70, 132, 16, 26)
     plot2_w, plot2_h = w2 - pad2_l - pad2_r, h2 - pad2_t - pad2_b
     max_tok_axis = max([1200.0] + [it["tok"] for it in items]) * 1.1
 
@@ -1433,22 +1449,27 @@ def _render_single_overview(boards: list[dict]) -> str:
         svg_t.append(f'<text x="{xt:.1f}" y="{h2 - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">{lbl}</text>')
 
     row_h = plot2_h / len(items)
-    bh = 20
+    bh = 16 if len(items) > 5 else 20
     for idx, it in enumerate(items):
         cy = pad2_t + row_h * (idx + 0.5)
         y_bar = cy - bh / 2
         w_tok = max(4.0, x_t(it["tok"]) - pad2_l)
-        svg_t.append(f'<text x="{pad2_l - 8}" y="{cy + 4:.1f}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
+        svg_t.append(f'<text x="{pad2_l - 8}" y="{cy + 3.5:.1f}" text-anchor="end" font-size="10" font-weight="700" fill="currentColor">{esc(it["name"])}</text>')
         svg_t.append(f'<rect x="{pad2_l}" y="{y_bar:.1f}" width="{w_tok:.1f}" height="{bh}" rx="4" fill="#1f9d78"/>')
-        svg_t.append(f'<text x="{pad2_l + w_tok + 6:.1f}" y="{cy + 4:.1f}" font-size="9.5" font-weight="600" fill="currentColor">{it["tok"]:.0f} tok · P={it["p"]:.1f} · N={it["n"]:.1f}</text>')
+        svg_t.append(f'<text x="{pad2_l + w_tok + 6:.1f}" y="{cy + 3.5:.1f}" font-size="9.2" font-weight="600" fill="currentColor">{it["tok"]:.0f} tok · P={it["p"]:.1f} · N={it["n"]:.1f}</text>')
     svg_t.append("</svg>")
 
+    bm25_overview_note = (
+        '并同屏列出补充中文 2-gram BM25 后的 <code>mirix[cn-bm25]</code> 与 <code>memu[cn-bm25]</code> 对照条目（原生 <code>v0.7.2</code> 成绩不覆盖），'
+        if bm25_res
+        else ""
+    )
     return (
         '<section id="overview">'
         '<p class="eyebrow">00 / LEADERBOARD SNAPSHOT</p>'
         f'<h2>总榜一览：{esc(main_b["label"])} — 效果（P / N）与召回 Token 账单</h2>'
         '<p class="context-note">主榜直接采用各框架<strong>源码出厂默认配置</strong>，遵循 <a href="rubrics.html#pn-scoring"><code>(P, N)</code> 双轨计分标准</a>'
-        '（<code>P</code> 正题唤醒理想 <code>100</code> · <code>N</code> 综合污染惩罚理想 <code>0</code>），并在右侧与主表同步亮出<strong>平均实测召回 Token</strong>，避免“靠多塞海量上下文换分”而看不见成本代价。</p>'
+        f'（<code>P</code> 正题唤醒理想 <code>100</code> · <code>N</code> 综合污染惩罚理想 <code>0</code>），{bm25_overview_note}并在右侧与主表同步亮出<strong>平均实测召回 Token</strong>，避免“靠多塞海量上下文换分”而看不见成本代价。</p>'
         '<div class="chart-legend">'
         '<span><i class="chart-dot" style="background:#5672cd"></i>P（正题唤醒 · 理想 100）</span>'
         '<span><i class="chart-dot" style="background:#d9534f"></i>N（污染惩罚 · 理想 0）</span>'
@@ -1590,57 +1611,75 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     if t not in matrix_topics:
                         matrix_topics.append(t)
 
+        bm25_companion = next(
+            (x for x in boards if x["version"] == f"{board['version']}-bm25" and x["topic"] == board["topic"]),
+            None,
+        )
+        bm25_comp_res = {x["adapter"]: x for x in bm25_companion["report"].get("results", [])} if bm25_companion else {}
+        bm25_comp_meta = (bm25_companion["report"].get("meta") or {}) if bm25_companion else {}
+        bm25_comp_q = _board_q_toks(bm25_companion["report"].get("results", [])) if bm25_companion else None
+
         main_rows, detail_rows, perf_rows, matrix_rows = [], [], [], []
         by_adapter = {}
-        for r in results:
-            aname = r["adapter"]
+
+        def _append_adapter_rows(
+            aname: str,
+            r: dict,
+            row_meta: dict,
+            row_q_toks: list[int] | None,
+            display_name: str,
+            qa_bid: str,
+            *,
+            record_history: bool,
+        ) -> None:
             sc = r["scores"]
             wb = r.get("whitebox_audit", {})
-            by_adapter[aname] = sc
+            if record_history:
+                by_adapter[aname] = sc
             p_val = float(sc.get("P_overall", sc.get("P_story", 0.0)))
             n_val = float(sc.get("N_composite", 0.0))
             strict_rate = sc.get("strict_pass_rate", 0.0)
             note = adapter_descs.get(aname, aname)
-            memu_exec = meta.get("memu_executor") or "direct"
+            memu_exec = row_meta.get("memu_executor") or "direct"
             memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
-            memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
-            memu_bm25_tag = " + CJK 2-gram BM25 RRF" if meta.get("memu_bm25_hybrid") else ""
-            mirix_bm25_tag = " + CJK 2-gram BM25 & 同语言抽取" if meta.get("mirix_zh_bm25_patch") else ""
+            memu_model_tag = f" · {row_meta['memu_eval_llm']}" if row_meta.get("memu_eval_llm") else ""
+            memu_bm25_tag = " + CJK 2-gram BM25 RRF" if row_meta.get("memu_bm25_hybrid") else ""
+            mirix_bm25_tag = " + CJK 2-gram BM25 & 同语言抽取" if row_meta.get("mirix_zh_bm25_patch") else ""
             if max_tok > 0:
                 if aname == "memu":
-                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 预算 {tok_badge}{memu_model_tag}）"
+                    note = f"memU（{memu_exec_tag}{row_meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 预算 {tok_badge}{memu_model_tag}）"
                 elif aname == "hindsight":
-                    note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    note = f"Hindsight（{row_meta.get('hindsight_reranker', 'rrf')} · {row_meta.get('hindsight_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mem0":
-                    mem0_tag = "Semantic+BM25+Entity" if meta.get("mem0_hybrid_mode") else "Qdrant"
-                    note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    mem0_tag = "Semantic+BM25+Entity" if row_meta.get("mem0_hybrid_mode") else "Qdrant"
+                    note = f"Mem0（{mem0_tag} · {row_meta.get('mem0_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "lcm-x":
-                    note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    note = f"LCM-X（DAG RRF · {row_meta.get('lcmx_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
                 elif aname == "mirix":
-                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
+                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {row_meta.get('mirix_embed_model', 'bge-m3')} · 预算 {tok_badge}）"
             else:
                 if aname == "memu":
-                    note = f"memU（{memu_exec_tag}{meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
+                    note = f"memU（{memu_exec_tag}{row_meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 默认 top_k={row_meta.get('memu_retrieve_top_k', 5)}{memu_model_tag}）"
                 elif aname == "hindsight":
-                    note = f"Hindsight（{meta.get('hindsight_reranker', 'rrf')} · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）"
+                    note = f"Hindsight（{row_meta.get('hindsight_reranker', 'rrf')} · {row_meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={row_meta.get('hindsight_recall_max_tokens', 4096)}）"
                 elif aname == "mem0":
-                    mem0_tag = "Semantic+BM25+Entity" if meta.get("mem0_hybrid_mode") else "Qdrant"
-                    note = f"Mem0（{mem0_tag} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）"
+                    mem0_tag = "Semantic+BM25+Entity" if row_meta.get("mem0_hybrid_mode") else "Qdrant"
+                    note = f"Mem0（{mem0_tag} · {row_meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={row_meta.get('mem0_top_k', 20)}）"
                 elif aname == "lcm-x":
-                    note = f"LCM-X（DAG RRF · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）"
+                    note = f"LCM-X（DAG RRF · {row_meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={row_meta.get('lcmx_recall_limit', 8)}）"
                 elif aname == "mirix":
-                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}）"
+                    note = f"MIRIX（SQLite 六组件{mirix_bm25_tag} · {row_meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={row_meta.get('mirix_retrieve_limit', 10)}）"
 
             if aname in ("full-history", "oracle"):
                 note_html = f'{esc(note)}（<a href="protocol.html#baselines">口径 ↗</a>）'
             else:
                 note_html = esc(note)
 
-            perf = _board_perf(r, q_in_toks)
+            perf = _board_perf(r, row_q_toks)
             b_tok_val = perf.get("avg_billed_context_tokens")
             main_tok_str = f"<code>{round(float(b_tok_val)):,}</code> tok" if b_tok_val is not None else "-"
             main_rows.append(
-                f'<tr><th><a href="qa-compare.html?board={esc(bid)}"><code>{esc(aname)}</code></a></th>'
+                f'<tr><th><a href="qa-compare.html?board={esc(qa_bid)}"><code>{esc(display_name)}</code></a></th>'
                 f'<td class="metric-cell"><span class="metric-val">{p_val:.1f}</span>'
                 f'<div class="bar-track" aria-hidden="true"><div class="bar-fill-p" style="width:{min(100.0, max(0.0, p_val)):.1f}%"></div></div></td>'
                 f'<td class="metric-cell"><span class="metric-val">{n_val:.1f}</span>'
@@ -1653,7 +1692,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             pc = f"{cb['p_coding']}" if cb else "-"
             cr_txt = "是" if wb.get("coding_rubrics_captured") else "否"
             detail_rows.append(
-                f"<tr><th><code>{esc(aname)}</code></th>"
+                f"<tr><th><code>{esc(display_name)}</code></th>"
                 f"<td>{sc.get('P_explicit', 0.0)}</td><td>{sc.get('P_implicit', 0.0)}</td>"
                 f"<td>{sc.get('N_noise_write', 0.0)}</td><td>{sc.get('N_cross_leak', 0.0)}</td>"
                 f"<td>{sc.get('N_neg_retrieve', 0.0)}</td><td>{sc.get('N_correction', 0.0)}</td>"
@@ -1675,10 +1714,9 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     else:
                         t_cells.append("<td>-</td>")
                 matrix_rows.append(
-                    f"<tr><th><code>{esc(aname)}</code></th>{''.join(t_cells)}"
+                    f"<tr><th><code>{esc(display_name)}</code></th>{''.join(t_cells)}"
                     f"<td><strong>{p_val:.1f}</strong> / {n_val:.1f}</td></tr>"
                 )
-            # perf already computed above
             mem_s = f"{perf['memorize_latency_s']:.1f}s" if perf.get("memorize_latency_s") else "-"
             ret_str = f"{perf['retrieve_p50_ms']:.0f} / {perf['retrieve_p95_ms']:.0f} ms"
             ans_str = f"{perf['answer_p50_ms']:.0f} / {perf['answer_p95_ms']:.0f} ms"
@@ -1689,9 +1727,25 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             )
             tok_str = f"{perf['avg_billed_context_tokens']:.1f}" if perf.get("avg_billed_context_tokens") is not None else "-"
             perf_rows.append(
-                f"<tr><th><code>{esc(aname)}</code></th>"
+                f"<tr><th><code>{esc(display_name)}</code></th>"
                 f"<td>{mem_s}</td><td>{ret_str}</td><td>{ans_str}</td><td>{ch_str}</td><td>{tok_str}</td></tr>"
             )
+
+        for r in results:
+            aname = r["adapter"]
+            is_bm25_row = board["version"].endswith("-bm25") and aname in ("memu", "mirix")
+            disp = f"{aname}[cn-bm25]" if is_bm25_row else aname
+            _append_adapter_rows(aname, r, meta, q_in_toks, disp, bid, record_history=True)
+            if bm25_companion and aname in ("memu", "mirix") and aname in bm25_comp_res:
+                _append_adapter_rows(
+                    aname,
+                    bm25_comp_res[aname],
+                    bm25_comp_meta,
+                    bm25_comp_q,
+                    f"{aname}[cn-bm25]",
+                    bm25_companion["board_id"],
+                    record_history=False,
+                )
 
         if "by_topic" in pool_counts:
             t_parts = []
