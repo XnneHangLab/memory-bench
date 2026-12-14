@@ -763,8 +763,16 @@ def assert_mirix_adapter(mt: dict) -> None:
             embed_base_url="http://127.0.0.1:11434/v1",
         )
         assert cfg.embed_base_url == "http://127.0.0.1:11434"
-        assert cfg.retrieve_limit == 10 and cfg.chaining is True
+        assert cfg.retrieve_limit == 10 and cfg.chaining is True and cfg.zh_bm25_patch is False
         ad = MirixAdapter(cfg)
+        assert ad._worker_init_payload()["config"]["zh_bm25_patch"] is False
+        cfg_zh = MirixConfig(
+            mirix_repo=Path(r"C:\lab\MIRIX"),
+            storage_dir=Path(tmp) / "mirix_db_zh",
+            llm_api_key="dummy-key",
+            zh_bm25_patch=True,
+        )
+        assert MirixAdapter(cfg_zh)._worker_init_payload()["config"]["zh_bm25_patch"] is True
 
         calls: list[dict] = []
 

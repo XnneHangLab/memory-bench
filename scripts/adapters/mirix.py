@@ -98,6 +98,7 @@ class MirixConfig:
     embed_dims: int = 1024
     retrieve_limit: int = 10
     chaining: bool = True
+    zh_bm25_patch: bool = False
     fresh_db: bool = True
     list_limit: int = 5000
     startup_timeout_s: float = 120.0
@@ -153,6 +154,7 @@ class MirixConfig:
             os.environ.get("MIRIX_STORAGE_DIR") or f"bench/generated/runs/mirix_{user_id}_db"
         )
         chaining_raw = (os.environ.get("MIRIX_CHAINING") or "true").strip().lower()
+        zh_patch_raw = (os.environ.get("MIRIX_ZH_BM25_PATCH") or "false").strip().lower()
         return cls(
             mirix_repo=repo,
             storage_dir=target_storage,
@@ -168,6 +170,7 @@ class MirixConfig:
             embed_dims=embed_dims,
             retrieve_limit=int((os.environ.get("MIRIX_RETRIEVE_LIMIT") or "10").strip()),
             chaining=chaining_raw in ("1", "true", "yes"),
+            zh_bm25_patch=zh_patch_raw in ("1", "true", "yes"),
             fresh_db=fresh_db,
             logs_dir=logs_dir,
         )
@@ -389,6 +392,7 @@ class MirixAdapter(MemoryAdapter):
                 "embed_api_key": self.config.embed_api_key,
                 "embed_dims": self.config.embed_dims,
                 "request_timeout_s": self.config.request_timeout_s,
+                "zh_bm25_patch": bool(self.config.zh_bm25_patch),
             },
         }
 

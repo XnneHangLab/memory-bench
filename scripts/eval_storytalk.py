@@ -1787,6 +1787,7 @@ def main() -> None:
     parser.add_argument("--mirix-user-id", default=os.environ.get("MIRIX_USER_ID", "storytalk"))
     parser.add_argument("--mirix-limit", type=int, default=int(os.environ.get("MIRIX_RETRIEVE_LIMIT", "10")))
     parser.add_argument("--mirix-chaining", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--mirix-zh-bm25-patch", action="store_true", help="Experimental: enable CJK 2-gram BM25 + same-language topic extraction patch in MIRIX worker")
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
@@ -2357,6 +2358,8 @@ def main() -> None:
                 mxcfg.mirix_repo = args.mirix_repo
                 mxcfg.retrieve_limit = args.mirix_limit
                 mxcfg.chaining = bool(args.mirix_chaining)
+                if args.mirix_zh_bm25_patch:
+                    mxcfg.zh_bm25_patch = True
                 mxcfg.embed_model = args.ollama_model
                 if llm is not None and not os.environ.get("MIRIX_LLM_API_KEY") and not os.environ.get("MIRIX_LLM_BASE_URL"):
                     mxcfg.llm_endpoint_type = "openai"
@@ -2376,6 +2379,7 @@ def main() -> None:
                     "mirix_embed_model": mxcfg.embed_model,
                     "mirix_retrieve_limit": mxcfg.retrieve_limit,
                     "mirix_chaining": mxcfg.chaining,
+                    "mirix_zh_bm25_patch": mxcfg.zh_bm25_patch,
                 })
                 mx_summary = {
                     "user_id": mxcfg.user_id,
@@ -2385,6 +2389,8 @@ def main() -> None:
                     "embed_model": mxcfg.embed_model,
                     "chaining": mxcfg.chaining,
                 }
+                if mxcfg.zh_bm25_patch:
+                    mx_summary["zh_bm25_patch"] = True
                 def _build_mirix(is_fresh: bool, _mxcfg: MirixConfig = mxcfg) -> MemoryAdapter:
                     _mxcfg.fresh_db = is_fresh
                     return MirixAdapter(_mxcfg)
