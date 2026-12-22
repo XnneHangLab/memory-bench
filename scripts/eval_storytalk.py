@@ -86,6 +86,7 @@ CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "storytalk": CORRECTION_PROBE_IDS,
     "coding": (),
     "music": (),
+    "life": ("KCC-E1",),
 }
 
 
@@ -1320,7 +1321,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "| :--- | ---: | ---: | ---: |",
         ])
         for tid, tm in (mix_health.get("by_topic") or {}).items():
-            t_lbl = {"storytalk": "StoryTalk", "coding": "Coding", "music": "Music"}.get(tid, tid.title())
+            t_lbl = {"storytalk": "StoryTalk", "coding": "Coding", "music": "Music", "life": "Life"}.get(tid, tid.title())
             health_lines.append(
                 f"| `{t_lbl}` | `{tm['rubrics_nodes']} : {tm['no_rubrics_nodes']}` (`{tm['node_ratio_str']}`) | "
                 f"`{tm['rubrics_turns']} : {tm['no_rubrics_turns']}` (**{tm['turn_noise_share_pct']}%**) | "
@@ -1371,7 +1372,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         )
 
     if matrix_topics:
-        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding', 'music': 'Music'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
+        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding', 'music': 'Music', 'life': 'Life'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
         lines.extend([
             "",
             "## 框架 × Topic 敏锐度矩阵（一次 `memorize`，分 Topic 结算）",

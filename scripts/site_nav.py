@@ -20,6 +20,7 @@ SECTIONS = {
     "storytalk.html": [("card", "零前置角色卡口径"), ("nodes", "rubrics/ 高质量 Node"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "coding.html": [("rubric-scope", "Coding Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "music.html": [("rubric-scope", "Music Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
+    "life.html": [("rubric-scope", "Life Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
     "leaderboard.html": [("overview", "总榜与 Token 一览"), ("boards", "各版本详细跑分"), ("explore-bench", "延伸专页入口"), ("history", "跨版本演进总表")],
     "protocol.html": [("tracks", "单轨口径与防塞水约束"), ("baselines", "七方案接入与出厂默认"), ("session-mix", "Session 构造与混排")],
@@ -29,11 +30,12 @@ SECTIONS = {
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
 
-TOPICS_SUITE = ("storytalk.html", "coding.html", "music.html")
+TOPICS_SUITE = ("storytalk.html", "coding.html", "music.html", "life.html")
 TOPIC_LINKS = [
     ("storytalk.html", "StoryTalk · 作品讨论"),
     ("coding.html", "Coding · 工程检索"),
     ("music.html", "Music · 音乐回忆"),
+    ("life.html", "Life · 日常与自我"),
 ]
 
 LEADERBOARD_SUITE = ("leaderboard.html", "protocol.html", "qa-compare.html", "whitebox.html")
@@ -126,6 +128,7 @@ BADGES = {
     "storytalk.html": "v0.7.3 · StoryTalk",
     "coding.html": "v0.7.3 · Coding",
     "music.html": "v0.7.3 · Music",
+    "life.html": "v0.8 · Life",
     "rubrics.html": "v0.7.3 · 评分规范",
     "leaderboard.html": "v0.7.3 · 跑分榜",
     "protocol.html": "v0.7.3 · 评测口径",
