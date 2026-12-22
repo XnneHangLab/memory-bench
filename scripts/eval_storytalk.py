@@ -39,6 +39,7 @@ from adapters import (  # noqa: E402
     HindsightConfig,
     LcmXAdapter,
     LcmXConfig,
+    MemSearchAdapter,
     Mem0Adapter,
     Mem0Config,
     MemUAdapter,
@@ -832,6 +833,8 @@ def _evaluate_adapter_impl(
     else:
         recall_files = adapter.list_stored_memories()
         write_audit = audit_whitebox_memories(llm, recall_files, bundle)
+        if adapter_name == "memsearch":
+            write_audit["stored_files_full"] = recall_files
         list_eg = getattr(adapter, "list_entity_graph", None)
         if callable(list_eg):
             eg = list_eg()
@@ -1250,6 +1253,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     memu_exec_tag = "Two-Step · " if memu_exec == "direct-twostep" else ("Direct Full · " if memu_exec == "direct" else f"{memu_exec} · ")
     memu_model_tag = f" · {meta['memu_eval_llm']}" if meta.get("memu_eval_llm") else ""
     memu_ret_tag = "向量 + CJK 2-gram BM25 RRF" if meta.get("memu_bm25_hybrid") else "单跳向量召回"
+    memsearch_tag = f"MemSearch（Markdown · Milvus Lite · {meta.get('memsearch_embed_model', 'bge-m3')} · top_k={meta.get('memsearch_top_k', 10)}"
     mirix_ret_tag = "SQLite + CJK 2-gram BM25 & 同语言抽取" if meta.get("mirix_zh_bm25_patch") else "SQLite"
     if max_tok > 0:
         adapter_notes = {
@@ -1259,6 +1263,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "memsearch": f"{memsearch_tag} · 预算 ≤{max_tok} tok）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mirix": f"MIRIX 六组件多智能体记忆（{mirix_ret_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
         }
@@ -1271,6 +1276,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)} 文件{memu_model_tag}）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
+            "memsearch": memsearch_tag + "）",
             "lcm-x": f"LCM-X 无损上下文 DAG（三路 RRF 召回 · {meta.get('lcmx_embed_model', 'bge-m3')} · 工具默认 limit={meta.get('lcmx_recall_limit', 8)}）",
             "mirix": f"MIRIX 六组件多智能体记忆（{mirix_ret_tag} · {meta.get('mirix_embed_model', 'bge-m3')} · 默认 limit={meta.get('mirix_retrieve_limit', 10)}/组件）",
         }
@@ -1420,6 +1426,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     if any(r.get("adapter") == "mem0" for r in report["results"]):
         lines.append(
             f"| `mem0` | 无 Docker 本地持久化（嵌入式磁盘 Qdrant + SQLite，按公开序列逐条 `Memory.add`；`{meta.get('mem0_llm_model', 'deepseek-flash')}` + `reasoning_effort=none` 抽取事实 + Ollama `{meta.get('mem0_embed_model', 'bge-m3')}`） | 调用原生 `Memory.search`（原生默认 `top_k={meta.get('mem0_top_k', 20)}`, `threshold={meta.get('mem0_threshold', 0.1)}`）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，全量保留检索结果不做二次截断'} | **事实抽取向量记忆框架对比**。本地开源版 `Memory.search()` 源码默认即 `top_k=20, threshold=0.1`。 |"
+        )
+    if any(r.get("adapter") == "memsearch" for r in report["results"]):
+        lines.append(
+            f"| `memsearch` | 每会话 Markdown，原生 `index_file` 写入 Milvus Lite（Ollama `{meta.get('memsearch_embed_model', 'bge-m3')}`） | 原生 `search(question, top_k={meta.get('memsearch_top_k', 10)})` | 原文分块检索，无 LLM 摘要。 |"
         )
     if any(r.get("adapter") == "lcm-x" for r in report["results"]):
         lines.append(
@@ -1717,6 +1727,8 @@ def _write_outputs(report: dict[str, Any], out_dir: Path) -> None:
 def main() -> None:
     load_repo_dotenv()
     parser = argparse.ArgumentParser(description="Evaluate StoryTalk P/N benchmark scores without synthetic bench prompts.")
+    adapter_order = ("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix", "memsearch")
+    parser.add_argument("--memsearch-top-k", type=int, default=10)
     parser.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument("--coding-bundle", type=Path, default=DEFAULT_CODING_BUNDLE)
     parser.add_argument("--run-dir", type=Path, default=DEFAULT_RUN_DIR)
@@ -1724,14 +1736,14 @@ def main() -> None:
         "--adapters",
         nargs="+",
         default=["no-memory", "full-history", "oracle", "memu"],
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"),
+        choices=adapter_order,
     )
     parser.add_argument("--baselines-only", action="store_true", help="Only run no-memory, full-history, and oracle baselines")
     parser.add_argument(
         "--skip-adapters",
         nargs="*",
         default=(),
-        choices=("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"),
+        choices=adapter_order,
         help="Optional adapters to exclude from --adapters (e.g. --skip-adapters full-history during incremental runs)",
     )
     parser.add_argument("--skip-memorize", action="store_true", help="Skip memorize/retain and reuse existing DB in --run-dir")
@@ -1933,7 +1945,7 @@ def main() -> None:
         cfg_fp = adapter_config_fingerprint(name, cfg_summary)
         plan = epoch_mgr.plan_adapter(
             name,
-            epoch_mode=eff_epoch_mode,
+            epoch_mode="incremental" if name == "memsearch" and eff_epoch_mode == "skip" else eff_epoch_mode,
             target_epoch=target_epoch,
             bundle=bundle,
             config_fingerprint=cfg_fp,
@@ -1947,10 +1959,15 @@ def main() -> None:
                 f"  --adapters {name} --epoch-mode fresh --target-epoch {target_epoch}\n"
                 f"或在当前命令追加 `--rebuild-dirty` 自动仅重建该脏库。"
             )
+        # The live directory can contain a later epoch, or an earlier rollback.
+        if name == "memsearch" and not plan.fresh_db and plan.restore_epoch is None:
+            raise RuntimeError("Missing memsearch snapshot; rebuild with --epoch-mode fresh")
+        if eff_epoch_mode == "skip" and plan.action != "reuse":
+            raise RuntimeError(f"[{name}] No reusable snapshot for epoch={target_epoch}")
         if plan.action == "append" and plan.restore_epoch is not None:
             tracker.log(f"  [{name}] epoch incremental append: e{plan.built_epoch} -> e{target_epoch} ({len(plan.delta_sessions)} new sessions)")
             epoch_mgr.restore_epoch_snapshot(name, plan.restore_epoch, snap_target)
-        elif plan.action == "reuse" and plan.restore_epoch is not None and not snap_target.exists_nonempty():
+        elif plan.action == "reuse" and plan.restore_epoch is not None and (name == "memsearch" or not snap_target.exists_nonempty()):
             tracker.log(f"  [{name}] restoring epoch={plan.restore_epoch} snapshot to {snap_target.live_path}")
             epoch_mgr.restore_epoch_snapshot(name, plan.restore_epoch, snap_target)
 
@@ -2133,7 +2150,7 @@ def main() -> None:
                         bm25_hybrid=bool(args.memu_bm25_hybrid),
                         tracks=memu_tracks,
                     )
-                memu_embed_meta = {
+                memu_embed_meta.update({
                     "memu_memory_mode": cfg.memory_mode,
                     "memu_embed_preset": args.embed_preset,
                     "memu_embed_provider": cfg.embed_provider,
@@ -2144,7 +2161,7 @@ def main() -> None:
                     "memu_bm25_hybrid": cfg.bm25_hybrid,
                     "memu_tracks": list(cfg.tracks),
                     "memu_executor": args.memu_executor,
-                }
+                })
                 memu_cfg_summary = {
                     "memory_mode": cfg.memory_mode,
                     "embed_provider": cfg.embed_provider,
@@ -2318,6 +2335,26 @@ def main() -> None:
                 )
                 if _res is not None:
                     results_by_name[name] = _res
+            elif name == "memsearch":
+                ms_store = args.run_dir / "memsearch_db"
+                memu_embed_meta.update({
+                    "memsearch_storage_dir": str(ms_store),
+                    "memsearch_embed_provider": "ollama-openai-compatible",
+                    "memsearch_embed_model": args.ollama_model,
+                    "memsearch_top_k": args.memsearch_top_k,
+                })
+                _res = _run_persistent_epoch_adapter(
+                    name,
+                    cfg_summary={"embedding_model": args.ollama_model, "embedding_provider": "ollama-openai-compatible",
+                                 "markdown_version": 1, "storage_dir": str(ms_store.resolve())},
+                    snap_target=SnapshotTarget(kind="dir", live_path=ms_store),
+                    build_adapter=lambda fresh: MemSearchAdapter(
+                        args.run_dir, fresh_db=fresh, model=args.ollama_model,
+                        base_url=args.ollama_base_url, top_k=args.memsearch_top_k,
+                    ),
+                )
+                if _res is not None:
+                    results_by_name[name] = _res
             elif name == "lcm-x":
                 lcmx_store = args.lcmx_storage_dir or (args.run_dir / "lcmx_db")
                 lcfg = LcmXConfig.from_env(
@@ -2429,7 +2466,7 @@ def main() -> None:
     assert llm is not None
     tracker.begin_stage("reporting", 1, detail="汇总与写入报告")
 
-    order_rank = {"no-memory": 0, "full-history": 1, "oracle": 2, "memu": 3, "hindsight": 4, "mem0": 5, "lcm-x": 6, "mirix": 7}
+    order_rank = {name: rank for rank, name in enumerate(adapter_order)}
     ordered_results = [results_by_name[k] for k in sorted(results_by_name, key=lambda x: (order_rank.get(x, 99), x))]
 
     nm_res = results_by_name.get("no-memory")

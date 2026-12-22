@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-PERSISTENT_ADAPTERS = frozenset({"memu", "hindsight", "mem0", "lcm-x", "mirix"})
+PERSISTENT_ADAPTERS = frozenset({"memu", "hindsight", "mem0", "lcm-x", "mirix", "memsearch"})
 
 
 def canonical_sessions_sha256(sessions: list[dict[str, Any]]) -> str:

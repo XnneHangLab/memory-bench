@@ -31,6 +31,7 @@ from .mem0 import (
     resolve_mem0_python,
     session_to_mem0_item,
 )
+from .memsearch import MemSearchAdapter
 from .memu import (
     DirectLLMExecutor,
     DirectTwoStepExecutor,
@@ -54,6 +55,7 @@ __all__ = [
     "FullHistoryAdapter",
     "HindsightAdapter",
     "HindsightConfig",
+    "MemSearchAdapter",
     "LcmXAdapter",
     "LcmXConfig",
     "Mem0Adapter",
