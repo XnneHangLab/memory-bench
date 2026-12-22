@@ -1330,6 +1330,13 @@ _BOARD_SWITCH_JS = """<script>
 </script>"""
 
 
+def _bm25_companion(board: dict, boards: list[dict]) -> dict | None:
+    meta = board["report"]["meta"]
+    version = meta.get("bm25_companion_version", f"{board['version']}-bm25")
+    return next((b for b in boards if b["version"] == version and b["topic"] == board["topic"]
+                 and b["report"]["meta"].get("bundle_sha256") == meta.get("bundle_sha256")), None)
+
+
 def _render_single_overview(boards: list[dict]) -> str:
     main_b = next((b for b in boards if not b["version"].endswith("-default") and int((b["report"].get("meta") or {}).get("max_recall_tokens") or 0) <= 0), None)
     if main_b is None:
@@ -1339,7 +1346,7 @@ def _render_single_overview(boards: list[dict]) -> str:
     m_res = {r["adapter"]: r for r in main_b["report"].get("results", [])}
     mq = _board_q_toks(main_b["report"].get("results", []))
     meta = main_b["report"].get("meta", {})
-    bm25_b = next((b for b in boards if b["version"] == f'{main_b["version"]}-bm25' and b["topic"] == main_b["topic"]), None)
+    bm25_b = _bm25_companion(main_b, boards)
     bm25_res = {r["adapter"]: r for r in bm25_b["report"].get("results", [])} if bm25_b else {}
     bm25_q = _board_q_toks(bm25_b["report"].get("results", [])) if bm25_b else None
 
@@ -1613,10 +1620,7 @@ def render_leaderboard_html(boards: list[dict]) -> str:
                     if t not in matrix_topics:
                         matrix_topics.append(t)
 
-        bm25_companion = next(
-            (x for x in boards if x["version"] == f"{board['version']}-bm25" and x["topic"] == board["topic"]),
-            None,
-        )
+        bm25_companion = _bm25_companion(board, boards)
         bm25_comp_res = {x["adapter"]: x for x in bm25_companion["report"].get("results", [])} if bm25_companion else {}
         bm25_comp_meta = (bm25_companion["report"].get("meta") or {}) if bm25_companion else {}
         bm25_comp_q = _board_q_toks(bm25_companion["report"].get("results", [])) if bm25_companion else None

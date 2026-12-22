@@ -121,18 +121,18 @@ def chrome(current, badge):
 
 
 BADGES = {
-    "index.html": "v0.7.2 · 序章",
-    "background.html": "v0.7.2 · 背景规范",
-    "storytalk.html": "v0.7.2 · StoryTalk",
-    "coding.html": "v0.7.2 · Coding",
-    "music.html": "v0.7.2 · Music",
-    "rubrics.html": "v0.7.2 · 评分规范",
-    "leaderboard.html": "v0.7.2 · 跑分榜",
-    "protocol.html": "v0.7.2 · 评测口径",
-    "qa-compare.html": "v0.7.2 · 问答对照",
-    "whitebox.html": "v0.7.2 · 白盒审计",
-    "roadmap.html": "v0.7.2 · 路线图",
-    "references.html": "v0.7.2 · 参考",
+    "index.html": "v0.7.3 · 序章",
+    "background.html": "v0.7.3 · 背景规范",
+    "storytalk.html": "v0.7.3 · StoryTalk",
+    "coding.html": "v0.7.3 · Coding",
+    "music.html": "v0.7.3 · Music",
+    "rubrics.html": "v0.7.3 · 评分规范",
+    "leaderboard.html": "v0.7.3 · 跑分榜",
+    "protocol.html": "v0.7.3 · 评测口径",
+    "qa-compare.html": "v0.7.3 · 问答对照",
+    "whitebox.html": "v0.7.3 · 白盒审计",
+    "roadmap.html": "v0.7.3 · 路线图",
+    "references.html": "v0.7.3 · 参考",
 }
 
 
