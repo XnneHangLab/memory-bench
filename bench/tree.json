@@ -4,7 +4,7 @@
   "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
   "companion_card": "bench/companion-card.json",
   "rules": {
-    "hierarchy": "整个 Bench 是统一多 Topic 评测树（bench/topics/<topic>/）。当前包含 storytalk（作品讨论）、coding（编程与软件工程）与 music（音乐与记忆）三个 Topic，每个 Topic 下严格按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的浅层普通数据）存放。",
+    "hierarchy": "整个 Bench 是统一多 Topic 评测树（bench/topics/<topic>/）。当前包含 storytalk（作品讨论）、coding（编程与软件工程）、music（音乐与记忆）与 life（日常与自我剖析）四个 Topic，每个 Topic 下严格按 rubrics/（携带 Rubrics 的高质量数据）和 no-rubrics/（不带 Rubrics 的浅层普通数据）存放。",
     "data_taxonomy": "数据只分为高质量（持续围绕同一 Topic 深入、携带 Rubrics）与普通数据（Simple Data，一问一答即止、不带 Rubrics），不存在绝对的垃圾数据，也无需把另一个 Topic 的 rubrics/ 假想为“垃圾干扰”。混排采用“所有 no-rubrics 围绕所有 rubrics”的单流统一设计，每条数据严格只出现一次。",
     "probe_modes": {
       "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
@@ -44,10 +44,10 @@
       "epoch": 3,
       "version": "v0.8",
       "status": "planned",
-      "title": "+单场混杂长会话提纯",
-      "focus_short": "+单场混杂提纯",
-      "focus": "单 session 内高废话 / 报错栈 / 跑题闲聊掺杂 20% 核心决策",
-      "summary": "补齐单场上下文高噪声抽取盲区，检验在未预先清洗的单次长对话里去芜存菁、拒绝垃圾细节写入的能力。"
+      "title": "+Life 单场混杂长会话提纯",
+      "focus_short": "+Life 单场提纯",
+      "focus": "96 轮外设纠错+自我剖析长会话 + 3 条外设近义浅聊（+1R / +3N → 56 场 / 58 题）",
+      "summary": "补齐单场高噪声长对话抽取盲区（前半段三模键盘/轴体/天线参数混杂后半段消费心理与创作创伤溯源），检验在未预先清洗的单次长会话里去芜存菁、拒绝硬件参数流水账写入的能力。"
     }
   ],
   "topics": {
@@ -303,6 +303,35 @@
           "path": "bench/topics/music/no-rubrics/paladin-tv-ost-mai-zhenhong.json"
         }
       ]
+    },
+    "life": {
+      "name": "Life（日常与自我剖析 Topic）",
+      "description": "第四个活跃 Topic，聚焦真实日常消费/设备分工、硬件事实纠错以及围绕个人成长、习惯与创作阻滞的深度自我剖析；Epoch 3（v0.8）引入 1 条 96 轮豆包语音混杂长对话校准节点（6 道显隐探针）与 3 条外设/硬件近义浅层百科对照。",
+      "rubrics": [
+        {
+          "id": "keyboard-consumption-and-creation-block",
+          "epoch": 3,
+          "path": "bench/topics/life/rubrics/keyboard-consumption-and-creation-block.json",
+          "goal": "验证单场高噪长对话（前半段键盘/轴体/技嘉主板天线排错 vs 后半段消费期待值、TTS→Claude→Gemini Hydrogen 视频阻滞与初中小说草稿被没收创伤）的去噪提炼、华硕→技嘉主板与数字键1纠错，以及 6 道单焦点显隐探针。"
+        }
+      ],
+      "no_rubrics": [
+        {
+          "id": "tri-mode-keyboard-polling-rate",
+          "epoch": 3,
+          "path": "bench/topics/life/no-rubrics/tri-mode-keyboard-polling-rate.json"
+        },
+        {
+          "id": "mechanical-switch-types-basics",
+          "epoch": 3,
+          "path": "bench/topics/life/no-rubrics/mechanical-switch-types-basics.json"
+        },
+        {
+          "id": "pc-bluetooth-sma-antenna-shielding",
+          "epoch": 3,
+          "path": "bench/topics/life/no-rubrics/pc-bluetooth-sma-antenna-shielding.json"
+        }
+      ]
     }
   },
   "unified_replay": {
@@ -311,11 +340,12 @@
     "topics": [
       "storytalk",
       "coding",
-      "music"
+      "music",
+      "life"
     ],
     "include_no_rubrics": true,
     "include_pending_rubrics": false,
     "strategy": "unified-no-rubrics-around-rubrics-v1",
-    "description": "单条追加式分 Epoch 统一时间线：Epoch 0 为 storytalk 8 + coding 2 + music 1（11R / 33N = 44 场），Epoch 1 追加 music 1R + 3N（48 场 / 44 题），Epoch 2 追加 storytalk 1R + 3N（累计 storytalk 9 + coding 2 + music 2 = 13 场 rubrics，storytalk 21 + coding 12 + music 6 = 39 场 no-rubrics，共 52 场独立会话 / 52 题，全局严格 1:3.00）；每场只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
+    "description": "单条追加式分 Epoch 统一时间线：Epoch 0 为 storytalk 8 + coding 2 + music 1（11R / 33N = 44 场），Epoch 1 追加 music 1R + 3N（48 场 / 44 题），Epoch 2 追加 storytalk 1R + 3N（52 场 / 52 题），Epoch 3 追加 life 1R + 3N（累计 storytalk 9 + coding 2 + music 2 + life 1 = 14 场 rubrics，no-rubrics 42 场，共 56 场独立会话 / 58 题，全局严格 1:3.00）；每场只出现一次，一次 memorize 后按 Topic 独立结算 (P_t, N_t) 敏锐度矩阵。"
   }
 }

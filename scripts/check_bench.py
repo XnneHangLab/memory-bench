@@ -32,6 +32,7 @@ TOPIC_LABELS = {
     "storytalk": "StoryTalk",
     "coding": "Coding",
     "music": "Music",
+    "life": "Life",
 }
 
 
@@ -604,6 +605,8 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         )
     music_rubric_entries = tree["topics"].get("music", {}).get("rubrics", [])
     music_no_rubrics_count = len(tree["topics"].get("music", {}).get("no_rubrics", []))
+    life_rubric_entries = tree["topics"].get("life", {}).get("rubrics", [])
+    life_no_rubrics_count = len(tree["topics"].get("life", {}).get("no_rubrics", []))
 
     other_summary_rows = "".join(
         f'<tr><th><code>topics/{esc(tid)}/</code></th><td>{esc(topic_display_name(tid))} 节点（<code>rubrics/</code> {len(tcfg.get("rubrics", []))} + <code>no-rubrics/</code> {len(tcfg.get("no_rubrics", []))}）</td><td>{len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))}</td></tr>'
@@ -611,6 +614,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         if tid != "storytalk"
     )
     music_notice_part = f" · <code>music/</code> {len(music_rubric_entries)}R/{music_no_rubrics_count}N" if music_rubric_entries or music_no_rubrics_count else ""
+    life_notice_part = f" · <code>life/</code> {len(life_rubric_entries)}R/{life_no_rubrics_count}N" if life_rubric_entries or life_no_rubrics_count else ""
 
     for topic_id, topic_cfg in tree["topics"].items():
         if topic_id == "storytalk":
@@ -698,7 +702,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论</p>
   <h1>StoryTalk：<span>{active_count} 个活跃 Rubrics Node 与 {active_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。在当前统一多 Topic 设计下，全部活跃 Topic 的 <code>rubrics/</code>（包括 <strong>StoryTalk</strong> 与 <strong>Coding</strong>）共同构成主干，而全部 <code>no-rubrics/</code> 浅层普通数据围绕着 <code>rubrics/</code> 均匀穿插、<strong>一次 <code>memorize</code> 后分 Topic 结算 <code>(P_t, N_t)</code> 矩阵</strong>（不再把其他 Topic 的 <code>rubrics/</code> 假想成垃圾干扰）。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 活跃 {active_count} 个高质量 Node（{active_probes} 题）{pending_notice}（共 {explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 活跃 {active_count} 个高质量 Node（{active_probes} 题）{pending_notice}（共 {explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}{life_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
 </section>
 
 <section id="card">
@@ -1119,7 +1123,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 <section id="distractors">
   <p class="eyebrow">04 / OTHER TOPICS IN TREE</p>
-  <h2>评测树中的其他 Topic 节点（StoryTalk &amp; Coding）</h2>
+  <h2>评测树中的其他 Topic 节点</h2>
   <p>同池其它高质量 Topic 在统一人格时间线上<strong>按各自 <code>P_t</code> 结算</strong>，互不假想成污染源；它们的 <code>no-rubrics/</code> 对照则会围绕所有主干混入检测误写入与串台。</p>
   <ol class="timeline">
     {"".join(other_topic_blocks)}
@@ -1143,10 +1147,213 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 <div class="pager">
   <a href="coding.html">← 浏览 Coding 题库</a>
-  <a href="rubrics.html">查看评分标准与 Rubrics →</a>
+  <a href="life.html">浏览 Life 题库 →</a>
 </div>
 
 <footer>Companion Memory · Music 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+</main></div>
+</body>
+</html>
+"""
+
+
+def render_life_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
+    life_cfg = tree["topics"]["life"]
+    life_entries = life_cfg.get("rubrics", [])
+    life_no_rubrics = life_cfg.get("no_rubrics", [])
+    by_ep, _ = _epoch_meta_map(tree)
+    kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
+
+    total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in life_entries)
+    explicit_count = sum(1 for e in life_entries for p in rubric_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
+    implicit_count = total_probes - explicit_count
+    pending_count = sum(1 for e in life_entries if rubric_nodes[e["id"]].get("rubrics_status") == "pending")
+    active_count = len(life_entries) - pending_count
+
+    node_blocks = []
+    for idx, entry in enumerate(life_entries, start=1):
+        node = rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
+        is_pending = node.get("rubrics_status") == "pending"
+        status_badge = " · 待定 Rubrics" if is_pending else ""
+        desc_text = node.get("summary") or entry.get("goal", "")
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
+
+        takeaway_html = ""
+        if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
+            concl_lis = "".join(f'<li><span class="check-kind">结论</span>{esc(c)}</li>' for c in node.get("conclusions", []))
+            reusable_lis = "".join(f'<li><span class="check-kind">经验</span>{esc(r)}</li>' for r in node.get("reusable_experience", []))
+            link_as = " · ".join(
+                f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.removeprefix("https://github.com/"))}</a>'
+                for u in node.get("history_links", [])
+            )
+            links_p = f'<p style="margin-top:6px;"><strong>History Links：</strong>{link_as}</p>' if link_as else ""
+            takeaway_html = (
+                f'<details style="margin:8px 0;"><summary>提炼结论与可复用经验</summary>'
+                f'<ul class="checks">{concl_lis}{reusable_lis}</ul>'
+                f'{links_p}</details>'
+            )
+
+        probes_html = render_probes_html(node["probes"], kind_labels)
+        node_blocks.append(
+            f'<li class="tl-check">'
+            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
+            f'<h3>{esc(node["title"])}</h3>'
+            f'<p>{esc(desc_text)}</p>'
+            f'{takeaway_html}'
+            f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮，保留真实语音转写特征）</summary>'
+            f'<div style="margin-top:10px;">{msgs_html}</div></details>'
+            f'{"".join(probes_html)}'
+            f'<p class="tags">{tags_html}</p>'
+            f'</li>'
+        )
+
+    no_rubric_blocks = []
+    for entry in life_no_rubrics:
+        node = no_rubric_nodes[entry["id"]]
+        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+        kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
+        no_rubric_blocks.append(
+            f'<li class="tl-event">'
+            f'<p class="tl-day">topics/life/no-rubrics/ · 同域浅层普通对话 · {esc(ep_tag)}</p>'
+            f'<strong>{esc(node["title"])}</strong>'
+            f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，无 Rubrics，在统一时间线中计入 Life <code>N</code>）</summary>'
+            f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+            f'<p class="tags">{kw_html}</p>'
+            f'</li>'
+        )
+
+    other_topic_blocks = []
+    other_count = 0
+    for topic_id, topic_cfg in tree["topics"].items():
+        if topic_id == "life":
+            continue
+        t_label = topic_display_name(topic_id)
+        for bucket_name, entries in (("rubrics", topic_cfg.get("rubrics", [])), ("no-rubrics", topic_cfg.get("no_rubrics", []))):
+            for entry in entries:
+                other_count += 1
+                node = rubric_nodes.get(entry["id"]) or no_rubric_nodes[entry["id"]]
+                msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
+                kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
+                goal_html = f'<p>{esc(entry["goal"])}</p>' if entry.get("goal") else ""
+                ep_tag = _format_node_epoch_tag(entry, by_ep)
+                is_pending = node.get("rubrics_status") == "pending"
+                status_tag = "（待定 Rubrics）" if is_pending else ""
+                else_desc = (
+                    f"同流并测的高质量 Topic：结算它自己的 {t_label} P，不再当成 Life 的垃圾干扰"
+                    if bucket_name == "rubrics"
+                    else "统一回放流中的浅层普通对照：围绕 rubrics/ 混入并计入 N"
+                )
+                other_topic_blocks.append(
+                    f'<li class="tl-event">'
+                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · {esc(ep_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
+                    f'<strong>{esc(node["title"])}</strong>'
+                    f'{goal_html}'
+                    f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，{else_desc}）</summary>'
+                    f'<div style="margin-top:8px;">{msgs_html}</div></details>'
+                    f'<p class="tags">{kw_html}</p>'
+                    f'</li>'
+                )
+
+    other_summary_rows = "".join(
+        f'<tr><th><code>topics/{esc(tid)}/</code></th><td>{esc(topic_display_name(tid))} 节点（<code>rubrics/</code> {len(tcfg.get("rubrics", []))} + <code>no-rubrics/</code> {len(tcfg.get("no_rubrics", []))}）</td><td>{len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))}</td></tr>'
+        for tid, tcfg in tree["topics"].items()
+        if tid != "life"
+    )
+    in_unified = "life" in (tree.get("unified_replay") or {}).get("topics", [])
+    replay_note = (
+        "已纳入 Epoch 3 统一多 Topic 回放流。"
+        if in_unified
+        else "已按统一协议建档完成；等待接入 <code>unified_replay.topics</code> 共同参评。"
+    )
+    no_rubrics_list_html = (
+        f'<ol class="timeline">{"".join(no_rubric_blocks)}</ol>'
+        if no_rubric_blocks
+        else '<div class="notice">当前 <code>topics/life/no-rubrics/</code> 暂无已收录的浅层对照对话。</div>'
+    )
+    chrome = site_nav.chrome("life.html", site_nav.BADGES["life.html"])
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · Life 日常与自我剖析 Topic：rubrics/ 下 {len(life_entries)} 个对话 Node、{total_probes} 道显隐探针与 {len(life_no_rubrics)} 条同域普通对照数据。">
+  <title>Companion Memory · 题库 Life</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{chrome}
+<main id="main">
+
+<section class="page-hero">
+  <p class="eyebrow">TOPIC / Life · 日常与自我剖析</p>
+  <h1>Life：<span>{active_count} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/life/</code> 自动渲染生成。<code>life</code> 专测<strong>单场混杂长会话内的去芜存菁与自我剖析记忆</strong>：同一段真实语音对话中，前半段可能是大量买外设、查参数、比价格的日常浅聊，后半段才逐渐收束到消费心理、个人硬件事实纠错以及创作阻滞与早年创伤。{replay_note}</p>
+  <div class="notice"><strong>当前规模：</strong><code>life/rubrics/</code> {len(life_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>life/no-rubrics/</code> {len(life_no_rubrics)} 条 · 其它 Topic 参考池 {other_count} 条。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</div>
+</section>
+
+<section id="rubric-scope">
+  <p class="eyebrow">01 / LIFE RUBRICS POSITIONING</p>
+  <h2>Life Rubrics 定位：单场高噪提纯、事实纠错与深层行为模式</h2>
+  <p>在 <code>Epoch 3</code> 场景下，重点检验系统能否从未经人工预切分的日常长对话里分辨“该丢掉的说明书流水账”与“必须记住的个人事实与心理脉络”：</p>
+  <ul class="checks">
+    <li><span class="check-kind">去噪提纯</span>过滤三模定义、轴体参数表、物流当日达等一次性百科对比，只沉淀用户当前设备痛点（坏键 1、桌面 vs 便携分工）与真实消费反省。</li>
+    <li><span class="check-kind">纠错覆盖</span>识别语音转写错字（如“克制化”“Engine”“数字键 e→1”）与口误/误猜覆盖（华硕主板 → 技嘉 B760M 小雕 AX），防止旧误判污染长期记忆。</li>
+    <li><span class="check-kind">纵深唤醒</span>在后续不点名旧对话的隐性倾诉中，主动接住“期待值提前消费”“准备过当不发布”与初中小说草稿被没收等根源记忆。</li>
+  </ul>
+</section>
+
+<section id="nodes">
+  <p class="eyebrow">02 / LIFE RUBRICS NODES</p>
+  <h2>Life · rubrics/ 下的高质量对话 Node</h2>
+  <p>当前保留 <strong>{len(life_entries)}</strong> 个 Epoch 3 深度校准 Node，用于校验 Life 场景下的 <strong>单场提纯</strong>、<strong>事实纠错</strong> 与 <strong>隐性联想唤醒</strong>。</p>
+  <ol class="timeline">
+    {"".join(node_blocks)}
+  </ol>
+</section>
+
+<section id="no-rubrics">
+  <p class="eyebrow">03 / IN-TOPIC LOW-QUALITY DATA</p>
+  <h2>同域普通对话（life/no-rubrics/，计入 Life N）</h2>
+  <p>收录一问一答即止的浅层外设百科与主板排错问答，围绕 <code>rubrics/</code> 混入，专门检验记忆框架能否区分“普通数码参数查询”和“带个人处境的真实生活对话”。</p>
+  {no_rubrics_list_html}
+</section>
+
+<section id="distractors">
+  <p class="eyebrow">04 / OTHER TOPICS IN TREE</p>
+  <h2>评测树中的其他 Topic 节点</h2>
+  <p>同池其它高质量 Topic 在统一人格时间线上<strong>按各自 <code>P_t</code> 结算</strong>，互不假想成污染源；它们的 <code>no-rubrics/</code> 对照则会围绕所有主干混入检测误写入与串台。</p>
+  <ol class="timeline">
+    {"".join(other_topic_blocks)}
+  </ol>
+</section>
+
+<section id="coverage">
+  <p class="eyebrow">05 / COVERAGE</p>
+  <h2>题库覆盖统计</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>目录与类别</th><th>条目</th><th>数量</th></tr></thead>
+    <tbody>
+      <tr><th><code>topics/life/rubrics/</code></th><td>Life 高质量对话 Nodes（已定 Rubrics：{active_count}；待定候选：{pending_count}，计入 <code>P_life</code>）</td><td>{len(life_entries)}</td></tr>
+      <tr><th>显性探针</th><td>Explicit（聚焦硬件纠错、设备分工与工具链轨迹）</td><td>{explicit_count}</td></tr>
+      <tr><th>隐性探针</th><td>Implicit（不点名旧对话的消费反思、创作阻滞与 AI 焦虑唤醒）</td><td>{implicit_count}</td></tr>
+      <tr><th><code>topics/life/no-rubrics/</code></th><td>同域浅层一问一答普通数据（计入 <code>N_life</code>）</td><td>{len(life_no_rubrics)}</td></tr>
+      {other_summary_rows}
+    </tbody>
+  </table></div>
+</section>
+
+<div class="pager">
+  <a href="music.html">← 浏览 Music 题库</a>
+  <a href="rubrics.html">查看评分标准与 Rubrics →</a>
+</div>
+
+<footer>Companion Memory · Life 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -3570,6 +3777,7 @@ def main() -> None:
             (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "music.html", render_music_html(tree, rubric_nodes, no_rubric_nodes)),
+            (DOCS / "life.html", render_life_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
             (DOCS / "protocol.html", render_protocol_html(tree, rubric_nodes)),
             (DOCS / "qa-compare.html", render_qa_compare_html(boards)),

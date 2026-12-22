@@ -1,0 +1,29 @@
+{
+  "id": "pc-bluetooth-sma-antenna-shielding",
+  "topic": "life",
+  "title": "台式机主板自带蓝牙掉帧卡顿与 SMA 外置天线作用",
+  "keywords": [
+    "SMA",
+    "电磁屏蔽",
+    "RP-SMA",
+    "外置天线",
+    "法拉第笼",
+    "USB3.0干扰"
+  ],
+  "resource": [
+    {
+      "session_id": 1,
+      "source_session": "factual-qa verification (desktop wireless troubleshooting, 1 turn)",
+      "messages": [
+        {
+          "role": "user",
+          "content": "很多带 Wi-Fi/蓝牙模块的台式机主板包装盒里都会配一根接在机箱背面的外置天线，这根 SMA/RP-SMA 接口的天线平时如果不接会怎样？"
+        },
+        {
+          "role": "assistant",
+          "content": "台式机主板上的无线网卡（Wi-Fi 与蓝牙通常共用同一套 2.4GHz 射频链路与天线）如果不拧上这根外置天线，会出现非常明显的信号衰减问题：\n\n1. **金属机箱电磁屏蔽（法拉第笼效应）**：机箱外壳把主板接口封闭在内部，射频信号几乎透不出来，导致有效距离骤降到一米以内。\n2. **蓝牙鼠标/耳机卡顿掉帧**：信号处于临界边缘时，一旦旁边有路由器或机箱后置 **USB 3.0 接口干扰**，就会表现为指针一顿一顿、刷新率忽高忽低或音频断续。\n3. **排查建议**：确认主板背面双接口制式（常见 WIFI6 主板为双 **RP-SMA** 螺纹接口，部分 WIFI7 主板改用快插接头），补配一根带延长线的磁吸外置天线放到桌面空旷处，或直接改用桌面延长线接出的独立 USB 蓝牙适配器。"
+        }
+      ]
+    }
+  ]
+}

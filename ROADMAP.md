@@ -42,7 +42,7 @@
 - [x] **Epoch 2 `memU` 多文件拆建与 5-File 聚合召回（`v0.7.1`）**：在 `memU` 写入侧强制多支线长会话拆分为 2–4 个聚焦同前缀文件并明确写出偏好/范围边界（同步上游 `memU` PR #862），检索侧通过 worker 过采样候选 `segment` 并按文件去重返回 5 个不重复文件，重建 Epoch 0→1→2 重跑全量 52 题：`memU` 从 `P=79.0` 恢复至 **`P=84.3 / N=19.7`**（严格满分率 `61.5% -> 69.2%` · `MAR-*` 由 `53.1%` 跃升至 `87.5%` · `SL-E1` 回 1.0 · 白盒误写入 `N1` 降至 `7.7%` · `1,774 tok`）
 - [x] **Epoch 2 接入 `MIRIX` 六组件多智能体记忆框架（`v0.7.2`）**：免 Docker 本地 SQLite 模式接入 `MIRIX`（`MetaMemoryAgent` + Core / Episodic / Semantic / Procedural / Resource / Knowledge Vault），沿用 Epoch 2 同包同模型（`opencode-go/deepseek-v4.1-flash` + Ollama `bge-m3`）跑完 `Epoch 0→1→2` 52 场：`P=87.0`（Coding `95.0` 追平 Oracle · 隐性 `91.3`）、`N=90.6`（`N1=97.4` / `N2=100.0` / `N3=74.4` · `Core` 常驻块 4,423 字与按组件 `limit=10` 拼接致平均召回 `21,002 tok`，写入 `3,115.3s`，检索 `p50=7,844ms`），并上线 `whitebox.html` 六组件白盒拆解视图
 - [x] **Epoch 2 接入 MemSearch（`v0.7.3`）**：在 `v0.7.2` 同一数据包上新增原生 Markdown 检索，沿用其余 8 组成绩。52 场会话按 `44 + 4 + 4` 写入，Milvus Lite 累计建库 13.3 秒；`bge-m3`、`top_k=10`、无额外截断，52 题实测 **P=90.1 / N=87.4**，严格满分 40 题，平均召回 6,384 tok。39 场 no-rubrics 全部保留，负向探测中 37 场被召回。见 [成绩摘要](bench/results/v0.7.3/multi_topic_eval_summary.md) 与 [白盒会话原文](docs/whitebox.html)。
-- [ ] **Epoch 3（`v0.8`）+单场混杂长会话提纯**：顺延保留真实会话内 80% 废话/报错栈/跑题掺杂 20% 真金决策的高噪单场样本（含规划中的 `travel/` 线），考验场内抽取与 `N1` 过滤能力
+- [ ] **Epoch 3（`v0.8`）+Life 单场混杂长会话提纯（语料已入库，待跑评测）**：新增第 4 个 Topic `life/`，收编 96 轮外设科普排错混杂消费心理与创作创伤溯源的真实豆包语音长对话（`1R + 3N` 外设近义浅聊 → `14R : 42N = 56 场 / 58 题`），专门考验单场高噪上下文内的去芜存菁与 `N1` 过滤能力
 
 ### Phase 4 · 锐评系列视频与 v1.0 冻结
 - [ ] 结合双赛道实测经验与主流 Bench 拆解，发布“Memory Bench 锐评系列”视频
