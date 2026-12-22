@@ -24,6 +24,7 @@ from adapters import (  # noqa: E402
     LcmXConfig,
     Mem0Adapter,
     Mem0Config,
+    MemSearchAdapter,
     MemUAdapter,
     MirixAdapter,
     MirixConfig,
@@ -542,6 +543,72 @@ def assert_mem0_adapter(mt: dict) -> None:
             ]
         }
         assert eg["co_edges"] == [{"source": "FastAPI", "target": "PostgreSQL", "weight": 1}]
+
+
+def assert_memsearch_adapter() -> None:
+    from unittest.mock import AsyncMock, Mock, patch
+
+    session = {
+        "session_index": 1, "simulated_timestamp": "2026-01-02T12:00:00Z", "node_id": "hidden-label",
+        "messages": [{"role": "custom_message", "content": "note"}, {"role": "user", "content": "天气"},
+                     {"role": "toolResult", "tool_name": "weather", "content": "晴"}],
+    }
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {"memsearch": Mock()}) as modules:
+        engine = modules["memsearch"].MemSearch.return_value
+        engine.index_file = AsyncMock(return_value=1)
+        ad = MemSearchAdapter(Path(tmp), fresh_db=True, top_k=2)
+        ad.memorize([session])
+        path = engine.index_file.await_args.args[0]
+        text = path.read_text(encoding="utf-8")
+        assert text == ad.prepare_memorize_payload(session)
+        assert session["simulated_timestamp"] in text and "hidden-label" not in text
+        assert "**user**: note\n\n天气" in text and "**assistant**: [tool_result weather (ok)]:\n晴" in text
+        assert ad.list_stored_memories()[0]["node_id"] == "hidden-label"
+        ad.close()
+        engine.close.assert_called_once()
+        engine.search = AsyncMock(return_value=[
+            {"content": "晴", "source": str(path), "score": 0.75},
+            {"content": "雨", "source": "other.md", "score": 0.0},
+        ])
+        result = ad.retrieve("天气？")
+        engine.search.assert_awaited_once_with("天气？", top_k=2)
+        assert path.exists() and result.chunks[0] == RetrievedChunk("晴", path.name, 0.75, "memsearch")
+        assert result.chunks[1].score == 0 and len(apply_token_budget(result, 1)[0].chunks) == 1
+        ad.close()
+    print("PASS: MemSearch Markdown, native calls, reopen and ranked results")
+
+
+def assert_memsearch_native() -> None:
+    """Opt-in Windows/Linux smoke test with local Ollama bge-m3 and Milvus Lite."""
+    import eval_storytalk as es
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        sessions = [
+            {"session_index": i + 1, "epoch": i, "node_id": str(i), "messages": [{"role": "user", "content": text}]}
+            for i, text in enumerate(("我的猫叫蓝莓。", "我在海边捡到了贝壳。"))
+        ]
+        bundle = root / "bundle.json"
+        bundle.write_text(json.dumps({"sessions": sessions, "probes": []}), encoding="utf-8")
+        argv = ["eval_storytalk.py", "--adapters", "memsearch", "--memorize-only", "--no-tqdm",
+                "--run-dir", tmp, "--bundle", str(bundle), "--progress-file", str(root / "progress.json"),
+                "--ollama-base-url", "http://127.0.0.1:11434", "--ollama-model", "bge-m3"]
+        for mode, epoch in [("fresh", 0), ("incremental", 1), ("incremental", 0), ("skip", 1)]:
+            with patch.object(sys, "argv", argv + ["--epoch-mode", mode, "--target-epoch", str(epoch)]):
+                es.main()
+            ad = MemSearchAdapter(root)
+            try:
+                hits = ad.retrieve("贝壳").chunks
+                assert len(hits) == len(ad.list_stored_memories()) == epoch + 1
+                assert any("蓝莓" in h.text for h in hits)
+                assert any("贝壳" in h.text for h in hits) == bool(epoch)
+                if epoch == 1:
+                    assert ad.memorize(sessions).artifacts[1]["indexed_chunks"] == 0
+                    assert len(ad.retrieve("蓝莓").chunks) == 2
+            finally:
+                ad.close()
+    print("PASS: native MemSearch epoch replay, reopen, deduplication and rollback")
 
 
 def assert_lcmx_adapter(mt: dict) -> None:
@@ -1223,12 +1290,15 @@ def main() -> None:
         ("memu_adapter", lambda mt: assert_memu_adapter(mt)),
         ("hindsight_dotenv", lambda mt: assert_hindsight_adapter_and_dotenv(mt)),
         ("mem0_adapter", lambda mt: assert_mem0_adapter(mt)),
+        ("memsearch_adapter", lambda _mt: assert_memsearch_adapter()),
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
         ("mirix_adapter", lambda mt: assert_mirix_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
         ("memorize_only_stepped_fresh", lambda mt: assert_memorize_only_and_stepped_fresh(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
     ]
+    if _os.environ.get("MEMSEARCH_NATIVE_TEST") == "1":
+        steps.append(("memsearch_native", lambda _mt: assert_memsearch_native()))
     if tracker is not None:
         tracker.begin_adapter(0, "test-pipeline")
         tracker.begin_stage("probes", len(steps), detail="test_adapters")
@@ -1241,7 +1311,7 @@ def main() -> None:
             if tracker is not None:
                 tracker.update_stage(idx, detail=label)
         if tracker is not None:
-            tracker.close(status="done", summary="7/7 suites PASS")
+            tracker.close(status="done", summary=f"{len(steps)}/{len(steps)} suites PASS")
     except BaseException as exc:
         if tracker is not None:
             tracker.close(status="failed", error=f"{type(exc).__name__}: {exc}")

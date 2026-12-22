@@ -1347,11 +1347,12 @@ def _render_single_overview(boards: list[dict]) -> str:
     default_cfg_labels = {
         "mem0": f"top_k={meta.get('mem0_top_k', 20)}",
         "memu": f"top_k={meta.get('memu_retrieve_top_k', 5)}",
+        "memsearch": f"top_k={meta.get('memsearch_top_k', 10)}",
         "lcm-x": f"limit={meta.get('lcmx_recall_limit', 8)}",
         "hindsight": f"{meta.get('hindsight_recall_max_tokens', 4096)} tok",
         "mirix": f"limit={meta.get('mirix_retrieve_limit', 10)}",
     }
-    for aname in ("lcm-x", "hindsight", "mem0", "memu", "mirix"):
+    for aname in ("lcm-x", "hindsight", "mem0", "memu", "mirix", "memsearch"):
         rm = m_res.get(aname)
         if not rm:
             continue
@@ -1560,9 +1561,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
         "hindsight": "Hindsight 图谱+观察记忆",
         "mem0": "Mem0 原子事实记忆",
         "lcm-x": "LCM-X 无损上下文 DAG",
+        "memsearch": "MemSearch Markdown 原文检索",
         "mirix": "MIRIX 六组件多智能体记忆",
     }
-    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix"]
+    canonical_order = ["no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix", "memsearch"]
     seen_adapters = [a for a in canonical_order if any(r.get("adapter") == a for b in boards for r in b["report"].get("results", []))]
     for b in boards:
         for r in b["report"].get("results", []):
@@ -1645,7 +1647,10 @@ def render_leaderboard_html(boards: list[dict]) -> str:
             memu_model_tag = f" · {row_meta['memu_eval_llm']}" if row_meta.get("memu_eval_llm") else ""
             memu_bm25_tag = " + CJK 2-gram BM25 RRF" if row_meta.get("memu_bm25_hybrid") else ""
             mirix_bm25_tag = " + CJK 2-gram BM25 & 同语言抽取" if row_meta.get("mirix_zh_bm25_patch") else ""
-            if max_tok > 0:
+            if aname == "memsearch":
+                budget = f" · 预算 {tok_badge}" if max_tok > 0 else ""
+                note = f"MemSearch（Milvus Lite · {row_meta.get('memsearch_embed_model', 'bge-m3')} · top_k={row_meta.get('memsearch_top_k', 10)}{budget}）"
+            elif max_tok > 0:
                 if aname == "memu":
                     note = f"memU（{memu_exec_tag}{row_meta.get('memu_embed_model', 'bge-m3')}{memu_bm25_tag} · 预算 {tok_badge}{memu_model_tag}）"
                 elif aname == "hindsight":
@@ -1995,6 +2000,7 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
       <tr><th><code>memu</code></th><td>按混排序列分批送入 <code>memu memorize prepare/commit</code>；<code>v0.5–v0.7</code> 采用两阶段 <code>DirectTwoStep</code>（<code>filename + chars + description</code> + 域命名与反压扁防线）；<code>v0.7.1</code> 补齐长会话 <strong>Multi-Create 多文件拆分</strong> 与 <strong>明确立场/范围限定</strong></td><td><code>v0.7.1</code> 起 worker 过采样 <code>segment</code> 候选并由 <code>MemUAdapter</code> 按文件聚合成 <strong><code>5</code> 个不重复独立文件</strong>（≤1500 字回完整正文，超长取前 2 段）</td><td><strong>端到端框架基线</strong>：<small>维持 <code>top_k=5</code> 档位但解决单文件多片段挤占名额问题（<code>v0.7.1</code> 实测 ~1,774 tok · <code>P=84.3/N=19.7</code>；<code>v0.7</code> ~876 tok；<code>v0.6</code> ~877 tok）。</small></td></tr>
       <tr><th><code>hindsight</code></th><td>免 Docker 本地 <code>hindsight-api</code> + <code>pg0</code>，抽取事实、建图谱与合并观察</td><td>原生 <code>POST /memories/recall</code>（<code>budget=mid</code> · <code>max_tokens=4096</code>）</td><td><strong>图谱+向量对比</strong>：<small><code>api/http.py</code> 默认 <code>max_tokens=4096</code>（~68 条 / ~5.5k tok）；免 PyTorch 轻量化环境重排使用 <code>rrf</code> 而非 <code>local</code> CrossEncoder。</small></td></tr>
       <tr><th><code>mem0</code></th><td>免 Docker 本地嵌入式 Qdrant + SQLite + spaCy Entity Store + fastembed BM25，单次 ADD-only 抽取原子事实与实体链接</td><td>原生 <code>Memory.search</code>（<code>top_k=20, threshold=0.1</code>，Semantic + BM25 + Entity Matching 三路融合）</td><td><strong>三路混合事实记忆对比</strong>：<small><code>mem0/memory/main.py</code> 本地开源 v2.2.1（算法 v3 已移除外部 Graph Store，改用 <code>entity_store</code> 链接+混合召回；<code>v0.6</code> 已补全 <code>spacy+fastembed</code>）。</small></td></tr>
+      <tr><th><code>memsearch</code></th><td>每会话 Markdown，原生 <code>index_file</code> 写入 Milvus Lite</td><td>原生 <code>search(question, top_k)</code>，默认 10 条</td><td>原文分块检索，无 LLM 摘要。</td></tr>
       <tr><th><code>lcm-x</code></th><td>免 Docker 本地 SQLite，无损存全量消息并建 <code>SummaryDAG</code> 与块向量</td><td>原生 <code>tools.lcm_recall</code>（FTS + 摘要 KNN + 块 KNN 三路 RRF · <code>limit=8</code>）</td><td><strong>无损 DAG 引擎对比</strong>：<small><code>tools.py</code> 默认 <code>_LCM_RECALL_DEFAULT_LIMIT=8</code>（面向 Agent 工具按需调用 + <code>seen_refs</code> 增量去重，实测 ~2.5k tok）。</small></td></tr>
       <tr><th><code>mirix</code></th><td>免 Docker 本地 SQLite（<code>mirix.server.rest_api</code> + <code>MetaMemoryAgent</code>），每场逐次调用 <code>add_sync(chaining=True)</code> 分发六大记忆子智能体写入</td><td>原生 <code>POST /memory/retrieve/conversation</code>（每轮先调 LLM 抽主题再按组件取 <code>limit=10</code> 返回 Core / Episodic / Semantic / Procedural / Resource / Knowledge Vault）</td><td><strong>六组件多智能体记忆对比</strong>：<small><code>MirixClient</code> 默认 <code>chaining=True, limit=10/组件</code>（<code>Core</code> 常驻块每轮全量注入，实测 ~21k tok / 检索 ~7.8s）。</small></td></tr>
     </tbody>
@@ -2335,6 +2341,7 @@ _WHITEBOX_ADAPTER_META = {
     "memu": ("memU", "分域 Markdown 文件树"),
     "hindsight": ("Hindsight", "实体关联图 + 三层单元"),
     "mem0": ("Mem0", "会话时间线 × 原子事实流"),
+    "memsearch": ("MemSearch", "Markdown 原文 + Milvus Lite"),
     "lcm-x": ("LCM-X", "无损原文 + 摘要 DAG"),
     "mirix": ("MIRIX", "六组件多智能体记忆库"),
 }
@@ -2494,7 +2501,7 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
             content = str(sf.get("content") or "")
             ch_len = len(content)
             total_chars += ch_len
-            matched = _match_schedule_item(name, sched_by_node)
+            matched = _match_schedule_item(sf.get("node_id") or name, sched_by_node)
             if matched is not None:
                 bucket = str(matched.get("bucket") or "unknown")
                 topic = str(matched.get("topic") or "")
@@ -3003,7 +3010,8 @@ _WHITEBOX_JS = """<script>
       subTabs + coreHtml + gridHtml;
   }
 
-  function renderLcmView(ad, state) {
+  function renderSessionView(ad, state) {
+    var markdown = ad.adapter === 'memsearch';
     var q = state.query.toLowerCase();
     var filtered = ad.files.filter(function (f) {
       if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
@@ -3014,10 +3022,11 @@ _WHITEBOX_JS = """<script>
       var cls = 'wb-dag-node' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
       return '<article class="' + cls + '">' +
         '<div class="wb-unit-head"><code>[' + esc(f.track) + '] ' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
-        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + ' · 摘要 ' + f.chars + 'c</div>' +
+        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + (markdown ? '原文 ' : ' · 摘要 ') + f.chars + 'c</div>' +
         '<div class="wb-dag-body">' + esc(f.content) + '</div>' +
         '</article>';
     }).join('');
+    if (markdown) return '<p class="wb-pane-note">MemSearch · ' + filtered.length + ' / ' + ad.files.length + ' 份会话 Markdown</p><div class="wb-dag-grid">' + cards + '</div>';
     return '<p class="wb-pane-note"><code>LCM-X</code> 无损引擎将全部原始消息保留在 SQLite <code>messages</code>，同时按会话生成 <code>SummaryDAG</code> 摘要节点并建立三路 RRF 索引（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 个节点</strong>）。</p>' +
       '<div class="wb-dag-grid">' + (cards || '<p class="wb-pane-note">无匹配 DAG 节点</p>') + '</div>';
   }
@@ -3072,7 +3081,7 @@ _WHITEBOX_JS = """<script>
     else if (activeAd.adapter === 'hindsight') bodyHtml = renderHindsightView(activeAd, state);
     else if (activeAd.adapter === 'mem0') bodyHtml = renderMem0View(activeAd, state);
     else if (activeAd.adapter === 'mirix') bodyHtml = renderMirixView(activeAd, state);
-    else bodyHtml = renderLcmView(activeAd, state);
+    else bodyHtml = renderSessionView(activeAd, state);
 
     mount.innerHTML = xrayHtml + toolbarHtml + auditHtml + bodyHtml;
 

@@ -483,7 +483,8 @@
       subTabs + coreHtml + gridHtml;
   }
 
-  function renderLcmView(ad, state) {
+  function renderSessionView(ad, state) {
+    var markdown = ad.adapter === 'memsearch';
     var q = state.query.toLowerCase();
     var filtered = ad.files.filter(function (f) {
       if (state.bucket !== 'all' && f.bucket !== state.bucket) return false;
@@ -494,10 +495,11 @@
       var cls = 'wb-dag-node' + (f.bucket === 'no-rubrics' ? ' is-noise' : (f.bucket === 'rubrics' ? ' is-rubric' : ''));
       return '<article class="' + cls + '">' +
         '<div class="wb-unit-head"><code>[' + esc(f.track) + '] ' + esc(f.name) + '</code><span>' + bucketPill(f.bucket) + '</span></div>' +
-        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + ' · 摘要 ' + f.chars + 'c</div>' +
+        '<div style="font-size:.76rem;color:var(--muted);">' + esc(f.description) + (markdown ? '原文 ' : ' · 摘要 ') + f.chars + 'c</div>' +
         '<div class="wb-dag-body">' + esc(f.content) + '</div>' +
         '</article>';
     }).join('');
+    if (markdown) return '<p class="wb-pane-note">MemSearch · ' + filtered.length + ' / ' + ad.files.length + ' 份会话 Markdown</p><div class="wb-dag-grid">' + cards + '</div>';
     return '<p class="wb-pane-note"><code>LCM-X</code> 无损引擎将全部原始消息保留在 SQLite <code>messages</code>，同时按会话生成 <code>SummaryDAG</code> 摘要节点并建立三路 RRF 索引（当前筛选命中 <strong>' + filtered.length + ' / ' + ad.files.length + ' 个节点</strong>）。</p>' +
       '<div class="wb-dag-grid">' + (cards || '<p class="wb-pane-note">无匹配 DAG 节点</p>') + '</div>';
   }
@@ -552,7 +554,7 @@
     else if (activeAd.adapter === 'hindsight') bodyHtml = renderHindsightView(activeAd, state);
     else if (activeAd.adapter === 'mem0') bodyHtml = renderMem0View(activeAd, state);
     else if (activeAd.adapter === 'mirix') bodyHtml = renderMirixView(activeAd, state);
-    else bodyHtml = renderLcmView(activeAd, state);
+    else bodyHtml = renderSessionView(activeAd, state);
 
     mount.innerHTML = xrayHtml + toolbarHtml + auditHtml + bodyHtml;
 

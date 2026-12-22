@@ -40,6 +40,19 @@ node scripts/check_theme.cjs
 
 当前为 **v0.1 设计草案**。StoryTalk 已整理首批题目，待校准和回放。实际实验前应冻结数据版本、评分规则与运行配置。
 
+## 可选评测：MemSearch
+
+Windows 11 x64、CPython 3.12.10 实测：[memsearch](https://github.com/zilliztech/memsearch) 0.4.30、Milvus Lite 3.2.2、pymilvus 3.0.5，可直接用本地文件库。先启动 Ollama 并准备 `bge-m3`，再运行：
+
+```sh
+uv run --isolated --python 3.12 python scripts/check_bench.py --build-replay
+uv run --isolated --python 3.12 --with "memsearch==0.4.30" python scripts/eval_storytalk.py --bundle bench/generated/multi-topic-replay.json --adapters memsearch --run-dir bench/generated/runs/memsearch-demo --epoch-mode fresh --target-epoch 0 --memorize-only
+```
+
+`--ollama-base-url` 默认 `http://127.0.0.1:11434`，通过 memsearch 的 `openai` provider 调 Ollama 的 `/v1/embeddings`；`--ollama-model` 默认 `bge-m3`。每个 run 的 `memsearch_db/` 保存已回放会话的 Markdown、审计标签和索引，`fresh` 重建该目录。保持同一 run 路径，用 `--epoch-mode incremental --target-epoch N` 追加或回溯；去掉 `--memorize-only`，配置评测 LLM 并用 `--epoch-mode skip` 可评测已有快照。原生检索默认 `--memsearch-top-k 10`，再按 `--max-recall-tokens` 统一裁剪。
+
+复测：设置环境变量 `MEMSEARCH_NATIVE_TEST=1`，运行 `uv run --isolated --python 3.12 --with "memsearch==0.4.30" python scripts/test_adapters.py`。本机双会话实测通过重开查询、重复写入零新增、e1 回到 e0 隔离后续内容及再次恢复 e1。
+
 ## 自动部署
 
 GitHub Pages 从 `gh-pages` 分支根目录提供站点。主分支 `main` 的文档、检查脚本或部署工作流更新后，`.github/workflows/docs-deploy.yml` 会先运行离线检查，再将 `docs/` 发布到 `gh-pages`；也支持在 Actions 中手动触发。
