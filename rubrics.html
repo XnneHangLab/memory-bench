@@ -17,7 +17,7 @@
   <div class="header-links">
     <a href="index.html">序章</a>
     <a href="background.html">项目背景</a>
-    <a href="storytalk.html">题库</a>
+    <a href="probes.html">题库</a>
     <a href="rubrics.html" aria-current="page">评分与 Rubrics</a>
     <a href="leaderboard.html">跑分榜</a>
     <a href="roadmap.html">Roadmap</a>
@@ -31,9 +31,9 @@
 <nav aria-label="文档目录">
   <a class="nav-page" href="index.html">📖 序章：为什么重做</a>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
-  <a class="nav-page" href="storytalk.html">🗂️ 题库：Topics</a>
+  <a class="nav-page" href="probes.html">🗂️ 题库：按 Topic 查题</a>
   <a class="nav-page" href="rubrics.html" aria-current="page">📐 评分标准与 Rubrics</a>
-  <div class="nav-anchors nav-anchors-top"><a href="#data-view">数据观：没有垃圾数据</a><a href="#highlights">Topic 核心：Rubrics（以 StoryTalk 为例）</a><a href="#pn-scoring">双轨计分：P = 100, N = 0</a><a href="#schema">Rubric 结构示例</a></div>
+  <div class="nav-anchors nav-anchors-top"><a href="#data-view">三池数据观：无绝对垃圾</a><a href="#highlights">Topic 核心：Rubrics 定位</a><a href="#pn-scoring">双轨计分：P = 100, N = 0</a><a href="#schema">Rubric 结构示例</a></div>
   <a class="nav-page" href="leaderboard.html">🏆 跑分榜：Leaderboard</a>
   <a class="nav-page" href="roadmap.html">🗺️ 路线图：Roadmap</a>
   <a class="nav-page" href="references.html">📚 Bench 参考</a>
@@ -50,29 +50,37 @@
 
 <section id="data-view">
   <p class="eyebrow">01 / DATA TAXONOMY</p>
-  <h2>数据分类：只有高质量与普通，没有垃圾数据</h2>
-  <p>构造混合输入进入 <code>memorize</code> 时，数据只分两类，**不存在绝对的“垃圾数据”**：</p>
+  <h2>三池数据观：高质量、普通浅聊与混杂长会话</h2>
+  <p>构造混合输入进入 <code>memorize</code> 时，数据分为三池，<strong>不存在绝对的“垃圾数据”</strong>：</p>
 
   <div class="compare-grid">
     <article class="compare-good">
-      <h4>高质量数据（携带 Rubrics）</h4>
+      <h4>1. 高质量单主轴（<code>rubrics/</code>）</h4>
       <ul>
-        <li><strong>判断标准：</strong>上下文是否<strong>持续围绕同一个 Topic 深入</strong>，并在多轮交流中产生关联、推演或情绪共鸣，而不是一问一答就结束。</li>
-        <li><strong>自带身份：</strong>携带人类标注的 Highlight 与 Rubrics。</li>
-        <li><strong>角色定位：</strong>不同 Topic 的 <code>rubrics/</code> 在统一时间线里按比例交织共处，一次 <code>memorize</code> 后各自按自己的 Rubrics 独立结算 <code>P_t</code>；<strong>不再人为把另一个 Topic 的 <code>rubrics/</code> 假想为“垃圾干扰”去构造双份冗余包或扣减 <code>N</code></strong>。</li>
+        <li><strong>判断标准：</strong>上下文<strong>高纯度、持续围绕单一主轴 Topic 深入</strong>（如文学/影视、编程工程、音乐锚点）。</li>
+        <li><strong>跨界处置（情况 A / B）：</strong>允许顺带借用跨领域细节作生活背景板（情况 A，仅按主轴出题），也允许顺口冒出 1–2 个属于其他垂直 Topic 的硬核亮点（情况 B，<strong>Session 原文不拆、照旧留在本 Topic <code>rubrics/</code></strong>，仅在对应 Probe 上覆写 <code>"topic"</code> 字段引流到所属 Topic 结算）。</li>
+        <li><strong>角色定位：</strong>不同垂直 Topic 的 <code>rubrics/</code> 按比例交织共处，各自独立结算 <code>P_t</code>，互不当作干扰扣减 <code>N</code>。</li>
       </ul>
     </article>
     <article class="compare-good">
-      <h4>普通数据（Simple Data，不带 Rubrics）</h4>
+      <h4>2. 普通浅聊（<code>no-rubrics/</code>）</h4>
       <ul>
         <li><strong>判断标准：</strong>单跳即止、一问一答就结束的浅层交互，没有上下文纵深，也没有催生出值得长期沉淀的思考。</li>
-        <li><strong>典型示例：</strong>“DiffSinger 是啥？”“Stable Diffusion CFG 是什么？”“《挪威的森林》作者是谁？”以及“闭嘴”“先挂了”等临时控制句。</li>
-        <li><strong>测试作用：</strong>与目标 Topic 数据一起混入 <code>memorize</code>，用来检验记忆框架是不是只靠关键词无脑写入，还是真能分辨“持续深入”与“浅层快餐问答”。</li>
+        <li><strong>典型示例：</strong>“DiffSinger 是啥？”“Stable Diffusion CFG 是什么？”“《挪威的森林》作者是谁？”以及临时控制句。</li>
+        <li><strong>测试作用：</strong>围绕主干混入 <code>memorize</code>，专门检验记忆框架是不是只靠关键词无脑写入（<code>N1 / N2 / N3</code>）。</li>
+      </ul>
+    </article>
+    <article class="compare-good">
+      <h4>3. 混杂长会话池（<code>mixed/</code> · 情况 C 专用）</h4>
+      <ul>
+        <li><strong>判断标准：</strong>没有单一强主轴的多线平权长对话，或单场内掺杂大量一次性参数科普/流水账/报错栈（以及超出当前三域的新兴场景），<strong>不能通过制造模糊“生活杂烩 Topic”破坏垂直域纯度</strong>。</li>
+        <li><strong>不拆上下文 + 场内去噪：</strong>整场会话原封不动进入 <code>bench/mixed/</code>，并通过 <code>in_session_noise</code> 显式标出场内废话，审计场内误写入率 <code>N1_intra</code>。</li>
+        <li><strong>Probe 引流归属：</strong><code>mixed/</code> 内明确属于某垂直域的 Probe 可覆写 <code>"topic"</code> 同步计入对应 <code>P_t</code>，跨线综合 Probe 则归入专项 <code>P_mixed</code>。</li>
       </ul>
     </article>
   </div>
 
-  <div class="notice"><strong>一句话定界：</strong>所有 <code>no-rubrics/</code> 围绕着所有 <code>rubrics/</code> 均匀混排、一次写入一次测完。这样既彻底遵守“每条数据只进一次 <code>memorize</code>”与真实现实使用轨迹，又能通过 <code>(P_storytalk, N_storytalk)</code> 与 <code>(P_coding, N_coding)</code> 直观照出不同框架对不同 Topic 类型的敏锐度差异。</div>
+  <div class="notice"><strong>一句话定界：</strong>纯度高、主轴清、偶有跨界金句留 <code>rubrics/</code>（Probe 引流 <code>topic</code>）；多线缠、废话多、单主轴装不下进 <code>mixed/</code>（附 <code>in_session_noise</code>）。无论哪种情况，<strong>上下文本身一下都不拆</strong>，全部严格只进一次 <code>memorize</code>。</div>
 </section>
 
 <section id="highlights">
