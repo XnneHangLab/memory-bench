@@ -11,7 +11,7 @@ REQUIRED_PAGES = (
     "storytalk.html",
     "coding.html",
     "music.html",
-    "life.html",
+    "mixed.html",
     "rubrics.html",
     "leaderboard.html",
     "protocol.html",
@@ -56,7 +56,7 @@ def main():
     assert {"card", "nodes", "distractors", "coverage"} <= set(pages["storytalk.html"].ids)
     assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["coding.html"].ids)
     assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["music.html"].ids)
-    assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["life.html"].ids)
+    assert {"pool-scope", "nodes", "other-pools", "coverage"} <= set(pages["mixed.html"].ids)
     assert {"data-view", "highlights", "pn-scoring", "schema"} <= set(pages["rubrics.html"].ids)
     assert {"overview", "boards", "explore-bench", "history"} <= set(pages["leaderboard.html"].ids)
     assert {"tracks", "baselines", "session-mix"} <= set(pages["protocol.html"].ids)
