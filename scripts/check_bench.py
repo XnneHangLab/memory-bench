@@ -1309,12 +1309,12 @@ def render_mixed_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 <section id="pool-scope">
   <p class="eyebrow">01 / THREE-POOL TAXONOMY</p>
-  <h2>为什么在 rubrics / no-rubrics 之外单设 Mixed 池</h2>
-  <p>真实人类对话经常在同一次通话里跨多个主题跳转（例如从外设选购与主板天线排错，顺势切入消费期待值反省、创作工具链阻滞和早年写作创伤），硬塞进任意单一 Topic 或强行切碎都会失真：</p>
+  <h2>为什么在 rubrics / no-rubrics 之外单设 Mixed 池（与情况 A / B / C 边界）</h2>
+  <p>真实人类对话经常在同一次通话里跨多个主题跳转（例如从外设选购与主板天线排错，顺势切入消费期待值反省、创作工具链阻滞和早年写作创伤），硬塞进任意单一 Topic 或强行切碎都会失真。三池与 Probe 引流边界如下：</p>
   <ul class="checks">
-    <li><span class="check-kind">不拆原文</span>完整保留跨线触发的原始上下文与 ASR 口语特征，考验框架在长达数十轮的噪声上下文里串联因果链的能力。</li>
-    <li><span class="check-kind">场内去噪</span>每条 <code>mixed/</code> Node 显式标注 <code>in_session_noise</code>（一次性参数科普、比价与物流闲聊），在白盒审计阶段单独核算场内废话误写入率 <code>N1_intra</code>。</li>
-    <li><span class="check-kind">纯度隔离</span>垂直 Topic（<code>StoryTalk / Coding / Music</code>）维持干净领域边界与 <code>1:3</code> 场间信噪比，<code>Mixed</code> 专项（<code>P_mixed / N1_intra</code>）独立结算。</li>
+    <li><span class="check-kind">不拆原文</span>无论属于 <code>rubrics/</code> 还是 <code>mixed/</code>，<strong>会话上下文本身绝不拆碎</strong>，完整保留跨线因果跳变与 ASR 口语特征。</li>
+    <li><span class="check-kind">情况 A/B 留 rubrics</span>只要整场高纯度围绕单一主轴深入，只是借用跨界背景（情况 A）或顺口冒出 1–2 个属于其他已有垂直域的硬核亮点（情况 B），Session <strong>仍留在原 Topic 的 <code>rubrics/</code></strong>，情况 B 仅在 Probe 上覆写 <code>"topic"</code> 引流结算。</li>
+    <li><span class="check-kind">情况 C 进 mixed</span><code>bench/mixed/</code> <strong>只为情况 C 服务</strong>（多线平权交织、场内大量废话稀释、或核心价值跨出现有三域），显式标注 <code>in_session_noise</code> 单独审计场内误写入率 <code>N1_intra</code>；其中可归属垂直域的 Probe 同样仅做题目归属引流，不拆原文。</li>
   </ul>
 </section>
 
@@ -2249,8 +2249,8 @@ def render_protocol_html(tree: dict | None = None, rubric_nodes: dict[str, dict]
       <p>为了控制多框架写入与 API 成本，混排以<strong>全局节点数 <code>≥ 1 : 3</code></strong> 作为基线门槛；同时榜单与报告强制公开<strong>节点比、轮次噪声占比、估算 Token 噪声占比</strong>（避免“只看节点数”掩盖不同 Topic 长度差异与历史轻噪版本的含水量）。</p>
     </article>
     <article>
-      <h4>6. Append-only <code>Epoch</code> 增量记忆与单库哈希隔离</h4>
-      <p>后续新增语料按 <code>epoch</code> 递增追加在历史流末端，<code>multi-topic-replay.json</code> 维护每代增量与累计 SHA-256 链；评测器（<code>--epoch-mode incremental</code>）为每个记忆框架留存独立快照与 <code>epoch_manifest.json</code>，验证一致即直接增量 <code>memorize</code>，配置或历史变脏时精确隔离并仅重跑失效单库。</p>
+      <h4>6. Append-only <code>Epoch</code> 增量记忆与第三池 <code>mixed/</code></h4>
+      <p>后续新增语料按 <code>epoch</code> 递增追加在历史流末端（<code>e0–e2</code> 为纯净垂直域，<code>e3</code> 起引入第三池 <a href="mixed.html"><code>bench/mixed/</code></a> 专攻多线高噪单场提纯与场内废话审计 <code>N1_intra</code>；Probe 级 <code>"topic"</code> 只引流得分归属，绝不拆分上下文）；评测器（<code>--epoch-mode incremental</code>）按快照链隔离验证与增量续跑。</p>
     </article>
   </div>
 </section>

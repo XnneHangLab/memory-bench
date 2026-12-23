@@ -1272,6 +1272,73 @@ def assert_memorize_only_and_stepped_fresh(mt: dict) -> None:
     print("PASS: --memorize-only and stepped fresh e0..ek snapshots with single final test pass")
 
 
+def assert_probe_routing_without_splitting(mt: dict) -> None:
+    """Verify Case B (rubrics probe topic override) & Case C (mixed probe topic override) never split session context."""
+    import eval_storytalk as es  # noqa: E402
+
+    # 1. Live mixed session in multi-topic-replay.json stays a single unsplit 92-turn session
+    mixed_sessions = [s for s in mt["sessions"] if s.get("bucket") == "mixed"]
+    assert len(mixed_sessions) == 1
+    assert len(mixed_sessions[0]["messages"]) == 92
+    oracle = OracleAdapter()
+    oracle.memorize(mt["sessions"])
+    kcc_probe = next(p for p in mt["probes"] if p["id"] == "KCC-E1")
+    o_res = oracle.retrieve(kcc_probe["question"], topic="coding", probe=kcc_probe)
+    assert len(o_res.chunks) == 46 and all(ch.metadata.get("node_id") == kcc_probe["node_id"] for ch in o_res.chunks)
+
+    # 2. Synthetic Case B (rubrics probe routed to coding) & Case C (mixed probe routed to coding)
+    syn_bundle = {
+        "preset": "unified_multi_topic",
+        "topics": ["storytalk", "coding"],
+        "sessions": [
+            {
+                "session_index": 1,
+                "epoch": 0,
+                "topic": "storytalk",
+                "bucket": "rubrics",
+                "node_id": "st-main",
+                "is_target_memory": True,
+                "messages": [{"role": "user", "content": "聊小说时顺口定下 Python 严禁裸 except 的工程铁律"}],
+            },
+            {
+                "session_index": 2,
+                "epoch": 3,
+                "topic": "mixed",
+                "bucket": "mixed",
+                "node_id": "mx-main",
+                "is_target_memory": True,
+                "in_session_noise": [{"id": "n1", "label": "水话", "keywords": ["买菜"]}],
+                "messages": [{"role": "user", "content": "今天先买菜，然后又定了 FastAPI 必须传 timeout"}],
+            },
+        ],
+        "probes": [
+            {"id": "P-B", "node_id": "st-main", "topic": "coding", "bucket": "rubrics", "kind": "explicit"},
+            {"id": "P-C", "node_id": "mx-main", "topic": "coding", "bucket": "mixed", "kind": "explicit"},
+            {"id": "P-M", "node_id": "mx-main", "topic": "mixed", "bucket": "mixed", "kind": "implicit"},
+        ],
+    }
+    oracle_syn = OracleAdapter()
+    oracle_syn.memorize(syn_bundle["sessions"])
+    # Routed Case B/C probes still retrieve the entire unsplit original session by node_id
+    assert len(oracle_syn.retrieve("q", topic="coding", probe=syn_bundle["probes"][0]).chunks) == 1
+    assert "聊小说" in oracle_syn.retrieve("q", topic="coding", probe=syn_bundle["probes"][0]).chunks[0].text
+    assert "买菜" in oracle_syn.retrieve("q", topic="coding", probe=syn_bundle["probes"][1]).chunks[0].text
+
+    fake_probes = [
+        {"probe_id": "P-B", "node_id": "st-main", "topic": "coding", "kind": "explicit", "score": 1.0, "strict_pass": True, "any_must_not_violation": False, "leaked_retrieval_terms": []},
+        {"probe_id": "P-C", "node_id": "mx-main", "topic": "coding", "kind": "explicit", "score": 0.5, "strict_pass": False, "any_must_not_violation": False, "leaked_retrieval_terms": []},
+        {"probe_id": "P-M", "node_id": "mx-main", "topic": "mixed", "kind": "implicit", "score": 1.0, "strict_pass": True, "any_must_not_violation": False, "leaked_retrieval_terms": []},
+    ]
+    fake_wb = {"n_noise_write": 0.0, "n_noise_write_by_topic": {"storytalk": 0.0, "coding": 0.0}, "n_intra_noise_write": 33.3}
+    fake_neg = {"n_neg_retrieve": 0.0, "n_neg_retrieve_by_topic": {"storytalk": 0.0, "coding": 0.0}}
+    mat = es._compute_topic_matrix(fake_probes, fake_wb, fake_neg, ["storytalk", "coding"])
+    msum = es._compute_mixed_summary(fake_probes, fake_wb, syn_bundle)
+    assert mat["coding"]["P"] == 75.0 and mat["coding"]["probe_count"] == 2
+    assert "mixed" not in mat
+    assert msum is not None and msum["probe_count"] == 2 and msum["P"] == 75.0 and msum["N1_intra"] == 33.3
+    print("PASS: Case B/C probe-level topic routing keeps session context unsplit")
+
+
 def main() -> None:
     import os as _os
     import time as _time
@@ -1299,6 +1366,7 @@ def main() -> None:
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
         ("mirix_adapter", lambda mt: assert_mirix_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
+        ("probe_routing_no_split", lambda mt: assert_probe_routing_without_splitting(mt)),
         ("memorize_only_stepped_fresh", lambda mt: assert_memorize_only_and_stepped_fresh(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
     ]

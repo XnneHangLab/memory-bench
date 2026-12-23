@@ -88,6 +88,7 @@ CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "music": (),
     "mixed": ("KCC-E1",),
 }
+ALL_CORRECTION_PROBE_IDS = tuple(pid for ids in CORRECTION_PROBE_IDS_BY_TOPIC.values() for pid in ids)
 
 
 def _bundle_topics(bundle: dict[str, Any]) -> list[str]:
@@ -1215,7 +1216,7 @@ def _compute_storytalk_scores(
     explicit_scores = [r["score"] for r in probe_results if r["kind"] == "explicit"]
     implicit_scores = [r["score"] for r in probe_results if r["kind"] == "implicit"]
     all_scores = [r["score"] for r in probe_results]
-    corr_results = [r for r in probe_results if r["probe_id"] in CORRECTION_PROBE_IDS]
+    corr_results = [r for r in probe_results if r["probe_id"] in ALL_CORRECTION_PROBE_IDS]
     corr_viol_count = sum(1 for r in corr_results if r["any_must_not_violation"])
     p_overall = round(100.0 * sum(all_scores) / max(1, len(all_scores)), 1)
 
