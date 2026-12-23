@@ -17,7 +17,7 @@
   <div class="header-links">
     <a href="index.html">序章</a>
     <a href="background.html">项目背景</a>
-    <a href="storytalk.html">题库</a>
+    <a href="probes.html">题库</a>
     <a href="rubrics.html">评分与 Rubrics</a>
     <a href="leaderboard.html" aria-current="page">跑分榜</a>
     <a href="roadmap.html">Roadmap</a>
@@ -31,7 +31,7 @@
 <nav aria-label="文档目录">
   <a class="nav-page" href="index.html">📖 序章：为什么重做</a>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
-  <a class="nav-page" href="storytalk.html">🗂️ 题库：Topics</a>
+  <a class="nav-page" href="probes.html">🗂️ 题库：按 Topic 查题</a>
   <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
   <a class="nav-page is-parent" href="leaderboard.html">🏆 跑分榜：Leaderboard</a>
   <div class="nav-sub"><a class="nav-sub-page" href="leaderboard.html">总榜视图</a><a class="nav-sub-page" href="qa-compare.html">同题问答对照</a><a class="nav-sub-page" href="whitebox.html">白盒记忆审计</a><a class="nav-sub-page" href="protocol.html" aria-current="page">Baseline 与混排规则</a><div class="nav-anchors"><a href="#tracks">单轨口径与防塞水约束</a><a href="#baselines">七方案接入与出厂默认</a><a href="#session-mix">Session 构造与混排</a></div></div>
@@ -110,8 +110,8 @@
       <p>为了控制多框架写入与 API 成本，混排以<strong>全局节点数 <code>≥ 1 : 3</code></strong> 作为基线门槛；同时榜单与报告强制公开<strong>节点比、轮次噪声占比、估算 Token 噪声占比</strong>（避免“只看节点数”掩盖不同 Topic 长度差异与历史轻噪版本的含水量）。</p>
     </article>
     <article>
-      <h4>6. Append-only <code>Epoch</code> 增量记忆与单库哈希隔离</h4>
-      <p>后续新增语料按 <code>epoch</code> 递增追加在历史流末端，<code>multi-topic-replay.json</code> 维护每代增量与累计 SHA-256 链；评测器（<code>--epoch-mode incremental</code>）为每个记忆框架留存独立快照与 <code>epoch_manifest.json</code>，验证一致即直接增量 <code>memorize</code>，配置或历史变脏时精确隔离并仅重跑失效单库。</p>
+      <h4>6. Append-only <code>Epoch</code> 增量记忆与第三池 <code>mixed/</code></h4>
+      <p>后续新增语料按 <code>epoch</code> 递增追加在历史流末端（<code>e0–e2</code> 为纯净垂直域，<code>e3</code> 起引入第三池 <a href="mixed.html"><code>bench/mixed/</code></a> 专攻多线高噪单场提纯与场内废话审计 <code>N1_intra</code>；Probe 级 <code>"topic"</code> 只引流得分归属，绝不拆分上下文）；评测器（<code>--epoch-mode incremental</code>）按快照链隔离验证与增量续跑。</p>
     </article>
   </div>
 </section>

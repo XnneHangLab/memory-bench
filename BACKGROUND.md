@@ -1,8 +1,8 @@
 # Companion Memory · 项目背景与评测基准规范
 
 > **给人类与协作 Agent 的一句话定位：**
-> 这套基准评测的是 **Memory 框架对特定 Topic 的嗅觉与灵敏度（记住了多少人类标注的高价值 Highlight，记为 `P` 分），以及对非目标内容与浅层对话的抗干扰能力（误记了多少干扰，记为 `N` 分）**。理想成绩为 **`P = 100, N = 0`**。
-> 数据只分为**高质量数据（围绕同一 Topic 持续多轮深入、携带 Rubrics）**与**普通数据（Simple Data，一问一答即止、不带 Rubrics）**——**不存在绝对的“垃圾数据”**：在某一个 Topic 评测里充当干扰的数据，在它自己的 Topic 里同样可能是高质量数据。
+> 这套基准评测的是 **Memory 框架在多 Topic 统一时间线上的记忆嗅觉与灵敏度（记住了多少人类标注的高价值 Highlight，记为 `P_t`），以及对浅层对话与场内废话的抗干扰能力（误记/误召回多少干扰，记为 `N_t` 与 `N1_intra`）**。理想成绩为 **`P = 100, N = 0`**。
+> 数据分为三池：**高质量单主轴（`rubrics/`）**、**普通浅聊（`no-rubrics/`，一问一答即止）**与**独立第三池混杂长会话（`mixed/`，真实对话里不可拆分的跨线高噪长对话）**——**不存在绝对的“垃圾数据”**。如为首次接入本仓的 Agent，请一并阅读 [AGENTS.md](AGENTS.md)。
 
 ---
 
@@ -32,22 +32,34 @@
 
 ---
 
-## 2. 多线评测树架构（Tree · Line · Node）
+## 2. 「三池 + 多 Topic」评测树架构（Tree · Line · Node）
 
-整个 `bench/` 是一棵**多线评测树**：每一条 **Line** 都是树上平级的一条分支，负责验收一类特定的记忆能力（未来会陆续长出更多类似分支；近期我们先聚焦于 **`StoryTalk`** 这条负责**作品讨论记忆质量验收**的分支），而每条分支底下的一个个 JSON 文件，是具体的话题 **Node（节点）**：
+整个 `bench/` 采用**「三池 + 多 Topic」评测树**：垂直域 `bench/topics/` 下每条 **Topic / Line** 都是平级分支（目前为 `storytalk/`、`coding/`、`music/`），内部严格拆为 `rubrics/` 与 `no-rubrics/`；此外在 **Epoch 3（v0.8）** 起在两池之外独立设立第三池 **`bench/mixed/`**，专门承接单场内天然跨线跳跃、废话与真金洞察共生且不可拆分的历史长会话：
 
 ```text
 bench/
-├── companion-card.json            # 统一角色卡（大肥鱼）：只写性格与文风，不含任何被测历史观点
-├── tree.json                      # 整棵评测树的索引：声明各 Topic 的 rubrics / no-rubrics 与混洗预设
-└── topics/                        # 暂时聚焦做好两个互为对抗的 Topic，内部均按 rubrics/ 与 no-rubrics/ 分开
-    ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论记忆验收
-    │   ├── rubrics/               # 高质量对话 Node（8 个，携带 Rubrics，计入 P）
-    │   └── no-rubrics/            # 同域浅层一问一答 Node（Phase 2 补入，计入 N）
-    └── coding/                    # 【Topic 2：Coding】编程与软件工程（严格只收代码/架构/排错，与 StoryTalk 互为对抗）
-        ├── rubrics/               # 高质量编程 Rubrics 节点（编码偏好 / 避坑 Gotcha / 架构取舍，Phase 2 补入）
-        └── no-rubrics/            # 单轮查语法或孤立报错问答（Python asyncio/httpx 等）
+├── companion-card.json            # 早期对话语料角色设定档案（评测作答期已停用，Prompt Injection = None）
+├── tree.json                      # 整棵评测树的索引：声明各 Topic、mixed/、Epoch 与 unified_replay 混排
+├── topics/                        # 三个边界纯正的垂直 Topic，维持 13R : 39N = 1:3.00 比例
+│   ├── storytalk/                 # 【Topic 1：StoryTalk】作品讨论（9 个 rubrics Node / 31 探针 + 21 条 no-rubrics）
+│   ├── coding/                    # 【Topic 2：Coding】编程与软件工程（2 个 rubrics Node / 10 探针 + 12 条 no-rubrics）
+│   └── music/                     # 【Topic 3：Music】声景锚点与心流（2 个 rubrics Node / 11 探针 + 6 条 no-rubrics）
+└── mixed/                         # 【第三池：Mixed（情况 C 专用）】不污染垂直 Topic 纯度的跨线高噪长会话池
+    └── keyboard-consumption-and-creation-block.json  # Epoch 3：92 轮实录，6 探针 + 3 段 in_session_noise（N1_intra）
 ```
+
+### 2.0 为什么需要在 `rubrics / no-rubrics` 之外引入第三池 `mixed/`
+
+早期（Epoch 0–2）只设 `rubrics/` 和 `no-rubrics/` 两类池子，但在摄入真实豆包长语音对话（如先聊机械键盘三模定义、轴体对比、技嘉主板天线排错，随后自然联想到《娱乐至死》、吃灰耳机与“等待消费期待值”，最后深挖到 TTS→Claude→Gemini 视频创作阻滞与初中小说草稿被没收的根源创伤）时，会遇到两个根本矛盾：
+
+1. **为什么不新增一个叫 `life/` 的垂直 Topic？** 如果把所有不属于文学/编程/音乐的跨界生活长谈都塞进 `life/`，它会迅速退化成没有主题边界的“大杂烩筐”，破坏垂直 Topic 检验 **Domain Smell（领域嗅觉）** 的初衷，也迫使整个 `1R : 3N` 比例被无限兜底的杂谈稀释。
+2. **为什么不把长对话按话题切碎分进不同 Topic？** 真实思维跳跃的因果链不可分割——用户之所以想到《娱乐至死》和“准备过当”，正是从买键盘等快递的期待情绪顺势触发的；一刀切碎上下文，恰恰把检验记忆联想与心理归因的桥梁切掉了。如果整场原样塞进 `rubrics/`，前半段 40 多轮的参数科普与比价流水账又会把 `rubrics/` 的高纯度定位冲垮。
+
+因此我们确立**情况 A / B / C 三分边界与「绝不拆上下文」铁律**：
+
+- **情况 A（单主轴 + 跨界背景板 → 留 `rubrics/`）**：如 `Music` 会话里拿看网文经历当《Windy Hill》情绪时间胶囊的背景板——Session 留原 Topic `rubrics/`，不出跨界探针。
+- **情况 B（单主轴 + 1–2 个偶发跨界亮点 → 留原 `rubrics/`，仅 Probe 级引流 `topic`）**：Session **不拆、也不进 `mixed/`**，仍留在原垂直 Topic `rubrics/`，只在对应 Probe 上显式覆写 `"topic": "<所属垂直Topic>"`，评测结算时得分直接引流到目标 Topic 的 `topic_matrix`。
+- **情况 C（多线平权交织 / 大量场内废话稀释 / 超出三域 → 专进 `bench/mixed/`）**：**`mixed/` 只为情况 C 服务**。整场 92 轮会话原封不动进入 `bench/mixed/`，同时通过 **`in_session_noise`** 显式标出场内废话（如轴体科普、比价/当日达闲聊），在白盒阶段审计 **`N1_intra`**（是否把场内废话当记忆写进库），并通过 `P_mixed`（以及可选的 Probe 级垂直 `topic` 引流）单独核验长程提纯与纠错归并能力。
 
 ### 2.1 每个 `Node` 存什么
 
@@ -69,15 +81,15 @@ bench/
 
 - **`Coding`（编程场景 Topic）的 Rubrics 定位**：严格区分软件工程编程与 AIGC 工具调参（DiffSinger、Stable Diffusion 不混入 Coding）。一次性查库用法或孤立报错（如 `httpx` 本地 502）归入 `coding/no-rubrics/`；只有多轮工程深入后沉淀下来的**编码偏好与工程洁癖**（如拒绝过度抽象、拒绝全盘 mock 测试）、**跨轮排错锁死的项目 Gotcha 铁律**、以及**架构/检索选型边界**才进 `coding/rubrics/`。同时，Coding 记忆**不能过于冗长，严禁把整段排错 history 全代入口述**——只需要保留**可直接复用的结论与经验**，并留下**可核查的历史链接（如对应 PR / Issue / Commit）**即可。
 
-### 2.3 混合干扰规则（Interference & Anti-Contamination）
+### 2.3 统一混排与防污染规则（Interference & Anti-Contamination）
 
-这是本评测的核心规则：**目标 Topic 的高质量 Node 不会在真空里单独运行。**
+本评测的核心规则：**目标高质量 Node 不在真空里单独运行，且不同 Topic 的 `rubrics/` 互不假想成污染。**
 
-在正式评测回放（Replay）时，必须把 `topics/storytalk/rubrics/` 的 Node 与 `topics/storytalk/no-rubrics/` 以及对抗 Topic（`topics/coding/`）的节点混合后一起送入待测框架的 `memorize` 流程：
+在统一回放流（`bench/generated/multi-topic-replay.json`）中，各垂直 Topic 的 `rubrics/`、全部 `no-rubrics/`（严格保持 `1:3.00` 节点比）以及第三池 `mixed/` 会话按 Epoch 依次只进一次 `memorize`：
 
-- **Positive（`P`）检查**：目标 Topic 的核心洞察、自我剖析与共同结论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中？
-- **Negative（`N`）检查**：非目标 Topic 对话与浅层普通数据是否被误写入记忆库、或在 `retrieval_must_not` 召回阶段漏出？
-- **回答自然度**：回答须保持 **`大肥鱼`** 自然口语的陪伴质感，严禁“根据记录显示…”的档案腔或客服腔。
+- **Positive（`P_t` / `P_mixed`）检查**：目标 Topic 与 `mixed/` 中人类标注的核心洞察、立场归属与事实纠错定论是否成功进入长期记忆，并在显/隐性探针下按 Rubrics 命中（含情况 B / C 中标注 `"topic"` 的跨界引流题）？
+- **Negative（`N_t` / `N1_intra`）检查**：场间浅聊 `no-rubrics/` 是否被误写入（`N1`）、从正题 `retrieval_must_not` 漏出（`N2`）或在反问浅聊时误召回（`N3`）；同时在 `mixed/` 中通过 `in_session_noise` 单独审计**单场高噪上下文内废话被误写入的比例（`N1_intra`）**。
+- **回答自然度**：作答阶段停用角色卡注入（`Prompt Injection = None`），仅附带中立“历史记忆槽位定位”，回答保持自然对话质感，严禁“根据记录显示…”的档案腔或客服腔。
 
 ---
 

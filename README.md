@@ -18,27 +18,34 @@ python -m http.server 8000 --directory docs
 
 ## 内容与状态
 
-- **`BACKGROUND.md`** & **`ROADMAP.md`**：**项目背景与路线图（唯一事实来源）**——明确评测 Topic 嗅觉（`P`）与抗干扰（`N`）、“只有高质量与普通，没有垃圾数据”的数据观及分阶段推进计划。
-- `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、评测树与双轨判分）。
+> **AI Agent / 协作者首次接入必读：** 请先阅读根目录的 **[AGENTS.md](AGENTS.md)**（零上下文速览三池架构、为什么引入 `mixed/`、情况 A/B/C 边界与工程红线），再看 `BACKGROUND.md` 与 `ROADMAP.md`。
+
+- **`AGENTS.md`**：写给后续协作 Agent 的零上下文上手手册（三池划分原则、Epoch 哈希不变性约束与完整校验命令）。
+- **`BACKGROUND.md`** & **`ROADMAP.md`**：**项目背景与路线图（唯一事实来源）**——明确评测 Topic 嗅觉（`P`）与抗干扰（`N`）、**「`rubrics/` + `no-rubrics/` + `mixed/`」三池数据观**及分 Epoch 增量推进计划。
+- `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、三池评测树与三层判分）。
 - `docs/background.html`：文档站版“项目背景：我们要做什么”。
-- `docs/storytalk.html`：由 `python scripts/check_bench.py --render` 生成的 StoryTalk 线题库展示页。
-- `docs/rubrics.html`：评分标准、Topic Rubrics 说明与 `(P, N)` 双轨计分页面。
+- `docs/probes.html`：由 `check_bench.py --render` 生成的**按 Topic 查题与 Oracle 源会话索引页**（支持按归属 Topic、来源池与题型筛选，点击直达对应原会话节点）。
+- `docs/storytalk.html` / `docs/coding.html` / `docs/music.html` / `docs/mixed.html`：由 `python scripts/check_bench.py --render` 生成的垂直 Topic 题库页与 **Mixed 第三池**存根展示页。
+- `docs/rubrics.html`：评分标准、三池数据观与 `(P, N)` 双轨计分页面。
+- `docs/leaderboard.html` / `docs/protocol.html` / `docs/qa-compare.html` / `docs/whitebox.html`：由 `check_bench.py --render` 生成的跑分榜、协议规范、同题问答对照与白盒审计页。
 - `docs/roadmap.html`：独立推进路线图页面（与 [ROADMAP.md](ROADMAP.md) 同步）。
 - `docs/references.html`：现有 Bench 盘点、我们的定位与锐评系列视频预告。
-- `bench/tree.json` & `bench/companion-card.json`：多线评测树的索引、伴侣人设边界（`大肥鱼`）与混合干扰配置。
-- `bench/topics/`：当前聚焦做好两个边界纯正、互为对抗的 Topic——**`storytalk/`**（作品讨论）与 **`coding/`**（编程与软件工程），每个目录下严格分为 **`rubrics/`**（高质量 Rubrics 数据）与 **`no-rubrics/`**（普通数据）。
-- `drafts/work-discussion-bench.md`：数据结构、题目校准、回放和评分。
+- `bench/tree.json` & `bench/companion-card.json`：多线评测树索引、Epoch 清单、统一混排配置与早期语料背景设定档案（运行期 `Prompt Injection = None`）。
+- `bench/topics/`：三个边界纯正的垂直 Topic——**`storytalk/`**（9R / 21N · 31 题）、**`coding/`**（2R / 12N · 10 题）与 **`music/`**（2R / 6N · 11 题），严格维持 `13R : 39N = 1:3.00`，每个目录下均按 **`rubrics/`**（高纯度单主轴正题）与 **`no-rubrics/`**（浅层一问一答普通数据）分开。
+- `bench/mixed/`：**独立第三池（情况 C 专用）**——用于承接真实对话中不可拆分的跨线高噪长会话（如 `keyboard-consumption-and-creation-block.json`，92 轮 / 6 题），不破坏垂直 Topic 纯度，同时通过 `in_session_noise` 单独审计场内废话误写入率 `N1_intra`。
+- `drafts/work-discussion-bench.md`：早期数据结构、题目校准、回放和评分草案。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
-- `scripts/check_site.py` / `scripts/check_bench.py`：文档站与题库树一致性校验脚本。
+- `scripts/check_site.py` / `scripts/check_bench.py` / `scripts/site_nav.py` / `scripts/test_adapters.py`：题库树渲染/校验、文档站、共享导航与适配器单测脚本。
 
 ```sh
-python scripts/check_bench.py
-python scripts/check_site.py
-python scripts/site_nav.py --check
+uv run --isolated --python 3.12 python scripts/check_bench.py --render --check
+uv run --isolated --python 3.12 python scripts/check_site.py
+uv run --isolated --python 3.12 python scripts/site_nav.py --check
 node scripts/check_theme.cjs
+uv run --isolated --python 3.12 --with "memsearch==0.4.30" python scripts/test_adapters.py
 ```
 
-当前为 **v0.1 设计草案**。StoryTalk 已整理首批题目，待校准和回放。实际实验前应冻结数据版本、评分规则与运行配置。
+当前主榜已发布 **Epoch 2（`v0.7.3` · 52 场 / 52 题 · 9 方案同台对照）**，且 **Epoch 3（`v0.8`）第三池 `bench/mixed/` 语料已入库（累计 53 场 / 58 题）**，待统一运行评测。
 
 ## 可选评测：MemSearch
 

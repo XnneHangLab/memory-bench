@@ -15,13 +15,14 @@ START, END = "<!-- SITE_CHROME:START -->", "<!-- SITE_CHROME:END -->"
 HAND_WRITTEN = ("index.html", "background.html", "rubrics.html", "roadmap.html", "references.html")
 
 SECTIONS = {
-    "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "评测树与三层判分")],
-    "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "多线评测树：Tree · Line · Node"), ("probes-contamination", "显隐探针与混合干扰"), ("calibration", "有效题底线与三层判分")],
+    "index.html": [("why", "三个核心矛盾"), ("stance", "四条评测底线"), ("moments", "StoryTalk 线检查点"), ("scoring", "三池评测树与三层判分")],
+    "background.html": [("goal", "一句话定位与被测对象"), ("why-fail", "传统 Bench 的四堵墙"), ("tree-line", "三池 + 多线评测树"), ("probes-contamination", "显隐探针与三池抗污染"), ("calibration", "有效题底线与三层判分")],
+    "probes.html": [("overview", "各 Topic 题目汇总"), ("probes-list", "全部题目与 Oracle 索引"), ("pools-map", "三池存根入口")],
     "storytalk.html": [("card", "零前置角色卡口径"), ("nodes", "rubrics/ 高质量 Node"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "coding.html": [("rubric-scope", "Coding Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "music.html": [("rubric-scope", "Music Rubrics 定位"), ("nodes", "rubrics/ 高质量 Node"), ("no-rubrics", "no-rubrics/ 普通对照数据"), ("distractors", "同流其它 Topic"), ("coverage", "题库覆盖统计")],
     "mixed.html": [("pool-scope", "三池定位与场内噪声"), ("nodes", "mixed/ 混杂长会话 Node"), ("other-pools", "垂直 Topic 参考池"), ("coverage", "混杂池覆盖统计")],
-    "rubrics.html": [("data-view", "数据观：没有垃圾数据"), ("highlights", "Topic 核心：Rubrics（以 StoryTalk 为例）"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
+    "rubrics.html": [("data-view", "三池数据观：无绝对垃圾"), ("highlights", "Topic 核心：Rubrics 定位"), ("pn-scoring", "双轨计分：P = 100, N = 0"), ("schema", "Rubric 结构示例")],
     "leaderboard.html": [("overview", "总榜与 Token 一览"), ("boards", "各版本详细跑分"), ("explore-bench", "延伸专页入口"), ("history", "跨版本演进总表")],
     "protocol.html": [("tracks", "单轨口径与防塞水约束"), ("baselines", "七方案接入与出厂默认"), ("session-mix", "Session 构造与混排")],
     "qa-compare.html": [("qa-compare", "同题多方案原始问答")],
@@ -30,8 +31,9 @@ SECTIONS = {
     "references.html": [("scale-ref", "现有 Bench 实际在做什么"), ("our-bench", "我们的定位"), ("sharp-review", "后续 · 锐评系列视频")],
 }
 
-TOPICS_SUITE = ("storytalk.html", "coding.html", "music.html", "mixed.html")
+TOPICS_SUITE = ("probes.html", "storytalk.html", "coding.html", "music.html", "mixed.html")
 TOPIC_LINKS = [
+    ("probes.html", "按 Topic 查题（Probe → Oracle）"),
     ("storytalk.html", "StoryTalk · 作品讨论"),
     ("coding.html", "Coding · 工程检索"),
     ("music.html", "Music · 音乐回忆"),
@@ -52,7 +54,7 @@ def pages():
     return [
         ("index.html", "📖 序章：为什么重做", "序章"),
         ("background.html", "🧭 项目背景：我们要做什么", "项目背景"),
-        ("storytalk.html", "🗂️ 题库：Topics", "题库"),
+        ("probes.html", "🗂️ 题库：按 Topic 查题", "题库"),
         ("rubrics.html", "📐 评分标准与 Rubrics", "评分与 Rubrics"),
         ("leaderboard.html", "🏆 跑分榜：Leaderboard", "跑分榜"),
         ("roadmap.html", "🗺️ 路线图：Roadmap", "Roadmap"),
@@ -66,7 +68,7 @@ def chrome(current, badge):
     topic_active = current in TOPICS_SUITE
     for file, nav_label, header_label in pages():
         is_suite_parent = (
-            (file == "storytalk.html" and topic_active)
+            (file == "probes.html" and topic_active)
             or (file == "leaderboard.html" and lb_active)
         )
         is_here = (file == current) or is_suite_parent
@@ -75,7 +77,7 @@ def chrome(current, badge):
         header_here = ' aria-current="page"' if is_here else ""
         header_links.append(f'    <a href="{file}"{header_here}>{escape(header_label)}</a>')
         nav.append(f'  <a class="nav-page{parent_cls}" href="{file}"{here}>{escape(nav_label)}</a>')
-        if file == "storytalk.html" and topic_active:
+        if file == "probes.html" and topic_active:
             sub_items = []
             for t_file, t_label in TOPIC_LINKS:
                 t_here = ' aria-current="page"' if t_file == current else ""
@@ -125,6 +127,7 @@ def chrome(current, badge):
 BADGES = {
     "index.html": "v0.7.3 · 序章",
     "background.html": "v0.7.3 · 背景规范",
+    "probes.html": "v0.8 · 题目总索引",
     "storytalk.html": "v0.7.3 · StoryTalk",
     "coding.html": "v0.7.3 · Coding",
     "music.html": "v0.7.3 · Music",
