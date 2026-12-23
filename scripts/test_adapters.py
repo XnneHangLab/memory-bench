@@ -54,7 +54,7 @@ def assert_replay_bundle() -> dict:
     mix_plan = mt.get("mix_plan", {})
     assert mix_plan.get("deterministic") is True
     assert mix_plan.get("single_occurrence_verified") is True
-    assert mix_plan.get("topics") == ["storytalk", "coding", "music", "life"]
+    assert mix_plan.get("topics") == ["storytalk", "coding", "music"]
     ts_list = [s["simulated_timestamp"] for s in sessions]
     assert ts_list == sorted(ts_list) and len(set(ts_list)) == len(ts_list), "timestamps not strictly monotonic"
 
@@ -67,8 +67,9 @@ def assert_replay_bundle() -> dict:
     assert [s["topic"] for s in rubrics_sessions].count("storytalk") >= 9
     assert [s["topic"] for s in rubrics_sessions].count("music") >= 1
     assert [s["topic"] for s in no_rubrics_sessions].count("music") >= 3
-    assert [s["topic"] for s in rubrics_sessions].count("life") >= 1
-    assert [s["topic"] for s in no_rubrics_sessions].count("life") >= 3
+    mixed_sessions = [s for s in sessions if s["bucket"] == "mixed"]
+    assert len(mixed_sessions) >= 1 and all(s["is_target_memory"] is True for s in mixed_sessions)
+    assert all(s.get("in_session_noise") for s in mixed_sessions)
 
     mh = mix_plan.get("mix_health", {})
     assert mh.get("global", {}).get("meets_node_target") is True
@@ -82,8 +83,8 @@ def assert_replay_bundle() -> dict:
     st_probes = [p for p in probes if p["topic"] == "storytalk"]
     cd_probes = [p for p in probes if p["topic"] == "coding"]
     mu_probes = [p for p in probes if p["topic"] == "music"]
-    lf_probes = [p for p in probes if p["topic"] == "life"]
-    assert len(st_probes) >= 31 and len(cd_probes) >= 8 and len(mu_probes) >= 6 and len(lf_probes) >= 6
+    mx_probes = [p for p in probes if p.get("bucket") == "mixed" or p["topic"] == "mixed"]
+    assert len(st_probes) >= 31 and len(cd_probes) >= 8 and len(mu_probes) >= 6 and len(mx_probes) >= 6
     for probe in probes:
         assert probe["retrieval_must_not"], f"probe {probe['id']} missing derived retrieval_must_not"
     for cp in cd_probes:
@@ -130,7 +131,8 @@ def assert_baselines_and_probe_payloads(mt: dict) -> None:
         mt,
     )
     assert wb["n_noise_write"] == 100.0
-    assert wb["n_noise_write_by_topic"] == {"coding": 100.0, "life": 100.0, "music": 100.0, "storytalk": 100.0}
+    assert wb["n_noise_write_by_topic"] == {"coding": 100.0, "music": 100.0, "storytalk": 100.0}
+    assert wb["n_intra_noise_write"] == 100.0
     fake_probes = [
         {
             "probe_id": st_probe["id"],

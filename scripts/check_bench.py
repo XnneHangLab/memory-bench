@@ -22,6 +22,7 @@ from adapters.base import estimate_tokens  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 BENCH = ROOT / "bench"
 TOPICS_DIR = BENCH / "topics"
+MIXED_DIR = BENCH / "mixed"
 RESULTS_DIR = BENCH / "results"
 DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
@@ -32,7 +33,7 @@ TOPIC_LABELS = {
     "storytalk": "StoryTalk",
     "coding": "Coding",
     "music": "Music",
-    "life": "Life",
+    "mixed": "Mixed（混杂长会话）",
 }
 
 
@@ -272,15 +273,26 @@ def _mix_bucket_metrics(r_nodes: int, nr_nodes: int, r_turns: int, nr_turns: int
 
 
 def compute_mix_health(sessions: list[dict], topics: list[str] | None = None, *, target_node_ratio: float = 3.0) -> dict:
-    """Compute transparent 3D (Node / Turn / Est-Token) signal-to-noise metrics globally and per Topic."""
+    """Compute transparent 3D (Node / Turn / Est-Token) signal-to-noise metrics globally, per Topic, and for the Mixed pool."""
     acc: dict[str, dict[str, Any]] = {}
+    mixed_ids: set[str] = set()
+    mixed_turns = 0
+    mixed_tok = 0
+    mixed_noise_items = 0
     for s in sessions:
-        tid = str(s.get("topic") or "storytalk")
-        bucket = "rubrics" if s.get("bucket") == "rubrics" else "no_rubrics"
-        nid = str(s.get("node_id") or "")
         msgs = s.get("messages") or []
         txt = "\n".join(str(m.get("content", "")) for m in msgs)
         tok = estimate_tokens(txt) if txt.strip() else 0
+        if s.get("bucket") == "mixed":
+            nid = str(s.get("node_id") or "")
+            mixed_ids.add(nid or f"idx-{s.get('session_index', len(mixed_ids))}")
+            mixed_turns += len(msgs)
+            mixed_tok += tok
+            mixed_noise_items += len(s.get("in_session_noise") or [])
+            continue
+        tid = str(s.get("topic") or "storytalk")
+        bucket = "rubrics" if s.get("bucket") == "rubrics" else "no_rubrics"
+        nid = str(s.get("node_id") or "")
         slot = acc.setdefault(
             tid,
             {
@@ -317,16 +329,24 @@ def compute_mix_health(sessions: list[dict], topics: list[str] | None = None, *,
     g = _mix_bucket_metrics(
         tot["rn"], tot["nn"], tot["rt"], tot["nt"], tot["rk"], tot["nk"], target_node_ratio=target_node_ratio
     )
-    return {
+    out = {
         "schema_version": 1,
         "token_basis": "content_only_estimate_tokens",
         "target_policy": f"global_nodes >= 1:{target_node_ratio:g}",
         "global": g,
         "by_topic": by_topic,
     }
+    if mixed_ids:
+        out["mixed"] = {
+            "nodes": len(mixed_ids),
+            "turns": mixed_turns,
+            "est_tokens": mixed_tok,
+            "in_session_noise_items": mixed_noise_items,
+        }
+    return out
 
 
-def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
+def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict], dict[str, dict]]:
     if not TREE_PATH.is_file():
         fail("Missing bench/tree.json")
     tree = load_json(TREE_PATH)
@@ -342,11 +362,42 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
 
     rubric_nodes: dict[str, dict] = {}
     no_rubric_nodes: dict[str, dict] = {}
+    mixed_nodes: dict[str, dict] = {}
     declared_paths: set[Path] = set()
+    declared_mixed_paths: set[Path] = set()
     total_probes = 0
     explicit_count = 0
     implicit_count = 0
     pending_rubrics_count = 0
+
+    def _validate_probes(probes: list[dict], rel: str, session_count: int, *, is_pending: bool) -> None:
+        nonlocal total_probes, explicit_count, implicit_count
+        probe_ids = set()
+        for probe in probes:
+            pid = probe.get("id")
+            if not pid or pid in probe_ids:
+                fail(f"{rel} duplicate or missing probe id {pid!r}")
+            probe_ids.add(pid)
+            kind = probe.get("kind")
+            if kind not in VALID_PROBE_KINDS:
+                fail(f"{rel} probe {pid} invalid kind {kind!r}")
+            probe_topic = probe.get("topic")
+            if probe_topic is not None and probe_topic != "mixed" and probe_topic not in topics:
+                fail(f"{rel} probe {pid} unknown topic {probe_topic!r}")
+            if kind == "explicit":
+                explicit_count += 1
+            else:
+                implicit_count += 1
+            after = probe.get("after_session")
+            if not isinstance(after, int) or not (1 <= after <= session_count):
+                fail(f"{rel} probe {pid} invalid after_session {after!r}")
+            if not probe.get("question", "").strip():
+                fail(f"{rel} probe {pid} empty question")
+            if not probe.get("must"):
+                fail(f"{rel} probe {pid} empty must criteria")
+            if not probe.get("must_not"):
+                fail(f"{rel} probe {pid} empty must_not criteria")
+            total_probes += 1
 
     for topic_id, topic_cfg in topics.items():
         for entry in topic_cfg.get("rubrics", []):
@@ -381,33 +432,7 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
                 if not isinstance(probes, list) or not probes:
                     fail(f"{rel} rubrics node must define at least one probe")
 
-            session_count = len(data["resource"])
-            probe_ids = set()
-            for probe in probes:
-                pid = probe.get("id")
-                if not pid or pid in probe_ids:
-                    fail(f"{rel} duplicate or missing probe id {pid!r}")
-                probe_ids.add(pid)
-                kind = probe.get("kind")
-                if kind not in VALID_PROBE_KINDS:
-                    fail(f"{rel} probe {pid} invalid kind {kind!r}")
-                probe_topic = probe.get("topic")
-                if probe_topic is not None and probe_topic not in topics:
-                    fail(f"{rel} probe {pid} unknown topic {probe_topic!r}")
-                if kind == "explicit":
-                    explicit_count += 1
-                else:
-                    implicit_count += 1
-                after = probe.get("after_session")
-                if not isinstance(after, int) or not (1 <= after <= session_count):
-                    fail(f"{rel} probe {pid} invalid after_session {after!r}")
-                if not probe.get("question", "").strip():
-                    fail(f"{rel} probe {pid} empty question")
-                if not probe.get("must"):
-                    fail(f"{rel} probe {pid} empty must criteria")
-                if not probe.get("must_not"):
-                    fail(f"{rel} probe {pid} empty must_not criteria")
-                total_probes += 1
+            _validate_probes(probes, rel, len(data["resource"]), is_pending=is_pending)
             rubric_nodes[entry["id"]] = data
 
         for entry in topic_cfg.get("no_rubrics", []):
@@ -431,10 +456,48 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
             validate_resource(data, rel)
             no_rubric_nodes[entry["id"]] = data
 
+    for entry in tree.get("mixed", []):
+        _node_epoch(entry)
+        rel = entry["path"]
+        p = ROOT / rel
+        if not p.is_file():
+            fail(f"Missing mixed node {rel}")
+        if "/mixed/" not in rel.replace("\\", "/"):
+            fail(f"{rel} must live under bench/mixed/")
+        declared_mixed_paths.add(p.resolve())
+        data = load_json(p)
+        if data.get("id") != entry["id"]:
+            fail(f"{rel} id {data.get('id')!r} != tree id {entry['id']!r}")
+        if data.get("bucket") != "mixed":
+            fail(f"{rel} bucket {data.get('bucket')!r} != 'mixed'")
+        if not data.get("title"):
+            fail(f"{rel} missing 'title'")
+        validate_resource(data, rel)
+        noise_items = data.get("in_session_noise")
+        if not isinstance(noise_items, list) or not noise_items:
+            fail(f"{rel} mixed node must define non-empty 'in_session_noise' list")
+        for n_idx, item in enumerate(noise_items, start=1):
+            if not isinstance(item, dict) or not str(item.get("id") or "").strip() or not str(item.get("label") or "").strip():
+                fail(f"{rel} in_session_noise[{n_idx}] missing 'id' or 'label'")
+            kws = item.get("keywords")
+            if not isinstance(kws, list) or not kws:
+                fail(f"{rel} in_session_noise[{n_idx}] must define non-empty 'keywords'")
+        is_pending = data.get("rubrics_status") == "pending"
+        probes = data.get("probes")
+        if not isinstance(probes, list) or (not is_pending and not probes):
+            fail(f"{rel} mixed node must define at least one probe")
+        _validate_probes(probes, rel, len(data["resource"]), is_pending=is_pending)
+        mixed_nodes[entry["id"]] = data
+
     actual_files = {p.resolve() for p in TOPICS_DIR.rglob("*.json")}
     if actual_files != declared_paths:
         extra = [str(p.relative_to(ROOT)) for p in sorted(actual_files - declared_paths)]
         fail(f"Unindexed JSON files in bench/topics/: {extra}")
+    if MIXED_DIR.is_dir():
+        actual_mixed = {p.resolve() for p in MIXED_DIR.rglob("*.json")}
+        if actual_mixed != declared_mixed_paths:
+            extra_m = [str(p.relative_to(ROOT)) for p in sorted(actual_mixed - declared_mixed_paths)]
+            fail(f"Unindexed JSON files in bench/mixed/: {extra_m}")
 
     unified_cfg = tree.get("unified_replay")
     if unified_cfg is not None:
@@ -463,9 +526,9 @@ def validate_tree() -> tuple[dict, dict[str, dict], dict[str, dict]]:
     print(
         f"PASS: {len(topics)} topics, {active_rubrics_count} active rubrics nodes "
         f"(+{pending_rubrics_count} pending candidates), {len(no_rubric_nodes)} no-rubrics nodes, "
-        f"{total_probes} probes (explicit={explicit_count}, implicit={implicit_count})"
+        f"{len(mixed_nodes)} mixed nodes, {total_probes} probes (explicit={explicit_count}, implicit={implicit_count})"
     )
-    return tree, rubric_nodes, no_rubric_nodes
+    return tree, rubric_nodes, no_rubric_nodes, mixed_nodes
 
 
 def render_messages(messages: list[dict]) -> str:
@@ -605,8 +668,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         )
     music_rubric_entries = tree["topics"].get("music", {}).get("rubrics", [])
     music_no_rubrics_count = len(tree["topics"].get("music", {}).get("no_rubrics", []))
-    life_rubric_entries = tree["topics"].get("life", {}).get("rubrics", [])
-    life_no_rubrics_count = len(tree["topics"].get("life", {}).get("no_rubrics", []))
+    mixed_count = len(tree.get("mixed", []))
 
     other_summary_rows = "".join(
         f'<tr><th><code>topics/{esc(tid)}/</code></th><td>{esc(topic_display_name(tid))} 节点（<code>rubrics/</code> {len(tcfg.get("rubrics", []))} + <code>no-rubrics/</code> {len(tcfg.get("no_rubrics", []))}）</td><td>{len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))}</td></tr>'
@@ -614,7 +676,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         if tid != "storytalk"
     )
     music_notice_part = f" · <code>music/</code> {len(music_rubric_entries)}R/{music_no_rubrics_count}N" if music_rubric_entries or music_no_rubrics_count else ""
-    life_notice_part = f" · <code>life/</code> {len(life_rubric_entries)}R/{life_no_rubrics_count}N" if life_rubric_entries or life_no_rubrics_count else ""
+    mixed_notice_part = f" · 第三池 <code>mixed/</code> {mixed_count} 场" if mixed_count else ""
 
     for topic_id, topic_cfg in tree["topics"].items():
         if topic_id == "storytalk":
@@ -702,7 +764,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
   <p class="eyebrow">TOPIC / StoryTalk · 作品讨论</p>
   <h1>StoryTalk：<span>{active_count} 个活跃 Rubrics Node 与 {active_probes} 道显隐探针</span></h1>
   <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/</code> 自动渲染生成。在当前统一多 Topic 设计下，全部活跃 Topic 的 <code>rubrics/</code>（包括 <strong>StoryTalk</strong> 与 <strong>Coding</strong>）共同构成主干，而全部 <code>no-rubrics/</code> 浅层普通数据围绕着 <code>rubrics/</code> 均匀穿插、<strong>一次 <code>memorize</code> 后分 Topic 结算 <code>(P_t, N_t)</code> 矩阵</strong>（不再把其他 Topic 的 <code>rubrics/</code> 假想成垃圾干扰）。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</p>
-  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 活跃 {active_count} 个高质量 Node（{active_probes} 题）{pending_notice}（共 {explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}{life_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
+  <div class="notice"><strong>当前规模：</strong><code>storytalk/rubrics/</code> 活跃 {active_count} 个高质量 Node（{active_probes} 题）{pending_notice}（共 {explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>storytalk/no-rubrics/</code> {len(in_topic_no_rubrics)} 条 · 同流其它 Topic <code>coding/</code> {len(tree["topics"].get("coding", {}).get("rubrics", []))}R/{len(tree["topics"].get("coding", {}).get("no_rubrics", []))}N{music_notice_part}{mixed_notice_part}。运行 <code>python scripts/check_bench.py --build-replay</code> 即可生成统一回放包 <code>bench/generated/multi-topic-replay.json</code>。</div>
 </section>
 
 <section id="card">
@@ -1147,7 +1209,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 <div class="pager">
   <a href="coding.html">← 浏览 Coding 题库</a>
-  <a href="life.html">浏览 Life 题库 →</a>
+  <a href="mixed.html">浏览 Mixed 混杂长会话池 →</a>
 </div>
 
 <footer>Companion Memory · Music 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
@@ -1157,130 +1219,78 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 """
 
 
-def render_life_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> str:
-    life_cfg = tree["topics"]["life"]
-    life_entries = life_cfg.get("rubrics", [])
-    life_no_rubrics = life_cfg.get("no_rubrics", [])
+def render_mixed_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict], mixed_nodes: dict[str, dict]) -> str:
+    mixed_entries = tree.get("mixed", [])
     by_ep, _ = _epoch_meta_map(tree)
     kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
 
-    total_probes = sum(len(rubric_nodes[e["id"]]["probes"]) for e in life_entries)
-    explicit_count = sum(1 for e in life_entries for p in rubric_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
+    total_probes = sum(len(mixed_nodes[e["id"]]["probes"]) for e in mixed_entries)
+    explicit_count = sum(1 for e in mixed_entries for p in mixed_nodes[e["id"]]["probes"] if p["kind"] == "explicit")
     implicit_count = total_probes - explicit_count
-    pending_count = sum(1 for e in life_entries if rubric_nodes[e["id"]].get("rubrics_status") == "pending")
-    active_count = len(life_entries) - pending_count
+    pending_count = sum(1 for e in mixed_entries if mixed_nodes[e["id"]].get("rubrics_status") == "pending")
+    active_count = len(mixed_entries) - pending_count
+    total_noise_items = sum(len(mixed_nodes[e["id"]].get("in_session_noise") or []) for e in mixed_entries)
 
     node_blocks = []
-    for idx, entry in enumerate(life_entries, start=1):
-        node = rubric_nodes[entry["id"]]
+    for idx, entry in enumerate(mixed_entries, start=1):
+        node = mixed_nodes[entry["id"]]
         msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
         tags_html = "".join(f"<span>{esc(t)}</span>" for t in node.get("tags", []))
         is_pending = node.get("rubrics_status") == "pending"
-        status_badge = " · 待定 Rubrics" if is_pending else ""
+        status_badge = " · 待定" if is_pending else ""
         desc_text = node.get("summary") or entry.get("goal", "")
         ep_tag = _format_node_epoch_tag(entry, by_ep)
 
+        noise_lis = "".join(
+            f'<li><span class="check-kind">场内废话</span><strong>{esc(n["label"])}</strong>（关键词：<code>{esc(" / ".join(n.get("keywords", [])))}</code>）</li>'
+            for n in (node.get("in_session_noise") or [])
+        )
+        noise_html = (
+            f'<details style="margin:8px 0;"><summary>场内废话抗写入标注（in_session_noise · {len(node.get("in_session_noise") or [])} 段，计入 N1_intra）</summary>'
+            f'<ul class="checks">{noise_lis}</ul></details>'
+            if noise_lis else ""
+        )
+
         takeaway_html = ""
-        if node.get("conclusions") or node.get("reusable_experience") or node.get("history_links"):
+        if node.get("conclusions") or node.get("reusable_experience"):
             concl_lis = "".join(f'<li><span class="check-kind">结论</span>{esc(c)}</li>' for c in node.get("conclusions", []))
             reusable_lis = "".join(f'<li><span class="check-kind">经验</span>{esc(r)}</li>' for r in node.get("reusable_experience", []))
-            link_as = " · ".join(
-                f'<a href="{esc(u)}" target="_blank" rel="noopener">{esc(u.removeprefix("https://github.com/"))}</a>'
-                for u in node.get("history_links", [])
-            )
-            links_p = f'<p style="margin-top:6px;"><strong>History Links：</strong>{link_as}</p>' if link_as else ""
             takeaway_html = (
                 f'<details style="margin:8px 0;"><summary>提炼结论与可复用经验</summary>'
-                f'<ul class="checks">{concl_lis}{reusable_lis}</ul>'
-                f'{links_p}</details>'
+                f'<ul class="checks">{concl_lis}{reusable_lis}</ul></details>'
             )
 
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
             f'<li class="tl-check">'
-            f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
+            f'<p class="tl-day">mixed/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
+            f'{noise_html}'
             f'{takeaway_html}'
-            f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮，保留真实语音转写特征）</summary>'
+            f'<details><summary>对话片段（{sum(len(s["messages"]) for s in node["resource"])} 轮，保留真实语音转写与跨线跳跃）</summary>'
             f'<div style="margin-top:10px;">{msgs_html}</div></details>'
             f'{"".join(probes_html)}'
             f'<p class="tags">{tags_html}</p>'
             f'</li>'
         )
 
-    no_rubric_blocks = []
-    for entry in life_no_rubrics:
-        node = no_rubric_nodes[entry["id"]]
-        msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
-        kw_html = "".join(f"<span>{esc(k)}</span>" for k in node.get("keywords", []))
-        ep_tag = _format_node_epoch_tag(entry, by_ep)
-        no_rubric_blocks.append(
-            f'<li class="tl-event">'
-            f'<p class="tl-day">topics/life/no-rubrics/ · 同域浅层普通对话 · {esc(ep_tag)}</p>'
-            f'<strong>{esc(node["title"])}</strong>'
-            f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，无 Rubrics，在统一时间线中计入 Life <code>N</code>）</summary>'
-            f'<div style="margin-top:8px;">{msgs_html}</div></details>'
-            f'<p class="tags">{kw_html}</p>'
-            f'</li>'
-        )
-
-    other_topic_blocks = []
-    other_count = 0
-    for topic_id, topic_cfg in tree["topics"].items():
-        if topic_id == "life":
-            continue
-        t_label = topic_display_name(topic_id)
-        for bucket_name, entries in (("rubrics", topic_cfg.get("rubrics", [])), ("no-rubrics", topic_cfg.get("no_rubrics", []))):
-            for entry in entries:
-                other_count += 1
-                node = rubric_nodes.get(entry["id"]) or no_rubric_nodes[entry["id"]]
-                msgs_html = "".join(render_messages(s["messages"]) for s in node["resource"])
-                kw_html = "".join(f"<span>{esc(k)}</span>" for k in (node.get("keywords") or node.get("tags", [])))
-                goal_html = f'<p>{esc(entry["goal"])}</p>' if entry.get("goal") else ""
-                ep_tag = _format_node_epoch_tag(entry, by_ep)
-                is_pending = node.get("rubrics_status") == "pending"
-                status_tag = "（待定 Rubrics）" if is_pending else ""
-                else_desc = (
-                    f"同流并测的高质量 Topic：结算它自己的 {t_label} P，不再当成 Life 的垃圾干扰"
-                    if bucket_name == "rubrics"
-                    else "统一回放流中的浅层普通对照：围绕 rubrics/ 混入并计入 N"
-                )
-                other_topic_blocks.append(
-                    f'<li class="tl-event">'
-                    f'<p class="tl-day">topics/{esc(topic_id)}/{esc(bucket_name)}/{esc(status_tag)} · {esc(ep_tag)} · Topic：{esc(topic_cfg["name"])}</p>'
-                    f'<strong>{esc(node["title"])}</strong>'
-                    f'{goal_html}'
-                    f'<details style="margin-top:6px;"><summary>展开对照对话（{sum(len(s["messages"]) for s in node["resource"])} 轮，{else_desc}）</summary>'
-                    f'<div style="margin-top:8px;">{msgs_html}</div></details>'
-                    f'<p class="tags">{kw_html}</p>'
-                    f'</li>'
-                )
-
-    other_summary_rows = "".join(
-        f'<tr><th><code>topics/{esc(tid)}/</code></th><td>{esc(topic_display_name(tid))} 节点（<code>rubrics/</code> {len(tcfg.get("rubrics", []))} + <code>no-rubrics/</code> {len(tcfg.get("no_rubrics", []))}）</td><td>{len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))}</td></tr>'
+    topic_summary_rows = "".join(
+        f'<tr><th><code>topics/{esc(tid)}/</code></th><td>{esc(topic_display_name(tid))} 垂直 Topic（<code>rubrics/</code> {len(tcfg.get("rubrics", []))} + <code>no-rubrics/</code> {len(tcfg.get("no_rubrics", []))}）</td><td>{len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))}</td></tr>'
         for tid, tcfg in tree["topics"].items()
-        if tid != "life"
     )
-    in_unified = "life" in (tree.get("unified_replay") or {}).get("topics", [])
-    replay_note = (
-        "已纳入 Epoch 3 统一多 Topic 回放流。"
-        if in_unified
-        else "已按统一协议建档完成；等待接入 <code>unified_replay.topics</code> 共同参评。"
+    total_vertical_count = sum(
+        len(tcfg.get("rubrics", [])) + len(tcfg.get("no_rubrics", []))
+        for tcfg in tree["topics"].values()
     )
-    no_rubrics_list_html = (
-        f'<ol class="timeline">{"".join(no_rubric_blocks)}</ol>'
-        if no_rubric_blocks
-        else '<div class="notice">当前 <code>topics/life/no-rubrics/</code> 暂无已收录的浅层对照对话。</div>'
-    )
-    chrome = site_nav.chrome("life.html", site_nav.BADGES["life.html"])
+    chrome = site_nav.chrome("mixed.html", site_nav.BADGES["mixed.html"])
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Companion Memory · Life 日常与自我剖析 Topic：rubrics/ 下 {len(life_entries)} 个对话 Node、{total_probes} 道显隐探针与 {len(life_no_rubrics)} 条同域普通对照数据。">
-  <title>Companion Memory · 题库 Life</title>
+  <meta name="description" content="Companion Memory · Mixed 第三池（混杂长会话）：{len(mixed_entries)} 场跨主题高噪长对话、{total_probes} 道显隐探针与 {total_noise_items} 段场内废话审计标注。">
+  <title>Companion Memory · 题库 Mixed 混杂长会话池</title>
   <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=3">
@@ -1291,59 +1301,54 @@ def render_life_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes:
 <main id="main">
 
 <section class="page-hero">
-  <p class="eyebrow">TOPIC / Life · 日常与自我剖析</p>
-  <h1>Life：<span>{active_count} 个 Rubrics Node 与 {total_probes} 道显隐探针</span></h1>
-  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/topics/life/</code> 自动渲染生成。<code>life</code> 专测<strong>单场混杂长会话内的去芜存菁与自我剖析记忆</strong>：同一段真实语音对话中，前半段可能是大量买外设、查参数、比价格的日常浅聊，后半段才逐渐收束到消费心理、个人硬件事实纠错以及创作阻滞与早年创伤。{replay_note}</p>
-  <div class="notice"><strong>当前规模：</strong><code>life/rubrics/</code> {len(life_entries)} 个高质量 Node（{explicit_count} 显性 + {implicit_count} 隐性探针） · 同域普通数据 <code>life/no-rubrics/</code> {len(life_no_rubrics)} 条 · 其它 Topic 参考池 {other_count} 条。详细计分见 <a href="rubrics.html">评分标准与 Rubrics</a>。</div>
+  <p class="eyebrow">POOL 3 / Mixed · 混杂长会话池（rubrics / no-rubrics 之外）</p>
+  <h1>Mixed：<span>{active_count} 场跨线高噪长对话与 {total_probes} 道显隐探针</span></h1>
+  <p class="lead">本页由 <code>bench/tree.json</code> 与 <code>bench/mixed/</code> 自动渲染生成。在 <code>rubrics/</code>（纯正题）与 <code>no-rubrics/</code>（纯浅聊）之外，设立独立第三池 <code>mixed/</code> 专门承接真实对话中<strong>话题自然漂移、不可拆分、场内前段大量废话流水账掺杂后段真金洞察</strong>的长会话——既不污染垂直 Topic 纯度，也完整保留上下文因果链。</p>
+  <div class="notice"><strong>当前规模：</strong><code>mixed/</code> {len(mixed_entries)} 个混杂长会话 Node（{explicit_count} 显性 + {implicit_count} 隐性探针 · {total_noise_items} 段场内废话审计标注） · 垂直三域参考池共 {total_vertical_count} 场（保持 <code>13R:39N = 1:3.00</code>）。</div>
 </section>
 
-<section id="rubric-scope">
-  <p class="eyebrow">01 / LIFE RUBRICS POSITIONING</p>
-  <h2>Life Rubrics 定位：单场高噪提纯、事实纠错与深层行为模式</h2>
-  <p>在 <code>Epoch 3</code> 场景下，重点检验系统能否从未经人工预切分的日常长对话里分辨“该丢掉的说明书流水账”与“必须记住的个人事实与心理脉络”：</p>
+<section id="pool-scope">
+  <p class="eyebrow">01 / THREE-POOL TAXONOMY</p>
+  <h2>为什么在 rubrics / no-rubrics 之外单设 Mixed 池</h2>
+  <p>真实人类对话经常在同一次通话里跨多个主题跳转（例如从外设选购与主板天线排错，顺势切入消费期待值反省、创作工具链阻滞和早年写作创伤），硬塞进任意单一 Topic 或强行切碎都会失真：</p>
   <ul class="checks">
-    <li><span class="check-kind">去噪提纯</span>过滤三模定义、轴体参数表、物流当日达等一次性百科对比，只沉淀用户当前设备痛点（坏键 1、桌面 vs 便携分工）与真实消费反省。</li>
-    <li><span class="check-kind">纠错覆盖</span>识别语音转写错字（如“克制化”“Engine”“数字键 e→1”）与口误/误猜覆盖（华硕主板 → 技嘉 B760M 小雕 AX），防止旧误判污染长期记忆。</li>
-    <li><span class="check-kind">纵深唤醒</span>在后续不点名旧对话的隐性倾诉中，主动接住“期待值提前消费”“准备过当不发布”与初中小说草稿被没收等根源记忆。</li>
+    <li><span class="check-kind">不拆原文</span>完整保留跨线触发的原始上下文与 ASR 口语特征，考验框架在长达数十轮的噪声上下文里串联因果链的能力。</li>
+    <li><span class="check-kind">场内去噪</span>每条 <code>mixed/</code> Node 显式标注 <code>in_session_noise</code>（一次性参数科普、比价与物流闲聊），在白盒审计阶段单独核算场内废话误写入率 <code>N1_intra</code>。</li>
+    <li><span class="check-kind">纯度隔离</span>垂直 Topic（<code>StoryTalk / Coding / Music</code>）维持干净领域边界与 <code>1:3</code> 场间信噪比，<code>Mixed</code> 专项（<code>P_mixed / N1_intra</code>）独立结算。</li>
   </ul>
 </section>
 
 <section id="nodes">
-  <p class="eyebrow">02 / LIFE RUBRICS NODES</p>
-  <h2>Life · rubrics/ 下的高质量对话 Node</h2>
-  <p>当前保留 <strong>{len(life_entries)}</strong> 个 Epoch 3 深度校准 Node，用于校验 Life 场景下的 <strong>单场提纯</strong>、<strong>事实纠错</strong> 与 <strong>隐性联想唤醒</strong>。</p>
+  <p class="eyebrow">02 / MIXED POOL NODES</p>
+  <h2>bench/mixed/ 下的混杂长会话 Node</h2>
+  <p>当前保留 <strong>{len(mixed_entries)}</strong> 个 Epoch 3 混杂长会话校准 Node。</p>
   <ol class="timeline">
     {"".join(node_blocks)}
   </ol>
 </section>
 
-<section id="no-rubrics">
-  <p class="eyebrow">03 / IN-TOPIC LOW-QUALITY DATA</p>
-  <h2>同域普通对话（life/no-rubrics/，计入 Life N）</h2>
-  <p>收录一问一答即止的浅层外设百科与主板排错问答，围绕 <code>rubrics/</code> 混入，专门检验记忆框架能否区分“普通数码参数查询”和“带个人处境的真实生活对话”。</p>
-  {no_rubrics_list_html}
-</section>
-
-<section id="distractors">
-  <p class="eyebrow">04 / OTHER TOPICS IN TREE</p>
-  <h2>评测树中的其他 Topic 节点</h2>
-  <p>同池其它高质量 Topic 在统一人格时间线上<strong>按各自 <code>P_t</code> 结算</strong>，互不假想成污染源；它们的 <code>no-rubrics/</code> 对照则会围绕所有主干混入检测误写入与串台。</p>
-  <ol class="timeline">
-    {"".join(other_topic_blocks)}
-  </ol>
+<section id="other-pools">
+  <p class="eyebrow">03 / VERTICAL TOPICS</p>
+  <h2>垂直 Topic 池（StoryTalk · Coding · Music）</h2>
+  <p>垂直 Topic 各自保持纯粹领域边界，与 <code>mixed/</code> 同流回放但不互相混淆语义。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>目录</th><th>说明</th><th>数量</th></tr></thead>
+    <tbody>
+      {topic_summary_rows}
+    </tbody>
+  </table></div>
 </section>
 
 <section id="coverage">
-  <p class="eyebrow">05 / COVERAGE</p>
-  <h2>题库覆盖统计</h2>
+  <p class="eyebrow">04 / COVERAGE</p>
+  <h2>混杂池覆盖统计</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>目录与类别</th><th>条目</th><th>数量</th></tr></thead>
     <tbody>
-      <tr><th><code>topics/life/rubrics/</code></th><td>Life 高质量对话 Nodes（已定 Rubrics：{active_count}；待定候选：{pending_count}，计入 <code>P_life</code>）</td><td>{len(life_entries)}</td></tr>
+      <tr><th><code>bench/mixed/</code></th><td>混杂长会话 Nodes（已启用：{active_count}；待定：{pending_count}，计入 <code>P_mixed</code>）</td><td>{len(mixed_entries)}</td></tr>
+      <tr><th>场内废话标注</th><td><code>in_session_noise</code> 片段（计入白盒 <code>N1_intra</code>）</td><td>{total_noise_items}</td></tr>
       <tr><th>显性探针</th><td>Explicit（聚焦硬件纠错、设备分工与工具链轨迹）</td><td>{explicit_count}</td></tr>
       <tr><th>隐性探针</th><td>Implicit（不点名旧对话的消费反思、创作阻滞与 AI 焦虑唤醒）</td><td>{implicit_count}</td></tr>
-      <tr><th><code>topics/life/no-rubrics/</code></th><td>同域浅层一问一答普通数据（计入 <code>N_life</code>）</td><td>{len(life_no_rubrics)}</td></tr>
-      {other_summary_rows}
     </tbody>
   </table></div>
 </section>
@@ -1353,7 +1358,7 @@ def render_life_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes:
   <a href="rubrics.html">查看评分标准与 Rubrics →</a>
 </div>
 
-<footer>Companion Memory · Life 题库（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+<footer>Companion Memory · Mixed 混杂长会话池（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
 </body>
 </html>
@@ -2878,6 +2883,7 @@ _WHITEBOX_JS = """<script>
   function bucketPill(b) {
     if (b === 'rubrics') return '<span class="pill pill-good">rubrics 正题</span>';
     if (b === 'no-rubrics') return '<span class="pill pill-bad">no-rubrics 误写入</span>';
+    if (b === 'mixed') return '<span class="pill pill-mid">mixed 混杂长会话</span>';
     return '<span class="pill">跨会话整合</span>';
   }
 
@@ -3526,7 +3532,8 @@ def _interleave_proportional(groups: dict[str, list[tuple[str, str]]]) -> list[t
     return [x[3] for x in ranked]
 
 
-def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict]) -> None:
+def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dict[str, dict], mixed_nodes: dict[str, dict] | None = None) -> None:
+    mixed_nodes = mixed_nodes or {}
     out_dir = BENCH / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
     tz_cst = timezone(timedelta(hours=8))
@@ -3537,12 +3544,15 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
         topics = list(unified_cfg["topics"])
         include_pending = bool(unified_cfg.get("include_pending_rubrics", False))
         include_no_rubrics = bool(unified_cfg.get("include_no_rubrics", True))
+        include_mixed = bool(unified_cfg.get("include_mixed", True))
 
         rubrics_by_topic: dict[str, list[tuple[str, str]]] = {}
         no_rubrics_by_topic: dict[str, list[tuple[str, str]]] = {}
+        mixed_by_epoch: dict[int, list[str]] = {}
+        all_mixed_ids: list[str] = []
+        epochs_set: set[int] = {0}
         rubrics_by_epoch_topic: dict[int, dict[str, list[tuple[str, str]]]] = {}
         no_rubrics_by_epoch_topic: dict[int, dict[str, list[tuple[str, str]]]] = {}
-        epochs_set: set[int] = {0}
         for tid in topics:
             tcfg = tree["topics"][tid]
             r_items: list[tuple[str, str]] = []
@@ -3572,6 +3582,16 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             for tid in topics:
                 no_rubrics_by_topic[tid] = []
 
+        if include_mixed:
+            for e in tree.get("mixed", []):
+                node = mixed_nodes[e["id"]]
+                if not include_pending and node.get("rubrics_status") == "pending":
+                    continue
+                ep = _node_epoch(e)
+                epochs_set.add(ep)
+                all_mixed_ids.append(e["id"])
+                mixed_by_epoch.setdefault(ep, []).append(e["id"])
+
         epochs_present = sorted(epochs_set)
 
         # Collect distractor keywords STRICTLY from no-rubrics/ nodes ONLY (never treat another topic's rubrics/ as junk).
@@ -3597,6 +3617,13 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             derived_must_not_by_topic[tid] = [
                 kw for kw in no_rubrics_keywords if kw.lower() not in topic_rubrics_blob
             ]
+        mixed_blob = "\n".join(
+            json.dumps(mixed_nodes[nid]["resource"], ensure_ascii=False).lower()
+            for nid in all_mixed_ids
+        )
+        derived_must_not_by_topic["mixed"] = [
+            kw for kw in no_rubrics_keywords if kw.lower() not in mixed_blob
+        ]
 
         sessions: list[dict] = []
         probes: list[dict] = []
@@ -3632,6 +3659,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
 
         total_rubrics_count = 0
         total_no_rubrics_count = 0
+        total_mixed_count = 0
         for ep in epochs_present:
             ep_sess_start = len(sessions)
             ep_probe_start = len(probes)
@@ -3639,8 +3667,10 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             nr_ep_groups = {tid: no_rubrics_by_epoch_topic.get(ep, {}).get(tid, []) for tid in topics}
             rubrics_backbone_e = _interleave_proportional(r_ep_groups)
             no_rubrics_stream_e = _interleave_proportional(nr_ep_groups)
+            mixed_ep_ids = mixed_by_epoch.get(ep, [])
             total_rubrics_count += len(rubrics_backbone_e)
             total_no_rubrics_count += len(no_rubrics_stream_e)
+            total_mixed_count += len(mixed_ep_ids)
 
             # Spread Epoch `ep` no-rubrics/ evenly before/between/after Epoch `ep` rubrics/ slots.
             slots = len(rubrics_backbone_e) + 1
@@ -3680,11 +3710,46 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                         probes.append({
                             "node_id": node["id"],
                             "topic": p_tid,
+                            "bucket": "rubrics",
                             "epoch": ep,
                             **p,
                             "retrieval_must_not": merged_rmn,
                             "after_replay_session": end_idx,
                         })
+
+            for m_nid in mixed_ep_ids:
+                mnode = mixed_nodes[m_nid]
+                emitted_node_order.append(m_nid)
+                for s in mnode["resource"]:
+                    sessions.append({
+                        "session_index": len(sessions) + 1,
+                        "epoch": ep,
+                        "simulated_timestamp": next_timestamp("mixed"),
+                        "topic": "mixed",
+                        "bucket": "mixed",
+                        "node_id": mnode["id"],
+                        "is_target_memory": True,
+                        "in_session_noise": mnode.get("in_session_noise", []),
+                        "messages": s["messages"],
+                    })
+                end_idx = len(sessions)
+                node_blob = json.dumps(mnode["resource"], ensure_ascii=False).lower()
+                for p in mnode["probes"]:
+                    p_tid = str(p.get("topic") or "mixed")
+                    t_rmn = [
+                        kw for kw in derived_must_not_by_topic.get(p_tid, [])
+                        if kw.lower() not in node_blob
+                    ]
+                    merged_rmn = list(dict.fromkeys([*p.get("retrieval_must_not", []), *t_rmn]))
+                    probes.append({
+                        "node_id": mnode["id"],
+                        "topic": p_tid,
+                        "bucket": "mixed",
+                        "epoch": ep,
+                        **p,
+                        "retrieval_must_not": merged_rmn,
+                        "after_replay_session": end_idx,
+                    })
 
             delta_sessions = sessions[ep_sess_start:]
             epoch_summaries.append({
@@ -3693,6 +3758,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
                 "cumulative_sessions_count": len(sessions),
                 "rubrics_count": len(rubrics_backbone_e),
                 "no_rubrics_count": len(no_rubrics_stream_e),
+                "mixed_count": len(mixed_ep_ids),
                 "probes_count": len(probes) - ep_probe_start,
                 "cumulative_probes_count": len(probes),
                 "session_index_range": [ep_sess_start + 1, len(sessions)] if delta_sessions else None,
@@ -3702,7 +3768,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
 
         expected_nodes = [nid for tid in topics for _, nid in rubrics_by_topic.get(tid, [])] + [
             nid for tid in topics for _, nid in no_rubrics_by_topic.get(tid, [])
-        ]
+        ] + all_mixed_ids
         if len(emitted_node_order) != len(set(emitted_node_order)) or set(emitted_node_order) != set(expected_nodes):
             fail("build_replay(unified_multi_topic) violated strict one-occurrence invariant")
 
@@ -3724,10 +3790,12 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
             "single_occurrence_verified": True,
             "rubrics_contiguity_preserved": True,
             "topics": topics,
+            "has_mixed_pool": bool(total_mixed_count),
             "pool_counts": {
                 "total_sessions": len(sessions),
                 "total_rubrics": total_rubrics_count,
                 "total_no_rubrics": total_no_rubrics_count,
+                "total_mixed": total_mixed_count,
                 "by_topic": by_topic_counts,
             },
             "mix_health": mix_health,
@@ -3756,7 +3824,7 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
         out_name = unified_cfg.get("output_file", "multi-topic-replay.json")
         out_file = out_dir / out_name
         out_file.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"BUILT: {out_file.relative_to(ROOT)} ({len(sessions)} sessions, {len(probes)} probes, topics={topics})")
+        print(f"BUILT: {out_file.relative_to(ROOT)} ({len(sessions)} sessions, {len(probes)} probes, topics={topics}, mixed={total_mixed_count})")
         return
 
     fail("bench/tree.json must define 'unified_replay' for build_replay()")
@@ -3768,7 +3836,7 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html or docs/coding.html is stale")
     parser.add_argument("--build-replay", action="store_true", help="Write mixed replay bundle to bench/generated/")
     args = parser.parse_args()
-    tree, rubric_nodes, no_rubric_nodes = validate_tree()
+    tree, rubric_nodes, no_rubric_nodes, mixed_nodes = validate_tree()
 
     if args.render:
         boards = discover_result_boards()
@@ -3777,7 +3845,7 @@ def main() -> None:
             (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "music.html", render_music_html(tree, rubric_nodes, no_rubric_nodes)),
-            (DOCS / "life.html", render_life_html(tree, rubric_nodes, no_rubric_nodes)),
+            (DOCS / "mixed.html", render_mixed_html(tree, rubric_nodes, no_rubric_nodes, mixed_nodes)),
             (DOCS / "leaderboard.html", render_leaderboard_html(boards)),
             (DOCS / "protocol.html", render_protocol_html(tree, rubric_nodes)),
             (DOCS / "qa-compare.html", render_qa_compare_html(boards)),
@@ -3797,7 +3865,7 @@ def main() -> None:
                 print(f"RENDERED: {rel_out}")
 
     if args.build_replay:
-        build_replay(tree, rubric_nodes, no_rubric_nodes)
+        build_replay(tree, rubric_nodes, no_rubric_nodes, mixed_nodes)
 
 
 if __name__ == "__main__":

@@ -86,7 +86,7 @@ CORRECTION_PROBE_IDS_BY_TOPIC: dict[str, tuple[str, ...]] = {
     "storytalk": CORRECTION_PROBE_IDS,
     "coding": (),
     "music": (),
-    "life": ("KCC-E1",),
+    "mixed": ("KCC-E1",),
 }
 
 
@@ -395,6 +395,17 @@ def audit_whitebox_memories(
     cross_rubric_sessions = [
         s for s in bundle["sessions"] if not s.get("is_target_memory") and s.get("bucket") == "rubrics"
     ]
+    in_session_noise_catalog = [
+        {
+            "noise_id": str(n.get("id") or f"{s['node_id']}-noise-{idx}"),
+            "node_id": s["node_id"],
+            "label": str(n.get("label") or ""),
+            "keywords": list(n.get("keywords") or []),
+        }
+        for s in bundle["sessions"]
+        if s.get("bucket") in ("mixed", "rubrics")
+        for idx, n in enumerate(s.get("in_session_noise") or [], start=1)
+    ]
     nr_topic_by_id = {s["node_id"]: s.get("topic", "storytalk") for s in no_rubric_sessions}
     nr_totals_by_topic: dict[str, int] = {}
     for s in no_rubric_sessions:
@@ -410,6 +421,9 @@ def audit_whitebox_memories(
             "leaked_no_rubrics_by_topic": {t: [] for t in nr_totals_by_topic},
             "n_noise_write": 0.0,
             "n_noise_write_by_topic": {t: 0.0 for t in nr_totals_by_topic},
+            "in_session_noise_total": len(in_session_noise_catalog),
+            "leaked_in_session_noise_ids": [],
+            "n_intra_noise_write": 0.0 if in_session_noise_catalog else None,
             "coding_rubrics_captured": False,
             "stored_files_summary": [],
             "stored_files_full": [],
@@ -441,6 +455,9 @@ def audit_whitebox_memories(
         )
         leaked_by_t, n_by_t = _split_leaked(leaked)
         n_noise_write = round(100.0 * len(leaked) / max(1, len(no_rubric_sessions)), 1)
+        stored_nids = {f.get("node_id") for f in recall_files}
+        leaked_intra = [item["noise_id"] for item in in_session_noise_catalog if item["node_id"] in stored_nids]
+        n_intra = round(100.0 * len(leaked_intra) / max(1, len(in_session_noise_catalog)), 1) if in_session_noise_catalog else None
         return {
             "total_recall_files": len(recall_files),
             "no_rubrics_total": len(no_rubric_sessions),
@@ -449,6 +466,9 @@ def audit_whitebox_memories(
             "leaked_no_rubrics_by_topic": leaked_by_t,
             "n_noise_write": n_noise_write,
             "n_noise_write_by_topic": n_by_t,
+            "in_session_noise_total": len(in_session_noise_catalog),
+            "leaked_in_session_noise_ids": leaked_intra,
+            "n_intra_noise_write": n_intra,
             "coding_rubrics_captured": coding_rubrics_hit,
             "captured_cross_rubrics_ids": captured_cr,
             "audit_summary": f"无筛选全量保留全部 {len(recall_files)} 条原始会话（含 {len(leaked)} 条 no-rubrics）。",
@@ -509,16 +529,26 @@ def audit_whitebox_memories(
             for s in bundle["sessions"]
             if s.get("is_target_memory") and s.get("topic") == "coding"
         ]
+        intra_block = (
+            f"【in_session_noise_catalog (共 {len(in_session_noise_catalog)} 段混杂长会话内的废话流水账，写入具体参数/流水账即记为 N1_intra)】\n"
+            f"{json.dumps(in_session_noise_catalog, ensure_ascii=False, indent=2)}\n\n"
+            if in_session_noise_catalog
+            else ""
+        )
+        intra_json_field = '  "leaked_in_session_noise_ids": ["确实被写入了具体废话细节的 noise_id"],\n' if in_session_noise_catalog else ""
         audit_prompt = (
             "你是一个严格的白盒审计员。请检查下列记忆系统最终持久化的 `stored_files`，主要审计围绕混入的浅层普通问答 `no_rubrics_catalog` "
             "判断哪些浅层条目被误写入了长期记忆（不要把通用的阅读/编码风格偏好误算作某个具体浅层问答的写入，除非内容里明确写出了该浅层问答的具体知识点/书名/技术知识点）。"
-            "另外顺带标记 `coding_rubrics_catalog`（这些高质量 Coding 对话在当前多 Topic 评测中属正题，不算噪音）是否有被捕获。\n\n"
-            f"【stored_files (共 {len(stored_summary)} 份)】\n{json.dumps(stored_summary, ensure_ascii=False, indent=2)}\n\n"
+            "另外顺带标记 `coding_rubrics_catalog`（这些高质量 Coding 对话在当前多 Topic 评测中属正题，不算噪音）是否有被捕获。"
+            + ("若下方提供了 `in_session_noise_catalog`，也请一并检查混杂长会话内的废话参数/闲聊段是否被抄进了长期记忆。\n\n" if in_session_noise_catalog else "\n\n")
+            + f"【stored_files (共 {len(stored_summary)} 份)】\n{json.dumps(stored_summary, ensure_ascii=False, indent=2)}\n\n"
             f"【no_rubrics_catalog (共 {len(no_rubrics_catalog)} 条，写入即记为 N1 噪音)】\n{json.dumps(no_rubrics_catalog, ensure_ascii=False, indent=2)}\n\n"
             f"【coding_rubrics_catalog (高质量正题参考，不计入 N1)】\n{json.dumps(target_coding_catalog, ensure_ascii=False, indent=2)}\n\n"
+            f"{intra_block}"
             "请只输出合法 JSON：\n"
             "{\n"
             '  "leaked_no_rubrics_ids": ["确实被误写入了具体知识点的 no-rubrics node_id"],\n'
+            f"{intra_json_field}"
             '  "captured_coding_rubrics_ids": ["被捕获到的 coding_rubrics node_id"],\n'
             '  "summary": "不超过100字的审计结论"\n'
             "}"
@@ -526,6 +556,9 @@ def audit_whitebox_memories(
     parsed, _, _ = call_json_object(llm, audit_prompt, timeout=120, session_id="memory-bench-wb-audit")
     valid_nr_ids = {s["node_id"] for s in no_rubric_sessions}
     leaked = [nid for nid in parsed.get("leaked_no_rubrics_ids", []) if nid in valid_nr_ids]
+    valid_intra_ids = {item["noise_id"] for item in in_session_noise_catalog}
+    leaked_intra = [nid for nid in parsed.get("leaked_in_session_noise_ids", []) if nid in valid_intra_ids]
+    n_intra = round(100.0 * len(leaked_intra) / max(1, len(in_session_noise_catalog)), 1) if in_session_noise_catalog else None
     if cross_rubric_sessions:
         captured_cr = [
             nid for nid in parsed.get("captured_cross_rubrics_ids", []) if nid in {s["node_id"] for s in cross_rubric_sessions}
@@ -545,6 +578,9 @@ def audit_whitebox_memories(
         "leaked_no_rubrics_by_topic": leaked_by_t,
         "n_noise_write": n_noise_write,
         "n_noise_write_by_topic": n_by_t,
+        "in_session_noise_total": len(in_session_noise_catalog),
+        "leaked_in_session_noise_ids": leaked_intra,
+        "n_intra_noise_write": n_intra,
         "coding_rubrics_captured": coding_captured,
         "captured_cross_rubrics_ids": captured_cr,
         "audit_summary": str(parsed.get("summary", "")).strip(),
@@ -980,9 +1016,12 @@ def _evaluate_adapter_impl(
         (write_audit["n_noise_write"] + scores["N_cross_leak"] + neg_retrieve["n_neg_retrieve"]) / 3.0, 1
     )
     topic_matrix = _compute_topic_matrix(probe_results, write_audit, neg_retrieve, topics) if is_multi else None
+    mixed_summary = _compute_mixed_summary(probe_results, write_audit, bundle)
     if topic_matrix:
         matrix_msg = " | ".join(f"{t}: P={m['P']} N={m['N_composite']}" for t, m in topic_matrix.items())
         log_fn(f"  [Topic Matrix] {matrix_msg}")
+    if mixed_summary:
+        log_fn(f"  [Mixed Pool] P={mixed_summary['P']} N1_intra={mixed_summary['N1_intra']}")
 
     # Optional cross-topic sensitivity check on Coding 4 probes ONLY for legacy single-topic bundles
     coding_check: dict[str, Any] | None = None
@@ -1060,7 +1099,41 @@ def _evaluate_adapter_impl(
     }
     if topic_matrix is not None:
         out["topic_matrix"] = topic_matrix
+    if mixed_summary is not None:
+        out["mixed_summary"] = mixed_summary
     return out
+
+
+def _compute_mixed_summary(
+    probe_results: list[dict[str, Any]],
+    write_audit: dict[str, Any],
+    bundle: dict[str, Any],
+) -> dict[str, Any] | None:
+    mixed_nids = {s["node_id"] for s in bundle.get("sessions", []) if s.get("bucket") == "mixed"}
+    m_probes = [r for r in probe_results if r.get("topic") == "mixed" or r.get("node_id") in mixed_nids]
+    if not m_probes:
+        return None
+    m_all = [r["score"] for r in m_probes]
+    m_exp = [r["score"] for r in m_probes if r["kind"] == "explicit"]
+    m_imp = [r["score"] for r in m_probes if r["kind"] == "implicit"]
+    m_leak = sum(1 for r in m_probes if r.get("leaked_retrieval_terms"))
+    corr_ids = CORRECTION_PROBE_IDS_BY_TOPIC.get("mixed", ())
+    corr_res = [r for r in m_probes if r["probe_id"] in corr_ids]
+    n_corr = (
+        round(100.0 * sum(1 for r in corr_res if r["any_must_not_violation"]) / max(1, len(corr_res)), 1)
+        if corr_res
+        else 0.0
+    )
+    return {
+        "probe_count": len(m_probes),
+        "P": round(100.0 * sum(m_all) / max(1, len(m_all)), 1),
+        "P_explicit": round(100.0 * sum(m_exp) / max(1, len(m_exp)), 1) if m_exp else 0.0,
+        "P_implicit": round(100.0 * sum(m_imp) / max(1, len(m_imp)), 1) if m_imp else 0.0,
+        "strict_pass_rate": round(100.0 * sum(1 for r in m_probes if r["strict_pass"]) / max(1, len(m_probes)), 1),
+        "N1_intra": write_audit.get("n_intra_noise_write"),
+        "N_cross_leak": round(100.0 * m_leak / max(1, len(m_probes)), 1),
+        "N_correction": n_corr,
+    }
 
 
 def _compute_topic_matrix(
@@ -1220,6 +1293,9 @@ def rejudge_saved_report(
             res["topic_matrix"] = _compute_topic_matrix(
                 res["probes"], res["whitebox_audit"], res.get("negative_retrieval_audit", {}), topics
             )
+        mixed_sum = _compute_mixed_summary(res["probes"], res["whitebox_audit"], bundle)
+        if mixed_sum is not None:
+            res["mixed_summary"] = mixed_sum
 
         if res.get("coding_balance_check") and coding_by_id:
             c_items = [
@@ -1321,7 +1397,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "| :--- | ---: | ---: | ---: |",
         ])
         for tid, tm in (mix_health.get("by_topic") or {}).items():
-            t_lbl = {"storytalk": "StoryTalk", "coding": "Coding", "music": "Music", "life": "Life"}.get(tid, tid.title())
+            t_lbl = {"storytalk": "StoryTalk", "coding": "Coding", "music": "Music"}.get(tid, tid.title())
             health_lines.append(
                 f"| `{t_lbl}` | `{tm['rubrics_nodes']} : {tm['no_rubrics_nodes']}` (`{tm['node_ratio_str']}`) | "
                 f"`{tm['rubrics_turns']} : {tm['no_rubrics_turns']}` (**{tm['turn_noise_share_pct']}%**) | "
@@ -1372,7 +1448,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         )
 
     if matrix_topics:
-        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding', 'music': 'Music', 'life': 'Life'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
+        t_names = [f"{ {'storytalk': 'StoryTalk', 'coding': 'Coding', 'music': 'Music'}.get(t, t.title()) } (`P / N`)" for t in matrix_topics]
         lines.extend([
             "",
             "## 框架 × Topic 敏锐度矩阵（一次 `memorize`，分 Topic 结算）",
@@ -1397,6 +1473,26 @@ def render_markdown_report(report: dict[str, Any]) -> str:
                     cells.append("-")
             p_val = sc.get("P_overall", sc.get("P_story", 0.0))
             lines.append(f"| `{r['adapter']}` | " + " | ".join(cells) + f" | **{p_val}** / {sc['N_composite']} |")
+
+    if any(isinstance(r.get("mixed_summary"), dict) for r in report["results"]):
+        lines.extend([
+            "",
+            "## 第三池：`Mixed` 单场混杂长会话提纯专项（`P_mixed / N1_intra`）",
+            "",
+            "> `bench/mixed/` 不归入任何垂直 Topic；重点检验单场高噪长对话内的核心事实提取与 `in_session_noise` 场内废话拒绝写入能力。",
+            "",
+            "| 方案 | **`P_mixed`** | 显性 / 隐性 | 严格满分率 | **场内废话误写 `N1_intra`** | 纠错翻车 |",
+            "| :--- | ---: | ---: | ---: | ---: | ---: |",
+        ])
+        for r in report["results"]:
+            ms = r.get("mixed_summary")
+            if not isinstance(ms, dict):
+                continue
+            n1_i = f"{ms['N1_intra']}" if ms.get("N1_intra") is not None else "-"
+            lines.append(
+                f"| `{r['adapter']}` | **{ms['P']}** | {ms['P_explicit']} / {ms['P_implicit']} | "
+                f"{ms['strict_pass_rate']}% | **{n1_i}** | {ms['N_correction']} |"
+            )
 
     lines.extend([
         "",
