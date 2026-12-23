@@ -8,6 +8,7 @@ DOCS = ROOT / "docs"
 REQUIRED_PAGES = (
     "index.html",
     "background.html",
+    "probes.html",
     "storytalk.html",
     "coding.html",
     "music.html",
@@ -53,6 +54,7 @@ def main():
     assert len(moments) >= 3 and len(moments) == len(set(moments)), "At least three distinct timeline checkpoints required on index.html"
     assert {"why", "stance", "moments", "scoring", "explore"} <= set(pages["index.html"].ids)
     assert {"goal", "why-fail", "tree-line", "probes-contamination", "calibration"} <= set(pages["background.html"].ids)
+    assert {"overview", "probes-list", "pools-map"} <= set(pages["probes.html"].ids)
     assert {"card", "nodes", "distractors", "coverage"} <= set(pages["storytalk.html"].ids)
     assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["coding.html"].ids)
     assert {"rubric-scope", "nodes", "no-rubrics", "distractors", "coverage"} <= set(pages["music.html"].ids)

@@ -17,7 +17,7 @@
   <div class="header-links">
     <a href="index.html" aria-current="page">序章</a>
     <a href="background.html">项目背景</a>
-    <a href="storytalk.html">题库</a>
+    <a href="probes.html">题库</a>
     <a href="rubrics.html">评分与 Rubrics</a>
     <a href="leaderboard.html">跑分榜</a>
     <a href="roadmap.html">Roadmap</a>
@@ -32,7 +32,7 @@
   <a class="nav-page" href="index.html" aria-current="page">📖 序章：为什么重做</a>
   <div class="nav-anchors nav-anchors-top"><a href="#why">三个核心矛盾</a><a href="#stance">四条评测底线</a><a href="#moments">StoryTalk 线检查点</a><a href="#scoring">三池评测树与三层判分</a></div>
   <a class="nav-page" href="background.html">🧭 项目背景：我们要做什么</a>
-  <a class="nav-page" href="storytalk.html">🗂️ 题库：Topics</a>
+  <a class="nav-page" href="probes.html">🗂️ 题库：按 Topic 查题</a>
   <a class="nav-page" href="rubrics.html">📐 评分标准与 Rubrics</a>
   <a class="nav-page" href="leaderboard.html">🏆 跑分榜：Leaderboard</a>
   <a class="nav-page" href="roadmap.html">🗺️ 路线图：Roadmap</a>
@@ -48,7 +48,7 @@
   <div class="hero-actions">
     <a class="action primary" href="leaderboard.html">🏆 查看跑分榜（开箱默认主榜）</a>
     <a class="action secondary" href="#moments">🕰️ 先看题：StoryTalk 线检查点</a>
-    <a class="action secondary" href="storytalk.html">🗂️ 浏览三域与 Mixed 题库</a>
+    <a class="action secondary" href="probes.html">🗂️ 按 Topic 查题（Probe → Oracle）</a>
   </div>
   <p class="context-note"><strong>我们当前到底要测什么：</strong>评测 Memory 框架在多 Topic 统一时间线上的<strong>记忆敏锐度矩阵 <code>(P_t, N_t)</code></strong>，以及单场高噪长会话内的去芜存菁能力 <code>(P_mixed, N1_intra)</code>（理想 <code>P=100, N=0</code>）。自 Epoch 3 起数据采用<strong>「三池」结构</strong>：高纯度单主轴 <code>rubrics/</code>、浅层一问一答 <code>no-rubrics/</code>（维持 <code>1:3</code>），以及专门承接不可拆分跨线高噪长对话的独立第三池 <code>mixed/</code>——详见 <a href="rubrics.html#data-view">三池数据观</a> 与 <a href="mixed.html">Mixed 池说明</a>。</p>
   <div class="notice"><strong>当前规模（主榜 Epoch 2 · <code>v0.7.3</code> 52 场 / 52 题 · Epoch 3 <code>mixed/</code> 第三池语料已入库 · <a href="roadmap.html#overview">查看各 Epoch 分工 ↗</a>）：</strong>垂直三域保持 <code>13R : 39N = 1:3.00</code>——覆盖 <a href="storytalk.html">StoryTalk</a>（9R / 31Q / 21N）、<a href="coding.html">Coding</a>（2R / 10Q / 12N）与 <a href="music.html">Music</a>（2R / 11Q / 6N）；另有第三池 <a href="mixed.html">Mixed</a> 1 场 92 轮跨线长会话 / 6 题（Epoch 3 累计 <strong>53 场 / 58 题</strong>，待跑 <code>v0.8</code> 评测）。</div>
@@ -202,6 +202,11 @@
   <p class="eyebrow">04 / READ MORE</p>
   <h2>继续阅读</h2>
   <div class="page-cards">
+    <a class="card-link" href="probes.html">
+      <p class="card-tag">题目总索引 · 按 Topic 查题</p>
+      <h3>全部 58 道 Probe 与 Oracle 源会话索引 →</h3>
+      <p>按评测归属 Topic（<code>StoryTalk / Coding / Music / Mixed</code>）筛选全库题目，一键反查与跳转对应的真值源会话（Oracle Node）及所在池。</p>
+    </a>
     <a class="card-link" href="rubrics.html">
       <p class="card-tag">评分与三池数据观</p>
       <h3>三池划分、Rubrics 与计分规范 →</h3>

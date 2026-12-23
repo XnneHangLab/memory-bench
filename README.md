@@ -24,7 +24,8 @@ python -m http.server 8000 --directory docs
 - **`BACKGROUND.md`** & **`ROADMAP.md`**：**项目背景与路线图（唯一事实来源）**——明确评测 Topic 嗅觉（`P`）与抗干扰（`N`）、**「`rubrics/` + `no-rubrics/` + `mixed/`」三池数据观**及分 Epoch 增量推进计划。
 - `docs/index.html`：序章（核心矛盾、四条底线、StoryTalk 检查点示例、三池评测树与三层判分）。
 - `docs/background.html`：文档站版“项目背景：我们要做什么”。
-- `docs/storytalk.html` / `docs/coding.html` / `docs/music.html` / `docs/mixed.html`：由 `python scripts/check_bench.py --render` 生成的垂直 Topic 题库页与 **Mixed 第三池**展示页。
+- `docs/probes.html`：由 `check_bench.py --render` 生成的**按 Topic 查题与 Oracle 源会话索引页**（支持按归属 Topic、来源池与题型筛选，点击直达对应原会话节点）。
+- `docs/storytalk.html` / `docs/coding.html` / `docs/music.html` / `docs/mixed.html`：由 `python scripts/check_bench.py --render` 生成的垂直 Topic 题库页与 **Mixed 第三池**存根展示页。
 - `docs/rubrics.html`：评分标准、三池数据观与 `(P, N)` 双轨计分页面。
 - `docs/leaderboard.html` / `docs/protocol.html` / `docs/qa-compare.html` / `docs/whitebox.html`：由 `check_bench.py --render` 生成的跑分榜、协议规范、同题问答对照与白盒审计页。
 - `docs/roadmap.html`：独立推进路线图页面（与 [ROADMAP.md](ROADMAP.md) 同步）。

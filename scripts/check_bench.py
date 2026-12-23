@@ -569,6 +569,7 @@ def render_probes_html(probes: list[dict], kind_labels: dict[str, str]) -> list[
     probes_html = []
     for p in probes:
         k_label = kind_labels[p["kind"]]
+        routed_lbl = f' · 路由归属：{topic_display_name(p["topic"])}' if p.get("topic") else ""
         must_html = "".join(f"<li><span class=\"check-kind\">必须</span>{esc(m)}</li>" for m in p["must"])
         must_not_html = "".join(f"<li><span class=\"check-kind\">不得</span>{esc(m)}</li>" for m in p["must_not"])
         rmn = p.get("retrieval_must_not", [])
@@ -578,7 +579,7 @@ def render_probes_html(probes: list[dict], kind_labels: dict[str, str]) -> list[
         )
         probes_html.append(
             f'<div class="tl-check" style="margin:12px 0 !important;">'
-            f'<p class="tl-day">{esc(p["id"])} · {esc(k_label)}</p>'
+            f'<p class="tl-day">{esc(p["id"])} · {esc(k_label)}{esc(routed_lbl)}</p>'
             f'<p><strong>“{esc(p["question"])}”</strong></p>'
             f'<details><summary>判定标准与为什么需要记忆</summary>'
             f'<ul class="checks">'
@@ -636,7 +637,7 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
             )
 
         node_blocks.append(
-            f'<li class="tl-check">'
+            f'<li class="tl-check" id="node-{esc(node["id"])}">'
             f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(entry["goal"])}</p>'
@@ -675,6 +676,12 @@ def render_storytalk_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_n
         for tid, tcfg in tree["topics"].items()
         if tid != "storytalk"
     )
+    if mixed_count:
+        other_summary_rows += (
+            f'<tr><th><a href="mixed.html"><code>bench/mixed/</code></a></th>'
+            f'<td>第三池：混杂长会话节点（不拆上下文，独立结算 <code>P_mixed</code> / <code>N1_intra</code>）</td>'
+            f'<td>{mixed_count}</td></tr>'
+        )
     music_notice_part = f" · <code>music/</code> {len(music_rubric_entries)}R/{music_no_rubrics_count}N" if music_rubric_entries or music_no_rubrics_count else ""
     mixed_notice_part = f" · 第三池 <code>mixed/</code> {mixed_count} 场" if mixed_count else ""
 
@@ -860,7 +867,7 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
 
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
-            f'<li class="tl-check">'
+            f'<li class="tl-check" id="node-{esc(node["id"])}">'
             f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
@@ -925,6 +932,13 @@ def render_coding_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_node
         for tid, tcfg in tree["topics"].items()
         if tid != "coding"
     )
+    mixed_count = len(tree.get("mixed", []))
+    if mixed_count:
+        coding_other_rows += (
+            f'<tr><th><a href="mixed.html"><code>bench/mixed/</code></a></th>'
+            f'<td>第三池：混杂长会话节点（不拆上下文，独立结算 <code>P_mixed</code> / <code>N1_intra</code>）</td>'
+            f'<td>{mixed_count}</td></tr>'
+        )
     storytalk_rubrics_count = len(tree["topics"]["storytalk"].get("rubrics", []))
     storytalk_no_rubrics_count = len(tree["topics"]["storytalk"].get("no_rubrics", []))
     chrome = site_nav.chrome("coding.html", site_nav.BADGES["coding.html"])
@@ -1056,7 +1070,7 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
-            f'<li class="tl-check">'
+            f'<li class="tl-check" id="node-{esc(node["id"])}">'
             f'<p class="tl-day">rubrics/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
@@ -1121,6 +1135,13 @@ def render_music_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
         for tid, tcfg in tree["topics"].items()
         if tid != "music"
     )
+    mixed_count = len(tree.get("mixed", []))
+    if mixed_count:
+        other_summary_rows += (
+            f'<tr><th><a href="mixed.html"><code>bench/mixed/</code></a></th>'
+            f'<td>第三池：混杂长会话节点（不拆上下文，独立结算 <code>P_mixed</code> / <code>N1_intra</code>）</td>'
+            f'<td>{mixed_count}</td></tr>'
+        )
     in_unified = "music" in (tree.get("unified_replay") or {}).get("topics", [])
     replay_note = (
         "已纳入当前统一多 Topic 回放流。"
@@ -1262,7 +1283,7 @@ def render_mixed_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
         probes_html = render_probes_html(node["probes"], kind_labels)
         node_blocks.append(
-            f'<li class="tl-check">'
+            f'<li class="tl-check" id="node-{esc(node["id"])}">'
             f'<p class="tl-day">mixed/ · Node {idx:02d} · {esc(node["id"])} · {esc(ep_tag)}{esc(status_badge)}</p>'
             f'<h3>{esc(node["title"])}</h3>'
             f'<p>{esc(desc_text)}</p>'
@@ -1360,6 +1381,323 @@ def render_mixed_html(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes
 
 <footer>Companion Memory · Mixed 混杂长会话池（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
 </main></div>
+</body>
+</html>
+"""
+
+
+def render_probes_index_html(tree: dict, rubric_nodes: dict[str, dict], mixed_nodes: dict[str, dict]) -> str:
+    chrome = site_nav.chrome("probes.html", site_nav.BADGES["probes.html"])
+    by_ep, _ = _epoch_meta_map(tree)
+    kind_labels = {"explicit": "显性（一跳聚焦）", "implicit": "隐性（开放联想）"}
+    pool_pages = {tid: f"{tid}.html" for tid in tree["topics"]}
+    pool_pages["mixed"] = "mixed.html"
+    topic_order = [*tree["topics"].keys(), "mixed"]
+    topic_rank = {tid: i for i, tid in enumerate(topic_order)}
+
+    probe_records: list[dict] = []
+    for tid, tcfg in tree["topics"].items():
+        for entry in tcfg.get("rubrics", []):
+            node = rubric_nodes[entry["id"]]
+            ep_tag = _format_node_epoch_tag(entry, by_ep)
+            turns = sum(len(s["messages"]) for s in node["resource"])
+            for p in node.get("probes", []):
+                eff_topic = p.get("topic") or tid
+                probe_records.append({
+                    "probe": p,
+                    "effective_topic": eff_topic,
+                    "source_topic": tid,
+                    "source_pool": "rubrics",
+                    "source_page": f"{tid}.html",
+                    "source_path": entry["path"],
+                    "node_id": node["id"],
+                    "node_title": node["title"],
+                    "turns": turns,
+                    "epoch_tag": ep_tag,
+                    "is_pending": node.get("rubrics_status") == "pending",
+                    "is_routed": eff_topic != tid,
+                })
+
+    for entry in tree.get("mixed", []):
+        node = mixed_nodes[entry["id"]]
+        ep_tag = _format_node_epoch_tag(entry, by_ep)
+        turns = sum(len(s["messages"]) for s in node["resource"])
+        for p in node.get("probes", []):
+            eff_topic = p.get("topic") or "mixed"
+            probe_records.append({
+                "probe": p,
+                "effective_topic": eff_topic,
+                "source_topic": "mixed",
+                "source_pool": "mixed",
+                "source_page": "mixed.html",
+                "source_path": entry["path"],
+                "node_id": node["id"],
+                "node_title": node["title"],
+                "turns": turns,
+                "epoch_tag": ep_tag,
+                "is_pending": node.get("rubrics_status") == "pending",
+                "is_routed": eff_topic != "mixed",
+            })
+
+    probe_records.sort(key=lambda r: (topic_rank.get(r["effective_topic"], 99), r["source_pool"] != "rubrics"))
+
+    overview_rows = []
+    topic_counts: dict[str, int] = {}
+    for tid in topic_order:
+        t_recs = [r for r in probe_records if r["effective_topic"] == tid]
+        if not t_recs:
+            continue
+        topic_counts[tid] = len(t_recs)
+        exp_c = sum(1 for r in t_recs if r["probe"]["kind"] == "explicit")
+        imp_c = len(t_recs) - exp_c
+        src_labels: list[str] = []
+        seen_src = set()
+        for r in t_recs:
+            s_key = (r["source_topic"], r["source_pool"])
+            if s_key in seen_src:
+                continue
+            seen_src.add(s_key)
+            s_txt = f'<code>bench/mixed/</code>（第三池）' if r["source_pool"] == "mixed" else f'<code>topics/{esc(r["source_topic"])}/rubrics/</code>'
+            if r["source_topic"] != tid:
+                s_txt += "（跨池引流）"
+            src_labels.append(f'<a href="{esc(r["source_page"])}">{s_txt}</a>')
+        node_cnt = len({r["node_id"] for r in t_recs})
+        overview_rows.append(
+            f'<tr><th><a href="#probes-list" data-jump-topic="{esc(tid)}">{esc(topic_display_name(tid))}</a></th>'
+            f'<td><strong>{len(t_recs)}</strong> 题（{exp_c} 显性 + {imp_c} 隐性）</td>'
+            f'<td>{node_cnt} 个源会话 Node</td>'
+            f'<td>{" · ".join(src_labels)}</td></tr>'
+        )
+
+    probe_items_html = []
+    for r in probe_records:
+        p = r["probe"]
+        eff_t = r["effective_topic"]
+        eff_lbl = topic_display_name(eff_t)
+        k_raw = p["kind"]
+        k_lbl = kind_labels[k_raw]
+        src_badge = (
+            "mixed/ 第三池"
+            if r["source_pool"] == "mixed"
+            else f'topics/{r["source_topic"]}/rubrics/'
+        )
+        routed_pill = (
+            f' <span class="pill pill-mid">跨池引流：{esc(r["source_topic"])} → {esc(eff_t)}</span>'
+            if r["is_routed"]
+            else ""
+        )
+        pending_pill = ' <span class="pill">待定</span>' if r["is_pending"] else ""
+        must_html = "".join(f'<li><span class="check-kind">必须</span>{esc(m)}</li>' for m in p["must"])
+        must_not_html = "".join(f'<li><span class="check-kind">不得</span>{esc(m)}</li>' for m in p["must_not"])
+        rmn = p.get("retrieval_must_not", [])
+        rmn_html = (
+            f'<li><span class="check-kind">禁召回</span>{esc(" / ".join(rmn))}</li>'
+            if rmn else ""
+        )
+        probe_items_html.append(
+            f'<li class="tl-check probe-item" data-topic="{esc(eff_t)}" data-pool="{esc(r["source_pool"])}" '
+            f'data-kind="{esc(k_raw)}" data-routed="{ "true" if r["is_routed"] else "false" }">'
+            f'<p class="tl-day">{esc(eff_lbl)} · {esc(p["id"])} · {esc(k_lbl)} · {esc(r["epoch_tag"])} · 来源存根：<code>{esc(src_badge)}</code>{routed_pill}{pending_pill}</p>'
+            f'<h3>“{esc(p["question"])}”</h3>'
+            f'<p style="margin:6px 0 10px;font-size:.9rem;"><strong>Oracle 源会话：</strong>'
+            f'<a href="{esc(r["source_page"])}#node-{esc(r["node_id"])}">{esc(r["node_title"])}（<code>{esc(r["node_id"])}</code> · {r["turns"]} 轮）↗</a> '
+            f'<small style="color:var(--muted);">· 文件 <code>{esc(r["source_path"])}</code></small></p>'
+            f'<details class="probe-details"><summary>展开判定标准与为什么需要记忆</summary>'
+            f'<ul class="checks">'
+            f'<li><span class="check-kind">考点</span>{esc(p.get("why_needs_memory", ""))}</li>'
+            f'{must_html}{must_not_html}{rmn_html}'
+            f'</ul></details>'
+            f'</li>'
+        )
+
+    topic_filter_btns = [f'<button class="filter-btn" type="button" data-topic-filter="all" aria-pressed="true">全部 ({len(probe_records)})</button>']
+    for tid in topic_order:
+        if tid in topic_counts:
+            topic_filter_btns.append(
+                f'<button class="filter-btn" type="button" data-topic-filter="{esc(tid)}" aria-pressed="false">'
+                f'{esc(topic_display_name(tid))} ({topic_counts[tid]})</button>'
+            )
+
+    rubrics_total = sum(1 for r in probe_records if r["source_pool"] == "rubrics")
+    mixed_total = sum(1 for r in probe_records if r["source_pool"] == "mixed")
+    routed_total = sum(1 for r in probe_records if r["is_routed"])
+    exp_total = sum(1 for r in probe_records if r["probe"]["kind"] == "explicit")
+    imp_total = len(probe_records) - exp_total
+
+    filter_js = """<script>
+(() => {
+  let topicFilter = "all";
+  let poolFilter = "all";
+  let kindFilter = "all";
+  let routedOnly = false;
+  const topicBtns = Array.from(document.querySelectorAll("[data-topic-filter]"));
+  const poolBtns = Array.from(document.querySelectorAll("[data-pool-filter]"));
+  const kindBtns = Array.from(document.querySelectorAll("[data-kind-filter]"));
+  const routedBtn = document.querySelector("[data-routed-toggle]");
+  const expandBtn = document.querySelector("[data-expand-all]");
+  const collapseBtn = document.querySelector("[data-collapse-all]");
+  const counterEl = document.getElementById("probe-visible-count");
+  const items = Array.from(document.querySelectorAll(".probe-item"));
+
+  function applyFilters() {
+    let shown = 0;
+    items.forEach(el => {
+      const okTopic = topicFilter === "all" || el.dataset.topic === topicFilter;
+      const okPool = poolFilter === "all" || el.dataset.pool === poolFilter;
+      const okKind = kindFilter === "all" || el.dataset.kind === kindFilter;
+      const okRouted = !routedOnly || el.dataset.routed === "true";
+      const show = okTopic && okPool && okKind && okRouted;
+      el.hidden = !show;
+      if (show) shown += 1;
+    });
+    if (counterEl) counterEl.textContent = `当前显示 ${shown} / ${items.length} 题`;
+  }
+
+  function setTopic(tid) {
+    topicFilter = tid;
+    topicBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.topicFilter === tid)));
+    applyFilters();
+  }
+
+  topicBtns.forEach(btn => btn.addEventListener("click", () => setTopic(btn.dataset.topicFilter)));
+  poolBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      poolFilter = btn.dataset.poolFilter;
+      poolBtns.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      applyFilters();
+    });
+  });
+  kindBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      kindFilter = btn.dataset.kindFilter;
+      kindBtns.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      applyFilters();
+    });
+  });
+  if (routedBtn) {
+    routedBtn.addEventListener("click", () => {
+      routedOnly = !routedOnly;
+      routedBtn.setAttribute("aria-pressed", String(routedOnly));
+      applyFilters();
+    });
+  }
+  document.querySelectorAll("[data-jump-topic]").forEach(a => {
+    a.addEventListener("click", () => setTopic(a.dataset.jumpTopic));
+  });
+  if (expandBtn) {
+    expandBtn.addEventListener("click", () => {
+      items.forEach(el => { if (!el.hidden) { const d = el.querySelector(".probe-details"); if (d) d.open = true; } });
+    });
+  }
+  if (collapseBtn) {
+    collapseBtn.addEventListener("click", () => {
+      items.forEach(el => { const d = el.querySelector(".probe-details"); if (d) d.open = false; });
+    });
+  }
+})();
+</script>"""
+
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Companion Memory · 题库总索引（按 Topic 查全部 {len(probe_records)} 道 Probe 并一键反查对应 Oracle 源会话 Node）。">
+  <title>Companion Memory · 题库总索引（按 Topic 查题 → Oracle）</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/memu-icon.png">
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+{chrome}
+<main id="main">
+
+<section class="page-hero">
+  <p class="eyebrow">PROBE → ORACLE INDEX · 存储独立存根 · 看题按 Topic 聚合</p>
+  <h1>题目总索引：<span>{len(probe_records)} 道 Probe 与 Oracle 源会话</span></h1>
+  <p class="lead">底层语料按「三池」独立存根（<code>topics/*/rubrics/</code>、<code>topics/*/no-rubrics/</code> 与 <code>bench/mixed/</code>）且绝不拆碎上下文；本页把看题视角与存储视角解耦——<strong>按评测归属 <code>Topic</code> 浏览全部题目（<code>Probe</code>），再点击直达每道题背后对应的真值源会话（<code>Oracle Node</code>）</strong>。</p>
+  <div class="notice"><strong>怎么用这一页：</strong>想找某个领域考什么题，直接在下方按 <code>Topic</code>（含从 <code>mixed/</code> 或其他池通过 Probe 级 <code>"topic"</code> 引流过来的题目）筛选；点每道题卡片上的 <strong>Oracle 源会话链接</strong> 即可跳到对应存根页的精确会话锚点查看完整上下文与场内/场间噪声。</div>
+</section>
+
+<section id="overview">
+  <p class="eyebrow">01 / BY EVALUATED TOPIC</p>
+  <h2>各评测 Topic 题目汇总</h2>
+  <p>下表按 <code>eval_storytalk.py</code> 结算时的实际归属 <code>Topic</code> 统计（点击表格左列 Topic 可直接联动下方筛选）：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>评测归属 Topic</th><th>题目分布（共 {len(probe_records)} 题）</th><th>覆盖源会话</th><th>来源存根池</th></tr></thead>
+    <tbody>
+      {"".join(overview_rows)}
+    </tbody>
+  </table></div>
+</section>
+
+<section id="probes-list">
+  <p class="eyebrow">02 / ALL PROBES → ORACLE MAPPING</p>
+  <h2>全部题目（Probe）与 Oracle 源会话索引</h2>
+  <div class="filter-bar">
+    <div class="filter-group" aria-label="按归属 Topic 筛选">
+      {"".join(topic_filter_btns)}
+    </div>
+    <div class="filter-group" aria-label="按来源池筛选">
+      <button class="filter-btn" type="button" data-pool-filter="all" aria-pressed="true">全部来源 ({len(probe_records)})</button>
+      <button class="filter-btn" type="button" data-pool-filter="rubrics" aria-pressed="false">rubrics/ 垂直池 ({rubrics_total})</button>
+      <button class="filter-btn" type="button" data-pool-filter="mixed" aria-pressed="false">mixed/ 第三池 ({mixed_total})</button>
+    </div>
+    <div class="filter-group" aria-label="按题型筛选">
+      <button class="filter-btn" type="button" data-kind-filter="all" aria-pressed="true">全部题型</button>
+      <button class="filter-btn" type="button" data-kind-filter="explicit" aria-pressed="false">显性 ({exp_total})</button>
+      <button class="filter-btn" type="button" data-kind-filter="implicit" aria-pressed="false">隐性 ({imp_total})</button>
+      <button class="filter-btn" type="button" data-routed-toggle aria-pressed="false">仅看跨池引流 ({routed_total})</button>
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn" type="button" data-expand-all>展开全部判定</button>
+      <button class="filter-btn" type="button" data-collapse-all>收起判定</button>
+      <span class="qa-counter" id="probe-visible-count">当前显示 {len(probe_records)} / {len(probe_records)} 题</span>
+    </div>
+  </div>
+
+  <ol class="timeline">
+    {"".join(probe_items_html)}
+  </ol>
+</section>
+
+<section id="pools-map">
+  <p class="eyebrow">03 / STORAGE POOLS (ORACLE NODES)</p>
+  <h2>四处存根页入口（按存储池浏览原会话 + 噪声）</h2>
+  <p>需要查看完整的多轮对话原文、<code>no-rubrics/</code> 浅聊对照或 <code>mixed/</code> 场内废话标注，请进入对应存根页：</p>
+  <div class="page-cards">
+    <a class="card-link" href="storytalk.html">
+      <p class="card-tag">topics/storytalk/</p>
+      <h3>StoryTalk 存根页 →</h3>
+      <p>{len(tree["topics"]["storytalk"]["rubrics"])} 个高质量 Node · {len(tree["topics"]["storytalk"]["no_rubrics"])} 条同域普通对照。</p>
+    </a>
+    <a class="card-link" href="coding.html">
+      <p class="card-tag">topics/coding/</p>
+      <h3>Coding 存根页 →</h3>
+      <p>{len(tree["topics"]["coding"]["rubrics"])} 个高质量 Node · {len(tree["topics"]["coding"]["no_rubrics"])} 条同域排错问答。</p>
+    </a>
+    <a class="card-link" href="music.html">
+      <p class="card-tag">topics/music/</p>
+      <h3>Music 存根页 →</h3>
+      <p>{len(tree["topics"]["music"]["rubrics"])} 个高质量 Node · {len(tree["topics"]["music"]["no_rubrics"])} 条同域百科对照。</p>
+    </a>
+    <a class="card-link" href="mixed.html">
+      <p class="card-tag">bench/mixed/（第三池）</p>
+      <h3>Mixed 混杂长会话池 →</h3>
+      <p>{len(tree.get("mixed", []))} 场跨线高噪长会话（不拆原文，自带 <code>in_session_noise</code>）。</p>
+    </a>
+  </div>
+</section>
+
+<div class="pager">
+  <a href="background.html">← 回到项目背景</a>
+  <a href="storytalk.html">进入 StoryTalk 存根页 →</a>
+</div>
+
+<footer>Companion Memory · 题目总索引（由 <code>scripts/check_bench.py --render</code> 生成） · <a href="#main">返回顶部</a></footer>
+</main></div>
+{filter_js}
 </body>
 </html>
 """
@@ -3842,6 +4180,7 @@ def main() -> None:
         boards = discover_result_boards()
         wb_html, wb_shards = render_whitebox_bundle(boards)
         targets = [
+            (DOCS / "probes.html", render_probes_index_html(tree, rubric_nodes, mixed_nodes)),
             (DOCS / "storytalk.html", render_storytalk_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "coding.html", render_coding_html(tree, rubric_nodes, no_rubric_nodes)),
             (DOCS / "music.html", render_music_html(tree, rubric_nodes, no_rubric_nodes)),

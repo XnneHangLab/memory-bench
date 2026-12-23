@@ -75,7 +75,7 @@ When adding or curating a new multi-turn session, apply this strict rule — **N
    - All `v0.7+` unified leaderboards use **`opencode-go/deepseek-v4.1-flash`** + Ollama **`bge-m3`** (`--max-recall-tokens 0` out-of-the-box default track). Always pass `--llm-model` explicitly when reproducing `v0.7+` / `v0.8`.
 4. **Docs Are Both Hand-Written & Generated**:
    - Hand-written pages (`docs/index.html`, `background.html`, `rubrics.html`, `roadmap.html`, `references.html`) share `<!-- SITE_CHROME:START/END -->` synced by `scripts/site_nav.py`.
-   - Generated pages (`storytalk.html`, `coding.html`, `music.html`, `mixed.html`, `leaderboard.html`, `protocol.html`, `qa-compare.html`, `whitebox.html`, `docs/data/whitebox/*.js`) are produced by `scripts/check_bench.py --render`. **Never hand-edit generated HTML directly** — edit `scripts/check_bench.py` and re-render.
+   - Generated pages (`probes.html`, `storytalk.html`, `coding.html`, `music.html`, `mixed.html`, `leaderboard.html`, `protocol.html`, `qa-compare.html`, `whitebox.html`, `docs/data/whitebox/*.js`) are produced by `scripts/check_bench.py --render`. **Never hand-edit generated HTML directly** — edit `scripts/check_bench.py` and re-render. (`probes.html` aggregates all Probes by evaluated `topic` and links back to each Oracle source Node `#node-<id>` across storage pools.)
 5. **Repository Conventions**:
    - All GitHub PR descriptions/bodies MUST be written in **Chinese**.
 
