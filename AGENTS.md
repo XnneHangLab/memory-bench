@@ -1,7 +1,7 @@
 # Companion Memory Benchmark — Agent Onboarding Guide
 
 > Read this file first if you are a fresh Agent joining `memory-bench` with zero prior conversation context.
-> Detailed scoring specifications live in [BACKGROUND.md](BACKGROUND.md), [ROADMAP.md](ROADMAP.md), and the static site under [docs/](docs/index.html).
+> Detailed scoring specifications live in [BACKGROUND.md](BACKGROUND.md), [ROADMAP.md](ROADMAP.md), and the interactive Vite/React workbench under [site/](site/package.json).
 
 ---
 
@@ -73,9 +73,10 @@ When adding or curating a new multi-turn session, apply this strict rule — **N
 3. **Evaluation Model Alignment**:
    - Historical `scripts/eval_storytalk.py` CLI defaults (`--llm-model xnne-new/deepseek-flash`) predate `v0.7`.
    - All `v0.7+` unified leaderboards use **`opencode-go/deepseek-v4.1-flash`** + Ollama **`bge-m3`** (`--max-recall-tokens 0` out-of-the-box default track). Always pass `--llm-model` explicitly when reproducing `v0.7+` / `v0.8`.
-4. **Docs Are Both Hand-Written & Generated**:
-   - Hand-written pages (`docs/index.html`, `background.html`, `rubrics.html`, `roadmap.html`, `references.html`) share `<!-- SITE_CHROME:START/END -->` synced by `scripts/site_nav.py`.
-   - Generated pages (`probes.html`, `storytalk.html`, `coding.html`, `music.html`, `mixed.html`, `leaderboard.html`, `protocol.html`, `qa-compare.html`, `whitebox.html`, `docs/data/whitebox/*.js`) are produced by `scripts/check_bench.py --render`. **Never hand-edit generated HTML directly** — edit `scripts/check_bench.py` and re-render. (`probes.html` aggregates all Probes by evaluated `topic` and links back to each Oracle source Node `#node-<id>` across storage pools.)
+4. **Interactive Frontend (`site/`) Is Decoupled from Python**:
+   - Python (`scripts/check_bench.py --export-site-data`) only validates schemas and writes sharded JSON into `site/public/data/` (gitignored like `bench/generated/`).
+   - The web workbench (`site/`, Vite + React + TypeScript + `motion` + `react-markdown`) fetches `manifest.json`, `probes.json`, deduplicated `nodes/<node_id>.json`, and per-probe `boards/<board_id>/qa/<probe_id>.json` + `whitebox.json` on demand.
+   - CI (`.github/workflows/docs-deploy.yml`) builds `site/dist` and deploys it to `gh-pages`. Legacy raw HTML under `docs/` has been retired.
 5. **Repository Conventions**:
    - All GitHub PR descriptions/bodies MUST be written in **Chinese**.
 
@@ -84,16 +85,14 @@ When adding or curating a new multi-turn session, apply this strict rule — **N
 ## 5. Key Files & Verification Commands
 
 - `bench/tree.json`: Master index of epochs, topics, mixed pool, and `unified_replay`.
-- `scripts/check_bench.py`: Validates `tree.json`, schemas, probe routing, rebuilds `bench/generated/multi-topic-replay.json` (`--build-replay`), exports decoupled JSON shards to `site/public/data/` (`--export-site-data`, gitignored like `bench/generated/`), and renders static docs (`--render`, `--check`).
+- `scripts/check_bench.py`: Validates `tree.json`, schemas, probe routing, rebuilds `bench/generated/multi-topic-replay.json` (`--build-replay`), and exports decoupled JSON shards to `site/public/data/` (`--export-site-data`).
 - `scripts/eval_storytalk.py`: Runs `memorize` -> `retrieve` -> `answer` -> `judge` + whitebox `N1` / `N1_intra` audit and scores `(P_t, N_t)` + `mixed_summary`.
-- `scripts/test_adapters.py`: Offline & adapter unit tests (including Case B / Case C unsplit probe routing tests).
+- `scripts/test_adapters.py`: Offline & adapter unit tests (including Case B / Case C unsplit probe routing and `--export-site-data` shard tests).
 
 Run before any commit/PR:
 
 ```sh
-uv run --isolated --python 3.12 python scripts/check_bench.py --render --check
-uv run --isolated --python 3.12 python scripts/check_site.py
-uv run --isolated --python 3.12 python scripts/site_nav.py --check
-node scripts/check_theme.cjs
+uv run --isolated --python 3.12 python scripts/check_bench.py --export-site-data
 uv run --isolated --python 3.12 --with "memsearch==0.4.30" python scripts/test_adapters.py
+cd site && npm run typecheck && npm run build
 ```
