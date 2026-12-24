@@ -6,3 +6,6 @@ __pycache__/
 !.env.example
 bench/generated/
 site/public/data/
+site/node_modules/
+site/dist/
+*.tsbuildinfo

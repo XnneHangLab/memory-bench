@@ -30,7 +30,7 @@ DOCS = ROOT / "docs"
 TREE_PATH = BENCH / "tree.json"
 VALID_ROLES = {"user", "assistant", "toolResult", "custom_message"}
 VALID_PROBE_KINDS = {"explicit", "implicit"}
-SPEAKERS = {"user": "你", "assistant": "它"}
+SPEAKERS = {"user": "你", "assistant": "Agent"}
 TOPIC_LABELS = {
     "storytalk": "StoryTalk",
     "coding": "Coding",
