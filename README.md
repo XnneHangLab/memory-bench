@@ -35,10 +35,11 @@ python -m http.server 8000 --directory docs
 - `bench/mixed/`：**独立第三池（情况 C 专用）**——用于承接真实对话中不可拆分的跨线高噪长会话（如 `keyboard-consumption-and-creation-block.json`，92 轮 / 6 题），不破坏垂直 Topic 纯度，同时通过 `in_session_noise` 单独审计场内废话误写入率 `N1_intra`。
 - `drafts/work-discussion-bench.md`：早期数据结构、题目校准、回放和评分草案。
 - `docs/assets/memu-icon.png`：复用 memU 文档站图标，用于页头和 favicon；[来源说明](docs/assets/NOTICE.txt)与[原许可文件](docs/assets/memu-LICENSE.txt)随附。
-- `scripts/check_site.py` / `scripts/check_bench.py` / `scripts/site_nav.py` / `scripts/test_adapters.py`：题库树渲染/校验、文档站、共享导航与适配器单测脚本。
+- `scripts/check_site.py` / `scripts/check_bench.py` / `scripts/site_nav.py` / `scripts/test_adapters.py`：题库树渲染/校验、静态分片 JSON 数据导出（`--export-site-data` 输出至 gitignored 的 `site/public/data/`）、文档站、共享导航与适配器单测脚本。
 
 ```sh
 uv run --isolated --python 3.12 python scripts/check_bench.py --render --check
+uv run --isolated --python 3.12 python scripts/check_bench.py --export-site-data
 uv run --isolated --python 3.12 python scripts/check_site.py
 uv run --isolated --python 3.12 python scripts/site_nav.py --check
 node scripts/check_theme.cjs

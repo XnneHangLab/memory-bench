@@ -5,12 +5,14 @@ Usage:
   python scripts/check_bench.py --render          # validate and render docs/storytalk.html
   python scripts/check_bench.py --render --check  # validate and fail if docs/storytalk.html is stale
   python scripts/check_bench.py --build-replay    # also build deterministic mixed replay bundle in bench/generated/
+  python scripts/check_bench.py --export-site-data  # export decoupled JSON shards to site/public/data/
 """
 import argparse
 import hashlib
 import html
 import json
 import re
+import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -3147,6 +3149,10 @@ def _build_whitebox_board_payload(board: dict) -> dict | None:
             "cross_units": cross_count,
             "files": files_out,
         }
+        if wb.get("n_intra_noise_write") is not None:
+            ad_entry["n_intra_noise_write"] = float(wb["n_intra_noise_write"])
+            ad_entry["leaked_in_session_noise_ids"] = [str(x) for x in (wb.get("leaked_in_session_noise_ids") or [])]
+            ad_entry["in_session_noise_total"] = int(wb.get("in_session_noise_total") or 0)
         if aname == "hindsight":
             ad_entry["graph"] = _extract_hindsight_graph(stored_full, sched_by_node)
         elif aname == "mem0" and mem0_eg:
@@ -4168,11 +4174,486 @@ def build_replay(tree: dict, rubric_nodes: dict[str, dict], no_rubric_nodes: dic
     fail("bench/tree.json must define 'unified_replay' for build_replay()")
 
 
+def _compute_derived_rmn_maps(
+    tree: dict,
+    rubric_nodes: dict[str, dict],
+    no_rubric_nodes: dict[str, dict],
+    mixed_nodes: dict[str, dict],
+    *,
+    include_pending: bool = False,
+) -> dict[str, list[str]]:
+    unified_cfg = tree.get("unified_replay") or {}
+    topics = list(unified_cfg.get("topics") or tree.get("topics", {}).keys())
+    include_no_rubrics = bool(unified_cfg.get("include_no_rubrics", True))
+    include_mixed = bool(unified_cfg.get("include_mixed", True))
+
+    epochs_set: set[int] = set()
+    rubrics_by_topic: dict[str, list[str]] = {}
+    for tid in topics:
+        tcfg = tree["topics"][tid]
+        r_ids: list[str] = []
+        for e in tcfg.get("rubrics", []):
+            node = rubric_nodes[e["id"]]
+            if not include_pending and node.get("rubrics_status") == "pending":
+                continue
+            epochs_set.add(_node_epoch(e))
+            r_ids.append(e["id"])
+        rubrics_by_topic[tid] = r_ids
+
+    no_rubrics_by_topic: dict[str, list[str]] = {}
+    if include_no_rubrics:
+        for tid in topics:
+            tcfg = tree["topics"][tid]
+            nr_ids: list[str] = []
+            for e in tcfg.get("no_rubrics", []):
+                ep = _node_epoch(e)
+                if not include_pending and ep not in epochs_set:
+                    continue
+                nr_ids.append(e["id"])
+            no_rubrics_by_topic[tid] = nr_ids
+    else:
+        no_rubrics_by_topic = {tid: [] for tid in topics}
+
+    all_mixed_ids: list[str] = []
+    if include_mixed:
+        for e in tree.get("mixed", []):
+            node = mixed_nodes[e["id"]]
+            if not include_pending and node.get("rubrics_status") == "pending":
+                continue
+            all_mixed_ids.append(e["id"])
+
+    no_rubrics_keywords: list[str] = []
+    seen_kw: set[str] = set()
+    for tid in topics:
+        for nid in no_rubrics_by_topic.get(tid, []):
+            for kw in no_rubric_nodes[nid].get("keywords", []):
+                k_clean = str(kw).strip()
+                k_low = k_clean.lower()
+                if len(k_clean) >= 2 and k_low not in seen_kw:
+                    seen_kw.add(k_low)
+                    no_rubrics_keywords.append(k_clean)
+
+    out: dict[str, list[str]] = {}
+    for tid in topics:
+        blob = "\n".join(
+            json.dumps(rubric_nodes[nid]["resource"], ensure_ascii=False).lower()
+            for nid in rubrics_by_topic.get(tid, [])
+        )
+        out[tid] = [kw for kw in no_rubrics_keywords if kw.lower() not in blob]
+    mixed_blob = "\n".join(
+        json.dumps(mixed_nodes[nid]["resource"], ensure_ascii=False).lower()
+        for nid in all_mixed_ids
+    )
+    out["mixed"] = [kw for kw in no_rubrics_keywords if kw.lower() not in mixed_blob]
+    return out
+
+
+def _safe_shard_stem(raw_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(raw_id)).strip("_") or "item"
+
+
+def export_site_data(
+    tree: dict,
+    rubric_nodes: dict[str, dict],
+    no_rubric_nodes: dict[str, dict],
+    mixed_nodes: dict[str, dict],
+    boards: list[dict],
+    out_dir: Path,
+) -> dict[str, int]:
+    """Export decoupled, sharded static JSON data for the web frontend (manifest, probes, deduplicated nodes, board summaries & per-probe QA)."""
+    out_dir = out_dir.resolve()
+    for sub in ("nodes", "boards"):
+        sub_dir = out_dir / sub
+        if sub_dir.exists():
+            shutil.rmtree(sub_dir)
+    (out_dir / "nodes").mkdir(parents=True, exist_ok=True)
+    (out_dir / "boards").mkdir(parents=True, exist_ok=True)
+
+    rmn_maps = _compute_derived_rmn_maps(tree, rubric_nodes, no_rubric_nodes, mixed_nodes)
+    topic_order = [*tree["topics"].keys(), "mixed"]
+    topic_rank = {tid: i for i, tid in enumerate(topic_order)}
+
+    node_index_items: list[dict] = []
+    probe_items: list[dict] = []
+    node_files_written = 0
+
+    def _write_node_shard(
+        *,
+        entry: dict,
+        node: dict,
+        topic_id: str,
+        bucket: str,
+    ) -> None:
+        nonlocal node_files_written
+        nid = node["id"]
+        ep = _node_epoch(entry)
+        turns_count = sum(len(s["messages"]) for s in node["resource"])
+        raw_txt = "\n".join(str(m.get("content", "")) for s in node["resource"] for m in s["messages"])
+        est_tok = estimate_tokens(raw_txt) if raw_txt.strip() else 0
+        node_blob = json.dumps(node["resource"], ensure_ascii=False).lower()
+        rubrics_status = node.get("rubrics_status", "active")
+
+        probe_refs: list[dict] = []
+        for p in node.get("probes", []):
+            eff_t = str(p.get("topic") or topic_id)
+            t_rmn = [
+                kw for kw in rmn_maps.get(eff_t, [])
+                if eff_t == topic_id or kw.lower() not in node_blob
+            ]
+            merged_rmn = list(dict.fromkeys([*p.get("retrieval_must_not", []), *t_rmn]))
+            probe_rec = {
+                "probe_id": p["id"],
+                "kind": p["kind"],
+                "question": p["question"],
+                "why_needs_memory": p.get("why_needs_memory", ""),
+                "must": list(p.get("must") or []),
+                "must_not": list(p.get("must_not") or []),
+                "retrieval_must_not": merged_rmn,
+                "effective_topic": eff_t,
+                "source_topic": topic_id,
+                "source_pool": bucket,
+                "is_routed": eff_t != topic_id,
+                "node_id": nid,
+                "node_title": node["title"],
+                "node_path": entry["path"],
+                "epoch": ep,
+                "turns_count": turns_count,
+                "rubrics_status": rubrics_status,
+                "display_rank": _QA_DISPLAY_RANK.get(p["id"], len(_QA_DISPLAY_RANK)),
+            }
+            probe_items.append(probe_rec)
+            probe_refs.append({
+                "probe_id": p["id"],
+                "kind": p["kind"],
+                "effective_topic": eff_t,
+                "is_routed": eff_t != topic_id,
+                "question": p["question"],
+            })
+
+        idx_meta = {
+            "node_id": nid,
+            "topic": topic_id,
+            "bucket": bucket,
+            "epoch": ep,
+            "path": entry["path"],
+            "title": node["title"],
+            "summary": node.get("summary", ""),
+            "goal": entry.get("goal", ""),
+            "tags": list(node.get("tags") or []),
+            "keywords": list(node.get("keywords") or []),
+            "rubrics_status": rubrics_status,
+            "turns_count": turns_count,
+            "est_tokens": est_tok,
+            "probe_count": len(probe_refs),
+            "in_session_noise_count": len(node.get("in_session_noise") or []),
+            "history_links": list(node.get("history_links") or []),
+        }
+        node_index_items.append(idx_meta)
+
+        node_payload = {
+            **idx_meta,
+            "schema_version": "1.0",
+            "conclusions": list(node.get("conclusions") or []),
+            "reusable_experience": list(node.get("reusable_experience") or []),
+            "in_session_noise": list(node.get("in_session_noise") or []),
+            "resource": node["resource"],
+            "probes": probe_refs,
+        }
+        (out_dir / "nodes" / f"{_safe_shard_stem(nid)}.json").write_text(
+            json.dumps(node_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+        node_files_written += 1
+
+    for tid, tcfg in tree["topics"].items():
+        for entry in tcfg.get("rubrics", []):
+            _write_node_shard(entry=entry, node=rubric_nodes[entry["id"]], topic_id=tid, bucket="rubrics")
+        for entry in tcfg.get("no_rubrics", []):
+            _write_node_shard(entry=entry, node=no_rubric_nodes[entry["id"]], topic_id=tid, bucket="no-rubrics")
+    for entry in tree.get("mixed", []):
+        _write_node_shard(entry=entry, node=mixed_nodes[entry["id"]], topic_id="mixed", bucket="mixed")
+
+    probe_items.sort(key=lambda r: (topic_rank.get(r["effective_topic"], 99), r["source_pool"] != "rubrics", r["display_rank"]))
+
+    # Build board summaries, per-probe QA shards, and pure-JSON whitebox shards
+    manifest_boards: list[dict] = []
+    qa_shards_written = 0
+    whitebox_written = 0
+
+    for board in boards:
+        bid = board["board_id"]
+        rep = board["report"]
+        meta = rep.get("meta", {})
+        mix = rep.get("mix_plan", {})
+        results = rep.get("results", [])
+        b_dir = out_dir / "boards" / _safe_shard_stem(bid)
+        qa_dir = b_dir / "qa"
+        qa_dir.mkdir(parents=True, exist_ok=True)
+
+        bm25_comp = _bm25_companion(board, boards)
+        q_in_toks = _board_q_toks(results)
+
+        wb_payload = _build_whitebox_board_payload(board)
+        has_wb = wb_payload is not None
+        if wb_payload is not None:
+            (b_dir / "whitebox.json").write_text(
+                json.dumps(wb_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+            whitebox_written += 1
+
+        compact_results: list[dict] = []
+        for r in results:
+            wb = r.get("whitebox_audit") or {}
+            compact_results.append({
+                "adapter": r.get("adapter"),
+                "eval_llm": r.get("eval_llm") or f"{meta.get('answer_provider', '')}/{meta.get('answer_model', '')}",
+                "scores": r.get("scores") or {},
+                "topic_matrix": r.get("topic_matrix"),
+                "mixed_summary": r.get("mixed_summary"),
+                "coding_balance_check": r.get("coding_balance_check"),
+                "performance": _board_perf(r, q_in_toks),
+                "whitebox_summary": {
+                    "total_files": len(wb.get("stored_files_full") or wb.get("stored_files") or []),
+                    "n_noise_write": wb.get("n_noise_write"),
+                    "n_intra_noise_write": wb.get("n_intra_noise_write"),
+                    "leaked_no_rubrics_ids": wb.get("leaked_no_rubrics_ids") or [],
+                    "leaked_in_session_noise_ids": wb.get("leaked_in_session_noise_ids") or [],
+                    "coding_rubrics_captured": bool(wb.get("coding_rubrics_captured")),
+                    "audit_summary": wb.get("audit_summary", ""),
+                },
+            })
+
+        raw_probe_order = [p["probe_id"] for p in results[0].get("probes", [])] if results else []
+        probe_order = [
+            pid
+            for _, pid in sorted(
+                enumerate(raw_probe_order),
+                key=lambda item: (_QA_DISPLAY_RANK.get(item[1], len(_QA_DISPLAY_RANK)), item[0]),
+            )
+        ]
+        probe_maps = [{p["probe_id"]: p for p in r.get("probes", [])} for r in results]
+        qa_index_items: list[dict] = []
+
+        for pid in probe_order:
+            ref = probe_maps[0][pid]
+            probe_topic = ref.get("topic") or (
+                "coding" if pid.startswith("ERR-") else ("storytalk" if board["topic"] == "storytalk" else board["topic"])
+            )
+            answers_list: list[dict] = []
+            qa_scores_map: dict[str, dict] = {}
+            mem_scores: list[float] = []
+
+            for r, pmap in zip(results, probe_maps, strict=True):
+                pr = pmap.get(pid)
+                if not pr:
+                    continue
+                aname = str(r.get("adapter") or "")
+                sc_val = float(pr.get("score", 0.0))
+                if aname not in ("no-memory", "full-history", "oracle"):
+                    mem_scores.append(sc_val)
+                qa_scores_map[aname] = {
+                    "score": sc_val,
+                    "strict_pass": bool(pr.get("strict_pass")),
+                    "retrieved_chunks_count": int(pr.get("retrieved_chunks_count") or 0),
+                    "leaked_retrieval_terms": list(pr.get("leaked_retrieval_terms") or []),
+                }
+                answers_list.append({
+                    "adapter": aname,
+                    "eval_llm": r.get("eval_llm") or f"{meta.get('answer_provider', '')}/{meta.get('answer_model', '')}",
+                    "score": sc_val,
+                    "strict_pass": bool(pr.get("strict_pass")),
+                    "any_must_not_violation": bool(pr.get("any_must_not_violation")),
+                    "reason": pr.get("reason", ""),
+                    "answer": pr.get("answer", ""),
+                    "retrieved_chunks_count": int(pr.get("retrieved_chunks_count") or 0),
+                    "raw_retrieved_chunks_count": int(pr.get("raw_retrieved_chunks_count") or pr.get("retrieved_chunks_count") or 0),
+                    "retrieve_latency_ms": pr.get("retrieve_latency_ms"),
+                    "answer_latency_ms": pr.get("answer_latency_ms"),
+                    "answer_usage": pr.get("answer_usage"),
+                    "leaked_retrieval_terms": list(pr.get("leaked_retrieval_terms") or []),
+                    "leaked_in_topic_terms": list(pr.get("leaked_in_topic_terms") or []),
+                    "retrieved_sources": list(pr.get("retrieved_sources") or []),
+                })
+
+            has_gap = bool(mem_scores and (max(mem_scores) - min(mem_scores) > 0.01 or min(mem_scores) < 0.99))
+            qa_index_items.append({
+                "probe_id": pid,
+                "topic": probe_topic,
+                "kind": ref.get("kind", "explicit"),
+                "node_id": ref.get("node_id", ""),
+                "question": ref.get("question", ""),
+                "has_gap": has_gap,
+                "adapters": qa_scores_map,
+            })
+            qa_shard = {
+                "schema_version": "1.0",
+                "board_id": bid,
+                "probe_id": pid,
+                "topic": probe_topic,
+                "kind": ref.get("kind", "explicit"),
+                "node_id": ref.get("node_id", ""),
+                "question": ref.get("question", ""),
+                "has_gap": has_gap,
+                "answers": answers_list,
+            }
+            (qa_dir / f"{_safe_shard_stem(pid)}.json").write_text(
+                json.dumps(qa_shard, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+            qa_shards_written += 1
+
+        (b_dir / "qa-index.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "board_id": bid,
+                    "probe_count": len(qa_index_items),
+                    "probes": qa_index_items,
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ) + "\n",
+            encoding="utf-8",
+        )
+
+        summary_payload = {
+            "schema_version": "1.0",
+            "board_id": bid,
+            "version": board["version"],
+            "label": board["label"],
+            "topic": board["topic"],
+            "dir_rel": board["dir_rel"],
+            "report_name": board["report_name"],
+            "bm25_companion_board_id": bm25_comp["board_id"] if bm25_comp else None,
+            "meta": meta,
+            "mix_plan": mix,
+            "results": compact_results,
+        }
+        (b_dir / "summary.json").write_text(
+            json.dumps(summary_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+
+        manifest_boards.append({
+            "board_id": bid,
+            "version": board["version"],
+            "label": board["label"],
+            "topic": board["topic"],
+            "dir_rel": board["dir_rel"],
+            "report_name": board["report_name"],
+            "report_prefix": board.get("report_prefix") or board["topic"],
+            "answer_provider": meta.get("answer_provider", ""),
+            "answer_model": meta.get("answer_model", ""),
+            "max_recall_tokens": int(meta.get("max_recall_tokens") or 0),
+            "target_epoch": meta.get("target_epoch"),
+            "bm25_companion_board_id": bm25_comp["board_id"] if bm25_comp else None,
+            "adapter_count": len(results),
+            "probe_count": len(qa_index_items),
+            "capabilities": {
+                "topic_matrix": any(bool(r.get("topic_matrix")) for r in results),
+                "mixed_summary": any(isinstance(r.get("mixed_summary"), dict) for r in results),
+                "mix_health": isinstance(mix.get("mix_health"), dict),
+                "whitebox": has_wb,
+                "qa": bool(qa_index_items),
+            },
+        })
+
+    topic_descriptors: list[dict] = []
+    for tid, tcfg in tree["topics"].items():
+        eval_probes = [p for p in probe_items if p["effective_topic"] == tid]
+        auth_probes = [p for p in probe_items if p["source_topic"] == tid]
+        topic_descriptors.append({
+            "id": tid,
+            "label": topic_display_name(tid),
+            "name": tcfg["name"],
+            "description": tcfg.get("description", ""),
+            "kind": "vertical",
+            "rubrics_nodes": len(tcfg.get("rubrics", [])),
+            "no_rubrics_nodes": len(tcfg.get("no_rubrics", [])),
+            "authored_probes": len(auth_probes),
+            "evaluated_probes": len(eval_probes),
+            "explicit_probes": sum(1 for p in eval_probes if p["kind"] == "explicit"),
+            "implicit_probes": sum(1 for p in eval_probes if p["kind"] == "implicit"),
+        })
+    mixed_eval_probes = [p for p in probe_items if p["effective_topic"] == "mixed"]
+    mixed_auth_probes = [p for p in probe_items if p["source_pool"] == "mixed"]
+    topic_descriptors.append({
+        "id": "mixed",
+        "label": topic_display_name("mixed"),
+        "name": "Mixed（第三池 · 混杂长会话）",
+        "description": "独立于垂直 Topic 与 no-rubrics 之外的第三池，专门承接情况 C（不可拆分跨线高噪长对话）。",
+        "kind": "pool",
+        "nodes": len(tree.get("mixed", [])),
+        "in_session_noise_items": sum(len(mixed_nodes[e["id"]].get("in_session_noise") or []) for e in tree.get("mixed", [])),
+        "authored_probes": len(mixed_auth_probes),
+        "evaluated_probes": len(mixed_eval_probes),
+        "explicit_probes": sum(1 for p in mixed_eval_probes if p["kind"] == "explicit"),
+        "implicit_probes": sum(1 for p in mixed_eval_probes if p["kind"] == "implicit"),
+    })
+
+    card_info = load_json(ROOT / tree["companion_card"])
+    active_r = sum(1 for n in node_index_items if n["bucket"] == "rubrics" and n["rubrics_status"] != "pending")
+    pending_r = sum(1 for n in node_index_items if n["bucket"] == "rubrics" and n["rubrics_status"] == "pending")
+    manifest = {
+        "schema_version": "1.0",
+        "bench_name": tree.get("name", "Companion Memory Benchmark Tree"),
+        "target": tree.get("target", ""),
+        "companion_card_note": card_info.get("note", ""),
+        "rules": tree.get("rules", {}),
+        "epochs": tree.get("epochs", []),
+        "topics": topic_descriptors,
+        "totals": {
+            "vertical_topics": len(tree["topics"]),
+            "active_rubrics_nodes": active_r,
+            "pending_rubrics_nodes": pending_r,
+            "no_rubrics_nodes": len(no_rubric_nodes),
+            "mixed_nodes": len(mixed_nodes),
+            "sessions_in_tree": len(node_index_items),
+            "total_probes": len(probe_items),
+            "explicit_probes": sum(1 for p in probe_items if p["kind"] == "explicit"),
+            "implicit_probes": sum(1 for p in probe_items if p["kind"] == "implicit"),
+        },
+        "boards": manifest_boards,
+    }
+
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "probes.json").write_text(
+        json.dumps({"schema_version": "1.0", "count": len(probe_items), "probes": probe_items}, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    (out_dir / "nodes-index.json").write_text(
+        json.dumps({"schema_version": "1.0", "count": len(node_index_items), "nodes": node_index_items}, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+
+    total_bytes = sum(p.stat().st_size for p in out_dir.rglob("*.json"))
+    try:
+        disp_dir = out_dir.relative_to(ROOT).as_posix()
+    except ValueError:
+        disp_dir = str(out_dir)
+    print(
+        f"EXPORTED: {disp_dir} ({node_files_written} nodes, {len(probe_items)} probes, "
+        f"{len(manifest_boards)} boards, {qa_shards_written} qa shards, {whitebox_written} whitebox shards, "
+        f"{total_bytes / (1024 * 1024):.2f} MB)"
+    )
+    return {
+        "nodes": node_files_written,
+        "probes": len(probe_items),
+        "boards": len(manifest_boards),
+        "qa_shards": qa_shards_written,
+        "whitebox_shards": whitebox_written,
+        "total_bytes": total_bytes,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--render", action="store_true", help="Render docs/storytalk.html and docs/coding.html from bench/tree.json")
     parser.add_argument("--check", action="store_true", help="With --render, fail if docs/storytalk.html or docs/coding.html is stale")
     parser.add_argument("--build-replay", action="store_true", help="Write mixed replay bundle to bench/generated/")
+    parser.add_argument("--export-site-data", action="store_true", help="Export decoupled JSON shards to site/public/data/ (or --site-data-dir)")
+    parser.add_argument("--site-data-dir", type=Path, default=ROOT / "site" / "public" / "data", help="Output directory for --export-site-data")
     args = parser.parse_args()
     tree, rubric_nodes, no_rubric_nodes, mixed_nodes = validate_tree()
 
@@ -4205,6 +4686,10 @@ def main() -> None:
 
     if args.build_replay:
         build_replay(tree, rubric_nodes, no_rubric_nodes, mixed_nodes)
+
+    if args.export_site_data:
+        boards = discover_result_boards()
+        export_site_data(tree, rubric_nodes, no_rubric_nodes, mixed_nodes, boards, args.site_data_dir)
 
 
 if __name__ == "__main__":

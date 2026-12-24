@@ -84,7 +84,7 @@ When adding or curating a new multi-turn session, apply this strict rule — **N
 ## 5. Key Files & Verification Commands
 
 - `bench/tree.json`: Master index of epochs, topics, mixed pool, and `unified_replay`.
-- `scripts/check_bench.py`: Validates `tree.json`, schemas, probe routing, rebuilds `bench/generated/multi-topic-replay.json` (`--build-replay`), and renders static docs (`--render`, `--check`).
+- `scripts/check_bench.py`: Validates `tree.json`, schemas, probe routing, rebuilds `bench/generated/multi-topic-replay.json` (`--build-replay`), exports decoupled JSON shards to `site/public/data/` (`--export-site-data`, gitignored like `bench/generated/`), and renders static docs (`--render`, `--check`).
 - `scripts/eval_storytalk.py`: Runs `memorize` -> `retrieve` -> `answer` -> `judge` + whitebox `N1` / `N1_intra` audit and scores `(P_t, N_t)` + `mixed_summary`.
 - `scripts/test_adapters.py`: Offline & adapter unit tests (including Case B / Case C unsplit probe routing tests).
 

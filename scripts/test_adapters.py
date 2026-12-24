@@ -1339,6 +1339,65 @@ def assert_probe_routing_without_splitting(mt: dict) -> None:
     print("PASS: Case B/C probe-level topic routing keeps session context unsplit")
 
 
+def assert_site_data_export() -> None:
+    import check_bench as cb  # noqa: E402
+
+    tree, rubric_nodes, no_rubric_nodes, mixed_nodes = cb.validate_tree()
+    boards = cb.discover_result_boards()
+    with tempfile.TemporaryDirectory(prefix="site-data-export-") as td:
+        out_dir = Path(td)
+        stats = cb.export_site_data(tree, rubric_nodes, no_rubric_nodes, mixed_nodes, boards, out_dir)
+        manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+        probes_doc = json.loads((out_dir / "probes.json").read_text(encoding="utf-8"))
+        nodes_index = json.loads((out_dir / "nodes-index.json").read_text(encoding="utf-8"))
+
+        assert manifest["schema_version"] == "1.0"
+        assert [t["id"] for t in manifest["topics"]] == ["storytalk", "coding", "music", "mixed"]
+        assert manifest["totals"]["total_probes"] == probes_doc["count"] == stats["probes"]
+        assert manifest["totals"]["sessions_in_tree"] == nodes_index["count"] == stats["nodes"]
+        assert len(manifest["boards"]) == len(boards) == stats["boards"]
+
+        # Every probe points to a deduplicated node shard and preserves effective_topic + source_pool.
+        for p in probes_doc["probes"]:
+            node_file = out_dir / "nodes" / f"{cb._safe_shard_stem(p['node_id'])}.json"
+            assert node_file.is_file(), f"Missing node shard for {p['node_id']}"
+            assert p["retrieval_must_not"], f"Probe {p['probe_id']} missing derived retrieval_must_not"
+
+        # Verify Case B / Case C routing in export_site_data on an in-memory tree copy.
+        node_kcc = json.loads(json.dumps(mixed_nodes["keyboard-consumption-and-creation-block"]))
+        node_kcc["probes"][0]["topic"] = "coding"
+        cb.export_site_data(
+            tree,
+            rubric_nodes,
+            no_rubric_nodes,
+            {"keyboard-consumption-and-creation-block": node_kcc},
+            boards[:1],
+            out_dir / "routed",
+        )
+        routed_probes = json.loads((out_dir / "routed" / "probes.json").read_text(encoding="utf-8"))["probes"]
+        routed_p = next(x for x in routed_probes if x["probe_id"] == node_kcc["probes"][0]["id"])
+        assert routed_p["effective_topic"] == "coding"
+        assert routed_p["source_topic"] == "mixed"
+        assert routed_p["source_pool"] == "mixed"
+        assert routed_p["is_routed"] is True
+
+        # Board summary stays compact and per-probe QA shards cover qa-index.
+        first_bid = manifest["boards"][0]["board_id"]
+        b_dir = out_dir / "boards" / cb._safe_shard_stem(first_bid)
+        assert (b_dir / "summary.json").stat().st_size < 250_000
+        qa_idx = json.loads((b_dir / "qa-index.json").read_text(encoding="utf-8"))
+        assert qa_idx["probe_count"] == len(qa_idx["probes"]) > 0
+        sample_pid = qa_idx["probes"][0]["probe_id"]
+        qa_shard = json.loads((b_dir / "qa" / f"{cb._safe_shard_stem(sample_pid)}.json").read_text(encoding="utf-8"))
+        assert qa_shard["probe_id"] == sample_pid and len(qa_shard["answers"]) >= 1
+        assert (b_dir / "whitebox.json").is_file()
+
+    print(
+        f"PASS: --export-site-data shards verified ({stats['nodes']} nodes, {stats['probes']} probes, "
+        f"{stats['boards']} boards, {stats['qa_shards']} qa shards)"
+    )
+
+
 def main() -> None:
     import os as _os
     import time as _time
@@ -1367,6 +1426,7 @@ def main() -> None:
         ("mirix_adapter", lambda mt: assert_mirix_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
         ("probe_routing_no_split", lambda mt: assert_probe_routing_without_splitting(mt)),
+        ("site_data_export", lambda _mt: assert_site_data_export()),
         ("memorize_only_stepped_fresh", lambda mt: assert_memorize_only_and_stepped_fresh(mt)),
         ("progress_overlay", lambda _mt: assert_progress_and_overlay(mt)),
     ]
