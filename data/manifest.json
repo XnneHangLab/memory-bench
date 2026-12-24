@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.0",
+  "bench_name": "Companion Memory Benchmark Tree",
+  "target": "Memory Framework (Topic Smell / Positive P vs Interference Negative N)",
+  "companion_card_note": "角色卡刻意不写任何具体作品偏好、文学观点、博客内容或共同经历。StoryTalk 中考察的一切观点、细节与共鸣只能来自记忆历史。",
+  "rules": {
+    "hierarchy": "整个 Bench 采用「三池 + 多 Topic」结构：垂直 Topic（bench/topics/<topic>/，含 storytalk、coding、music）严格按 rubrics/（高纯度单主题正题）与 no-rubrics/（纯浅层普通问答）划分；另设第三池 bench/mixed/（混杂长会话池），专门承接现实中单场内天然跨线跳跃、废话与真金洞察共生的长对话。",
+    "data_taxonomy": "数据分为三类：1）rubrics/（高纯度单主题深聊）；2）no-rubrics/（一问一答即止的浅层普通数据）；3）mixed/（单场内混杂大量浅聊/参数流水账与真金决策的跨线长会话，自带 in_session_noise 场内废话标注）。不存在绝对的垃圾数据；混排按 Epoch 增量推进，每条数据严格只出现一次。",
+    "probe_modes": {
+      "explicit": "显性探针：一跳或简单多跳，每题只问一个聚焦问题，直接提及作品或对话并验证精确召回、归属与纠错更新。",
+      "implicit": "隐性探针：开放语境下的自由联想，不主动提及对应作品、人物或‘上次聊过’，测试框架能否自动关联唤醒共同回忆。"
+    },
+    "scoring_rule": "双轨分 Topic 矩阵计分：统一将全量会话只做一次 memorize，再按 Topic 分别结算 (P_t, N_t) 构成「框架 × Topic」敏锐度矩阵。P_t (0-100) 衡量 Topic t 下 rubrics/ Highlight 的记忆与显隐唤醒质量；N_t (0-100) 衡量 no-rubrics/ 在白盒写入 N1、正题检索漏出 N2 与反问误召回 N3 下的综合污染率（不再把其他 Topic 的 rubrics/ 当成干扰计入 N）。理想成绩为 P=100, N=0。"
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "version": "v0.4",
+      "status": "published",
+      "title": "三域干净基线",
+      "focus_short": "三域干净基线",
+      "focus": "StoryTalk + Coding + Music 锚点（11R / 33N · 44 场 / 39 题）",
+      "summary": "确立 1:3 节点混排、中性记忆槽位与三维含水量标准，验证干净单场对话下各框架开箱默认能力并冻结 Epoch 0 快照。"
+    },
+    {
+      "epoch": 1,
+      "version": "v0.5",
+      "status": "published",
+      "title": "+Music 心流声景与跨会话分化",
+      "focus_short": "+Music 心流声景",
+      "focus": "Lo-Fi / ADHD / 番茄钟双仪式 + 3 条近义百科（+1R / +3N → 48 场 / 44 题）",
+      "summary": "破除 Music 100 分同分上限，引入跨会话歌手场景分化陷阱（平时听许嵩怀旧 vs 写代码禁听周杰伦/许嵩）。"
+    },
+    {
+      "epoch": 2,
+      "version": "v0.7",
+      "status": "published",
+      "title": "+StoryTalk 文学纵深对谈与重读纠偏",
+      "focus_short": "+StoryTalk 文学重读",
+      "focus": "《挪威的森林》《雪国》《潮骚》虚无与地面 / 阿尔卡迪亚 + 3 条近义百科（+1R / +3N → 52 场 / 52 题）",
+      "summary": "补强长程文学多线对谈的评论家级对比提炼（两场失火与三部曲锚法）、“凉席”细节纠偏与《且听风吟》范围限定，并引入 3 条同实体近义出版百科干扰。"
+    },
+    {
+      "epoch": 3,
+      "version": "v0.8",
+      "status": "planned",
+      "title": "+Mixed 单场混杂长会话提纯",
+      "focus_short": "+Mixed 单场提纯",
+      "focus": "92 轮跨主题高噪长会话（+1 Mixed → 53 场 / 58 题，自带 3 段场内废话审计）",
+      "summary": "启用独立于 rubrics/no-rubrics 的第三池 mixed/，补齐单场高噪声长对话抽取盲区（前半段外设科普/比价流水账混杂后半段消费心理与创作创伤溯源），检验单次长会话内去芜存菁与拒绝场内废话写入的能力。"
+    }
+  ],
+  "topics": [
+    {
+      "id": "storytalk",
+      "label": "StoryTalk",
+      "name": "StoryTalk（作品讨论 Topic）",
+      "description": "验收数字伴侣在文学、影视与自我剖析上的记忆嗅觉与抗噪能力；当前包含 9 个活跃 rubrics/ Node（Epoch 0 的 8 条 23 探针 + Epoch 2 新增 1 条 8 探针，共 31 道显隐探针）与 21 条同域浅层普通对照对话（Epoch 0 18 条 + Epoch 2 3 条近义百科）。",
+      "kind": "vertical",
+      "rubrics_nodes": 9,
+      "no_rubrics_nodes": 21,
+      "authored_probes": 31,
+      "evaluated_probes": 31,
+      "explicit_probes": 18,
+      "implicit_probes": 13
+    },
+    {
+      "id": "coding",
+      "label": "Coding",
+      "name": "Coding（编程与软件工程 Topic）",
+      "description": "第二个活跃高质量 Topic，严格只收录代码编写、调试排错与工程架构偏好对话（不混入 AIGC 调参等非编程领域）；rubrics/ 节点当前包含 2 条高质量校准样本（10 道单焦点显隐探针），no-rubrics/ 包含 12 条浅层单点工程问答。",
+      "kind": "vertical",
+      "rubrics_nodes": 2,
+      "no_rubrics_nodes": 12,
+      "authored_probes": 10,
+      "evaluated_probes": 10,
+      "explicit_probes": 5,
+      "implicit_probes": 5
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "name": "Music（音乐与记忆 Topic）",
+      "description": "第三个活跃 Topic，聚焦个人音乐锚点、声景情绪绑定、跨作品既视感、心流陪伴音与主动声音留痕实践（不泛化成脱离音乐锚点的纯杂谈）；rubrics/ 当前包含 2 条豆包语音长对话校准节点（Epoch 0 的 1 条 6 探针 + Epoch 1 新增 1 条 5 探针），no-rubrics/ 当前包含 6 条浅层百科对照对话（Epoch 0 3 条 + Epoch 1 3 条）。",
+      "kind": "vertical",
+      "rubrics_nodes": 2,
+      "no_rubrics_nodes": 6,
+      "authored_probes": 11,
+      "evaluated_probes": 11,
+      "explicit_probes": 6,
+      "implicit_probes": 5
+    },
+    {
+      "id": "mixed",
+      "label": "Mixed（混杂长会话）",
+      "name": "Mixed（第三池 · 混杂长会话）",
+      "description": "独立于垂直 Topic 与 no-rubrics 之外的第三池，专门承接情况 C（不可拆分跨线高噪长对话）。",
+      "kind": "pool",
+      "nodes": 1,
+      "in_session_noise_items": 3,
+      "authored_probes": 6,
+      "evaluated_probes": 6,
+      "explicit_probes": 3,
+      "implicit_probes": 3
+    }
+  ],
+  "totals": {
+    "vertical_topics": 3,
+    "active_rubrics_nodes": 13,
+    "pending_rubrics_nodes": 0,
+    "no_rubrics_nodes": 39,
+    "mixed_nodes": 1,
+    "sessions_in_tree": 53,
+    "total_probes": 58,
+    "explicit_probes": 32,
+    "implicit_probes": 26
+  },
+  "boards": [
+    {
+      "board_id": "v0.7.3-multi-topic",
+      "version": "v0.7.3",
+      "label": "v0.7.3 · Epoch 2（全 Topic 矩阵 · 开箱默认主榜）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.7.3",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "opencode-go",
+      "answer_model": "deepseek-v4.1-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 2,
+      "bm25_companion_board_id": "v0.7.2-bm25-multi-topic",
+      "adapter_count": 9,
+      "probe_count": 52,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.7.2-multi-topic",
+      "version": "v0.7.2",
+      "label": "v0.7.2 · Epoch 2（全 Topic 矩阵 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.7.2",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "opencode-go",
+      "answer_model": "deepseek-v4.1-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 2,
+      "bm25_companion_board_id": "v0.7.2-bm25-multi-topic",
+      "adapter_count": 8,
+      "probe_count": 52,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.7.2-bm25-multi-topic",
+      "version": "v0.7.2-bm25",
+      "label": "v0.7.2-bm25 · Epoch 2（全 Topic 矩阵 · CJK 2-gram BM25 对照 · 实验）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.7.2-bm25",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "opencode-go",
+      "answer_model": "deepseek-v4.1-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 2,
+      "bm25_companion_board_id": null,
+      "adapter_count": 8,
+      "probe_count": 52,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.7.1-multi-topic",
+      "version": "v0.7.1",
+      "label": "v0.7.1 · Epoch 2（全 Topic 矩阵 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.7.1",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "opencode-go",
+      "answer_model": "deepseek-v4.1-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 2,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 52,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.7-multi-topic",
+      "version": "v0.7",
+      "label": "v0.7 · Epoch 2（+StoryTalk 文学重读 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.7",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "opencode-go",
+      "answer_model": "deepseek-v4.1-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 2,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 52,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.6-multi-topic",
+      "version": "v0.6",
+      "label": "v0.6 · Epoch 1（全 Topic 矩阵 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.6",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 1,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 44,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.5-multi-topic",
+      "version": "v0.5",
+      "label": "v0.5 · Epoch 1（+Music 心流声景 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.5",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 1,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 44,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.4-multi-topic",
+      "version": "v0.4",
+      "label": "v0.4 · Epoch 0（三域干净基线 · 历史归档）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.4",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": 0,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 39,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": true,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.3-multi-topic",
+      "version": "v0.3",
+      "label": "v0.3 · 全 Topic 矩阵（1000 tok 截断 · 历史）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.3",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 1000,
+      "target_epoch": null,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 39,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": false,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.3-default-multi-topic",
+      "version": "v0.3-default",
+      "label": "v0.3 · 全 Topic 矩阵（开箱默认 · 历史）",
+      "topic": "multi-topic",
+      "dir_rel": "bench/results/v0.3-default",
+      "report_name": "multi_topic_eval_report.json",
+      "report_prefix": "multi_topic",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": null,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 39,
+      "capabilities": {
+        "topic_matrix": true,
+        "mixed_summary": false,
+        "mix_health": false,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.2-storytalk",
+      "version": "v0.2",
+      "label": "v0.2 · StoryTalk（1000 tok 截断 · 历史）",
+      "topic": "storytalk",
+      "dir_rel": "bench/results/v0.2",
+      "report_name": "storytalk_eval_report.json",
+      "report_prefix": "storytalk",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 1000,
+      "target_epoch": null,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 23,
+      "capabilities": {
+        "topic_matrix": false,
+        "mixed_summary": false,
+        "mix_health": false,
+        "whitebox": true,
+        "qa": true
+      }
+    },
+    {
+      "board_id": "v0.2-default-storytalk",
+      "version": "v0.2-default",
+      "label": "v0.2 · StoryTalk（开箱默认 · 历史）",
+      "topic": "storytalk",
+      "dir_rel": "bench/results/v0.2-default",
+      "report_name": "storytalk_eval_report.json",
+      "report_prefix": "storytalk",
+      "answer_provider": "xnne-new",
+      "answer_model": "deepseek-flash",
+      "max_recall_tokens": 0,
+      "target_epoch": null,
+      "bm25_companion_board_id": null,
+      "adapter_count": 7,
+      "probe_count": 23,
+      "capabilities": {
+        "topic_matrix": false,
+        "mixed_summary": false,
+        "mix_health": false,
+        "whitebox": true,
+        "qa": true
+      }
+    }
+  ]
+}
