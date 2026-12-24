@@ -200,7 +200,7 @@ export function InvestigationDrawer({ probe, manifest, initialTab = "oracle", on
                         {nodeData.resource.flatMap((sess, sIdx) =>
                           sess.messages.map((m, mIdx) => {
                             const hits = matchNoiseLabels(m.content);
-                            const who = m.role === "user" ? "你" : m.role === "assistant" ? "助手" : m.role;
+                            const who = m.role === "user" ? "你" : m.role === "assistant" ? "Agent" : m.role;
                             return (
                               <div key={`${sIdx}-${mIdx}`} className={`turn-item ${hits.length ? "is-noise" : ""}`}>
                                 <div className="turn-who">

@@ -91,7 +91,7 @@ function ExpandableNode({ item }: { item: NodesIndexItem }) {
               <div className="turn-list">
                 {detail.resource.flatMap((s, si) =>
                   s.messages.map((m, mi) => {
-                    const who = m.role === "user" ? "你" : m.role === "assistant" ? "助手" : m.role;
+                    const who = m.role === "user" ? "你" : m.role === "assistant" ? "Agent" : m.role;
                     return (
                       <div key={`${si}-${mi}`} className="turn-item">
                         <div className="turn-who">
