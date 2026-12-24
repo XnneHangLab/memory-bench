@@ -1,14 +1,13 @@
-name: Docs Deploy
+name: Site Deploy
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/**"
+      - "site/**"
       - "bench/**"
-      - "scripts/site_nav.py"
-      - "scripts/check_site.py"
-      - "scripts/check_theme.cjs"
+      - "scripts/check_bench.py"
+      - "scripts/adapters/**"
       - ".github/workflows/docs-deploy.yml"
   workflow_dispatch:
 
@@ -20,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check-and-deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,18 +34,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "site/package-lock.json"
 
-      - name: Check documentation
+      - name: Validate bench & export site data
+        run: python scripts/check_bench.py --export-site-data
+
+      - name: Build Vite site
+        working-directory: site
         run: |
-          python scripts/check_bench.py --render --check
-          python scripts/check_site.py
-          python scripts/site_nav.py --check
-          node --check docs/theme.js
-          node scripts/check_theme.cjs
+          npm ci
+          npm run typecheck
+          npm run build
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
+          publish_dir: ./site/dist
           publish_branch: gh-pages
