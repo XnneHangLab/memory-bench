@@ -44,6 +44,8 @@ from adapters import (  # noqa: E402
     Mem0Config,
     MemUAdapter,
     MemUConfig,
+    MemuPyAdapter,
+    MemuPyConfig,
     MirixAdapter,
     MirixConfig,
     DirectLLMExecutor,
@@ -1098,6 +1100,13 @@ def _evaluate_adapter_impl(
         "coding_balance_check": coding_check,
         "probes": probe_results,
     }
+    if hasattr(adapter, "get_usage_stats"):
+        try:
+            usage_stats = adapter.get_usage_stats()
+            if usage_stats:
+                out["internal_usage"] = usage_stats
+        except Exception:
+            pass
     if topic_matrix is not None:
         out["topic_matrix"] = topic_matrix
     if mixed_summary is not None:
@@ -1339,6 +1348,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
+            "memu-py": f"memu-py 旧版原生基线（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {meta.get('memu_py_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "memsearch": f"{memsearch_tag} · 预算 ≤{max_tok} tok）",
@@ -1352,6 +1362,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)} 文件{memu_model_tag}）",
+            "memu-py": f"memu-py 旧版原生基线（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {meta.get('memu_py_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_py_top_k', 5)}/层）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "memsearch": memsearch_tag + "）",
@@ -1515,6 +1526,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "| `oracle` | 仅索引目标 Topic 的 `rubrics/` 独立会话，跳过所有干扰会话 | 按题直查当前探针所属那 1 场黄金正题会话，按时间顺序拆成 `用户：/助手：` 轮次原文注入上下文（隐藏 `node_id` 标签暗示） | **零干扰原文参考上限**。测“零漏记、零漏召回、零串台干扰”前提下，不做额外提炼改写、直接拿单场正题原文作答的参考上限（原文仍保留口误过程，并非绝对不可超越的理论满分）。 |",
         f"| `memu` | 调用 `memu memorize prepare/commit` 按 [Session 构造与混排](#session-构造与混排) 序列分批处理全部独立会话（每批 ≤ {meta.get('memu_batch_size')} 场且 ≤ {meta.get('memu_max_batch_chars')} 字符），" + ("采用两阶段 `DirectTwoStep` 执行器（Stage 1 仅读 `filename + chars + description` + 多支线拆建 / 明确立场 / 反滚雪球防线，Stage 2 按需读全文补丁）生成隔离 SQLite 向量库" if memu_exec == "direct-twostep" else f"由 `{memu_exec}` 执行器生成 `memory/` 与 `skill/` Markdown 并入隔离 SQLite 向量库") + f" | {'通过常驻 `MemoryService` worker 过采样候选片段并按文件聚合去重为 `' + str(meta.get('memu_retrieve_top_k', 20)) + '` 个独立文件，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '通过常驻 `MemoryService` worker 过采样 `segment` 候选并按文件聚合去重为默认 `top_k=' + str(meta.get('memu_retrieve_top_k', 5)) + '` 个独立文件（≤1500 字给完整正文，超长取前 2 段，不经过 Bench 截断）'} | **真实记忆框架基线**。{'主榜轨道主动放宽原生 `top_k=5` 上限使其能用满 `' + str(max_tok) + '` tokens；开箱默认即 CLI 默认 `top_k=5` 独立文件。' if max_tok > 0 else '保持 `top_k=5` 出厂档位但避免单文件多片段挤占兄弟文件名额。'} |",
     ])
+    if any(r.get("adapter") == "memu-py" for r in report["results"]):
+        lines.append(
+            f"| `memu-py` | 无 Docker 本地 SQLite（旧版 `memu-py=={meta.get('memu_py_version', '1.5.1')}` `MemoryService.memorize`：LLM 切分预处理 + `profile/event` 抽取 + 10 类预置摘要更新；`{meta.get('memu_py_llm_model', 'deepseek-flash')}` + Ollama `{meta.get('memu_py_embed_model', 'bge-m3')}`） | 调用原生 `MemoryService.retrieve(method={meta.get('memu_py_retrieve_method', 'rag')})`（`route_intention={meta.get('memu_py_route_intention', True)}` + `sufficiency_check={meta.get('memu_py_sufficiency_check', True)}` + category/item/resource `top_k={meta.get('memu_py_top_k', 5)}`）{'，再经 Bench 统一按 `' + str(max_tok) + '` tokens 截断拼接作答' if max_tok > 0 else '，保留原生检索返回不做二次截断'} | **旧版 memU (`memu-py`) 原生对照基线**。用于量化对比新代 `memU-cli` 相对于旧版 `memu-py` 在效果、延迟与 Token 上的代际差异。 |"
+        )
     if any(r.get("adapter") == "hindsight" for r in report["results"]):
         htop = meta.get("hindsight_recall_top_k", 50)
         htok = meta.get("hindsight_recall_max_tokens", 4096)
@@ -1825,7 +1840,7 @@ def _write_outputs(report: dict[str, Any], out_dir: Path) -> None:
 def main() -> None:
     load_repo_dotenv()
     parser = argparse.ArgumentParser(description="Evaluate StoryTalk P/N benchmark scores without synthetic bench prompts.")
-    adapter_order = ("no-memory", "full-history", "oracle", "memu", "hindsight", "mem0", "lcm-x", "mirix", "memsearch")
+    adapter_order = ("no-memory", "full-history", "oracle", "memu", "memu-py", "hindsight", "mem0", "lcm-x", "mirix", "memsearch")
     parser.add_argument("--memsearch-top-k", type=int, default=10)
     parser.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument("--coding-bundle", type=Path, default=DEFAULT_CODING_BUNDLE)
@@ -1904,6 +1919,14 @@ def main() -> None:
     parser.add_argument("--mirix-limit", type=int, default=int(os.environ.get("MIRIX_RETRIEVE_LIMIT", "10")))
     parser.add_argument("--mirix-chaining", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--mirix-zh-bm25-patch", action="store_true", help="Experimental: enable CJK 2-gram BM25 + same-language topic extraction patch in MIRIX worker")
+    parser.add_argument("--memu-py-repo", type=Path, default=None, help="Optional local memu-py checkout path with .venv (defaults to isolated uv Python 3.13 + memu-py==1.5.1)")
+    parser.add_argument("--memu-py-storage-dir", type=Path, default=None, help="Isolated local directory for memu-py SQLite DB")
+    parser.add_argument("--memu-py-user-id", default=os.environ.get("MEMU_PY_USER_ID", "storytalk"))
+    parser.add_argument("--memu-py-version", default=os.environ.get("MEMU_PY_VERSION", "1.5.1"))
+    parser.add_argument("--memu-py-retrieve-method", default=os.environ.get("MEMU_PY_RETRIEVE_METHOD", "rag"), choices=("rag", "llm"))
+    parser.add_argument("--memu-py-route-intention", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--memu-py-sufficiency-check", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--memu-py-top-k", type=int, default=5, help="Top-k per tier (category/item/resource) for memu-py retrieval")
     parser.add_argument("--provider", default=None, help="LLM provider override in ~/.pi/agent/models.json (default: xnne-new)")
     parser.add_argument("--model", default=None, help="Answer/Judge model override (default: deepseek-flash)")
     parser.add_argument("--reasoning-effort", default=os.environ.get("BENCH_LLM_REASONING_EFFORT", "none"), help="Optional reasoning effort passed to Responses API (empty to omit)")
@@ -2546,6 +2569,62 @@ def main() -> None:
                     cfg_summary=mx_summary,
                     snap_target=SnapshotTarget(kind="dir", live_path=mxcfg.storage_dir),
                     build_adapter=_build_mirix,
+                )
+                if _res is not None:
+                    results_by_name[name] = _res
+            elif name == "memu-py":
+                mpy_store = args.memu_py_storage_dir or (args.run_dir / "memu_py_db")
+                mpy_cfg = MemuPyConfig.from_env(
+                    user_id=args.memu_py_user_id,
+                    storage_dir=mpy_store,
+                    logs_dir=args.run_dir / "memu_py_logs",
+                    fresh_db=True,
+                )
+                if args.memu_py_repo is not None:
+                    mpy_cfg.memu_py_repo = args.memu_py_repo
+                mpy_cfg.package_version = args.memu_py_version
+                mpy_cfg.retrieve_method = args.memu_py_retrieve_method
+                mpy_cfg.route_intention = bool(args.memu_py_route_intention)
+                mpy_cfg.sufficiency_check = bool(args.memu_py_sufficiency_check)
+                mpy_cfg.category_top_k = args.memu_py_top_k
+                mpy_cfg.item_top_k = args.memu_py_top_k
+                mpy_cfg.resource_top_k = args.memu_py_top_k
+                mpy_cfg.embed_model = args.ollama_model
+                if llm is not None and not os.environ.get("MEMU_PY_LLM_API_KEY") and not os.environ.get("MEMU_PY_LLM_BASE_URL"):
+                    mpy_cfg.llm_base_url = llm.base_url
+                    mpy_cfg.llm_model = llm.model
+                    mpy_cfg.llm_api_key = llm.api_key
+                    mpy_cfg.llm_reasoning_effort = llm.reasoning_effort
+                ollama_v1 = args.ollama_base_url.rstrip("/")
+                if not ollama_v1.endswith("/v1"):
+                    ollama_v1 = f"{ollama_v1}/v1"
+                mpy_cfg.embed_base_url = ollama_v1
+                ensure_ollama_model(mpy_cfg.embed_model, args.ollama_base_url)
+                memu_embed_meta.update({
+                    "memu_py_version": mpy_cfg.package_version,
+                    "memu_py_storage_dir": str(mpy_cfg.storage_dir),
+                    "memu_py_llm_model": mpy_cfg.llm_model,
+                    "memu_py_embed_model": mpy_cfg.embed_model,
+                    "memu_py_retrieve_method": mpy_cfg.retrieve_method,
+                    "memu_py_route_intention": mpy_cfg.route_intention,
+                    "memu_py_sufficiency_check": mpy_cfg.sufficiency_check,
+                    "memu_py_top_k": mpy_cfg.item_top_k,
+                })
+                mpy_summary = {
+                    "package_version": mpy_cfg.package_version,
+                    "user_id": mpy_cfg.user_id,
+                    "llm_model": mpy_cfg.llm_model,
+                    "embed_model": mpy_cfg.embed_model,
+                }
+                def _build_memu_py(is_fresh: bool, _mpy_cfg: MemuPyConfig = mpy_cfg) -> MemoryAdapter:
+                    _mpy_cfg.fresh_db = is_fresh
+                    return MemuPyAdapter(_mpy_cfg)
+
+                _res = _run_persistent_epoch_adapter(
+                    name,
+                    cfg_summary=mpy_summary,
+                    snap_target=SnapshotTarget(kind="dir", live_path=mpy_cfg.storage_dir),
+                    build_adapter=_build_memu_py,
                 )
                 if _res is not None:
                     results_by_name[name] = _res

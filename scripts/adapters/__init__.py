@@ -42,6 +42,12 @@ from .memu import (
     load_memu_embed_env,
     session_to_memu_input,
 )
+from .memu_py import (
+    MemuPyAdapter,
+    MemuPyConfig,
+    resolve_memu_py_command,
+    session_to_memu_py_item,
+)
 from .mirix import (
     MirixAdapter,
     MirixConfig,
@@ -62,6 +68,8 @@ __all__ = [
     "Mem0Config",
     "MemUAdapter",
     "MemUConfig",
+    "MemuPyAdapter",
+    "MemuPyConfig",
     "MemorizeReport",
     "MemoryAdapter",
     "MirixAdapter",
@@ -82,10 +90,12 @@ __all__ = [
     "resolve_deepseek_api_key",
     "resolve_hindsight_command",
     "resolve_mem0_python",
+    "resolve_memu_py_command",
     "resolve_mirix_python",
     "session_to_hindsight_item",
     "session_to_lcmx_item",
     "session_to_mem0_item",
     "session_to_memu_input",
+    "session_to_memu_py_item",
     "session_to_mirix_item",
 ]

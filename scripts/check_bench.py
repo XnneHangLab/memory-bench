@@ -573,6 +573,7 @@ _QA_DISPLAY_RANK = {pid: idx for idx, pid in enumerate(_QA_DISPLAY_ORDER)}
 
 _WHITEBOX_ADAPTER_META = {
     "memu": ("memU", "分域 Markdown 文件树"),
+    "memu-py": ("memu-py", "旧版 MemoryService 分类 + 原子事实"),
     "hindsight": ("Hindsight", "实体关联图 + 三层单元"),
     "mem0": ("Mem0", "会话时间线 × 原子事实流"),
     "memsearch": ("MemSearch", "Markdown 原文 + Milvus Lite"),

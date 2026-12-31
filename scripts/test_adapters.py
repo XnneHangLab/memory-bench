@@ -26,6 +26,8 @@ from adapters import (  # noqa: E402
     Mem0Config,
     MemSearchAdapter,
     MemUAdapter,
+    MemuPyAdapter,
+    MemuPyConfig,
     MirixAdapter,
     MirixConfig,
     NoMemoryAdapter,
@@ -39,6 +41,7 @@ from adapters import (  # noqa: E402
     session_to_hindsight_item,
     session_to_lcmx_item,
     session_to_mem0_item,
+    session_to_memu_py_item,
     session_to_mirix_item,
 )
 from adapters.memu import MemUConfig  # noqa: E402
@@ -969,6 +972,104 @@ def assert_mirix_adapter(mt: dict) -> None:
     print("PASS: MirixAdapter payload sanitization, component listing, and retrieval chunk parsing verified")
 
 
+def assert_memu_py_adapter(mt: dict) -> None:
+    with tempfile.TemporaryDirectory(prefix="memu-py-adapter-test-") as tmp:
+        tmp_dir = Path(tmp)
+        parsed_ex = parse_dotenv_file(ROOT / ".env.example")
+        assert parsed_ex["MEMU_PY_VERSION"] == "1.5.1"
+        assert parsed_ex["MEMU_PY_RETRIEVE_METHOD"] == "rag"
+        assert parsed_ex["MEMU_PY_ROUTE_INTENTION"] == "true"
+        assert parsed_ex["MEMU_PY_SUFFICIENCY_CHECK"] == "true"
+
+        cfg = MemuPyConfig.from_env(user_id="test-user", storage_dir=tmp_dir / "memu_py_db", fresh_db=True)
+        assert cfg.retrieve_method == "rag" and cfg.route_intention is True and cfg.sufficiency_check is True
+        assert cfg.embed_model == "bge-m3" and cfg.category_top_k == 5 and cfg.item_top_k == 5
+
+        ad = MemuPyAdapter(cfg)
+        (cfg.storage_dir / "sessions").mkdir(parents=True, exist_ok=True)
+        (cfg.storage_dir / "memu_py.sqlite3").write_text("stale", encoding="utf-8")
+        ad.reset_db()
+        assert not cfg.storage_dir.exists(), "reset_db should wipe isolated memu-py storage_dir"
+
+        for sess in mt["sessions"]:
+            item = session_to_memu_py_item(sess)
+            turns = item["messages"]
+            assert isinstance(turns, list) and len(turns) >= 2
+            assert all(t["role"] in ("user", "assistant") and t["content"] for t in turns)
+            assert turns[0]["created_at"] == sess["simulated_timestamp"]
+            assert "rubrics" not in item["document_id"]
+            assert "no-rubrics" not in item["document_id"]
+
+        calls: list[dict] = []
+
+        def fake_rpc(payload: dict, *, timeout_s: float | None = None):
+            del timeout_s
+            calls.append(payload)
+            cmd = payload["cmd"]
+            if cmd == "memorize_session":
+                assert Path(payload["resource_url"]).is_file()
+                return {
+                    "items_count": 2,
+                    "categories_count": 1,
+                    "stats": {"chat_calls": 5, "embed_calls": 2, "input_tokens": 900, "output_tokens": 120, "total_tokens": 1020},
+                }
+            if cmd == "get_stats":
+                return {"memorize": {"chat_calls": 5, "embed_calls": 2, "input_tokens": 900, "output_tokens": 120, "total_tokens": 1020}}
+            if cmd == "list_stored":
+                return {
+                    "categories": [
+                        {"id": "c1", "name": "preferences", "description": "User preferences", "summary": "Prefers Lin Shaohua translation."},
+                        {"id": "c2", "name": "goals", "description": "User goals", "summary": ""},
+                    ],
+                    "items_by_resource": {
+                        "r1": [
+                            {"id": "i1", "memory_type": "profile", "summary": "Prefers Lin Shaohua over Lai Mingzhu", "resource_name": "001_norwegian-wood"},
+                            {"id": "i2", "memory_type": "event", "summary": "Reread Norwegian Wood in autumn", "resource_name": "001_norwegian-wood"},
+                        ]
+                    },
+                }
+            if cmd == "retrieve":
+                return {
+                    "needs_retrieval": True,
+                    "categories": [{"id": "c1", "name": "preferences", "summary": "Prefers Lin Shaohua translation.", "score": 0.82}],
+                    "items": [{"id": "i1", "memory_type": "profile", "summary": "Prefers Lin Shaohua over Lai Mingzhu", "score": 0.89}],
+                    "resources": [{"id": "r1", "caption": "Norwegian Wood discussion", "url": "001_norwegian-wood.json", "score": 0.71}],
+                }
+            raise AssertionError(f"unexpected cmd: {cmd}")
+
+        ad._rpc = fake_rpc  # type: ignore[method-assign]
+        rep = ad.memorize([mt["sessions"][0]])
+        assert rep.sessions_ingested == 1
+        assert ad.get_usage_stats()["memorize"]["chat_calls"] == 5
+        stored = ad.list_stored_memories()
+        assert len(stored) == 2
+        assert {x["track"] for x in stored} == {"category", "item"}
+        ret = ad.retrieve("Which translation?")
+        assert len(ret.chunks) == 3
+        assert [c.source for c in ret.chunks] == ["category/preferences", "item/profile/i1", "001_norwegian-wood.json"]
+        assert ret.chunks[0].score == 0.82 and ret.chunks[1].score == 0.89
+
+        import shutil as _shutil
+
+        if _shutil.which("uv"):
+            real_ad = MemuPyAdapter(
+                MemuPyConfig(
+                    storage_dir=tmp_dir / "real_worker_db",
+                    llm_base_url="https://api.deepseek.com/v1",
+                    llm_model="deepseek-flash",
+                    llm_api_key="dummy-test-key",
+                    fresh_db=True,
+                )
+            )
+            try:
+                real_ad._ensure_worker()
+                assert real_ad.list_stored_memories() == []
+                assert (tmp_dir / "real_worker_db" / "memu_py.sqlite3").is_file()
+            finally:
+                real_ad.close()
+    print("PASS: MemuPyAdapter payload conversion, SQLite worker boot, stored listing, and retrieve chunk parsing verified")
+
+
 def assert_epoch_store_and_n_split(mt: dict) -> None:
     import epoch_store as ep  # noqa: E402
 
@@ -1424,6 +1525,7 @@ def main() -> None:
         ("memsearch_adapter", lambda _mt: assert_memsearch_adapter()),
         ("lcmx_adapter", lambda mt: assert_lcmx_adapter(mt)),
         ("mirix_adapter", lambda mt: assert_mirix_adapter(mt)),
+        ("memu_py_adapter", lambda mt: assert_memu_py_adapter(mt)),
         ("epoch_store_and_n_split", lambda mt: assert_epoch_store_and_n_split(mt)),
         ("probe_routing_no_split", lambda mt: assert_probe_routing_without_splitting(mt)),
         ("site_data_export", lambda _mt: assert_site_data_export()),

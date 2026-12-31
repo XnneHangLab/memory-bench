@@ -30,6 +30,7 @@ ADAPTER_COST_WEIGHTS: dict[str, float] = {
     "mem0": 8.0,
     "hindsight": 9.0,
     "memu": 10.0,
+    "memu-py": 11.0,
 }
 
 # Stage weights within an adapter run
