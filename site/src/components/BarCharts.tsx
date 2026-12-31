@@ -18,28 +18,29 @@ interface BarChartsProps {
 export function BarCharts({ items, oracleP, fullP }: BarChartsProps) {
   if (!items.length) return null;
 
-  const w1 = items.length > 5 ? 540 : 440;
-  const h1 = 238;
   const padL = 34;
   const padR = 14;
   const padT = 18;
   const padB = 38;
+  const w1 = Math.max(items.length > 5 ? 540 : 440, padL + padR + items.length * 58);
+  const h1 = 238;
   const plotW = w1 - padL - padR;
   const plotH = h1 - padT - padB;
 
   const yP = (val: number) => padT + plotH * (1 - Math.max(0, Math.min(100, val)) / 100);
   const baseY = yP(0);
   const groupW = plotW / items.length;
-  const barW = items.length > 5 ? 19 : 24;
+  const barW = items.length > 9 ? 17 : items.length > 5 ? 19 : 24;
   const gap = items.length > 5 ? 4 : 6;
 
   // Chart 2: Token consumption
-  const w2 = items.length > 5 ? 540 : 440;
-  const h2 = 238;
-  const pad2L = items.length > 5 ? 110 : 74;
+  const maxNameLen = Math.max(8, ...items.map((x) => x.name.length));
+  const pad2L = Math.max(items.length > 5 ? 110 : 74, Math.min(182, Math.round(maxNameLen * 6.5 + 14)));
   const pad2R = 138;
   const pad2T = 16;
   const pad2B = 26;
+  const w2 = Math.max(540, pad2L + 270 + pad2R);
+  const h2 = Math.max(238, pad2T + pad2B + items.length * 22);
   const plot2W = w2 - pad2L - pad2R;
   const plot2H = h2 - pad2T - pad2B;
   const maxTokAxis = Math.max(1200, ...items.map((x) => x.tok)) * 1.1;
@@ -106,7 +107,14 @@ export function BarCharts({ items, oracleP, fullP }: BarChartsProps) {
               const yn = yP(it.n);
               const hp = Math.max(2, baseY - yp);
               const hn = Math.max(2, baseY - yn);
-              const subLbl = it.tag === "cn-bm25" ? "[cn-bm25]" : `(${it.tag})`;
+              const subLbl =
+                it.tag === "cn-bm25"
+                  ? "[cn-bm25]"
+                  : it.tag === "always-retrieve"
+                    ? "[no-route]"
+                    : it.tag === "pure-rag"
+                      ? "[pure-rag]"
+                      : `(${it.tag})`;
               return (
                 <g key={it.name}>
                   <motion.rect
