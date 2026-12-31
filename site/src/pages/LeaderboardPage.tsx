@@ -56,7 +56,23 @@ export function LeaderboardPage({ manifest }: LeaderboardPageProps) {
     bm25TargetId ? `boards/${safeShardStem(bm25TargetId)}/summary.json` : null
   );
 
+  const alwaysRetTargetId =
+    summary && activeMeta && !summary.version.endsWith("-always-retrieve") && !summary.version.endsWith("-pure-rag")
+      ? boards.find((b) => b.version === `${summary.version}-always-retrieve` && b.topic === activeMeta.topic)?.board_id ?? null
+      : null;
+  const pureRagTargetId =
+    summary && activeMeta && !summary.version.endsWith("-always-retrieve") && !summary.version.endsWith("-pure-rag")
+      ? boards.find((b) => b.version === `${summary.version}-pure-rag` && b.topic === activeMeta.topic)?.board_id ?? null
+      : null;
+  const { data: alwaysRetSummary } = useJson<BoardSummary>(
+    alwaysRetTargetId ? `boards/${safeShardStem(alwaysRetTargetId)}/summary.json` : null
+  );
+  const { data: pureRagSummary } = useJson<BoardSummary>(
+    pureRagTargetId ? `boards/${safeShardStem(pureRagTargetId)}/summary.json` : null
+  );
+
   const [showBm25, setShowBm25] = useState(true);
+  const [showMemuPyAblation, setShowMemuPyAblation] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -64,13 +80,31 @@ export function LeaderboardPage({ manifest }: LeaderboardPageProps) {
     if (!summary) return [];
     const list: Array<{ display: string; base: string; tag: string; r: AdapterSummary; boardId: string }> = [];
     const bm25ByAd = new Map((bm25Summary?.results ?? []).map((x) => [x.adapter, x]));
+    const alwaysRetMemuPy = alwaysRetSummary?.results.find((x) => x.adapter === "memu-py");
+    const pureRagMemuPy = pureRagSummary?.results.find((x) => x.adapter === "memu-py");
 
     for (const r of summary.results) {
       const isBm25Board = summary.version.endsWith("-bm25") && (r.adapter === "memu" || r.adapter === "mirix");
+      const isAlwaysRetBoard = summary.version.endsWith("-always-retrieve") && r.adapter === "memu-py";
+      const isPureRagBoard = summary.version.endsWith("-pure-rag") && r.adapter === "memu-py";
+      const display = isBm25Board
+        ? `${r.adapter}[cn-bm25]`
+        : isAlwaysRetBoard
+          ? `${r.adapter}[always-retrieve]`
+          : isPureRagBoard
+            ? `${r.adapter}[pure-rag]`
+            : r.adapter;
+      const tag = isBm25Board
+        ? "cn-bm25"
+        : isAlwaysRetBoard
+          ? "always-retrieve"
+          : isPureRagBoard
+            ? "pure-rag"
+            : defaultCfgTag(r.adapter, summary.meta);
       list.push({
-        display: isBm25Board ? `${r.adapter}[cn-bm25]` : r.adapter,
+        display,
         base: r.adapter,
-        tag: isBm25Board ? "cn-bm25" : defaultCfgTag(r.adapter, summary.meta),
+        tag,
         r,
         boardId: summary.board_id,
       });
@@ -83,6 +117,26 @@ export function LeaderboardPage({ manifest }: LeaderboardPageProps) {
             tag: "cn-bm25",
             r: br,
             boardId: bm25Summary.board_id,
+          });
+        }
+      }
+      if (showMemuPyAblation && r.adapter === "memu-py") {
+        if (alwaysRetSummary && alwaysRetMemuPy) {
+          list.push({
+            display: "memu-py[always-retrieve]",
+            base: "memu-py",
+            tag: "always-retrieve",
+            r: alwaysRetMemuPy,
+            boardId: alwaysRetSummary.board_id,
+          });
+        }
+        if (pureRagSummary && pureRagMemuPy) {
+          list.push({
+            display: "memu-py[pure-rag]",
+            base: "memu-py",
+            tag: "pure-rag",
+            r: pureRagMemuPy,
+            boardId: pureRagSummary.board_id,
           });
         }
       }
@@ -106,7 +160,7 @@ export function LeaderboardPage({ manifest }: LeaderboardPageProps) {
       return sortAsc ? diff : -diff;
     });
     return sorted;
-  }, [summary, bm25Summary, showBm25, sortKey, sortAsc]);
+  }, [summary, bm25Summary, alwaysRetSummary, pureRagSummary, showBm25, showMemuPyAblation, sortKey, sortAsc]);
 
   const chartItems: ChartBarItem[] = useMemo(() => {
     return rows
@@ -205,6 +259,16 @@ export function LeaderboardPage({ manifest }: LeaderboardPageProps) {
                 onClick={() => setShowBm25((v) => !v)}
               >
                 同屏对比 [cn-bm25]
+              </button>
+            )}
+            {(alwaysRetSummary || pureRagSummary) && (
+              <button
+                type="button"
+                className="tab-btn"
+                aria-pressed={showMemuPyAblation}
+                onClick={() => setShowMemuPyAblation((v) => !v)}
+              >
+                同屏对比 [memu-py 消融]
               </button>
             )}
             <Link className="btn" to={`/whitebox?board=${encodeURIComponent(activeMeta?.board_id ?? "")}`}>
