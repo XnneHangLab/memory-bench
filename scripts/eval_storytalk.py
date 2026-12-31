@@ -1342,13 +1342,24 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     memu_ret_tag = "向量 + CJK 2-gram BM25 RRF" if meta.get("memu_bm25_hybrid") else "单跳向量召回"
     memsearch_tag = f"MemSearch（Markdown · Milvus Lite · {meta.get('memsearch_embed_model', 'bge-m3')} · top_k={meta.get('memsearch_top_k', 10)}"
     mirix_ret_tag = "SQLite + CJK 2-gram BM25 & 同语言抽取" if meta.get("mirix_zh_bm25_patch") else "SQLite"
+    mpy_route = meta.get("memu_py_route_intention", True)
+    mpy_suff = meta.get("memu_py_sufficiency_check", True)
+    if not mpy_route and not mpy_suff:
+        mpy_mode_label = "memu-py 纯 RAG 消融"
+        mpy_gate_label = "route=关 · suff=关"
+    elif not mpy_route:
+        mpy_mode_label = "memu-py 关意图路由消融"
+        mpy_gate_label = "route=关 · suff=开"
+    else:
+        mpy_mode_label = "memu-py 旧版原生基线"
+        mpy_gate_label = "route=开 · suff=开"
     if max_tok > 0:
         adapter_notes = {
             "no-memory": "零记忆下限（不给任何历史）",
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok{memu_model_tag}）",
-            "memu-py": f"memu-py 旧版原生基线（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {meta.get('memu_py_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
+            "memu-py": f"{mpy_mode_label}（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {mpy_gate_label} · {meta.get('memu_py_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 预算 ≤{max_tok} tok）",
             "memsearch": f"{memsearch_tag} · 预算 ≤{max_tok} tok）",
@@ -1362,7 +1373,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "full-history": "全量混排会话原样直塞上下文（详见 [Session 构造与混排](#session-构造与混排)）",
             "oracle": "零干扰原文参考上限（按题按轮直给对应单场正题，详见 [Baseline 说明](#baselines)）",
             "memu": f"memU 文件摘要记忆（{memu_exec_tag}{memu_ret_tag} · {meta.get('memu_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_retrieve_top_k', 5)} 文件{memu_model_tag}）",
-            "memu-py": f"memu-py 旧版原生基线（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {meta.get('memu_py_embed_model', 'bge-m3')} · 默认 top_k={meta.get('memu_py_top_k', 5)}/层）",
+            "memu-py": f"{mpy_mode_label}（MemoryService {meta.get('memu_py_retrieve_method', 'rag')} · {mpy_gate_label} · {meta.get('memu_py_embed_model', 'bge-m3')} · top_k={meta.get('memu_py_top_k', 5)}/层）",
             "hindsight": f"Hindsight 图谱+观察记忆（多路 {meta.get('hindsight_reranker', 'rrf')} 召回 · {meta.get('hindsight_embed_model', 'bge-m3')} · 默认 max_tokens={meta.get('hindsight_recall_max_tokens', 4096)}）",
             "mem0": f"Mem0 原子事实记忆（{'Semantic+BM25+Entity' if meta.get('mem0_hybrid_mode') else 'Qdrant 语义检索'} · {meta.get('mem0_embed_model', 'bge-m3')} · 默认 top_k={meta.get('mem0_top_k', 20)}）",
             "memsearch": memsearch_tag + "）",

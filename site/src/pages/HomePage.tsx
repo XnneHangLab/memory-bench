@@ -57,7 +57,7 @@ export function HomePage({ manifest }: HomePageProps) {
 
         <div className="actions">
           <Link className="btn btn-primary" to="/leaderboard">
-            🏆 查看跑分榜（v0.7.3 主榜）
+            🏆 查看跑分榜（v0.7.4 主榜）
           </Link>
           <Link className="btn" to="/probes">
             🗂️ 进题库工作台（{manifest?.totals.total_probes ?? 58} 题 · 右滑看 Oracle/QA）

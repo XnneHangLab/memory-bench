@@ -442,6 +442,12 @@ def discover_result_boards() -> list[dict]:
             elif vdir.name.endswith("-bm25"):
                 track_tag = "CJK 2-gram BM25 对照 · 实验"
                 base_ver = vdir.name
+            elif vdir.name.endswith("-always-retrieve"):
+                track_tag = "memu-py 关意图路由消融 · 实验"
+                base_ver = vdir.name
+            elif vdir.name.endswith("-pure-rag"):
+                track_tag = "memu-py 纯 RAG 消融 · 实验"
+                base_ver = vdir.name
             elif max_tok <= 0:
                 if latest_unbounded_ver is None:
                     latest_unbounded_ver = vdir.name
@@ -585,11 +591,13 @@ _GENERIC_ENTITY_SKIP = {"用户", "助手", "user", "assistant", "agent", "ai"}
 
 
 def _match_schedule_item(name: str, sched_by_node: dict[str, dict]) -> dict | None:
-    if name in sched_by_node:
-        return sched_by_node[name]
-    m = re.match(r"^\d+_(.+)$", name)
-    if m and m.group(1) in sched_by_node:
-        return sched_by_node[m.group(1)]
+    cleaned = re.sub(r"_#segment_\d+$", "", name)
+    for cand in (name, cleaned):
+        if cand in sched_by_node:
+            return sched_by_node[cand]
+        m = re.match(r"^\d+_(.+)$", cand)
+        if m and m.group(1) in sched_by_node:
+            return sched_by_node[m.group(1)]
     return None
 
 

@@ -16,6 +16,15 @@ function defaultCfgTag(adapter: string, meta: Record<string, unknown>): string {
       return `top_k=${String(meta.mem0_top_k ?? 20)}`;
     case "memu":
       return `top_k=${String(meta.memu_retrieve_top_k ?? 5)}`;
+    case "memu-py": {
+      if (meta.memu_py_route_intention === false && meta.memu_py_sufficiency_check === false) {
+        return "pure-rag";
+      }
+      if (meta.memu_py_route_intention === false) {
+        return "always-retrieve";
+      }
+      return `top_k=${String(meta.memu_py_top_k ?? 5)}/层`;
+    }
     case "memsearch":
       return `top_k=${String(meta.memsearch_top_k ?? 10)}`;
     case "lcm-x":
